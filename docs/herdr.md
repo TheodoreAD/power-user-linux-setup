@@ -1,0 +1,212 @@
+# Herdr
+
+[Herdr](https://herdr.dev/) runs terminals and coding agents that keep running when its window
+closes. This repo installs the desktop app on Linux, gives it the Estro layout and a reviewed set of
+mods on Linux and Windows, and adds one mod of its own,
+[herdr-sessions](#getting-spaces-and-claude-sessions-back-after-a-reboot), which brings spaces and
+Claude Code sessions back after a reboot. Connecting another machine (a Windows PC and its WSL
+distro) to Herdr over SSH is the `herdr-remote` skill's job, one of the
+[agent-skills](https://github.com/TheodoreAD/agent-skills) that `[packages.agent-skills]` installs.
+
+Herdr keeps its whole configuration as plain files in `~/.config/herdr-app/` (on Windows too) and
+redraws itself within about a second of any change.
+
+## Two products, don't mix them up
+
+- **Herdr desktop app**: `herdr-app` (the window) plus `herdr-core` / `hc`, which run the terminals
+  and agents and keep them running when the window closes. Extensions are **mods** (JavaScript, in
+  `mods/`) and **layouts** (JSON, in `layouts/`).
+- **Herdr TUI**: the original terminal app (`herdr` CLI, [herdr.dev/tui](https://herdr.dev/tui/)).
+  Its extensions are **plugins** (`herdr-plugin.toml`), which do **not** work in the desktop app.
+  Not installed here.
+
+## Install
+
+- **Linux:** `inv tools.install` installs the app and herdr-core (`[packages.herdr-app]` in
+  `setup.toml`), with telemetry off (`HERDR_TELEMETRY=0`, and a seeded `settings.json`).
+- **Windows:** the one-liner from [herdr.dev/download](https://herdr.dev/download/). It installs per
+  user under `%LOCALAPPDATA%\Programs\herdr-app` and `%LOCALAPPDATA%\Programs\herdr-core`, adds a
+  Start menu entry, and has no entry in Windows' installed apps list. The app updates itself.
+
+  ```powershell
+  powershell -c "irm https://releases.herdr.dev/app/install.ps1 | iex"
+  ```
+
+Then, on both:
+
+1. Start Herdr once, so it creates `~/.config/herdr-app/`.
+2. From a checkout of this repo, run `inv herdr.install-mods` (below). On Windows that works from
+   the repo's own `.venv` (`.venv\Scripts\inv.exe`); there is no native-Windows `inv setup`.
+3. Read `~/.config/herdr-app/AGENTS.md`. It is the full manual for agents working on Herdr's config
+   (layouts, `keys.json`, `settings.json`, mods, the `herdr-app` CLI): ask an agent to read it first
+   whenever it changes Herdr. Don't edit `AGENTS.md`, the `.d.ts` files or `frame/`: the app
+   rewrites them.
+
+Useful CLI:
+
+- **`herdr-app status`**: errors and current state; run it after every config change.
+- **`herdr-app check <mod folder>`**: validates a mod; a mod isn't done until this passes. On
+  Windows, `herdr-app` is a GUI program: called bare from PowerShell it prints nothing and sets no
+  exit code, even for a broken mod. Run it through
+  `Start-Process herdr-app -ArgumentList 'check', '<folder>' -Wait -NoNewWindow -PassThru` (or from
+  `inv herdr.install-mods`, which captures it properly).
+- **`herdr-app shot <file.png>`**: a screenshot of the window.
+- **`herdr-app commands`** / **`herdr-app do <cmd> <json>`**: list and run app commands.
+- **`Ctrl+Alt+Shift+Esc`** in the app: emergency reset; sets the shown layout and `keys.json` aside
+  and restores the default layout.
+
+## Settings
+
+`config/herdr-app/settings.json` is seeded on Linux before the first start and is the app's own
+afterwards. On Windows, set the same values in Herdr's Settings or in
+`~/.config/herdr-app/settings.json` by hand.
+
+- **`"font": "CaskaydiaCove Nerd Font Mono"`, `"font_weight": 300`**: Cascadia with Nerd Font icons,
+  drawn by the font itself (the Oh My Posh prompt, the Claude status line). The Mono variant keeps
+  icons one cell wide. Weight 300 is the font's real Light face. Herdr falls back to its bundled
+  JetBrains Mono if the name is wrong.
+- **`"minimum_contrast": 1`**: leaves program colours as they are. Raise to `1.6` if some program's
+  colours are unreadable on the theme.
+- **`"telemetry": false`**: Herdr otherwise sends anonymous daily usage counts (version, OS, which
+  agents, layouts, shipped mods and commands were used; never terminal content or names). Settings →
+  Privacy shows each report. `DO_NOT_TRACK=1` or `HERDR_TELEMETRY=0` turns it off for one run.
+- **`zoom`** is left out: it depends on the display. Set it per machine.
+
+Every pane gets `TERM=xterm-256color`, `COLORTERM=truecolor` and `TERM_PROGRAM=ghostty`, so programs
+use 24-bit colour. New terminals open in the login shell on Linux, and in `pwsh` on Windows when
+PowerShell 7 is installed (Windows PowerShell 5.1 otherwise).
+
+## Windows notes
+
+- **Ctrl+Alt is AltGr** on Windows, so avoid Ctrl+Alt key bindings if you type characters with
+  AltGr.
+- **Herdr's background server keeps its PATH.** Restarting the window doesn't restart
+  `herdr-core.exe serve`, so new terminals still get the PATH from when it started. Tools reached
+  through `~\scoop\shims` work anyway. For a genuinely new PATH entry: quit Herdr, end
+  `herdr-core.exe` in Task Manager (this ends every running terminal and agent), start Herdr again.
+- **A restart deletes every space** (herdr-core 0.1.22, seen 2026-11-28). A terminal with `keep`
+  should come back after a reboot as a shell in its last folder. But Windows shutdown ends the
+  shells so that the core records them as normal exits (`exited`, exit code 1, in
+  `%LOCALAPPDATA%\herdr-core\default\terminals.json`) rather than as lost. A normal exit closes the
+  pane, an empty tab closes, and so does its space. The mods aren't involved: the exits are in the
+  core's own records, all within seconds of the shutdown starting. herdr-sessions (next section)
+  brings them back. `hc server stop` before a restart, from a terminal outside Herdr, may also keep
+  them ("parks kept terminals; next core start gives them shells", `hc --help`); not tested across a
+  real reboot.
+
+## Getting spaces and Claude sessions back after a reboot
+
+Herdr never reruns a lost program, so after a reboot every agent is gone even where the space
+survived, and on Windows the spaces go too (above). The **herdr-sessions** mod
+(`config/herdr-app/mods/herdr-sessions/`) keeps a copy:
+
+- **Every 2 minutes** while the window is open, it records every space, tab and split, and the
+  Claude Code session running in each pane, in `~/.local/state/herdr-sessions/snapshots/`
+  (`$XDG_STATE_HOME` if set). It writes only when something changed, and never an empty layout. The
+  status bar shows **sessions saved HH:MM**, or the error.
+- **Restore sessions** in the command palette (or a click on that label) shows what the newest
+  snapshot from before this boot had, and **Restore** rebuilds it. Claude panes come back running
+  `claude --resume <id>` inside the pane's usual shell, in the session's folder, so the pane stays a
+  shell after Claude exits. Spaces still open and sessions still running are skipped. Splits come
+  back in the same order and direction, not at their saved sizes. **Save sessions now** saves at
+  once.
+
+The work is done by `herdr_sessions.py` in the mod's folder, stdlib-only, which also runs from a
+terminal:
+
+```shell
+python3 ~/.config/herdr-app/mods/herdr-sessions/herdr_sessions.py list
+python3 ~/.config/herdr-app/mods/herdr-sessions/herdr_sessions.py restore --dry-run
+python3 ~/.config/herdr-app/mods/herdr-sessions/herdr_sessions.py restore [snapshot file]
+```
+
+A pane's session comes from Claude Code's own record of each running session
+(`~/.claude/sessions/<pid>.json`), matched to the pane through the process tree. The layout comes
+from herdr-core's API (`doc.get` and `terminal.list` over `hc connect`). The mod runs the helper
+with `uv run --no-project --python '>=3.11'`, so `uv` must be on the PATH Herdr's server started
+with.
+
+## Themes
+
+Built in: `graphite`, `ink`, `moss` (dark), `paper` (light). Switch in Settings → Look, or
+`herdr-app do app.theme '{"name":"<name>"}'`. More: drop a JSON file into
+`~/.config/herdr-app/themes/` with `background`, `foreground`, `selection`, `cursor` and a 16-colour
+`ansi` list; any terminal colour scheme maps onto those fields. A theme named like a layout shows
+only while that layout is active. The [gallery](https://herdr.dev/gallery) has community themes;
+none are installed.
+
+## Estro layout and mods
+
+Estro is [munza/herdr-mods](https://github.com/munza/herdr-mods)'s layout: sidebar on the left,
+session in the middle, a 368px right panel with Files, Changes, PRs and Issues, and a status bar
+with herdr-sessions at its right. It is installed **without Branch Issue** (Linear, not used) and
+with [jankeesvw/herdr-issues](https://github.com/jankeesvw/herdr-issues) (GitHub issues) in the
+Issues slot. Better Alerts is skipped: not reviewed, and its notifications use Linux `notify-send`.
+
+```shell
+inv herdr.install-mods
+herdr-app do layout.switch '{"name":"estro"}'
+```
+
+`tasks/herdr.py` clones each upstream source at the commit security-reviewed on 2026-11-23, never a
+branch: `munza/herdr-mods` at `1abf4870` (2026-11-19, Apache-2.0) and `jankeesvw/herdr-issues` at
+`15ffaad0` (2026-11-03). Bump a pin only after reviewing the diff. An upstream mod already installed
+is left alone (delete its folder to reinstall it); this repo's own mods are updated on every run.
+The layout is seeded: a machine that has it keeps its copy, so delete `layouts/estro.json` and
+re-run to take a newer one. Branch PR's Go helper is built with `GOTOOLCHAIN=local`.
+
+| **Mod**                | **What it does**                                                            | **Review verdict**                                                                                                                                        |
+| ---------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **better-sidebar**     | Spaces with branch, PR status icon and number, nested worktrees             | Safe. Runs `git`/`gh` read-only, at most once a minute per checkout. github.com remotes only                                                              |
+| **better-tabs**        | Draggable, wrapping tabs plus the panel toolbar                             | Safe. Only Herdr's own commands                                                                                                                           |
+| **better-files**       | File browser, Markdown preview, hand a file to an agent                     | **Quoting bug on Windows, unpatched** (below). Markdown previews load remote images                                                                       |
+| **better-changes**     | Git panel: stage, unstage, commit, amend, history, diffs                    | Safe. No discard/reset/push. "Stage all" doesn't confirm                                                                                                  |
+| **better-config**      | One settings dialog for every mod                                           | Safe, minor: the same quoting bug on mod folder names; writes backups to `~/.config/herdr-mods/`                                                          |
+| **better-icons**       | VS Code Material icons for the other mods, shipped, nothing downloaded      | Safe                                                                                                                                                      |
+| **branch-pr**          | The current branch's PR: blockers, checks, threads, merge, "Fix with agent" | Caveats: hands PR comments and CI logs to an agent (prompt injection from anyone who can comment); comments post in one click; merges confirm first       |
+| **issues** (jankeesvw) | GitHub issues for the focused terminal's repo                               | Caveats: buttons act on GitHub as you; reads the focused terminal's last 300 lines every 3s for `#123` references (local only)                            |
+| **herdr-sessions**     | Saves spaces and Claude sessions, restores them after a reboot (above)      | This repo's own. Runs `hc`, `herdr-app do` and `uv`; reads `~/.claude/sessions/`; writes only `~/.local/state/herdr-sessions/` and the spaces it restores |
+
+The shortcuts Better Sidebar, Better Files and Better Config offer in `keys.json` are not merged on
+purpose: once `keys.json` is edited, Herdr treats the whole file as yours and stops adding new
+default shortcuts on updates. Everything works from the toolbar. `Ctrl+Shift+L` switches back to the
+`main` layout.
+
+### Two local edits, made on a fresh copy only
+
+- **Better Tabs follows the session's title**
+  (`config/herdr-app/patches/better-tabs-launch-names.patch`). Better Tabs names a tab after what
+  runs in it: for Claude Code, the terminal title, which is the session's topic or its `/rename`
+  name. Tabs started from the **+** menu never got it: the menu names the tab "Claude Code", the
+  pane still reports the shell on Better Tabs' first look, and the name then matched nothing the
+  pane could give, so Better Tabs took it for one you typed. The patch treats a tab name equal to a
+  startable agent's name as Herdr's own. A name you type is still kept. A tab already stuck on a
+  name: rename it to nothing (`F2`, clear, Enter).
+- **Better Changes shows 100 files**, not 1000. The panel draws every row at once and Herdr cuts off
+  slow renders, so a repo with a few hundred changed files hangs it ("This view could not be
+  re-rendered"). The header still counts all changes. Mod settings → Better Changes changes it.
+
+### Known issues, deliberately left alone
+
+- **Better Files quoting bug (Windows).** It runs PowerShell with file names inside single quotes
+  and only escapes `'` (`files/shell.js:6`). PowerShell also treats typographic quotes (`’`, `‘`) as
+  quotes, so a file named like `x’;Start-Process calc;’` runs code when you expand its folder or
+  open it in the Files panel. The same bug is in Better Config, on mod folder names only. Not
+  patched: only own repos are opened, and a local patch would be lost on every re-copy. Avoid
+  expanding dependency folders and downloaded archives in the Files panel. On Linux, file names
+  reach the shell as separate arguments, so it doesn't apply there, but Better Files' open, reveal
+  and search actions call the macOS `open` and `mdfind` and fail.
+- **jankeesvw issues: remote images don't load on Windows.** The mod expects
+  `C:/Program Files/Git/bin/sh.exe`, which scoop's git doesn't have. Left as is: loading them would
+  act as a tracking pixel.
+- **GitHub Enterprise isn't supported** by Better Sidebar: `git/pr-status.js` only accepts
+  `github.com` remotes, so `GH_HOST` doesn't help.
+
+The upstream reports and the fork-or-patch decision for these are a plan of their own.
+
+### Uninstalling
+
+Delete the mod folders and `layouts/estro*`. Leftovers (all harmless): issues' cache in
+`data/issues/` and a few keys in `shared.json`; branch-pr's worktrees under `~/.herdr/worktrees/`
+and `branch.<name>.herdr-pr` entries in each repo's git config; better-config's backups in
+`~/.config/herdr-mods/`; herdr-sessions' snapshots in `~/.local/state/herdr-sessions/`.

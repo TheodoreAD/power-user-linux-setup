@@ -1,10 +1,10 @@
 """Herdr desktop app: the Estro layout and the mods it is built from.
 
 `[packages.herdr-app]` installs the app and seeds its settings; this adds what the app has no
-installer for. The source is win-configs' `herdr/README.md` ("Estro layout and mods" and "On
-Linux"), which was a script to paste. Its layout, icon and Better Tabs patch are copied verbatim
-into `config/herdr-app/` (from win-configs 4ddc4a4, 2026-11-25), so this repo can run it unaided
-and the next Linux machine gets the same thing.
+installer for, on Linux and Windows alike: the layout, icon and Better Tabs patch in
+`config/herdr-app/`, and this repo's own mods in `config/herdr-app/mods/`. `docs/herdr.md` is the
+page for a person. It all came from win-configs' `herdr/` (first copied from 4ddc4a4, 2026-11-25),
+which now points here: plans/2026-11-28-herdr-moves-here-from-win-configs.md.
 
 The mods are third-party JavaScript running with the user's access, so they come from the two
 commits that README records as security-reviewed on 2026-11-23, never from a branch. Bump a pin

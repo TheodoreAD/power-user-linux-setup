@@ -116,6 +116,7 @@ nav:
   - Shell & desktop:
       - zsh.md
       - terminal.md
+      - herdr.md
       - keybindings.md
       - shortcuts.md
       - screen_capture.md
