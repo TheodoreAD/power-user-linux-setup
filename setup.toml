@@ -1771,7 +1771,7 @@ description = """
 Herdr desktop app and its herdr-core/hc CLI — terminals and coding agents that keep running.
 
 It is also the controller side for reaching another machine (a Windows PC and its WSL distro) as a
-Herdr machine over SSH; the herdr-remote skill below sets that up.
+Herdr machine over SSH; the herdr-remote skill, installed with agent-skills, sets that up.
 
 herdr-app publishes no GitHub releases (tags only), so the channel is herdr.dev's own installer,
 read before it was declared (2026-11-27). It installs without root, under XDG paths: the app in
@@ -1781,9 +1781,9 @@ which puts herdr-core in ~/.local/bin and `hc` beside it unless an `hc` is alrea
 scripts verify a sha256 from the release manifest. Each download URL carries `?src=install` or
 `?src=reinstall` for herdr.dev's download counter, which is part of the download itself and carries
 no identifier. The app keeps herdr-core current itself; re-running the installer updates the app,
-which this method does not do once `herdr-app` exists. Settings, layout and mods for Linux are in
-win-configs' herdr/README.md and not deployed here:
-plans/2026-11-26-herdr-controller-skill-and-app.md.
+which this method does not do once `herdr-app` exists. The Estro layout and its mods, this repo's
+herdr-sessions mod included, are `inv herdr.install-mods` (tasks/herdr.py), which needs the app to
+have started once; docs/herdr.md covers both, on Linux and Windows.
 """
 method = "script"
 platforms = ["linux"]
@@ -1806,10 +1806,9 @@ check_cmd = "herdr-app"
 zshenv = "export HERDR_TELEMETRY=0"
 # Seeded once, before the app's first start, and the app's afterwards: Herdr rewrites the file
 # whenever a setting changes, which a seeded config_files destination expects (deploy.py's SEEDED
-# policy). The values are win-configs' herdr/settings.json without its `zoom`, which suits that
-# machine's display: CaskaydiaCove Nerd Font Mono, which [settings.fonts] installs, at its real
-# Light face (300), and telemetry off. Layout and mods are not deployed:
-# plans/2026-11-26-herdr-controller-skill-and-app.md.
+# policy). No `zoom`, which depends on the display: CaskaydiaCove Nerd Font Mono, which
+# [settings.fonts] installs, at its real Light face (300), and telemetry off. docs/herdr.md says
+# what each value is for.
 config_files = [{ src = "config/herdr-app/settings.json", dst = "~/.config/herdr-app/settings.json" }]
 
 [packages.telegram-desktop]
@@ -2572,20 +2571,4 @@ platforms = ["linux", "windows"]
 tags = ["dev"]
 skills = [
   { source = "npx", repo = "TheodoreAD/agent-skills", description = "Every cross-project convention skill this machine uses: storage-tech defaults per use case, invoke task naming, MCP server shipping, authoring and redeploying a skill, plans/ lifecycle, the *-polite-mcp conventions, Python design defaults, the shared research library, the session Bash audit, and what to persist from a session and where." },
-]
-
-[packages.herdr-remote]
-description = """
-Agent skill for enrolling a Windows PC and its WSL distro as Herdr machines over SSH.
-
-Authored in TheodoreAD/win-configs beside the Windows half of the setup it drives, with a doctor
-for either side. Linux only, because Linux is the controller; win-configs installs
-it on Windows itself. `names` pins it to this one skill, so anything else win-configs publishes
-later is not installed here unasked. plans/2026-11-26-herdr-controller-skill-and-app.md.
-"""
-method = "skill"
-platforms = ["linux"]
-tags = ["terminal", "ai"]
-skills = [
-  { source = "npx", repo = "TheodoreAD/win-configs", names = ["herdr-remote"], description = "Set up, check and repair Herdr on a Linux controller reaching a Windows machine and its WSL distro over SSH." },
 ]

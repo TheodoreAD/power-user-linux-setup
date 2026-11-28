@@ -41,14 +41,14 @@ stated: "in the end most things from win configs need to go to that project anyw
 
 ## What moves where
 
-| **win-configs**                        | **Here**                                | **Notes**                                                                                                                                                   |
-| -------------------------------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **`herdr/README.md`**                  | `docs/herdr.md` (new)                   | Install per OS, CLI, settings, Estro and mods, review verdicts, known issues, the Windows restart bug and its workaround, follow-up ideas                   |
-| **`herdr/settings.json`**              | `config/herdr-app/settings.json`        | Already here without `zoom`. Zoom is per display, so it stays out                                                                                           |
-| **`herdr/layouts/`, `herdr/patches/`** | `config/herdr-app/`                     | Already identical: delete win-configs' copies                                                                                                               |
-| **`scripts/herdr-sessions.py`**        | `config/herdr-app/mods/herdr-sessions/` | Rewritten cross-platform, with a mod beside it (below)                                                                                                      |
-| **`skills/herdr-remote/`**             | `agent-skills`                          | Every skill is authored there (global `AGENTS.md`). `[packages.herdr-remote]` changes its `repo` from `TheodoreAD/win-configs` to `TheodoreAD/agent-skills` |
-| **Store-held win-configs Herdr plans** | refiled for this repo                   | `herdr-session-panel`, `herdr-mods-enterprise-patch-and-upstream-reports`; the unscoped `professional-herdr-layout` gets `repo:` set                        |
+| **win-configs**                        | **Here**                                | **Notes**                                                                                                                                                                                        |
+| -------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **`herdr/README.md`**                  | `docs/herdr.md` (new)                   | Install per OS, CLI, settings, Estro and mods, review verdicts, known issues, the Windows restart bug and its workaround, follow-up ideas                                                        |
+| **`herdr/settings.json`**              | `config/herdr-app/settings.json`        | Already here without `zoom`. Zoom is per display, so it stays out                                                                                                                                |
+| **`herdr/layouts/`, `herdr/patches/`** | `config/herdr-app/`                     | Already identical: delete win-configs' copies                                                                                                                                                    |
+| **`scripts/herdr-sessions.py`**        | `config/herdr-app/mods/herdr-sessions/` | Rewritten cross-platform, with a mod beside it (below)                                                                                                                                           |
+| **`skills/herdr-remote/`**             | `agent-skills`                          | Every skill is authored there (global `AGENTS.md`). `[packages.agent-skills]` installs every skill there on Linux and Windows, so `[packages.herdr-remote]` is deleted rather than repointed     |
+| **Store-held win-configs Herdr plans** | refiled for this repo                   | `herdr-session-panel`, `herdr-mods-enterprise-patch-and-upstream-reports`. The unscoped `professional-herdr-layout` stays unscoped: it describes a separate repo for another setup, not this one |
 
 ## Open questions
 
@@ -95,3 +95,37 @@ after the window reopens catches it. The Task Scheduler route (`schedule`) is dr
 
 Commit order: helper + tests, mod, Estro, install task, docs, then the win-configs removal last, so
 nothing is ever in neither repo.
+
+## Progress
+
+- **Steps 1–5 done 2026-11-28**, from Windows: `948a218` (helper), `438dd79` (mod), `563b928`
+  (Estro), `661514c` (install task), `ce233c5` (docs). Changes of course: the Estro block is 180px,
+  not 140; the interpreter request is `>=3.11`, not `3.11`, so uv takes any installed Python at the
+  floor or above; `uv run` costs about 150 ms a call, and `exec` opened no console window.
+- **herdr-remote in agent-skills.** Its `assets/` moved into `scripts/` (agent-skills allows
+  `references/`, `scripts/` and `evals/` only), it gained `compatibility:` and the disclosure
+  section, and its scripts passed ruff there for the first time (30 findings, two `noqa: C901` on
+  the doctor functions). Its `evals/` are graded behaviour cases (`case.yaml` + graders), not the
+  JSON trigger cases agent-skills' other skills carry; kept as they are.
+- **Still open**: a run on Linux (`inv herdr.install-mods`, the mod's save, a test restore), then a
+  real reboot on Windows with the mod saving.
+
+## Ideas carried over from win-configs' README, not built
+
+win-configs' `herdr/README.md` kept these under "Ideas, not built" and "Follow-up plan". The
+upstream bug reports and the fork-or-patch decision are already the store plan
+`herdr-mods-enterprise-patch-and-upstream-reports`, and the layout and local-server ideas are the
+unscoped `professional-herdr-layout`. Nothing else holds these three:
+
+- **One list of all my open PRs across repos.** None of the mods do it. It is one
+  `gh search prs --author @me --state open` call, so a small custom panel would do.
+  [Cockpit](https://github.com/quaresc/cockpit) does it, but for macOS and Linux only.
+- **Report the Better Tabs naming fix upstream** to munza, with
+  `config/herdr-app/patches/better-tabs-launch-names.patch` as the change.
+- **An orchestrator agent in the Herdr TUI** (not the desktop app): Claude in a `herdr` pane with
+  the official skill (`npx skills add herdrdev/herdr --skill herdr -g`) and a brief to split work,
+  start helpers with `herdr agent start <name> --kind claude --pane <id>`, delegate with
+  `herdr agent prompt <name> "<task>" --wait --timeout 600000` and collect with `herdr agent read`,
+  never approving a blocked helper's prompts for the user. Caveats: agent state is read from the
+  screen, so an unrecognised approval dialog can look idle; waits are unbounded without `--timeout`;
+  no tmux inside panes.
