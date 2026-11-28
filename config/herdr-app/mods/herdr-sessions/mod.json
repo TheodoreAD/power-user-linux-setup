@@ -1,0 +1,7 @@
+{
+  "place": "none",
+  "palette": [
+    { "title": "Save sessions now", "command": "herdr-sessions.save", "words": "herdr snapshot spaces claude" },
+    { "title": "Restore sessions", "command": "herdr-sessions.restore", "words": "herdr reboot resume spaces claude" }
+  ]
+}
