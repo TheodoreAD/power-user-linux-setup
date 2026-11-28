@@ -107,8 +107,73 @@ nothing is ever in neither repo.
   section, and its scripts passed ruff there for the first time (30 findings, two `noqa: C901` on
   the doctor functions). Its `evals/` are graded behaviour cases (`case.yaml` + graders), not the
   JSON trigger cases agent-skills' other skills carry; kept as they are.
-- **Still open**: a run on Linux (`inv herdr.install-mods`, the mod's save, a test restore), then a
-  real reboot on Windows with the mod saving.
+- **Step 6 done 2026-11-28**: win-configs `071e009` (pointers) and `cea15ca` (removal); agent-skills
+  `e654306` and `7d3f552`; `[packages.herdr-remote]` deleted in `67d363e`. The Windows machine now
+  has herdr-remote installed globally from agent-skills.
+- **Still open**: the Linux checklist below, then a real reboot on Windows with the mod saving.
+
+## On the Linux machine, next — do these in order
+
+Written 2026-11-28 from Windows, so a Linux session told "do the Herdr Linux checklist" needs
+nothing pasted. Tick each item here as it is done, with what it printed, and commit as you go.
+Nothing below has been run on Linux yet: the helper's `/proc` process tree, its boot time from
+`/proc/stat`, and its Unix resume command are unit-tested only.
+
+1. **Pull** this repo and agent-skills. Both pushed everything on 2026-11-28 (this repo at `67d363e`
+   or later, agent-skills at `7d3f552` or later).
+2. **Re-source herdr-remote.** Linux installed it from `TheodoreAD/win-configs`, which no longer has
+   it, so `skills update` would fail or keep a stale copy. Run
+   `npx skills remove -g herdr-remote -y`, then `inv ai.install-skills`, which installs it with the
+   rest of agent-skills. Check that `~/.agents/skills/herdr-remote/scripts/hc-via-b64` exists, and
+   that `~/.agents/.skill-lock.json` names agent-skills as its source. Then run
+   `python3 ~/.agents/skills/herdr-remote/scripts/herdr-remote.py doctor`. It should match its last
+   Linux run: the scripts were reformatted and lint-fixed in agent-skills, and that was verified on
+   Windows only. `~/.local/bin/herdr-via-wsl` is unchanged; reinstall it from `scripts/` only if the
+   doctor says so.
+3. **`uv` on Herdr's PATH.** The mod runs `uv run --no-project --python '>=3.11'`. Check that the
+   PATH herdr-core started with finds `uv` (`hc exec uv --version`). If not, the mod's label shows
+   the error. Fix the PATH rather than the mod.
+4. **Take the new Estro.** The layout is seeded, so this machine keeps its old copy. If
+   `~/.config/herdr-app/layouts/estro.json` matches the previous version
+   (`git show 948a218:config/herdr-app/layouts/estro.json`), delete it. Otherwise it carries your
+   own edits: add the `status-row` block by hand instead. Then run `inv herdr.install-mods`,
+   `herdr-app do layout.switch '{"name":"estro"}'` and `herdr-app status` (no errors). The status
+   bar should show "sessions saved HH:MM" within a few seconds.
+5. **Save.** `python3 ~/.config/herdr-app/mods/herdr-sessions/herdr_sessions.py save`, then `list`.
+   The Claude session count must equal the number of panes running Claude (`hc ls` shows
+   `agent: claude-code`). A miss means the `/proc` walk didn't reach claude from the pane's shell.
+   Compare `hc get <t> --json` `pid` with claude's ancestry (`ps -o pid,ppid,comm`).
+6. **Restore a test snapshot.** Copy the newest snapshot. In the copy, keep one space, give it a new
+   `id` and the name `restore-test`, and keep one Claude pane whose session is not running. Run
+   `restore --dry-run <copy>`, then `restore <copy>`. Check: the space and its splits appear; the
+   Claude pane resumes that session; after `/exit` the pane stays a shell (the
+   `<shell> -c 'claude --resume …; exec <shell>'` form). Close the test space afterwards.
+7. **Palette.** Restore sessions with no snapshot from before this boot shows "Nothing to restore".
+
+## A gap the Linux reboot will hit: restore skips spaces that survived
+
+`restore` skips any space whose id still exists. On Windows a reboot deletes the spaces, so that
+rule is right. On Linux a reboot keeps them: every kept terminal comes back as a shell with the same
+address, so every space looks "still open" and **no Claude session is resumed**. The same happens on
+Windows whenever the spaces survive, for instance after `hc server stop` before a restart. Fix this
+before relying on the mod on Linux:
+
+- For a space that still exists, compare its panes with the snapshot by terminal address (unchanged
+  after recovery). Where a saved pane had a Claude session that is not running now, and the live
+  pane is an idle recovered shell (no agent status), type `claude --resume <id>` into it with
+  `hc send <t> "claude --resume <id>"`, after `cd` to the session's folder if the shell is
+  elsewhere.
+- Show those in the dry-run as `resume in t12: claude --resume …`, so the confirm dialog lists them.
+- Unit-test it with a doc where the space survives and the pane's terminal is live with no claude
+  descendant. Then do the real test: a Linux reboot with two Claude panes, Restore from the palette,
+  and both sessions back.
+
+[DECISION: resume into the surviving pane with `hc send` rather than closing and recreating the
+space: it keeps the user's splits at their sizes, which recreation cannot.]
+
+[UNVERIFIED: that a recovered pane's terminal address survives a Linux reboot as herdr-core's docs
+say ("a lost terminal gets a shell in its last folder, with the same address"), and that its `argv`
+is the shell, so the claude-descendant test reads it as not running.]
 
 ## Ideas carried over from win-configs' README, not built
 
