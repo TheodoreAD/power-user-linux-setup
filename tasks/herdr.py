@@ -73,15 +73,27 @@ def mod_names() -> list[str]:
     return [Path(path).name for source in _SOURCES for path in source.mods] + [_BRANCH_PR]
 
 
-def managed_files() -> list[deploy.Managed]:
-    """The Estro layout and its Issues icon.
+_OWN_MODS_DIR = _REPO_ROOT / "config" / "herdr-app" / "mods"
 
-    CONFIG_FILE, so seeded rather than owned: a layout is something a person rearranges in the app,
-    and an edit made there is theirs to keep, not drift to report. Not `config_files` on the
-    package, because a declared destination is one `inv verify.all` requires after every setup,
-    and this one exists only once somebody has run this task.
+
+def own_mod_names() -> list[str]:
+    """This repo's own mods (`config/herdr-app/mods/<name>/`), reviewed here rather than pinned."""
+    return sorted(p.name for p in _OWN_MODS_DIR.iterdir() if (p / "mod.json").is_file())
+
+
+def managed_files() -> list[deploy.Managed]:
+    """The Estro layout and its Issues icon, and every file of this repo's own mods.
+
+    The layout is CONFIG_FILE, so seeded rather than owned: a layout is something a person
+    rearranges in the app, and an edit made there is theirs to keep, not drift to report. A machine
+    that already has it therefore keeps its copy when the source changes; delete
+    `layouts/estro.json` and re-run to take the new one. The own mods are MANAGED_FILE: this repo
+    is their source, so a changed source redeploys them, and a hand edit is shown before it is
+    overwritten. Not `config_files` on the package, because a declared destination is one
+    `inv verify.all` requires after every setup, and these exist only once somebody has run this
+    task.
     """
-    return [
+    layouts = [
         deploy.Managed(
             path=APP_HOME / "layouts" / name,
             package="herdr-app",
@@ -90,6 +102,18 @@ def managed_files() -> list[deploy.Managed]:
         )
         for name in ("estro.json", "estro-issues.svg")
     ]
+    own = [
+        deploy.Managed(
+            path=MODS_DIR / name / file.name,
+            package="herdr-app",
+            source=file.relative_to(_REPO_ROOT).as_posix(),
+            mechanism=deploy.Mechanism.MANAGED_FILE,
+        )
+        for name in own_mod_names()
+        for file in sorted((_OWN_MODS_DIR / name).iterdir())
+        if file.is_file()
+    ]
+    return layouts + own
 
 
 def _limit_changes(mod_json: Path) -> None:
@@ -104,8 +128,9 @@ def _limit_changes(mod_json: Path) -> None:
 def install_mods(c: Context):
     """Install the Estro layout and its mods into Herdr, from the reviewed upstream commits.
 
-    Start Herdr once first, so it creates its config folder. Never replaces a mod that is already
-    there: delete that mod's folder to reinstall it. Afterwards, switch to the layout with
+    Start Herdr once first, so it creates its config folder. Never replaces an upstream mod that is
+    already there: delete that mod's folder to reinstall it. This repo's own mods
+    (`config/herdr-app/mods/`, herdr-sessions) are updated on every run. Afterwards, switch to the layout with
     `herdr-app do layout.switch '{"name":"estro"}'`.
     """
     if not MODS_DIR.is_dir():
@@ -144,7 +169,8 @@ def install_mods(c: Context):
         _limit_changes(MODS_DIR / "better-changes" / "mod.json")
 
     for managed in managed_files():
+        managed.path.parent.mkdir(parents=True, exist_ok=True)
         deploy.deploy(managed)
-    for name in mod_names():
+    for name in [*mod_names(), *own_mod_names()]:
         c.run(f"herdr-app check {MODS_DIR / name}")
     print("""[herdr] done — switch to it with: herdr-app do layout.switch '{"name":"estro"}'""")

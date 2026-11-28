@@ -67,12 +67,33 @@ def test_install_mods_copies_every_mod_and_seeds_the_layout(app_home):
 
     herdr.install_mods(context)
 
-    assert sorted(p.name for p in (app_home / "mods").iterdir()) == sorted(herdr.mod_names())
+    every = [*herdr.mod_names(), *herdr.own_mod_names()]
+    assert sorted(p.name for p in (app_home / "mods").iterdir()) == sorted(every)
     assert (app_home / "layouts" / "estro.json").is_file()
     assert (app_home / "layouts" / "estro-issues.svg").is_file()
     assert [c for c in context.commands if c.startswith("herdr-app check")] == [
-        f"herdr-app check {app_home / 'mods' / name}" for name in herdr.mod_names()
+        f"herdr-app check {app_home / 'mods' / name}" for name in every
     ]
+
+
+def test_install_mods_updates_this_repos_own_mod_but_not_an_upstream_one(app_home, monkeypatch, tmp_path):
+    """An own mod's source is this repo, so a re-run after it changed brings the new version; an
+    upstream mod already there is left alone, as above."""
+    own = tmp_path / "own"
+    (own / "herdr-sessions").mkdir(parents=True)
+    (own / "herdr-sessions" / "mod.json").write_text('{"v": 1}\n', encoding="utf-8")
+    monkeypatch.setattr(herdr, "_OWN_MODS_DIR", own)
+    monkeypatch.setattr(herdr, "_REPO_ROOT", tmp_path)
+    monkeypatch.setattr(deploy, "_REPO_ROOT", tmp_path)
+    (tmp_path / "config" / "herdr-app" / "layouts").mkdir(parents=True)
+    for name in ("estro.json", "estro-issues.svg"):
+        (tmp_path / "config" / "herdr-app" / "layouts" / name).write_text("{}\n", encoding="utf-8")
+    herdr.install_mods(_Recorder(app_home / "mods"))
+
+    (own / "herdr-sessions" / "mod.json").write_text('{"v": 2}\n', encoding="utf-8")
+    herdr.install_mods(_Recorder(app_home / "mods"))
+
+    assert (app_home / "mods" / "herdr-sessions" / "mod.json").read_text(encoding="utf-8") == '{"v": 2}\n'
 
 
 def test_install_mods_clones_each_source_at_its_reviewed_commit(app_home):
