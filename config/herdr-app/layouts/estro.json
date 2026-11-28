@@ -231,14 +231,34 @@
           "gap": 8
         },
         {
-          "id": "status",
-          "type": "block",
-          "content": {
-            "mod": "workspace-status"
-          },
+          "id": "status-row",
+          "type": "row",
+          "children": [
+            {
+              "id": "status",
+              "type": "block",
+              "content": {
+                "mod": "workspace-status"
+              },
+              "size": {
+                "weight": 1
+              }
+            },
+            {
+              "id": "sessions",
+              "type": "block",
+              "content": {
+                "mod": "herdr-sessions"
+              },
+              "size": {
+                "px": 180
+              }
+            }
+          ],
           "size": {
             "px": 28
-          }
+          },
+          "resizable": false
         }
       ],
       "resizable": false
