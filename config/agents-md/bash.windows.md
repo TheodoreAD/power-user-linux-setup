@@ -35,6 +35,20 @@ reviewable:
   for quick one-liners.
 - **Always ask the user whether a script should be saved for reuse.**
 
+### Checking Linux-side behaviour from the Windows machine
+
+**Use WSL, without asking first.** Install through power-user-linux-setup in the Ubuntu distro
+(`install.sh --dev`, then `inv wsl.install`), clone the personal repos into WSL's `~/projects`, and
+treat the whole distro as disposable: the scripts rebuild it. Nothing is committed from there, so
+`inv identity.init` can be skipped.
+
+- **Work on the distro's own disk** (`/home/...`), never under `/mnt/c`, which is far slower.
+- **Call it as `wsl.exe -d <distro> -e zsh -lic '…'`.** Plain `wsl.exe -- …` runs through the login
+  shell, which expands `$var` before your script sees it. A `bash -lc` lacks nvm's node, so `npx`
+  silently resolves to the Windows one.
+- **WSL is not the Linux machine.** It has none of that machine's transcripts, stores or clones, so
+  a measurement over its history, or a check of its own config, still runs there.
+
 ### Running a Python project's tools on the Windows machine [needs venv-shims]
 
 **Run `python`, `pytest`, `inv` and `invoke` bare.** Each is a shim first on the user `PATH` that

@@ -370,6 +370,7 @@ than doing nothing.
 - [Something the user wrote looks like a typo or mental slip](#something-the-user-wrote-looks-like-a-typo-or-mental-slip)
 - [Ending a turn with a next step](#ending-a-turn-with-a-next-step)
 - [Writing up research, notes, a plan or a design](#writing-up-research-notes-a-plan-or-a-design)
+- [Checking Linux-side behaviour from the Windows machine](#checking-linux-side-behaviour-from-the-windows-machine)
 
 ## Changing `~/.claude/settings.json`
 
@@ -2221,6 +2222,36 @@ first thing to run, not the retry.
   must, and the consequence is worse — those are published at the moment they are created, so a
   truncated one is visible before anyone notices. Not observed, so it is reasoning rather than
   evidence; the rule already names both bodies.
+
+## Checking Linux-side behaviour from the Windows machine
+
+**A stated permission, then measured.** The user, 2026-11-29, in an agent-skills session on the
+Windows machine: "you may test anything you need linux-side by installing things with
+power-user-linux-setup in wsl, cloning the repos in wsl under ~/projects and going wild there, we
+can always tear it down and recreate with the scripts". And, on 2026-11-30, while it was in use:
+"make sure to use the native fs, not the windows disk … the performance will be terrible otheriwse".
+
+The first use, 2026-11-30, Ubuntu 24.04 under WSL2 on the Windows machine, all local:
+
+- **What it was good for:** agent-skills' full suite ran in 25 s, against about 7.5 minutes on
+  Windows, including the symlink and POSIX tests Windows skips. Four plan-conveyor fixes were
+  verified end to end through the real CLI. A Claude Code probe there overturned a claim
+  agent-skills had recorded from Windows: a user-wide skill copy shadows the project's, not the
+  reverse.
+- **The login-shell trap:** after `inv wsl.install` made zsh the login shell, a
+  `wsl.exe -- bash -lc '… $r …'` clone loop received an empty `$r`. zsh had expanded it first, and
+  the loop cloned `https://github.com/<owner>/.git` and hung. `wsl.exe -e` runs the command without
+  an intermediate shell.
+- **The node trap:** under `bash -lc`, nvm's node is not on PATH, because PULSE sets nvm up for zsh.
+  `npx` then resolved to the Windows binary through WSL's PATH interop and ran in `C:\Windows`, and
+  `inv agents.install-skills` failed with `Local path does not exist: C:\Windows\skills`. `zsh -lic`
+  avoids both traps.
+- **The limit:** a fresh distro holds none of the Linux machine's transcripts, stores or clones. The
+  corpus measurements agent-skills filed, and setting that machine's plan-conveyor config, stayed
+  with the Linux machine.
+
+**Form (criterion 4):** a stated permission plus two traps of the agent-cannot-know kind, so a
+positive recipe, the exact invocation, rather than a prohibition.
 
 ## Running a Python project's tools on the Windows machine
 
