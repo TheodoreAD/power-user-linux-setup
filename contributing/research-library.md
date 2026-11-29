@@ -18,7 +18,7 @@ with a shell export and a loop.
 | Piece                      | Field                           | Why                                                                                                              |
 | -------------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | `RESEARCH_HOME=~/research` | `zshenv`                        | Every project references `$RESEARCH_HOME/...` instead of a hardcoded path, so the location is one edit to change |
-| `research-update`          | `wrapper-script`/`content_file` | Refreshes every clone under `repos/` — see `config/research-update.sh`                                           |
+| `research-update`          | `wrapper-script`/`content_file` | Runs the skill's `library.py update`, then `check` — see `config/research-update.sh`                             |
 | `Read(//…/research/**)`    | `claude_permissions_allow`      | Curated, read-only reference material; see below                                                                 |
 
 **Location: plain `~/research/`, not `~/.local/share/research/`.** The XDG-paths convention this
@@ -26,10 +26,13 @@ repo otherwise enforces ("user tool installs go to `~/.local/share/<tool>`") is 
 installs cluttering `$HOME`. This is human-facing content opened directly — PDFs, epubs, source you
 read — so it behaves more like `~/Documents` than a program's data directory.
 
-**`research-update` does a shallow fetch and hard reset**, not a merge: these are disposable
-reference clones, not working copies with local commits to preserve. The skill documents the
-pinned-tag trap that makes a clone silently report "up to date" forever; the fix belongs in the
-clone's fetch refspec, not in this script.
+**`research-update` is one call into the skill's script**, `library.py update` and then
+`library.py check`, so a refresh has one implementation, and it belongs to the skill. Until
+2026-11-30 it was its own loop of `git fetch --depth 1` and a hard reset. That read no provenance,
+so it cut a clone deepened on purpose back to depth 1. `update` refreshes each entry at the depth
+its `SOURCE.md` records. `check` reports what a refresh cannot see, such as a clone pinned to a tag
+that never moves. It only reports and never repairs, and its findings do not change the exit status.
+Without the skill installed, the wrapper says where the script comes from and exits 1.
 
 **Deliberately no symlink from inside any repo into `~/research`.** That would reintroduce ambient
 exposure to repo-scoped agents, which is the entire reason the library lives outside every repo.

@@ -2433,8 +2433,8 @@ description = """
 Shared, cross-project research library at ~/research — vendor repo clones, PDFs/epubs, and
 mirrored docs pages, kept outside every git repo. They are readable and updatable from any
 project without duplicating clones per-repo, or exposing them to repo-scoped agent reads by
-default. Deploys the RESEARCH_HOME env var and a research-update script that refreshes every
-shallow clone under $RESEARCH_HOME/repos/.
+default. Deploys the RESEARCH_HOME env var and a research-update script that refreshes the
+library and checks it, through the research-library skill's library.py.
 """
 method = "wrapper-script"
 platforms = ["linux"]
