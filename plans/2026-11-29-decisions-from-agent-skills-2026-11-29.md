@@ -66,3 +66,22 @@ rule names a command that exists.
    `plans.py config set archive_stores '["<root>", …]'` with the six roots `doctor` lists there,
    then `doctor`. The six rows should move from `problems` to "archived by choice". If PULSE manages
    the plan-conveyor config, put the key in that template instead.
+
+## Progress 2026-11-30
+
+Done from an agent-skills session on the Windows machine, with the user's approval to work here:
+
+- **Item 1, done in `a59707f`:** `claude_account_sync` in `[packages.claude-code]`, applied by
+  `inv ai.install-skills`. Verified in WSL: both keys set on the first run, "already up to date" on
+  the second, and a fresh `claude -p` session listed no `anthropic-skills:` entries. The Windows
+  machine's own pin is filed for win-configs, which owns its settings.json.
+- **Item 2, nothing to build:** `claude_plugins` (`_apply_declared_plugins`) already declares
+  adopted plugins from this repo's own marketplace, and evaluation installs stay manual. That is the
+  rule as decided.
+- **The WSL permission, done in `32b6b53`:** "Checking Linux-side behaviour from the Windows
+  machine" in `config/agents-md/bash.windows.md`, with its evidence section, deployed on the Windows
+  machine.
+- **Items 4 and 5 remain:** PULSE does not deploy the plan-conveyor config (`[packages.plan-store]`
+  says it lives in `~/.config/plan-conveyor/config.toml`), so both are edits on the Linux machine
+  itself.
+- **Item 3 remains:** it waits for `scan --mode outgoing` in agent-skills.
