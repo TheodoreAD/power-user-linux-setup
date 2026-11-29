@@ -44,8 +44,7 @@ The user's own words, from the agent-skills session above:
 
 ## Open questions
 
-None for the user. Item 3's wording waits for agent-skills to ship `scan --mode outgoing`, so the
-rule names a command that exists.
+None for the user. All that is left, items 4 and 5, are two config lines on the Linux machine.
 
 ## Recommended direction
 
@@ -84,4 +83,6 @@ Done from an agent-skills session on the Windows machine, with the user's approv
 - **Items 4 and 5 remain:** PULSE does not deploy the plan-conveyor config (`[packages.plan-store]`
   says it lives in `~/.config/plan-conveyor/config.toml`), so both are edits on the Linux machine
   itself.
-- **Item 3 remains:** it waits for `scan --mode outgoing` in agent-skills.
+- **Item 3, done in `80ef841`:** agent-skills shipped `scan --mode outgoing` (`d5376d7`), and the
+  public-repo rule now prescribes it before every push in place of `--mode staged` before every
+  commit. It is deployed on the Windows machine.
