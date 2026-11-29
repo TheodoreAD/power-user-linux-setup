@@ -43,9 +43,8 @@ Its findings never change the exit status.
 
 Settled 2026-11-30 by `3918f3c`, filed from agent-skills: the whole wrapper became a call into
 `library.py` (`update`, then `check`), so the dependency on the installed skill is total and
-deliberate. Without the skill, the wrapper says where the script comes from and exits
-
-1. A refresh that silently skipped would be worse.
+deliberate. Without the skill, the wrapper says where the script comes from and fails with exit
+status one. A refresh that silently skipped would be worse.
 
 The question as it stood: does `research-update` want a hard dependency on an installed skill? It is
 deployed to `~/.local/bin` from this repo and the skill is installed separately, so the check has to
