@@ -1297,6 +1297,15 @@ claude_auto_mode.allow = [
 # this changes nothing at all. Synced by `inv ai.install-skills` (asks before replacing a different
 # explicit value). Re-measure with `fitness.py budget` from the `skill-fitness` skill.
 claude_skill_listing_budget_fraction = 0.03
+# Claude Code syncs the skills and plugins enabled on the signed-in claude.ai account into terminal
+# sessions, on by default since 2.1.275 (CHANGELOG: "opt out with `syncClaudeAiSkills: false` or
+# `syncClaudeAiPlugins: false`"). Pinned off. The user, 2026-11-29: "i don't want any sync with a
+# particular vendor without understanding all the dependencies it creates and why i need it". The
+# Windows machine shows what it brings: 13 `anthropic-skills:*` skills, about 9,500 listing
+# characters, in every session. Turning it on is a later decision, once what it installs, what reads
+# it and what it would replace are written down. Synced by `inv ai.install-skills` (asks before
+# replacing a different explicit value).
+claude_account_sync = { syncClaudeAiSkills = false, syncClaudeAiPlugins = false }
 # Where the harness itself puts per-session scratch (`/tmp/claude-1000/<project>/<session>/
 # scratchpad`) and background-job tmp (`~/.claude/jobs/<id>/tmp`). Outside every repo, so without
 # this every scratch write prompts under acceptEdits. File access only — nothing loads from here.

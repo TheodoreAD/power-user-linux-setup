@@ -597,6 +597,45 @@ def _apply_declared_skill_listing_budget(*, yes: bool = False) -> None:
     print(f"[ai.install-skills] {util.CLAUDE_SETTINGS}: skillListingBudgetFraction set to {declared!r}")
 
 
+def _apply_declared_account_sync(*, yes: bool = False) -> None:
+    """Sync `[packages.claude-code]`'s `claude_account_sync` table into ~/.claude/settings.json,
+    one top-level key per entry, with the same three outcomes as the scalars above: absent -> set;
+    equal -> no-op; different -> ask before replacing (declines by default, `yes` confirms).
+
+    The table pins Claude Code's syncing of a claude.ai account's skills and plugins into terminal
+    sessions (`syncClaudeAiSkills`, `syncClaudeAiPlugins`, added in Claude Code 2.1.275 and on by
+    default). Its keys are the settings names verbatim, so nothing translates them. A vendor feature
+    that installs content by default is a decision rather than a default. The user, 2026-11-29: "i
+    don't want any sync with a particular vendor without understanding all the dependencies it
+    creates and why i need it". setup.toml carries the pin and the reason.
+    """
+    declared = _package_here("claude-code").get("claude_account_sync")
+    if not declared:
+        return
+
+    settings = util.load_claude_settings()
+    changed = False
+    for key, value in declared.items():
+        current: object = settings.get(key)
+        matches = bool(current == value)
+        if util.DRY_RUN:
+            print(f"[ai.install-skills] {key}: {util.ok_label(matches)}")
+            continue
+        if matches:
+            print(f"[ai.install-skills] {key}: already up to date")
+            continue
+        if current is not None and not _confirm_replace(
+            f"~/.claude/settings.json already sets {key}={current!r} — replace it with {value!r}?", yes=yes
+        ):
+            print(f"[ai.install-skills] {key}: left existing value in place")
+            continue
+        settings[key] = value
+        changed = True
+        print(f"[ai.install-skills] {util.CLAUDE_SETTINGS}: {key} set to {value!r}")
+    if changed:
+        util.write_claude_settings(settings)
+
+
 def _apply_declared_statusline(*, yes: bool = False) -> None:
     """Point ~/.claude/settings.json's top-level `statusLine` key at the managed script, declared
     via `[packages.claude-statusline]`'s `claude_statusline` field.
@@ -853,7 +892,8 @@ def install_skills(c: Context, dir: str | None = None, yes: bool = False, skill:
     `claude_additional_directories` entry into ~/.claude/settings.json, syncs the declared
     `claude_default_mode`, `claude_auto_mode`, `claude_skill_listing_budget_fraction` and
     `claude_statusline` values into `permissions.defaultMode` / `autoMode` /
-    `skillListingBudgetFraction` / `statusLine`, merges every declared `claude_hooks` command into
+    `skillListingBudgetFraction` / `statusLine`, pins each `claude_account_sync` key
+    (`syncClaudeAiSkills`, `syncClaudeAiPlugins`), merges every declared `claude_hooks` command into
     `hooks`, installs every declared `claude_plugins` entry from config/claude-plugins/, and checks
     for GitHub Copilot (see docs/claude-code.md).
 
@@ -893,6 +933,7 @@ def install_skills(c: Context, dir: str | None = None, yes: bool = False, skill:
         _apply_declared_default_mode(yes=yes)
         _apply_declared_auto_mode(yes=yes)
         _apply_declared_skill_listing_budget(yes=yes)
+        _apply_declared_account_sync(yes=yes)
         _apply_declared_statusline(yes=yes)
         _apply_declared_hooks()
         _apply_declared_plugins()

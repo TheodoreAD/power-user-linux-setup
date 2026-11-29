@@ -574,6 +574,7 @@ def _stub_skills_task_helpers(monkeypatch, calls):
     monkeypatch.setattr(ai, "_apply_declared_default_mode", lambda *, yes: calls.append(("mode", yes)))
     monkeypatch.setattr(ai, "_apply_declared_auto_mode", lambda *, yes: calls.append(("auto", yes)))
     monkeypatch.setattr(ai, "_apply_declared_skill_listing_budget", lambda *, yes: calls.append(("budget", yes)))
+    monkeypatch.setattr(ai, "_apply_declared_account_sync", lambda *, yes: calls.append(("sync", yes)))
     monkeypatch.setattr(ai, "_apply_declared_statusline", lambda *, yes: calls.append(("statusline", yes)))
     monkeypatch.setattr(ai, "_apply_declared_hooks", lambda: calls.append(("hooks",)))
     monkeypatch.setattr(ai, "_apply_declared_plugins", lambda: calls.append(("plugins",)))
@@ -594,6 +595,7 @@ def test_skills_task_default_dir_applies_permissions_and_threads_yes(monkeypatch
     assert ("mode", True) in calls
     assert ("auto", True) in calls
     assert ("budget", True) in calls
+    assert ("sync", True) in calls
     assert ("statusline", True) in calls
     assert ("plugins",) in calls
     assert ("copilot",) in calls
@@ -813,8 +815,9 @@ def _stub_declared_statusline_package(monkeypatch, value=_DECLARED_STATUSLINE):
             "claude_skill_listing_budget_fraction",
             lambda: ai._apply_declared_skill_listing_budget(yes=True),
         ),
+        ("claude-code", "claude_account_sync", lambda: ai._apply_declared_account_sync(yes=True)),
     ],
-    ids=["statusline", "default-mode", "auto-mode", "budget"],
+    ids=["statusline", "default-mode", "auto-mode", "budget", "account-sync"],
 )
 def test_a_single_value_setting_from_another_platforms_package_is_never_applied(monkeypatch, package, field, apply):
     # On Windows, `--yes` once replaced the machine's PowerShell statusLine with Linux's bash one.
@@ -1198,6 +1201,74 @@ def test_apply_declared_budget_treats_a_declared_zero_as_declared(monkeypatch):
     ai._apply_declared_skill_listing_budget()
 
     assert written == [{"skillListingBudgetFraction": 0.0}]
+
+
+# ---------------------------------------------------------------------------
+# _apply_declared_account_sync — the same three outcomes, once per key
+# ---------------------------------------------------------------------------
+
+_PINNED_OFF = {"syncClaudeAiSkills": False, "syncClaudeAiPlugins": False}
+
+
+def _stub_declared_account_sync(monkeypatch, value=_PINNED_OFF):
+    monkeypatch.setattr(
+        util,
+        "load_config",
+        lambda: {"packages": {"claude-code": {"platforms": EVERYWHERE, "enabled": True, "claude_account_sync": value}}},
+    )
+
+
+def test_apply_declared_account_sync_pins_both_keys_when_absent(monkeypatch, capsys):
+    _stub_declared_account_sync(monkeypatch)
+    monkeypatch.setattr(util, "load_claude_settings", lambda: {"theme": "dark"})
+    written = []
+    monkeypatch.setattr(util, "write_claude_settings", written.append)
+    monkeypatch.setattr(ui, "ask", _fail_if_asked("no existing value, must never prompt"))
+
+    ai._apply_declared_account_sync()
+
+    assert written == [{"theme": "dark", "syncClaudeAiSkills": False, "syncClaudeAiPlugins": False}]
+    out = capsys.readouterr().out
+    assert "syncClaudeAiSkills set to False" in out
+    assert "syncClaudeAiPlugins set to False" in out
+
+
+def test_apply_declared_account_sync_noop_when_already_pinned(monkeypatch, capsys):
+    _stub_declared_account_sync(monkeypatch)
+    monkeypatch.setattr(util, "load_claude_settings", lambda: dict(_PINNED_OFF))
+    monkeypatch.setattr(util, "write_claude_settings", _fail_if_asked("already pinned, must never write"))
+    monkeypatch.setattr(ui, "ask", _fail_if_asked("already pinned, must never prompt"))
+
+    ai._apply_declared_account_sync()
+
+    assert capsys.readouterr().out.count("already up to date") == 2
+
+
+def test_apply_declared_account_sync_asks_per_key_and_keeps_a_declined_one(monkeypatch, capsys):
+    """A user who turned the skill sync on by hand is asked about that key alone; declining it leaves
+    it on, and the other key is still pinned."""
+    _stub_declared_account_sync(monkeypatch)
+    monkeypatch.setattr(util, "load_claude_settings", lambda: {"syncClaudeAiSkills": True})
+    written = []
+    monkeypatch.setattr(util, "write_claude_settings", written.append)
+    asked = []
+    monkeypatch.setattr(ui, "ask", lambda question, *a, **k: asked.append(question) or False)
+
+    ai._apply_declared_account_sync()
+
+    assert len(asked) == 1
+    assert "syncClaudeAiSkills=True" in asked[0]
+    assert written == [{"syncClaudeAiSkills": True, "syncClaudeAiPlugins": False}]
+    assert "syncClaudeAiSkills: left existing value in place" in capsys.readouterr().out
+
+
+def test_apply_declared_account_sync_noop_when_nothing_declared(monkeypatch):
+    monkeypatch.setattr(
+        util, "load_config", lambda: {"packages": {"claude-code": {"platforms": EVERYWHERE, "enabled": True}}}
+    )
+    monkeypatch.setattr(util, "load_claude_settings", _fail_if_asked("nothing declared, must never read settings"))
+
+    ai._apply_declared_account_sync()
 
 
 # --- static Claude permissions (allow / deny / ask) --------------------------------------------
