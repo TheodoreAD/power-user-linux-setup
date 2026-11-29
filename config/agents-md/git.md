@@ -13,9 +13,12 @@ Check it mechanically rather than by reading carefully. The agent writing the se
 that does not know it is doing something wrong.
 
 ```shell
-python3 ~/.agents/skills/plan-conveyor/scripts/plans.py scan --mode staged   # before the commit
-python3 ~/.agents/skills/plan-conveyor/scripts/plans.py scan --mode history  # what is already published
+python3 ~/.agents/skills/plan-conveyor/scripts/plans.py scan --mode outgoing  # before every push
+python3 ~/.agents/skills/plan-conveyor/scripts/plans.py scan --mode history   # what is already published
 ```
+
+**One scan per push, of exactly what that push publishes, and push only when it exits 0.** Commits
+can go unscanned until then, since nothing is published before the push.
 
 It derives the forbidden names from this machine's own project roots, so nothing has to be listed
 anywhere — a list of clients is itself the thing that must not be written down in a public repo. An

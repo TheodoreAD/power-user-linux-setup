@@ -417,6 +417,25 @@ deployed file 2026-08-30 — it had been the largest block of inline provenance 
 criterion 3 puts a dated confirmation in this file. The rule keeps the instruction and the
 mechanical check; what it no longer carries is the incident.
 
+### One scan per push, replacing the scan at every commit
+
+Changed 2026-11-30, from a decision of the user's on 2026-11-29 in an agent-skills session, which
+took that repo's `plans/2026-09-29-scan-has-no-outgoing-mode-for-a-repo-push.md` lean: one scan per
+push becomes the documented gate for repos, as it already was for the plans stores. Until then the
+rule prescribed `scan --mode staged` before every commit. This repo's adherence corpus
+(`plans/2026-09-02-agents-md-adherence-sample-corpus.md`, samples 27 and 29) has two sessions that
+made 13 and 14 commits to a public repo without one. A scan that is run once per push beats one that
+is skipped at every commit, and nothing is published before the push.
+
+`--mode outgoing` shipped in agent-skills `d5376d7` for this. It reads exactly the range a push
+publishes, `@{upstream}..HEAD`, or every branch on a first push. So it stays usable on a repo whose
+old, already-owned hits make `--mode history` fail on every run: sample 29's retroactive check got
+55 such hits and nothing about its own commits. `--mode history` stays as the audit of what is
+already published.
+
+**Form (criterion 4):** a discipline failure, skipped under pressure, answered by moving the check
+to the one moment that cannot be repeated, and by an exact command rather than a second reminder.
+
 ### Data flowing outward to a vendor
 
 Added 2026-08-30, from the user 2026-08-29: _"as a general rule, we dislike data flowing out to

@@ -33,7 +33,7 @@ an `AskUserQuestion` and act on the answer.
 
 **On the user's own repos, commit and push are not that question.** When a piece of work passes the
 gate, commit it and push it, then say what went out. A force push or a history rewrite still asks,
-and the rules in "Git & commits" still apply: the confidentiality scan before the commit, and asking
+and the rules in "Git & commits" still apply: the confidentiality scan before the push, and asking
 before a push publishes another session's commit. Anywhere else — a work or shared repo — push and
 commit still need their say-so, asked through the tool.
 
