@@ -1,0 +1,132 @@
+---
+status: idea
+updated: 2026-11-25
+source_repo: personal/nexus
+source_session: 23bacece-ee05-4b40-a693-ce9b000ae38e.jsonl
+source_moment: 2026-11-25T14:40:07Z
+source_plan:
+---
+
+# Herdr session panel
+
+A right-hand Herdr panel, next to the Claude session in the focused tab, showing a **prompt timeline
+with the files each prompt changed** and the **plans** for the session's repo, from the repo's
+`plans/` and the central stores, with created and updated times. The data side is Python. The Herdr
+mod only draws.
+
+## Context
+
+- **Screen.** A 55" 4K display (3840×2088 Herdr window, zoom 1.2). One Claude pane at full width is
+  about 230 columns, too wide to read. Claude Code's own `/diff` pane fills the right half when
+  open, but the user doesn't want diffs all the time. The habit is "at least one vertical split", so
+  the right ~45% (≈1500 px) is free for something more useful.
+- **The status line stays as it is.** `claude/status-line-max.ps1` is universal: the user runs it on
+  every machine, IDE and terminal. The panel must not repeat its numbers (context, cache, cost,
+  limits, model, branch, dirty count). The user's words: "we need to keep the statusline, that's
+  universal and i will have it on all machines, regardless of ide/terminal/etc, to no need to
+  duplicate the info."
+- **What the user picked.** "the prompt timeline, chaned files and all that sounds exciting, we
+  should try to do it." And: "the plans/, whether in repo or in central plans store is a good idea,
+  perhaps with an created at and updated at datetime". Then: "we should have another plan though to
+  build with python".
+- **Cross-platform is a requirement.** The user: "we want this to be working cross-platform".
+  Windows, Linux and macOS, for the Python helper and the mod alike: `pathlib`, an OS check wherever
+  process lookup differs, and no Windows-only tools without an equivalent.
+- **Not picked** (offered on 2026-11-25): a per-session numbers card (covered by the status line),
+  and an inbox of blocked/done agents across spaces (not discussed again; see open questions).
+- **Tab names, already done.** Fixed in the same session (win-configs `4ddc4a4`,
+  `herdr/patches/better-tabs-launch-names.patch`). The panel can use the tab and session name as its
+  header.
+
+### Data sources, verified on this machine 2026-11-25
+
+- **Herdr terminal → Claude process.** `hc get <t> --json` gives the terminal's shell `pid`, and
+  `foreground.pid` for agents launched from the + menu (`pwsh -NoExit -Command "& 'claude'"`).
+  `claude.exe` is a child of that process. Observed chain:
+  `herdr-core → pwsh (hc pid) → pwsh (foreground) → claude.exe`.
+- **Claude process → session.** `~/.claude/sessions/<pid>.json` is keyed by the `claude.exe` pid. It
+  holds `sessionId`, `cwd`, `startedAt`, `name`, `nameSource` (`user` for `/rename`), `status`
+  (`busy` …), `updatedAt`, and `formerNames[]` with each former name's `sessionId`. Undocumented
+  internal format, version 2.1.330. The timeline needs `sessionId`, and `formerNames` adds the
+  sessions before `/clear`.
+- **Session → transcript.** `~/.claude/projects/<encoded cwd>/<sessionId>.jsonl`. Record types seen
+  in one transcript: `user`, `assistant`, `system`, `attachment`, `custom-title`, `agent-name`,
+  `last-prompt`, `file-history-snapshot`, `file-history-delta`, `tools-used`, `mode`, plus several
+  internal types. Assistant `message.content[]` carries `tool_use` blocks. Also undocumented. The
+  official docs (code.claude.com/docs/en/claude-directory) name the files but not the record schema.
+- **Size.** That transcript was 2.3 MB. A Herdr mod's `readTextFile` reads at most 1 MiB, which is
+  the practical reason the parsing has to happen outside the mod.
+- **Plans.** Repo plans are `<repo>/plans/YYYY-MM-DD-topic.md` with `status:` and `updated:`
+  frontmatter. Store-held plans live in `$PLANS_HOME` (`~/plans`) and `~/plans-sensitive`, under
+  `personal/<repo>/` etc. and `_unscoped/`. The plan-conveyor script
+  (`~/.claude/skills/plan-conveyor/scripts/plans.py list --json`) already resolves which plans
+  belong to a repo across all three places.
+
+### What others built (research 2026-11-25, not reviewed for safety)
+
+- **herunan/herdr-over9k**: timeline per prompt (duration, files changed, commands, reply, tokens).
+  Reads `~/.claude/sessions/<pid>.json` and `~/.claude/projects`. Closest to this plan; read it for
+  the mapping and the JSONL parsing.
+- **sodiumsun/agenttrail**: file trails, subagents, task lists from
+  `TaskCreate`/`TaskUpdate`/`TodoWrite`. Follows the focused terminal.
+- **dendenlarin/herdr-agent-plans**: the agent's plan beside it, one panel per space.
+- **Conductor** (a Checks tab with todos as merge blockers) and **Nimbalyst** (files-edited sidebar
+  per session) have similar ideas.
+
+## Open questions
+
+[NEEDS CLARIFICATION: build our own, or adopt herdr-over9k's timeline after a security review at a
+pinned commit (the same procedure munza's mods got)? The user said "build with python", which over9k
+(JavaScript reading the files) is not.]
+
+[NEEDS CLARIFICATION: how the mod gets the Python data. Option A: `exec("python", ...)` per refresh,
+gated on the transcript's mtime. Option B: one long-running local server started at logon (the
+"Professional layout" idea in herdr/README.md: 127.0.0.1 only, token file, Host check, read-only). A
+is simpler and enough for one panel. B pays off once there are several panels.]
+
+[NEEDS CLARIFICATION: where the Python lives and how it runs: a `uv` project in win-configs
+(`herdr/session-panel/`), synced once and called by the venv's interpreter on its full path, not
+`uv run` per call (as herdr/README.md already decided)? It needs no third-party packages, so plain
+`python -I` on a stdlib script would also work.]
+
+[NEEDS CLARIFICATION: is the blocked/done inbox wanted as a third section, or dropped?]
+
+[NEEDS CLARIFICATION: which plans to show: only the focused session's repo, or also unscoped ideas?
+Which statuses (open only, or recently landed too)?]
+
+[NEEDS CLARIFICATION: what "updated at" means for a plan: the frontmatter `updated:` (a date,
+stamped by `set-status`), the file's last git commit time, or its mtime (catches uncommitted edits)?
+"Created" is the filename date, or the first commit time if a datetime is wanted.]
+
+[NEEDS CLARIFICATION: does it have to work for remote Herdr machines (the Linux controller reaching
+this PC and its WSL)? `exec` with `on:` runs on that machine, so the Python would have to be
+installed there too.]
+
+## Recommended direction
+
+1. **Python helper** (`claude-session-data` or similar), stdlib only, cross-platform:
+   - `session --pid <shell pid>`: find the `claude` child process (Windows: one CIM/`tasklist`
+     query; Linux/macOS: `/proc` or `ps -o pid,ppid`), read `sessions/<pid>.json`, locate the
+     transcript, and print compact JSON. One entry per prompt: the time, the prompt's first line,
+     duration until the next prompt or the final reply, and the files changed (from
+     `Edit`/`Write`/`NotebookEdit` `tool_use` inputs, with added and removed line counts where the
+     input allows). Also commands run (`Bash`/`PowerShell` `tool_use`), subagents started, and a
+     short excerpt of the last reply.
+   - Incremental: cache by (path, size, mtime) and parse only the bytes appended since the last run,
+     so a refresh on a multi-MB transcript stays cheap.
+   - `plans --repo <cwd>`: wrap `plans.py list --json` (or read the frontmatter directly) and add
+     the created and updated times.
+   - Tests with pytest against small fixture transcripts. The schema is undocumented, so the parser
+     must skip unknown record types and never fail on one.
+2. **Herdr mod** (`session-panel`, in win-configs `herdr/mods/`): follows `focused()`. It calls the
+   helper when the focused terminal changes, and when its transcript changes (`watchFolder` on the
+   project folder, with a slow timer as a fallback; `exec` on a timer only while
+   `window()?.visible`). Two sections: the timeline (prompts newest first, each expanding to its
+   files; clicking a file opens it, or its diff, in a Better Files / Better Changes pane split) and
+   plans (status chip, title, created, updated; click opens the Markdown preview).
+3. **Layout**: add it to the Estro clone as the default child of the right panel stack, widened to
+   about 45%. Files/Changes/PRs/Issues stay as the other stack children.
+4. **Verification**: the timeline for this session matches its transcript (prompt count, files
+   changed); switching tabs switches the panel; a `/clear`ed session shows the new session, with the
+   former one reachable through `formerNames`; `herdr-app check` passes; no measurable lag when
+   typing in the Claude pane while the panel refreshes.
