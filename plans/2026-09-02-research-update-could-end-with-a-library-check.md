@@ -38,11 +38,20 @@ Non-fatal by default — a refresh that worked should not exit non-zero because 
 a thin provenance file — with the count printed as the last line so it is what a reader sees.
 `--strict` exists for the case where a caller does want a non-zero exit.
 
-[NEEDS CLARIFICATION: does `research-update` want a hard dependency on an installed skill? It is
+**Done 2026-11-30 in `3918f3c`:** `research-update` ends with `library.py check`, reporting only.
+Its findings never change the exit status.
+
+Settled 2026-11-30 by `3918f3c`, filed from agent-skills: the whole wrapper became a call into
+`library.py` (`update`, then `check`), so the dependency on the installed skill is total and
+deliberate. Without the skill, the wrapper says where the script comes from and exits
+
+1. A refresh that silently skipped would be worse.
+
+The question as it stood: does `research-update` want a hard dependency on an installed skill? It is
 deployed to `~/.local/bin` from this repo and the skill is installed separately, so the check has to
 degrade to a one-line "library.py not installed, skipping" rather than failing. The alternative —
 vendoring the check into the script — duplicates a convention that belongs to the skill and would
-drift from it, which is the failure this whole line of work is about.]
+drift from it, which is the failure this whole line of work is about.
 
 [NEEDS CLARIFICATION: should the refresher also fix what it finds — re-set a pinned refspec to the
 remote's default branch? It is mechanical (`git ls-remote --symref origin HEAD`, then
