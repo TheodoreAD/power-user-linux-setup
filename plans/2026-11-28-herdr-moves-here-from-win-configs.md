@@ -171,9 +171,16 @@ before relying on the mod on Linux:
 [DECISION: resume into the surviving pane with `hc send` rather than closing and recreating the
 space: it keeps the user's splits at their sizes, which recreation cannot.]
 
+**Built 2026-11-30** (commits `4b74bc8`, docs `9ff39b5`), after a Windows restart hit exactly this.
+herdr-core 0.1.22 kept all 6 spaces and every terminal address (t20–t2n, before and after), Restore
+skipped them all, and the 10 sessions were resumed by hand. `resumes_in_place()` does the matching
+and `hc send` types the line. The idle test is the process tree plus a status of `working` or
+`blocked`, because Herdr's `foreground` reads `pwsh` even while Claude runs on Windows. Unit-tested,
+and tested live on Windows with a scratch terminal. Still open: the Linux reboot test above.
+
 [UNVERIFIED: that a recovered pane's terminal address survives a Linux reboot as herdr-core's docs
-say ("a lost terminal gets a shell in its last folder, with the same address"), and that its `argv`
-is the shell, so the claude-descendant test reads it as not running.]
+say ("a lost terminal gets a shell in its last folder, with the same address"). It held on Windows
+on 2026-11-30. Linux has not been rebooted with the fix.]
 
 ## Ideas carried over from win-configs' README, not built
 
