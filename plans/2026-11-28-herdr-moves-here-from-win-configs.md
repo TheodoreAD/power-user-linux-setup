@@ -1,6 +1,6 @@
 ---
 status: in-progress
-updated: 2026-11-28
+updated: 2026-11-30
 source_repo: personal/win-configs
 source_session: 6a324133-9a1e-4a22-a208-5819579cb955.jsonl
 source_moment: 2026-11-28T18:45:00Z
@@ -30,9 +30,9 @@ stated: "in the end most things from win configs need to go to that project anyw
   `zoom: 1.2`, which `setup.toml` leaves out on purpose. This repo's Herdr commits (`e69d88a`,
   `d583d9f`, 2026-11-27) are already reflected in win-configs' `herdr/README.md` ("On Linux").
   Nothing here is newer than win-configs.
-- **Cross-platform is a requirement.** It is already recorded in the store-held win-configs plan
-  `2026-11-25-herdr-session-panel.md` ("we want this to be working cross-platform"). That plan reads
-  the same data, and the two should share one helper.
+- **Cross-platform is a requirement.** It is already recorded in
+  `plans/2026-11-25-herdr-session-panel.md` (refiled here from win-configs' store; "we want this to
+  be working cross-platform"). That plan reads the same data, and the two should share one helper.
 - **This repo on Windows today.** `inv herdr.install-mods` and `inv deploy.*` load on Windows from
   `.venv\Scripts\inv.exe`. `tests/unit/test_herdr.py` already covers Windows paths (`30784a7`).
   `setup.toml`'s `windows-native` tag means "a Linux app duplicating a Windows one", not "installs
@@ -110,17 +110,32 @@ nothing is ever in neither repo.
 - **Step 6 done 2026-11-28**: win-configs `071e009` (pointers) and `cea15ca` (removal); agent-skills
   `e654306` and `7d3f552`; `[packages.herdr-remote]` deleted in `67d363e`. The Windows machine now
   has herdr-remote installed globally from agent-skills.
-- **Still open**: the Linux checklist below, then a real reboot on Windows with the mod saving.
+- **2026-11-30, after the first Windows restart with the mod**: herdr-core kept every space this
+  time, so Restore skipped them all (the gap section below). Built since, all from Windows and
+  pushed:
+  - `4b74bc8`: Restore types `claude --resume <id>` into surviving panes.
+  - `fe24be3`: the mod offers Restore by itself once per boot, with a new `pending [--once]`
+    command.
+  - `9ff39b5`, `ed6c136`, `f317cf9`: `docs/herdr.md`.
+
+  The retired controller plan's last check joined the checklist as step 10.
+- **Still open**: the Linux checklist below. Windows has rebooted once with the mod (its spaces
+  survived), but not since the two 2026-11-30 changes. The next Windows restart is that test: the
+  Restore dialog should open by itself and list `resume in tN` lines.
 
 ## On the Linux machine, next — do these in order
 
-Written 2026-11-28 from Windows, so a Linux session told "do the Herdr Linux checklist" needs
-nothing pasted. Tick each item here as it is done, with what it printed, and commit as you go.
-Nothing below has been run on Linux yet: the helper's `/proc` process tree, its boot time from
-`/proc/stat`, and its Unix resume command are unit-tested only.
+Written from Windows (2026-11-28, refreshed 2026-11-30), so a Linux session told "do the Herdr Linux
+checklist" needs nothing pasted. Tick each item here as it is done, with what it printed, and commit
+as you go. Nothing below has been run on Linux yet. These parts are unit-tested only:
 
-1. **Pull** this repo and agent-skills. Both pushed everything on 2026-11-28 (this repo at `67d363e`
-   or later, agent-skills at `7d3f552` or later).
+- the helper's `/proc` process tree
+- its boot time from `/proc/stat`
+- its Unix resume command (`<shell> -c 'claude --resume …; exec <shell>'`)
+- its POSIX `cd '…' && claude --resume …` line for surviving panes
+
+1. **Pull** this repo and agent-skills. This repo at `e54810a` or later, agent-skills at `7d3f552`
+   or later.
 2. **Re-source herdr-remote.** Linux installed it from `TheodoreAD/win-configs`, which no longer has
    it, so `skills update` would fail or keep a stale copy. Run
    `npx skills remove -g herdr-remote -y`, then `inv ai.install-skills`, which installs it with the
@@ -138,7 +153,8 @@ Nothing below has been run on Linux yet: the helper's `/proc` process tree, its 
    (`git show 948a218:config/herdr-app/layouts/estro.json`), delete it. Otherwise it carries your
    own edits: add the `status-row` block by hand instead. Then run `inv herdr.install-mods`,
    `herdr-app do layout.switch '{"name":"estro"}'` and `herdr-app status` (no errors). The status
-   bar should show "sessions saved HH:MM" within a few seconds.
+   bar should show "sessions saved HH:MM" within a few seconds. `install-mods` updates this repo's
+   own mods on every run, so herdr-sessions is the current one even if the layout is kept.
 5. **Save.** `python3 ~/.config/herdr-app/mods/herdr-sessions/herdr_sessions.py save`, then `list`.
    The Claude session count must equal the number of panes running Claude (`hc ls` shows
    `agent: claude-code`). A miss means the `/proc` walk didn't reach claude from the pane's shell.
@@ -148,43 +164,79 @@ Nothing below has been run on Linux yet: the helper's `/proc` process tree, its 
    `restore --dry-run <copy>`, then `restore <copy>`. Check: the space and its splits appear; the
    Claude pane resumes that session; after `/exit` the pane stays a shell (the
    `<shell> -c 'claude --resume …; exec <shell>'` form). Close the test space afterwards.
-7. **Palette.** Restore sessions with no snapshot from before this boot shows "Nothing to restore".
-8. **Offer after boot.** During the reboot test in the gap section below, the Restore dialog opens
-   by itself once when the window comes up (added 2026-11-30, `fe24be3`).
-9. **Better Files on Linux**, carried over from the retired
-   `2026-11-26-herdr-controller-skill-and-app.md`: try Open, Show in Finder and Open in editor on a
-   file. The code says all three fail (macOS commands on every non-Windows OS, `files/shell.js`); if
-   so, the line in `docs/herdr.md` stops saying "not yet tried", and a patch using `xdg-open` is a
-   candidate for the upstream-or-fork decision in
-   `2026-11-27-herdr-mods-enterprise-patch-and-upstream-reports.md`.
+7. **Resume into a surviving pane, without rebooting.** This is how it was tested on Windows:
+   - Start a scratch shell with `hc run --bg zsh` and note its address (`tN`).
+   - Copy any snapshot. Keep one space whose `id` exists in the live layout (`hc connect --json`
+     with `doc.get` `herdr-app`, or just the newest snapshot's ids). Give it one tab with one pane:
+     `"terminal": "tN"`, `"live": true`, and a `claude` entry naming a session that has ended but
+     whose transcript exists (`~/.claude/projects/*/<id>.jsonl`, not listed in
+     `~/.claude/sessions/*.json`).
+   - `restore --dry-run <copy>` should print `resume in tN: claude --resume <id>`.
+   - `restore <copy>`, then `hc read tN` should show Claude resumed in the session's folder.
+   - Clean up: `hc kill tN`, `hc rm tN`.
+   - Also check that a pane already running Claude is listed as "nothing to resume".
+8. **Palette.** Restore sessions with no snapshot from before this boot shows "Nothing to restore".
+   `herdr_sessions.py pending` prints 0 then.
+9. **The real reboot** (the gap section below). Before it, have two Claude panes in two spaces, and
+   wait for a save (status bar time changes, or run `save`). Reboot, open Herdr, and check:
+   - **Spaces:** they survived with the same terminal addresses. Compare `hc ls` with the snapshot's
+     `terminal` fields.
+   - **Dialog:** the Restore dialog opens by itself once (`fe24be3`) and lists `resume in tN` for
+     both.
+   - **Restore:** both sessions come back in their folders.
+   - **Once only:** closing and reopening the window does not ask again (`pending --once` prints 0).
 
-## A gap the Linux reboot will hit: restore skips spaces that survived
+   If the dialog doesn't appear, run `pending` by hand: a nonzero count means the mod didn't call
+   it, and 0 means the matching didn't find the panes.
+10. **Better Files on Linux**, carried over from the retired
+    `2026-11-26-herdr-controller-skill-and-app.md`: try Open, Show in Finder and Open in editor on a
+    file. The code says all three fail (macOS commands on every non-Windows OS, `files/shell.js`);
+    if so, the line in `docs/herdr.md` stops saying "not yet tried", and a patch using `xdg-open` is
+    a candidate for the upstream-or-fork decision in
+    `2026-11-27-herdr-mods-enterprise-patch-and-upstream-reports.md`.
 
-`restore` skips any space whose id still exists. On Windows a reboot deletes the spaces, so that
-rule is right. On Linux a reboot keeps them: every kept terminal comes back as a shell with the same
-address, so every space looks "still open" and **no Claude session is resumed**. The same happens on
-Windows whenever the spaces survive, for instance after `hc server stop` before a restart. Fix this
-before relying on the mod on Linux:
+**When every step passes:**
 
-- For a space that still exists, compare its panes with the snapshot by terminal address (unchanged
-  after recovery). Where a saved pane had a Claude session that is not running now, and the live
-  pane is an idle recovered shell (no agent status), type `claude --resume <id>` into it with
-  `hc send <t> "claude --resume <id>"`, after `cd` to the session's folder if the shell is
-  elsewhere.
-- Show those in the dry-run as `resume in t12: claude --resume …`, so the confirm dialog lists them.
-- Unit-test it with a doc where the space survives and the pane's terminal is live with no claude
-  descendant. Then do the real test: a Linux reboot with two Claude panes, Restore from the palette,
-  and both sessions back.
+- Fix what the checklist found, in this repo, with tests.
+- Remove the UNVERIFIED tag below.
+- Make `docs/herdr.md`'s Better Files line say what step 10 showed.
+- Once the next Windows restart has shown the dialog too (Progress above), set this plan to `landed`
+  and retire it. "Ideas carried over" at the end has no other home, so move those three into a plan
+  that stays (a new `herdr-ideas` plan, or the session-panel plan for the PR list) before deleting
+  this one.
+
+## Restore and spaces that survive a reboot (built 2026-11-30)
+
+`restore` used to skip any space whose id still existed. That's right when a reboot deletes the
+spaces, as Windows did on 2026-11-28. But a kept terminal can come back as a shell with the same
+address, and then every space looks "still open" and **no Claude session is resumed**. On Linux this
+is herdr-core's documented behaviour. On Windows it happened on 2026-11-30: herdr-core 0.1.22 kept
+all 6 spaces and every terminal address (t20–t2n, before and after), Restore skipped them all, and
+the 10 sessions were resumed by hand.
+
+What was built (`4b74bc8`, docs `9ff39b5`):
+
+- **Matching.** `resumes_in_place()` matches each saved pane to its live terminal by address.
+- **Resuming.** Where the pane held a session, `hc send` types `claude --resume <id>`, after a
+  `Set-Location` (PowerShell) or `cd` (POSIX) to the session's folder.
+- **Skipped panes.** A pane is left alone when:
+  - its terminal is gone;
+  - it reports `working` or `blocked`;
+  - any Claude process runs under it;
+  - the session is running anywhere;
+  - the session has no transcript.
+- **Why not `foreground`.** Herdr's `foreground` reads `pwsh` even while Claude runs (Windows), so
+  the process tree decides.
+- **The dialog.** The dry run prints `resume in tN: claude --resume …`, so the confirm dialog lists
+  them.
+- **The offer.** `fe24be3` adds the once-per-boot offer on top: `pending --once`, called when the
+  mod starts.
+
+Unit-tested, and tested live on Windows with a scratch terminal and a scratch state folder. The real
+reboot test is step 9 of the checklist above.
 
 [DECISION: resume into the surviving pane with `hc send` rather than closing and recreating the
 space: it keeps the user's splits at their sizes, which recreation cannot.]
-
-**Built 2026-11-30** (commits `4b74bc8`, docs `9ff39b5`), after a Windows restart hit exactly this.
-herdr-core 0.1.22 kept all 6 spaces and every terminal address (t20–t2n, before and after), Restore
-skipped them all, and the 10 sessions were resumed by hand. `resumes_in_place()` does the matching
-and `hc send` types the line. The idle test is the process tree plus a status of `working` or
-`blocked`, because Herdr's `foreground` reads `pwsh` even while Claude runs on Windows. Unit-tested,
-and tested live on Windows with a scratch terminal. Still open: the Linux reboot test above.
 
 [UNVERIFIED: that a recovered pane's terminal address survives a Linux reboot as herdr-core's docs
 say ("a lost terminal gets a shell in its last folder, with the same address"). It held on Windows
