@@ -1,15 +1,17 @@
 """Save Herdr's spaces, tabs and Claude Code sessions, and rebuild them after a reboot.
 
 Herdr keeps spaces across a window restart, but a reboot loses every running program, and on
-Windows (herdr-core 0.1.22) it loses the spaces too: shutdown makes each shell look like a normal
-exit, so the panes, tabs and spaces close. Herdr never reruns a lost program either way. This
-keeps a copy outside Herdr:
+Windows (herdr-core 0.1.22) it can lose the spaces too: shutdown can make each shell look like a
+normal exit, so the panes, tabs and spaces close. Some reboots keep them. Herdr never reruns a lost
+program either way. This keeps a copy outside Herdr:
 
   save      record every space, tab and split, and the Claude Code session running in each pane
   list      show the saved snapshots
   restore   rebuild what a snapshot had: by default the newest one taken before this boot.
-            Spaces that still exist and sessions that are still running are skipped. Claude
-            panes come back running `claude --resume <session id>` in the session's folder.
+            A lost space is recreated, its Claude panes running `claude --resume <session id>`
+            in the session's folder. A space that survived keeps its panes: `claude --resume`
+            is typed into each pane whose terminal held a session and is now an idle shell.
+            Sessions that are still running are skipped.
 
 The herdr-sessions mod beside this file runs `save` every 2 minutes and offers `restore` in the
 command palette; it works from a terminal too. Snapshots go to
@@ -400,6 +402,76 @@ def resume_argv(saved: list[str], session: str) -> list[str]:
     return [shell, "-c", f'{resume}; exec "{shell}"']
 
 
+def _quote(path: str, powershell: bool) -> str:
+    if powershell:
+        return "'" + path.replace("'", "''") + "'"
+    return "'" + path.replace("'", "'\\''") + "'"
+
+
+def resume_line(argv: list[str], cwd: str | None, session: str) -> str:
+    """What to type into a live shell to resume a session in its folder."""
+    exe = Path(argv[0]).name.lower() if argv else ""
+    powershell = exe.startswith(("pwsh", "powershell")) or (not exe and sys.platform == "win32")
+    resume = f"claude --resume {session}"
+    if not cwd:
+        return resume
+    if powershell:
+        return f"Set-Location -LiteralPath {_quote(cwd, True)}; {resume}"
+    return f"cd {_quote(cwd, False)} && {resume}"
+
+
+# A terminal reporting one of these is doing something; typing into it would answer or interrupt.
+BUSY_STATES = {"working", "blocked"}
+
+
+def resumes_in_place(
+    space: Json, terminals: list[Json], claude: list[Json], parents: dict[int, int]
+) -> list[tuple[str, str, str]]:
+    """For a space that survived the reboot: (terminal, text to type, description) per pane whose
+    saved Claude session can be resumed where it was.
+
+    Terminal addresses survive a reboot (herdr-core recovers a kept terminal as a shell with the
+    same address), so a saved pane is matched to its live terminal by address. Typing into the
+    surviving pane keeps the splits at their sizes, which recreating the space could not. A pane is
+    skipped when its terminal is gone, it reports a busy status, any Claude process runs under it,
+    the session is running anywhere, or the session has no transcript."""
+    live = {t["address"]: t for t in terminals if t.get("state") == "live"}
+    running = {s["sessionId"] for s in claude}
+    out: list[tuple[str, str, str]] = []
+    for tab in space["tabs"]:
+        for pane in tab["panes"]:
+            session = pane.get("claude")
+            t = live.get(pane.get("terminal") or "")
+            if not session or t is None:
+                continue
+            sid = session["session"]
+            if sid in running or not transcript_exists(sid):
+                continue
+            if (t.get("status") or {}).get("state") in BUSY_STATES:
+                continue
+            pid = int(t.get("pid") or 0)
+            if pid and any(descends_from(int(s["pid"]), pid, parents) for s in claude):
+                continue
+            line = resume_line(list(t.get("argv") or []), session.get("cwd") or pane.get("cwd"), sid)
+            out.append((t["address"], line, f"claude --resume {sid}"))
+    return out
+
+
+def hc_send(terminal: str, text: str) -> None:
+    """Paste a line into a terminal and press Enter."""
+    proc = subprocess.run(
+        ["hc", "send", terminal, text],
+        check=False,  # the failure is reported per pane, not raised
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        creationflags=NO_WINDOW,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError((proc.stderr or proc.stdout).strip() or f"hc send exit code {proc.returncode}")
+    time.sleep(LAUNCH_GAP)
+
+
 def pane_launch(pane: Json, running: set[str]) -> tuple[str | None, list[str] | None, str]:
     """Folder, argv (None: Herdr's default shell) and a description for recreating one pane."""
     session = pane.get("claude")
@@ -451,16 +523,35 @@ def restore_tab(space: Json, space_id: str | None, tab: Json, running: set[str])
     return space_id
 
 
+def resume_space(label: str, resumes: list[tuple[str, str, str]], dry_run: bool) -> None:
+    """Print, and unless dry_run type, the resumes for a space that survived."""
+    if not resumes:
+        print(f"- {label}: still open, nothing to resume")
+        return
+    print(f"- {label}: still open")
+    for terminal, line, what in resumes:
+        print(f"    resume in {terminal}: {what}")
+        if dry_run:
+            continue
+        try:
+            hc_send(terminal, line)
+        except RuntimeError as e:
+            print(f"      failed: {e}")
+
+
 def cmd_restore(args: argparse.Namespace) -> None:
     source = pick_snapshot(args.snapshot)
     snap = read_snapshot(source)
     print(f"{'would restore' if args.dry_run else 'restoring'} {source.name}: {summary(snap)}")
-    existing = {s["id"] for s in (layout().get("value") or {}).get("spaces", [])}
-    running = {s["sessionId"] for s in running_claude_sessions()}
+    doc, listing = hc_call(("doc.get", {"name": "herdr-app"}), ("terminal.list", {}))
+    existing = {s["id"] for s in (doc.get("value") or {}).get("spaces", [])}
+    claude = running_claude_sessions()
+    running = {s["sessionId"] for s in claude}
+    parents = parent_pids()
     for space in snap["spaces"]:
         label = space["name"] or Path(space["folder"] or "~").name
         if space["id"] in existing:
-            print(f"- {label}: still open, skipped")
+            resume_space(label, resumes_in_place(space, listing["terminals"], claude, parents), args.dry_run)
             continue
         tabs = [t for t in space["tabs"] if any("terminal" in p for p in t["panes"])]
         if not tabs:

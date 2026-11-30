@@ -166,6 +166,67 @@ def test_pane_launch_skips_a_session_that_is_still_running(monkeypatch):
     assert hs.pane_launch(pane, set())[1] == ["pwsh", "-NoExit", "-Command", "hook; claude --resume s1"]
 
 
+def _saved_space() -> dict[str, Any]:
+    """A space as saved before a reboot: t2 ran Claude session s-old, t1 was a plain shell."""
+    return {
+        "id": "sp1",
+        "tabs": [
+            {"panes": [{"terminal": "t1", "live": True, "cwd": "/work/repo"}]},
+            {
+                "panes": [
+                    {"terminal": "t2", "live": True, "cwd": "/w", "claude": {"session": "s-old", "cwd": "/work/repo"}},
+                ]
+            },
+        ],
+    }
+
+
+def _recovered(**t2: Any) -> list[dict[str, Any]]:
+    """After the reboot: both terminals recovered as shells at the same address."""
+    shell = ["/bin/zsh", "-l"]
+    return [
+        {"address": "t1", "state": "live", "pid": 10, "argv": shell},
+        {"address": "t2", "state": "live", "pid": 20, "argv": shell, **t2},
+    ]
+
+
+@pytest.fixture
+def transcripts(monkeypatch) -> None:
+    monkeypatch.setattr(hs, "transcript_exists", lambda _: True)
+
+
+def test_resumes_in_place_types_the_resume_into_the_recovered_shell(transcripts):
+    """A space that survived a reboot keeps its panes, so the session is resumed where it was."""
+    assert hs.resumes_in_place(_saved_space(), _recovered(), [], {}) == [
+        ("t2", "cd '/work/repo' && claude --resume s-old", "claude --resume s-old"),
+    ]
+
+
+def test_resumes_in_place_leaves_a_pane_alone_while_any_claude_runs_under_it(transcripts):
+    """A new session started by hand in the pane must not get a second claude typed into it."""
+    claude = [{"pid": 22, "sessionId": "s-other"}]
+    assert hs.resumes_in_place(_saved_space(), _recovered(), claude, {22: 21, 21: 20}) == []
+
+
+def test_resumes_in_place_skips_a_running_session_a_busy_pane_and_a_lost_terminal(transcripts):
+    running = [{"pid": 99, "sessionId": "s-old"}]
+    assert hs.resumes_in_place(_saved_space(), _recovered(), running, {99: 1}) == []
+    assert hs.resumes_in_place(_saved_space(), _recovered(status={"state": "working"}), [], {}) == []
+    assert hs.resumes_in_place(_saved_space(), _recovered(state="finished"), [], {}) == []
+
+
+def test_resumes_in_place_needs_the_transcript(monkeypatch):
+    monkeypatch.setattr(hs, "transcript_exists", lambda _: False)
+    assert hs.resumes_in_place(_saved_space(), _recovered(), [], {}) == []
+
+
+def test_resume_line_changes_folder_the_way_the_pane_shell_does():
+    pwsh = ["C:/scoop/shims/pwsh.exe", "-NoExit", "-Command", "hook"]
+    assert hs.resume_line(pwsh, "C:/it's here", "s1") == "Set-Location -LiteralPath 'C:/it''s here'; claude --resume s1"
+    assert hs.resume_line(["/bin/bash"], "/it's", "s1") == "cd '/it'\\''s' && claude --resume s1"
+    assert hs.resume_line(["/bin/bash"], None, "s1") == "claude --resume s1"
+
+
 def test_proc_parents_reads_the_parent_after_a_command_name_with_spaces_and_parens(tmp_path):
     (tmp_path / "42").mkdir()
     (tmp_path / "42" / "stat").write_text("42 (tmux: server (x)) S 7 42 42 0", encoding="utf-8")
