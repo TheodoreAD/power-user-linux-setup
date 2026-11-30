@@ -23,7 +23,9 @@ redraws itself within about a second of any change.
 ## Install
 
 - **Linux:** `inv tools.install` installs the app and herdr-core (`[packages.herdr-app]` in
-  `setup.toml`), with telemetry off (`HERDR_TELEMETRY=0`, and a seeded `settings.json`).
+  `setup.toml`), with telemetry off (`HERDR_TELEMETRY=0`, and a seeded `settings.json`). It installs
+  once: the `script` method skips a package whose `herdr-app` already exists, and the app updates
+  itself after that. If its updater is ever turned off, nothing here updates it.
 - **Windows:** the one-liner from [herdr.dev/download](https://herdr.dev/download/). It installs per
   user under `%LOCALAPPDATA%\Programs\herdr-app` and `%LOCALAPPDATA%\Programs\herdr-core`, adds a
   Start menu entry, and has no entry in Windows' installed apps list. The app updates itself.
@@ -202,7 +204,9 @@ default shortcuts on updates. Everything works from the toolbar. `Ctrl+Shift+L` 
   patched: only own repos are opened, and a local patch would be lost on every re-copy. Avoid
   expanding dependency folders and downloaded archives in the Files panel. On Linux, file names
   reach the shell as separate arguments, so it doesn't apply there, but Better Files' open, reveal
-  and search actions call the macOS `open` and `mdfind` and fail.
+  and editor-detection actions fail on Linux: `files/shell.js` has a branch for Windows only, and
+  everything else gets the macOS commands (`open`, `open -R`, `open -b`, `mdfind`). Read from the
+  code at the pinned commit; not yet tried in the Linux app.
 - **jankeesvw issues: remote images don't load on Windows.** The mod expects
   `C:/Program Files/Git/bin/sh.exe`, which scoop's git doesn't have. Left as is: loading them would
   act as a tracking pixel.
