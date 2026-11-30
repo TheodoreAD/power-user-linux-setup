@@ -149,6 +149,14 @@ Nothing below has been run on Linux yet: the helper's `/proc` process tree, its 
    Claude pane resumes that session; after `/exit` the pane stays a shell (the
    `<shell> -c 'claude --resume …; exec <shell>'` form). Close the test space afterwards.
 7. **Palette.** Restore sessions with no snapshot from before this boot shows "Nothing to restore".
+8. **Offer after boot.** During the reboot test in the gap section below, the Restore dialog opens
+   by itself once when the window comes up (added 2026-11-30, `fe24be3`).
+9. **Better Files on Linux**, carried over from the retired
+   `2026-11-26-herdr-controller-skill-and-app.md`: try Open, Show in Finder and Open in editor on a
+   file. The code says all three fail (macOS commands on every non-Windows OS, `files/shell.js`); if
+   so, the line in `docs/herdr.md` stops saying "not yet tried", and a patch using `xdg-open` is a
+   candidate for the upstream-or-fork decision in
+   `2026-11-27-herdr-mods-enterprise-patch-and-upstream-reports.md`.
 
 ## A gap the Linux reboot will hit: restore skips spaces that survived
 

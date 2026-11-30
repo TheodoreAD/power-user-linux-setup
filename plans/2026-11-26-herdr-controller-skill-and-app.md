@@ -1,6 +1,6 @@
 ---
-status: in-progress
-updated: 2026-11-27
+status: landed
+updated: 2026-11-30
 source_repo: github.com-personal/agent-skills
 source_session: 65662eda-633f-45c8-b021-13e6247e9fc4.jsonl
 source_moment: 2026-11-26
@@ -84,3 +84,25 @@ get the block. Whether that matters depends on whether a second Linux controller
 - `[packages.herdr-app]` installs once and never updates the app, because the `script` method skips
   a package whose `check_cmd` exists. The app updates itself in the background, so this matters only
   if that updater is ever turned off.
+
+## Migrated to
+
+Retired 2026-11-30.
+
+- **The app and telemetry:** `[packages.herdr-app]` in `setup.toml` and its comment, which gives the
+  telemetry reasoning. `docs/herdr.md` "Install" now also says the package installs once and the app
+  updates itself.
+- **The skill:** `herdr-remote` moved to agent-skills on 2026-11-28 and is installed with the rest
+  of that repo's skills. `[packages.herdr-remote]` is gone (`67d363e`), so "from
+  `TheodoreAD/win-configs`" above is history. `docs/herdr.md` points to it.
+- **Estro and the mods:** `tasks/herdr.py` and `docs/herdr.md`.
+- **Better Files on Linux:** the code confirms open, reveal and editor detection call macOS commands
+  on every non-Windows OS (`files/shell.js`). That is now in `docs/herdr.md`. Trying it in the Linux
+  app is step 9 of the Linux checklist in `plans/2026-11-28-herdr-moves-here-from-win-configs.md`.
+- **Win-configs' "On Linux" steps:** moot. Win-configs no longer has any Herdr content (it all moved
+  here on 2026-11-28), and the filed store plan for it is gone.
+- **The enrolled machines:** Herdr state only, as said above. Nothing to migrate.
+- **Not migrated, decided against:** `[[ssh_hosts]]` per-host options and an explicit key path.
+  There is one controller, and the `Host <windows-host>` block a controller needs is step 3 of the
+  `herdr-remote` skill's `references/linux-controller.md`, which a second controller would follow
+  anyway.
