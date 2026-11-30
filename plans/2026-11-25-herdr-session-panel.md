@@ -1,6 +1,6 @@
 ---
 status: idea
-updated: 2026-11-25
+updated: 2026-11-30
 source_repo: personal/nexus
 source_session: 23bacece-ee05-4b40-a693-ce9b000ae38e.jsonl
 source_moment: 2026-11-25T14:40:07Z
@@ -73,11 +73,60 @@ mod only draws.
 - **Conductor** (a Checks tab with todos as merge blockers) and **Nimbalyst** (files-edited sidebar
   per session) have similar ideas.
 
+## herdr-over9k, security-reviewed 2026-11-30
+
+Reviewed at `c7fa7ff7f00427e72f30c7f2bcd97021bc7e654e` (v0.3.11, 2026-11-30, MIT), clone in the
+research library (`github.com--herunan--herdr-over9k`). The Timeline mod
+(`over9k-timeline/mods/over9k-prompts/`) and `install.ps1` were read whole; the rest of the suite
+(~600 KB of JS) was surveyed by grep. Nothing was installed or run.
+
+**Verdict: the Timeline alone is safe with caveats; the full Over9k layout is not one to adopt.**
+
+- **How it finds the session.** A 2 s timer (`main.js:70`, runs even when hidden) follows the
+  focused agent. It reads a cache the Over9k sidebar writes, else runs `claude-info.py`, which maps
+  a terminal to a session through `HC_TERMINAL_ID` in `/proc/<pid>/environ` (Linux) or `ps -wwE`
+  (macOS) (`claude-info.py:32-49`). **Windows has no mapping** (its README says so,
+  `README.md:216`), so there it falls back to the newest transcript in the cwd's project folder: two
+  sessions in one repo show whichever wrote last. `formerNames` is ignored.
+- **Exec.** The Timeline's calls are argv arrays with no shell (`python -I <script> …`, `hc read`),
+  and the terminal id is regex-checked (`claude-info.py:171`): no quoting bug. Elsewhere in the
+  suite, Handoff escapes only `"` in a folder name it puts in a command
+  (`over9k-handoff/main.js:46`), so `$(…)` in a folder name would run; and the suite types a
+  model-written recap into the terminal as `/rename …` (`over9k/main.js:1013`).
+- **Network.** The Timeline makes no requests, but a reply opened in full renders as Markdown with
+  raw HTML on and no link handler (`main.js:176`), the same component that loads remote images in
+  Better Files: a reply echoing an image URL could act as a tracking pixel. Not checked against
+  Herdr's source. The full suite `git fetch`es every 5 min, checks GitHub for its own updates every
+  6 h and offers to pull and reinstall (undoing any pin), runs `npx --yes serve-sim`, and starts a
+  headless Chrome with an unauthenticated debug port. No telemetry anywhere.
+- **Writes.** The Timeline writes only `~/.cache/over9k/agents/`. The full layout writes a rule into
+  `~/.claude/CLAUDE.md` and `AGENTS.md` files, a `UserPromptSubmit` hook and a status-line swap into
+  `~/.claude/settings.json`, a `todo` command in `~/.local/bin`, and edits `keys.json`
+  (`over9k-options/setup.sh:9-57`). That conflicts with this machine's rules (the global
+  instructions file is generated; no hooks that correct agents). `install.ps1 -Mod over9k-timeline`
+  skips all of it (`install.ps1:225`).
+- **Windows hazard.** `os.kill(pid, 0)` as an existence check (`claude-info.py:22-29`) sends
+  `CTRL_C_EVENT` on Windows rather than probing (inferred from CPython, not run).
+- **Gaps against this plan.** Only `Bash` commands are counted (no PowerShell), commands are a count
+  not a list, no line counts, no subagents, nothing before a `/clear`, no click-to-open, no plans
+  section, whole-transcript re-parse on every size change (no incremental parsing), no tests.
+- **Maintenance.** 41 stars, 107 commits and 15 tags in 26 days, effectively one maintainer, bursts
+  of 36 commits a day: a pin goes stale fast.
+- **Worth borrowing if building our own:** the record filters (`prompts.py:19, 56-61`: `isMeta`,
+  `isSidechain`, `queued_command` attachments, the skipped prefixes), counting tokens per message id
+  at its largest value, and the `/proc` `HC_TERMINAL_ID` trick on Linux. On Windows use the mapping
+  this plan already has (`hc get --json` → `claude.exe` child → `sessions/<pid>.json`), which
+  herdr-sessions already implements (`parent_pids`, `descends_from`, `running_claude_sessions` in
+  `config/herdr-app/mods/herdr-sessions/herdr_sessions.py`).
+
 ## Open questions
 
 [NEEDS CLARIFICATION: build our own, or adopt herdr-over9k's timeline after a security review at a
-pinned commit (the same procedure munza's mods got)? The user said "build with python", which over9k
-(JavaScript reading the files) is not.]
+pinned commit (the same procedure munza's mods got)? The user said "build with python"; over9k's
+Timeline turns out to parse with stdlib Python scripts too (`prompts.py`, `claude-info.py`), so that
+doesn't separate them. The review is done (section above): it recommends building our own, borrowing
+its transcript filters, because over9k has no Windows terminal-to-session mapping and covers about
+half of this plan.]
 
 [NEEDS CLARIFICATION: how the mod gets the Python data. Option A: `exec("python", ...)` per refresh,
 gated on the transcript's mtime. Option B: one long-running local server started at logon (the
