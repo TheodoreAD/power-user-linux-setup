@@ -84,20 +84,21 @@ PowerShell 7 is installed (Windows PowerShell 5.1 otherwise).
   `herdr-core.exe serve`, so new terminals still get the PATH from when it started. Tools reached
   through `~\scoop\shims` work anyway. For a genuinely new PATH entry: quit Herdr, end
   `herdr-core.exe` in Task Manager (this ends every running terminal and agent), start Herdr again.
-- **A restart deletes every space** (herdr-core 0.1.22, seen 2026-11-28). A terminal with `keep`
-  should come back after a reboot as a shell in its last folder. But Windows shutdown ends the
-  shells so that the core records them as normal exits (`exited`, exit code 1, in
-  `%LOCALAPPDATA%\herdr-core\default\terminals.json`) rather than as lost. A normal exit closes the
-  pane, an empty tab closes, and so does its space. The mods aren't involved: the exits are in the
-  core's own records, all within seconds of the shutdown starting. herdr-sessions (next section)
-  brings them back. `hc server stop` before a restart, from a terminal outside Herdr, may also keep
-  them ("parks kept terminals; next core start gives them shells", `hc --help`); not tested across a
-  real reboot.
+- **A restart can delete every space** (herdr-core 0.1.22, seen 2026-11-28; on 2026-11-30 the same
+  version kept every space, with the same terminal addresses, across a Start-menu restart, so it
+  doesn't happen every time). A terminal with `keep` should come back after a reboot as a shell in
+  its last folder. But Windows shutdown ends the shells so that the core records them as normal
+  exits (`exited`, exit code 1, in `%LOCALAPPDATA%\herdr-core\default\terminals.json`) rather than
+  as lost. A normal exit closes the pane, an empty tab closes, and so does its space. The mods
+  aren't involved: the exits are in the core's own records, all within seconds of the shutdown
+  starting. herdr-sessions (next section) brings them back. `hc server stop` before a restart, from
+  a terminal outside Herdr, may also keep them ("parks kept terminals; next core start gives them
+  shells", `hc --help`); not tested across a real reboot.
 
 ## Getting spaces and Claude sessions back after a reboot
 
 Herdr never reruns a lost program, so after a reboot every agent is gone even where the space
-survived, and on Windows the spaces go too (above). The **herdr-sessions** mod
+survived, and on Windows the spaces can go too (above). The **herdr-sessions** mod
 (`config/herdr-app/mods/herdr-sessions/`) keeps a copy:
 
 - **Every 2 minutes** while the window is open, it records every space, tab and split, and the
@@ -107,9 +108,11 @@ survived, and on Windows the spaces go too (above). The **herdr-sessions** mod
 - **Restore sessions** in the command palette (or a click on that label) shows what the newest
   snapshot from before this boot had, and **Restore** rebuilds it. Claude panes come back running
   `claude --resume <id>` inside the pane's usual shell, in the session's folder, so the pane stays a
-  shell after Claude exits. Spaces still open and sessions still running are skipped. Splits come
-  back in the same order and direction, not at their saved sizes. **Save sessions now** saves at
-  once.
+  shell after Claude exits. A space that survived keeps its panes: where a pane's terminal held a
+  session and is now an idle shell, Restore types `claude --resume <id>` into it, so the splits keep
+  their sizes. A pane where any Claude is already running, or that reports itself busy, is left
+  alone, and so is a session still running anywhere. Recreated splits come back in the same order
+  and direction, not at their saved sizes. **Save sessions now** saves at once.
 
 The work is done by `herdr_sessions.py` in the mod's folder, stdlib-only, which also runs from a
 terminal:
