@@ -113,6 +113,9 @@ survived, and on Windows the spaces can go too (above). The **herdr-sessions** m
   their sizes. A pane where any Claude is already running, or that reports itself busy, is left
   alone, and so is a session still running anywhere. Recreated splits come back in the same order
   and direction, not at their saved sizes. **Save sessions now** saves at once.
+- **After a boot**, the first time the window opens, it opens the same Restore dialog by itself if
+  there is anything to restore. It asks once per boot: Cancel, and it won't ask again until the next
+  one (the palette command still works).
 
 The work is done by `herdr_sessions.py` in the mod's folder, stdlib-only, which also runs from a
 terminal:
@@ -121,6 +124,7 @@ terminal:
 python3 ~/.config/herdr-app/mods/herdr-sessions/herdr_sessions.py list
 python3 ~/.config/herdr-app/mods/herdr-sessions/herdr_sessions.py restore --dry-run
 python3 ~/.config/herdr-app/mods/herdr-sessions/herdr_sessions.py restore [snapshot file]
+python3 ~/.config/herdr-app/mods/herdr-sessions/herdr_sessions.py pending   # how much restore would do
 ```
 
 A pane's session comes from Claude Code's own record of each running session
