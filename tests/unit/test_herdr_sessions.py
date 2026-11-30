@@ -227,6 +227,48 @@ def test_resume_line_changes_folder_the_way_the_pane_shell_does():
     assert hs.resume_line(["/bin/bash"], None, "s1") == "claude --resume s1"
 
 
+def test_pending_work_counts_lost_spaces_and_resumes_in_surviving_ones(transcripts):
+    survived = _saved_space()
+    lost = {"id": "sp2", "tabs": [{"panes": [{"terminal": "t9", "live": True}]}]}
+    mods_only = {"id": "sp3", "tabs": [{"panes": [{"mod": {"mod": "files"}}]}]}
+    snap = {"spaces": [survived, lost, mods_only]}
+    doc = {"value": {"spaces": [{"id": "sp1"}]}}
+    assert hs.pending_work(snap, doc, _recovered(), [], {}) == 2
+    claude_back = [{"pid": 22, "sessionId": "s-old"}]
+    assert hs.pending_work(snap, doc, _recovered(), claude_back, {22: 20}) == 1
+
+
+@pytest.fixture
+def offered(tmp_path, monkeypatch) -> Path:
+    marker = tmp_path / "offered-boot"
+    monkeypatch.setattr(hs, "OFFERED", marker)
+    return marker
+
+
+def test_offered_this_boot_tolerates_the_boot_time_jitter_but_not_a_new_boot(offered):
+    """The Windows boot time comes from an uptime counter, so it moves by milliseconds per read."""
+    assert not hs.offered_this_boot(1000.0)
+    offered.write_text("1000.4", encoding="utf-8")
+    assert hs.offered_this_boot(1000.0)
+    assert not hs.offered_this_boot(5000.0)
+
+
+def test_pending_once_answers_nonzero_only_the_first_time_per_boot(offered, snapshots, monkeypatch, capsys):
+    snapshots.mkdir()
+    lost = {"id": "sp2", "tabs": [{"panes": [{"terminal": "t9", "live": True}]}]}
+    snap = {"taken": "2026-11-30T03:00:00+00:00", "spaces": [lost]}
+    (snapshots / "a.json").write_text(json.dumps(snap), encoding="utf-8")
+    monkeypatch.setattr(hs, "STATE", offered.parent)
+    monkeypatch.setattr(hs, "boot_time", lambda: hs.datetime.fromisoformat("2026-11-30T09:00:00+00:00").timestamp())
+    monkeypatch.setattr(hs, "hc_call", lambda *_: [{"value": {"spaces": []}}, {"terminals": []}])
+    monkeypatch.setattr(hs, "running_claude_sessions", list)
+    monkeypatch.setattr(hs, "parent_pids", dict)
+    args = hs.argparse.Namespace(once=True)
+    hs.cmd_pending(args)
+    hs.cmd_pending(args)
+    assert capsys.readouterr().out.split() == ["1", "0"]
+
+
 def test_proc_parents_reads_the_parent_after_a_command_name_with_spaces_and_parens(tmp_path):
     (tmp_path / "42").mkdir()
     (tmp_path / "42" / "stat").write_text("42 (tmux: server (x)) S 7 42 42 0", encoding="utf-8")

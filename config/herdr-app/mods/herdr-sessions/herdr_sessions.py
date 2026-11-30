@@ -12,6 +12,8 @@ program either way. This keeps a copy outside Herdr:
             in the session's folder. A space that survived keeps its panes: `claude --resume`
             is typed into each pane whose terminal held a session and is now an idle shell.
             Sessions that are still running are skipped.
+  pending   print how many things restore would do now; with --once, only the first time since
+            this boot (the mod uses that to offer a restore by itself, once per boot)
 
 The herdr-sessions mod beside this file runs `save` every 2 minutes and offers `restore` in the
 command palette; it works from a terminal too. Snapshots go to
@@ -29,6 +31,7 @@ Usage:
   python herdr_sessions.py list
   python herdr_sessions.py restore --dry-run
   python herdr_sessions.py restore [snapshot file]
+  python herdr_sessions.py pending [--once]
 """
 
 import sys
@@ -51,6 +54,7 @@ Json = dict[str, Any]
 HOME = Path.home()
 STATE = Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local" / "state") / "herdr-sessions"
 SNAPSHOTS = STATE / "snapshots"
+OFFERED = STATE / "offered-boot"  # the boot the mod last offered a restore for
 CLAUDE_SESSIONS = HOME / ".claude" / "sessions"
 CLAUDE_PROJECTS = HOME / ".claude" / "projects"
 KEEP_SNAPSHOTS = 500
@@ -571,6 +575,49 @@ def cmd_restore(args: argparse.Namespace) -> None:
                 print(f"      failed: {e}")
 
 
+# --- pending: what a restore would do, for the mod's offer after a boot ----------------------
+
+
+def pending_work(snap: Json, doc: Json, terminals: list[Json], claude: list[Json], parents: dict[int, int]) -> int:
+    """How many things restore would do: lost spaces to recreate plus sessions to resume in place."""
+    existing = {s["id"] for s in (doc.get("value") or {}).get("spaces", [])}
+    count = 0
+    for space in snap["spaces"]:
+        if space["id"] in existing:
+            count += len(resumes_in_place(space, terminals, claude, parents))
+        elif any("terminal" in p for t in space["tabs"] for p in t["panes"]):
+            count += 1
+    return count
+
+
+def offered_this_boot(boot: float) -> bool:
+    """Whether the offer was already made since this boot. The boot time is derived from an uptime
+    counter on Windows, so two readings differ by milliseconds; a minute apart counts as one boot."""
+    try:
+        return abs(float(OFFERED.read_text(encoding="utf-8")) - boot) < 60
+    except OSError, ValueError:
+        return False
+
+
+def cmd_pending(args: argparse.Namespace) -> None:
+    """Print how many things restore would do. With --once, print 0 after the first nonzero answer
+    since this boot, so the mod offers once per boot rather than on every reload."""
+    boot = boot_time()
+    if args.once and offered_this_boot(boot):
+        print(0)
+        return
+    before = [f for f in snapshot_files() if taken_at(f) < boot]
+    if not before:
+        print(0)
+        return
+    doc, listing = hc_call(("doc.get", {"name": "herdr-app"}), ("terminal.list", {}))
+    n = pending_work(read_snapshot(before[-1]), doc, listing["terminals"], running_claude_sessions(), parent_pids())
+    if args.once and n:
+        STATE.mkdir(parents=True, exist_ok=True)
+        OFFERED.write_text(str(boot), encoding="utf-8")
+    print(n)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -580,6 +627,9 @@ def main() -> None:
     restore.add_argument("snapshot", nargs="?", help="a snapshot file (default: newest before this boot)")
     restore.add_argument("--dry-run", action="store_true", help="print what would be made")
     restore.set_defaults(func=cmd_restore)
+    pending = sub.add_parser("pending", help="how many things restore would do now")
+    pending.add_argument("--once", action="store_true", help="answer 0 after the first offer since this boot")
+    pending.set_defaults(func=cmd_pending)
     args = parser.parse_args()
     args.func(args)
 

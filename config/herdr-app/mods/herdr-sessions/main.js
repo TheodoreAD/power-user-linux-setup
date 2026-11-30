@@ -1,5 +1,6 @@
 // Herdr sessions: saves every space, tab and split, and the Claude Code session in each pane,
-// every 2 minutes, and rebuilds them after a reboot (Restore sessions in the command palette).
+// every 2 minutes, and rebuilds them after a reboot: it offers that by itself once per boot, and
+// Restore sessions in the command palette does it any time.
 // The work is done by herdr_sessions.py beside this file, which also runs from a terminal; its
 // docstring says what is saved and where. This mod only schedules it and shows the result.
 //
@@ -41,6 +42,7 @@ export default class HerdrSessions extends View {
     if (checking()) return;
     cx.timer.every(SAVE_EVERY_MS, (cx) => this.save(cx, false));
     this.save(cx, false);
+    this.offerOnce(cx);
     cx.spawn(async (cx) => {
       for (;;) {
         const command = await nextCommand();
@@ -62,6 +64,16 @@ export default class HerdrSessions extends View {
       this.label = this.failed ? `sessions: ${firstLine(r)}` : `sessions saved ${time}`;
       if (announce) notify({ title: this.failed ? "Save failed" : "Sessions saved", body: firstLine(r), level: this.failed ? "error" : "success" });
       cx.notify();
+    });
+  }
+
+  // After a boot, open the Restore dialog by itself when there is something to restore. The
+  // helper answers nonzero only once per boot, so a mod reload or a reopened window doesn't ask
+  // again; Restore sessions in the palette still works any time.
+  offerOnce(cx) {
+    cx.spawn(async (cx) => {
+      const r = await helper("pending", "--once");
+      if (r.code === 0 && parseInt(r.stdout.trim(), 10) > 0) this.preview(cx);
     });
   }
 
