@@ -1,7 +1,7 @@
 ---
 status: in-progress
 updated: 2026-08-30
-repo: git@github.com:TheodoreAD/power-user-linux-setup.git
+repo: github.com/TheodoreAD/power-user-linux-setup
 ---
 
 # Telegram Desktop, for exercising a bot against the test environment

@@ -1,7 +1,7 @@
 ---
 status: idea
 updated: 2026-08-30
-repo: git@github.com:TheodoreAD/power-user-linux-setup.git
+repo: github.com/TheodoreAD/power-user-linux-setup
 ---
 
 # An agent reaching for `stash` and `rebase` to avoid one small commit

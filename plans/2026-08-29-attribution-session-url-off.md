@@ -1,7 +1,7 @@
 ---
 status: idea
 updated: 2026-08-30
-repo: git@github.com:TheodoreAD/power-user-linux-setup.git
+repo: github.com/TheodoreAD/power-user-linux-setup
 ---
 
 # Stop the `Claude-Session:` trailer, and deal with the ones already published

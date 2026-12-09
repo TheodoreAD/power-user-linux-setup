@@ -3,7 +3,7 @@ status: idea
 updated: 2026-09-02
 source_repo: github.com-personal/agent-skills
 source_session: 13aa58df-3551-49b7-ac0e-0c3693bf8221.jsonl
-source_moment: 2026-09-02T17:05:00+03:00
+source_moment: 2026-09-02T14:05:00Z
 ---
 
 # `research-update` moves every clone forward but cannot say whether moving one does anything
