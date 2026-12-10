@@ -628,7 +628,21 @@ fragments, both platforms together.
 rule that had since been split, a scaffold sentence naming a `CLAUDE.md` the same file forbids, and
 the `dev` vault missing from "Where durable knowledge goes".
 
-**Proposed, keeping every rule** (not yet approved):
+**Approved and applied the same day**, keeping every rule. The user: "yes, apply it and keep the
+two-line warning, and also the python part that you can measure in other repos heavy on python code.
+ideally agents md should be a layer that directs to skills where there is depth."
+
+[DECISION: the global file directs and skills hold the depth. This replaces the 2026-08-30 position
+that holds every demotion until skills trigger reliably: a pointer in the global file supplies the
+trigger, and each move is measured before and after. Rules are still never cut.]
+
+[PITFALL: a pointer does not load a skill when the request looks like routine work. Asked to flip a
+default, 0 of 6 sessions loaded it; the rule's one sentence had to stay inline.]
+
+[DEFERRED: the next candidates for the same move, one cluster per approval round. "Naming around a
+collision" stayed inline, since it is not about Python and is 52 words.]
+
+The proposals as made:
 
 - Fold "Pushing to a personal repo's default branch" into "Ending a turn with a next step". Both
   grant the same commit-and-push permission.
@@ -642,6 +656,13 @@ in "Research & design" (generator axes, flag defaults, naming collisions, uv too
 version floor, about 840 words) into `python-conventions-taudelta`. This plan already names them as
 low-return and first to go, and also says to hold every demotion until skills trigger reliably. That
 has not been re-measured since 2026-08-29.
+
+**The re-measurement, 2026-12-10** (Sonnet, headless, read-only, in three Python repos). Loads of
+`python-conventions-taudelta` on version, install, flag and mode tasks: 0 of 8 on its description
+alone, 6 of 6 with the pointer on the version, install and mode tasks, 0 of 6 on the default task.
+Deployed on the Windows PC only.
+
+[DEFERRED: deploy the rules on the Linux PC and reinstall `python-conventions-taudelta` there.]
 
 Also seen: nine of the repo's skills were not installed on the Windows PC, so rules pointing at
 `session-bash-audit` or `skill-authoring-taudelta` led nowhere there. `session-harvest` was added.
