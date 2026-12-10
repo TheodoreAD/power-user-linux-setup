@@ -19,7 +19,8 @@ _REPO_ROOT = Path(__file__).parents[2]  # tests/unit/<this file> → repo root
 _FRAGMENTS = _REPO_ROOT / "config" / "agents-md"
 _EVIDENCE = _REPO_ROOT / "contributing" / "global-agents-md.md"
 
-# Sections of the evidence file that document the file itself rather than any one rule.
+# Sections of the evidence file that document the file itself rather than any one rule, and retired
+# rules whose evidence is kept as the record of why they went.
 _META_SECTIONS = frozenset(
     {
         "Admitting a new rule",
@@ -28,6 +29,7 @@ _META_SECTIONS = frozenset(
         "Contents",
         "Bash & the CLI allowlist (cluster intro)",
         "What this setup provisions (cluster intro, retired 2026-08-30)",
+        "About to fetch a page or file to learn how something works (retired 2026-12-10)",
         "Fragments are subjects, dependency is a label",
         "Renaming a term across this corpus",
     }

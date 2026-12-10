@@ -20,6 +20,13 @@ here; the point is that nothing said it was about to happen.
 
 ## Why this is the delegated-research clause again, not a new rule
 
+[NOTE 2026-12-10: the clause quoted below no longer exists in `config/agents-md/`. The section it
+sat in was retired into the `research-library` skill, which now carries the delegation sentence in
+its own body (see contributing/global-agents-md.md, "About to fetch a page or file to learn how
+something works (retired 2026-12-10)"). The fan-out half has no clause to extend any more. Its
+candidate home is the paste-this list in agent-knowledge.md's "Which sessions load this file", which
+is about subagents in general rather than research.]
+
 `config/agents-md/research.md` already carries the shape, under "About to fetch a page or file to
 learn how something works":
 

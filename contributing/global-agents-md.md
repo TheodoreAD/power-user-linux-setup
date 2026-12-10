@@ -341,7 +341,7 @@ than doing nothing.
 - [Designing a uv tool-install or shared-dependency mechanism](#designing-a-uv-tool-install-or-shared-dependency-mechanism)
 - [Installing a tool on this machine](#installing-a-tool-on-this-machine)
 - [About to author content, config, or a workaround from scratch](#about-to-author-content-config-or-a-workaround-from-scratch)
-- [About to fetch a page or file to learn how something works](#about-to-fetch-a-page-or-file-to-learn-how-something-works)
+- [About to fetch a page or file to learn how something works (retired 2026-12-10)](#about-to-fetch-a-page-or-file-to-learn-how-something-works-retired-2026-12-10)
 - [Choosing a tool or library](#choosing-a-tool-or-library)
 - [About to ask the user something factual](#about-to-ask-the-user-something-factual)
 - [Writing conventions into a shareable skill or template](#writing-conventions-into-a-shareable-skill-or-template)
@@ -1358,7 +1358,35 @@ rather than a frequency one: the parent rule's own framing invites the wrong mov
 actively-maintained external project already provides it" reads as a yes/no gate, so a partial yes
 has no branch and falls through to "no".
 
-## About to fetch a page or file to learn how something works
+## About to fetch a page or file to learn how something works (retired 2026-12-10)
+
+**Retired 2026-12-10 into the `research-library` skill**, together with the delegation clause in
+"Which sessions load this file" and the `package_health.py` command in "Installing a tool on this
+machine". The user's standing aim: every skill works without a global instruction pushing it, so a
+stranger who installs the skill gets the behaviour too. The last bullet below said a skill cannot
+catch a request framed as "go research X". That was true of the description then, which triggered on
+working _on_ the library. agent-skills rewrote it to lead with "a question that turns on how a
+third-party library, tool or API actually behaves", and measured it in WSL with this file moved
+aside and `RESEARCH_HOME`/`PLANS_HOME` unset:
+
+- **Trigger:** "how does X behave" questions selected the skill 2 of 8 times before, and 8 of 8
+  after. Across that suite, the library-lookup suite and the dependency-health suite, 26 of 26,
+  precision 1.0.
+- **Behaviour:** the whole research-library tier passed 11 of 12 runs. A new scenario asking how a
+  real library reports a parse error cloned it into the library and answered with no web call, 2 of
+  2.
+- **This rule was getting in the way.** With it present, the "do we already have anything on X"
+  scenario loaded the skill 0 of 3 times, because "Check `$RESEARCH_HOME/repos/` first" sent the
+  agent to `rg` over the whole library (95 s on a real one, against 3.8 s for
+  `library.py index
+  --grep`). Without it, the skill loaded 2 of 2.
+- **The delegation clause** now sits in the skill's own body, which a subagent that loads the skill
+  reads.
+
+The plan-conveyor command in "Writing to a repo other than the session's" went the same day: the
+skill caught "this belongs to another repo, note it there" 6 of 6 times with no global file, and its
+whole tier passed 13 of 13. The rule keeps its policy, which is about approval, and drops the
+mechanism. The evidence that admitted the original rule follows unchanged.
 
 Admitted 2026-09-07, on a measurement and a live failure in the same session.
 
