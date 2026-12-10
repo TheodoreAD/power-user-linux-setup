@@ -85,10 +85,7 @@ bundle can turn into.
 
 **Only when the user has explicitly approved that change.** Without approval, make no edit and no
 commit, however small, however obviously correct, however much a skill's own instructions tell you
-to. File it instead:
-`python3 ~/.agents/skills/plan-conveyor/scripts/plans.py new <topic> --for <repo>` puts a plan in
-that repo's store mirror, outside every working tree, and the next session working there is offered
-it. Commit it in the store immediately and say where it went. Genuinely iterative work needing
+to. File it as a plan for that repo instead, and say where it went. Genuinely iterative work needing
 back-and-forth in that repo gets its own session there rather than a relay.
 
 **With approval, make exactly the approved change and nothing beside it.** Follow that repo's own
