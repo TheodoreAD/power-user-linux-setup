@@ -1,6 +1,6 @@
 ---
 status: in-progress
-updated: 2026-09-12
+updated: 2026-12-10
 ---
 
 ## Context
@@ -617,6 +617,34 @@ measurement, and the `[Claude Code]` mislabelling — which is the argument that
 its words, since an over-extended heading **misroutes** the triggers it absorbs rather than only
 padding them. The two deliberately-untouched rules are recorded there too, so the clause cannot be
 read as a word-count gate.
+
+## A review for leftovers, 2026-12-10
+
+The user: "read the agents md holistically, considering the latest versions of all the skills we
+have, some things might be artifacts of the past." Measured: 62 rules, 11,257 words across all
+fragments, both platforms together.
+
+**Fixed that day**, as factual errors: two skills cited by names they no longer have, a pointer to a
+rule that had since been split, a scaffold sentence naming a `CLAUDE.md` the same file forbids, and
+the `dev` vault missing from "Where durable knowledge goes".
+
+**Proposed, keeping every rule** (not yet approved):
+
+- Fold "Pushing to a personal repo's default branch" into "Ending a turn with a next step". Both
+  grant the same commit-and-push permission.
+- Move "Searching a tree", "Translating a `grep` invocation to `rg`" and the subagent prompt text in
+  "Which sessions load this file" to the Linux supplements. The Bash tool is denied on the Windows
+  PC, where its own supplement already routes search to the built-in tools. About 650 words less
+  there.
+
+**Would reverse the 2026-08-30 decisions, so asked as its own question:** move the design heuristics
+in "Research & design" (generator axes, flag defaults, naming collisions, uv tool installs, the
+version floor, about 840 words) into `python-conventions-taudelta`. This plan already names them as
+low-return and first to go, and also says to hold every demotion until skills trigger reliably. That
+has not been re-measured since 2026-08-29.
+
+Also seen: nine of the repo's skills were not installed on the Windows PC, so rules pointing at
+`session-bash-audit` or `skill-authoring-taudelta` led nowhere there. `session-harvest` was added.
 
 [UNVERIFIED: whether the clause holds. It is a criteria change, so the only test is the next few
 admissions — does a finding that no longer fits its nearest heading get split, or extended anyway?
