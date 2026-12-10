@@ -139,7 +139,7 @@ or a vendor app still lives in `docs/`, categorised, because search is how those
 task is the action. `inv apt.install-base` is "apt: install base"; `inv zsh.fix-history` is "zsh:
 fix history".
 
-The full convention lives in the **`invoke-task-conventions` skill**, authored in
+The full convention lives in the **`invoke-task-conventions-taudelta` skill**, authored in
 [`agent-skills`](https://github.com/TheodoreAD/agent-skills) and installed to `~/.agents/skills/` by
 `inv ai.install-skills` so it reaches every repo in the family, not just this one. Read it before
 adding or renaming a task. In short: task names lead with a verb; community conventions (`status`,

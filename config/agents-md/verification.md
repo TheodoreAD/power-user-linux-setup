@@ -30,7 +30,7 @@ A clean-looking sample is not evidence about its siblings, and "they're all the 
 is not evidence either. `--stat`'s per-file line counts are the cheap tell: when they disagree, read
 the outliers, not the representative-looking one. This includes a sample you created yourself, since
 truncating your own search output turns a complete set into a sample without saying so — see
-"Viewing, searching, or editing files".
+"Viewing or editing a file".
 
 **A probe you write to test a library's behaviour is such a sample, and a passing probe reads as
 confirmation.** When the suspicion is about precision, width, or any limit, the input has to be one

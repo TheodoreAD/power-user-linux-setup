@@ -30,7 +30,8 @@ account-synced skills in it.
 
 Durable repo-specific knowledge → that repo's own `AGENTS.md` (or a `docs/*.md` it points to);
 durable cross-repo or personal preference → `~/.agents/AGENTS.md`; anything plan-shaped → `plans/`,
-per the `plan-conveyor` convention.
+per the `plan-conveyor` convention; how work is done in general (principles, practices, research,
+tool verdicts) → the `dev` vault, `~/vaults/dev/`, through `nexus-brain` where it exists.
 
 **Never a harness's own memory store — not for durable content, not for perishable content, not as a
 staging area.** They are invisible to every other contributor, every other agent tool, every code
@@ -66,17 +67,16 @@ it.
 
 `inv ai.install-skills` installs every skill declared in `setup.toml` through the `skills` CLI: one
 real copy per skill in `~/.agents/skills/` and one link per skill in `~/.claude/skills/` (a junction
-on Windows), never overwriting existing content. A new Python project's own
-`AGENTS.md`/`CLAUDE.md`/`.agents/skills` scaffold comes from
-[`scaffoldapy`](https://github.com/TheodoreAD/scaffoldapy) at generation time, not from a task run
-afterwards. The convention these implement is in "Agent instructions & knowledge" below.
+on Windows), never overwriting existing content. A new Python project's own `AGENTS.md` and skills
+scaffold comes from [`scaffoldapy`](https://github.com/TheodoreAD/scaffoldapy) at generation time,
+not from a task run afterwards.
 
 **Every skill on this machine is authored in `agent-skills`** — published as
 `TheodoreAD/agent-skills`, checked out alongside the other personal repos — not in
 `power-user-linux-setup`, which only installs them. To change one, edit it there and follow the
-`skill-authoring` skill's sequence. The step that gets skipped is the push, because the installer
-clones from the remote, so a committed but unpushed edit reaches nothing. Never edit the copy under
-`~/.agents/skills/`: the next install overwrites it and it never leaves this machine.
+`skill-authoring-taudelta` skill's sequence. The step that gets skipped is the push, because the
+installer clones from the remote, so a committed but unpushed edit reaches nothing. Never edit the
+copy under `~/.agents/skills/`: the next install overwrites it and it never leaves this machine.
 
 ### Which sessions load this file [Claude Code]
 

@@ -366,7 +366,7 @@ to be unconditional and reach every agent tool, so the always-on `AGENTS.md` ver
 outright. It was dropped on 2026-11-25 in favour of a lighter rule, "Writing a reply" in
 `config/agents-md/collaboration.md`: no fluff, but not compressed telegraphese either. That test —
 unconditional and cross-tool means `AGENTS.md`, sharp trigger and cheap to miss means a skill — is
-now written up in the `skill-authoring` skill.
+now written up in the `skill-authoring-taudelta` skill.
 
 ## Declaring static permission rules — the `claude_permissions_allow` field
 

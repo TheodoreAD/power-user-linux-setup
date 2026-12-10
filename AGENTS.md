@@ -10,10 +10,8 @@ do, and a `CLAUDE.md` anywhere on the path would switch that off (see `~/.agents
 Anyone working in this repo already has `~/.agents/AGENTS.md` installed — this repo is literally
 what deploys it (`[packages.agents-md]` in `setup.toml`, and **copied** into `~/.claude/CLAUDE.md`
 and every other installed agent's own instruction path, since in the home directory Claude Code
-reads nothing under `~/.agents/`). It covers sudo/ssh askpass, the `AGENTS.md` convention itself,
-cross-session memory policy, and Bash/allowlist discipline (don't `cd` out of a project, prefer
-several simple commands over one chained one). Nothing universal is repeated below — only what's
-specific to this repo.
+reads nothing under `~/.agents/`). Nothing universal is repeated below — only what's specific to
+this repo.
 
 ## AI agent tooling (`tasks/ai.py`)
 
@@ -26,20 +24,18 @@ it after upgrading the CLI itself — upgrading is never part of `inv setup`.
 
 **Skills are not authored here.** There is no `skills/` directory; every skill lives in
 [`agent-skills`](https://github.com/TheodoreAD/agent-skills) and is installed from there by
-`[packages.agent-skills]`. To change a skill, edit it in that repo and follow its `skill-authoring`
-skill (edit → gate → commit → **push** → re-install → verify) — the installer clones from the
-remote, so an unpushed edit reaches nothing. Editing the installed copy under `~/.agents/skills/` is
-always wrong: it is overwritten by the next install and never leaves this machine. The
-`source = "local"` mechanism still exists as an escape hatch for a skill that genuinely cannot be
-published, and is deliberately unused — it goes through the same `skills` CLI as everything else,
-handed an absolute directory path instead of a repo, rather than PULSE copying the tree itself.
+`[packages.agent-skills]`. To change a skill, edit it in that repo and follow its
+`skill-authoring-taudelta` skill (edit → gate → commit → **push** → re-install → verify) — the
+installer clones from the remote, so an unpushed edit reaches nothing. Editing the installed copy
+under `~/.agents/skills/` is always wrong: it is overwritten by the next install and never leaves
+this machine. The `source = "local"` mechanism still exists as an escape hatch for a skill that
+genuinely cannot be published, and is deliberately unused — it goes through the same `skills` CLI as
+everything else, handed an absolute directory path instead of a repo, rather than PULSE copying the
+tree itself.
 
 Project-scoped scaffolding (a new Python project's own `AGENTS.md`/`skills/` setup) isn't this
 repo's job anymore — see [`scaffoldapy`](https://github.com/TheodoreAD/scaffoldapy), which stamps
-that at generation time instead (`contributing/repo-family-architecture.md`). The
-cross-session-memory policy (don't use Claude Code's auto-memory for durable repo knowledge — use
-`AGENTS.md` instead) is documented once, globally, in `[packages.agents-md]` in `setup.toml` rather
-than repeated per-repo — see `docs/claude-code.md`.
+that at generation time instead (`contributing/repo-family-architecture.md`).
 
 ## Deployed dotfiles are generated — never edit `~/<file>` directly
 
