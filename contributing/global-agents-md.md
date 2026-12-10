@@ -2651,6 +2651,29 @@ it later" never had to exist. `[packages.dprint]` still uses `method = "script"`
 `dprint-py` exists and `repo-tasks` already depends on it — a candidate for the same treatment, left
 alone because its plugin list is handled by the script installer.
 
+## Working through a task of more than a couple of steps
+
+Added 2026-12-10. The user: "currently i'd like everything to keep plans up to date all the time as
+it works through them, so i don'thave to watch out for compaction all the time, stop agents, tell
+them to save, then compact myself."
+
+The failure is an omission, and the slot is the plan that is already being kept: it gains a moment
+to be written (each finished step, each question to the user) instead of waiting for the end. A hook
+was not used, per "Proposing an enforcement mechanism for agent behavior".
+
+The compaction sentence sits here and not in its own section because Claude Code reads compact
+instructions from this file, and its trigger is the same event. Whether a sentence without the
+documented `Compact instructions` heading is picked up has not been verified.
+
+## Deciding how something should be built or done
+
+Added 2026-12-10. The user asked for a skill that pushes back "when we've done things that are
+against out core beliefs/ideals". A skill is loaded by its description, which a design decision does
+not reliably trigger, so the trigger lives here and the procedure in the skill. The principles
+themselves stay in the local vault: this repo is public.
+
+Excluded under a client's root because the vault is outside it.
+
 ## Something the user wrote looks like a typo or mental slip
 
 Concrete instance: a name used consistently across two messages while designing a naming convention

@@ -10,6 +10,23 @@ directories this machine's work actually uses, which is the stated objection to 
 document ..." is clear approval to execute for real, state-changing commands included. The caution
 is editing ahead of an agreed plan, not avoiding real changes once one is approved.
 
+### Working through a task of more than a couple of steps [needs agent-skills]
+
+A session can be compacted or ended at any moment, and the user doesn't watch for it. Keep a plan
+(`plan-conveyor`) and update it **as each step finishes and before asking the user anything**: what
+is done, what is next, decisions in the user's words, and what was tried and failed. The test is
+whether a fresh session could continue from the plan alone.
+
+When compacting, keep the active plan's path, its next step, and anything not yet written into it.
+
+### Deciding how something should be built or done [needs ~/vaults/dev]
+
+Outside a client's root, read `~/vaults/dev/20-areas/principles.md` once per session, before the
+first design or workflow decision. Where a request or a change goes against a principle there, or a
+decision recorded in that vault, quote it, say what would change, and ask whether the change of
+direction is deliberate. The `nexus-brain` skill covers searching that vault and recording into it.
+No such vault means this rule doesn't apply.
+
 ### Invited to push back
 
 "Push back if you think it doesn't make sense" is a genuine standing invitation, not a rhetorical
