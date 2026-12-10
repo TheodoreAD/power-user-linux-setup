@@ -67,6 +67,11 @@ answers each have their own declaration:
   directly. Floor **3.11**, standard library only, and a version guard at the top of the file
   _before_ any 3.11-only import, failing with a sentence that names the requirement. There is no
   resolver to enforce it, so the repo develops at that floor and its ordinary test run is the check.
+  **A skill whose code has grown large may instead run through uv**: a PEP 723 block on every
+  script, `uv run <path>` in every command, a `<script>.lock` beside any script that declares a
+  dependency, and uv named in `compatibility:`. Hand-rolled stand-ins for maintained libraries stop
+  being worth it there; research-library moved on 2026-12-10, at about 7,500 lines. The guard and
+  the 3.11 floor stay, since a script is still run by path now and then.
 - **A resolver does, bounded by what you declare.** A library, a shared dependency, or anything
   installed with `uv tool install` — which reads `requires-python` like any other resolver, so an
   installed tool is a library for this purpose. Declare `requires-python = ">=3.11"`.
