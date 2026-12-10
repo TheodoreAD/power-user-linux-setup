@@ -42,8 +42,8 @@ _META_SECTIONS = frozenset(
 _EVIDENCE_FREE = frozenset(
     {
         "sudo",
+        "Writing a prompt for a built-in subagent",
         "Installing agent instructions and skills on this machine",
-        "Pushing to a personal repo's default branch",
         "Setting up a repo's agent instructions and skills",
         "Designing a generator or multi-mode tool",
         "Invited to push back",

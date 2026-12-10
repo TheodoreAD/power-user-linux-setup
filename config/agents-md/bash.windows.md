@@ -13,6 +13,8 @@ scoop) — not Bash, and not Windows PowerShell 5.1. The Bash tool is disabled (
   `.exe` (`ls.exe`, `cat.exe`).
 - `rg`, `fd` and `curl` are available. When shell search is needed and no built-in tool covers it,
   `rg` for content and `fd` for files.
+- `rg` and `fd` skip hidden folders such as `.github` unless you name the folder or pass `--hidden`
+  (`rg`) or `-H` (`fd`), and an empty result then looks exactly like no match.
 
 Always prefer Claude Code's built-in tools over shell commands. They are more transparent and
 reviewable:

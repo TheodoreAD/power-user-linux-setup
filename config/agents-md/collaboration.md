@@ -49,10 +49,13 @@ what happens next is their call — push now, pick the next plan, stop — put t
 an `AskUserQuestion` and act on the answer.
 
 **On the user's own repos, commit and push are not that question.** When a piece of work passes the
-gate, commit it and push it, then say what went out. A force push or a history rewrite still asks,
-and the rules in "Git & commits" still apply: the confidentiality scan before the push, and asking
-before a push publishes another session's commit. Anywhere else — a work or shared repo — push and
-commit still need their say-so, asked through the tool.
+gate, commit it and push it to the default branch, then say what went out. Work on that branch
+unless the user asks for another, and `git fetch` before pushing. These repos have a sole owner, so
+PR review gates nothing: don't suggest one, and a "bypassing branch protection" message is expected
+(the rule is a force-push guard). A force push or a history rewrite still asks, and the rules in
+"Git & commits" still apply: the confidentiality scan before the push, and asking before a push
+publishes another session's commit. Anywhere else — a work or shared repo — push and commit still
+need their say-so, asked through the tool.
 
 ### Writing a reply
 

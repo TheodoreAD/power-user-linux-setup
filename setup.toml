@@ -1439,6 +1439,7 @@ agents_md = [
   { src = "config/agents-md/agent-knowledge.md", order = 10, platforms = ["linux", "windows"] },
   # A `<parent>.<platform>.md` supplement holds the rules of its parent's cluster that are true on
   # one platform only, and sits at the next order so they land under the parent's heading.
+  { src = "config/agents-md/agent-knowledge.linux.md", order = 11, platforms = ["linux"] },
   { src = "config/agents-md/git.md", order = 20, platforms = ["linux", "windows"] },
   { src = "config/agents-md/git.linux.md", order = 21, platforms = ["linux"] },
   { src = "config/agents-md/git.windows.md", order = 22, platforms = ["windows"] },

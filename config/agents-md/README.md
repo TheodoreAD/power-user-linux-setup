@@ -3,21 +3,22 @@
 The assembled `~/.agents/AGENTS.md` is built from the fragments in this directory, in `order`. Each
 one owns a single subject, and contributes exactly the `##` cluster named after it:
 
-| **order** | **fragment**            | **cluster**                    | **platforms**  |
-| --------- | ----------------------- | ------------------------------ | -------------- |
-| **5**     | `preamble.md`           | (title, assembly note, legend) | linux, windows |
-| **10**    | `agent-knowledge.md`    | Agent instructions & knowledge | linux, windows |
-| **20**    | `git.md`                | Git & commits                  | linux, windows |
-| **21**    | `git.linux.md`          | Git & commits (supplement)     | linux          |
-| **22**    | `git.windows.md`        | Git & commits (supplement)     | windows        |
-| **30**    | `bash.md`               | Bash & tool use                | linux, windows |
-| **31**    | `bash.linux.md`         | Bash & tool use (supplement)   | linux          |
-| **32**    | `bash.windows.md`       | Bash & tool use (supplement)   | windows        |
-| **40**    | `research.md`           | Research & design              | linux, windows |
-| **41**    | `research.linux.md`     | Research & design (supplement) | linux          |
-| **50**    | `verification.md`       | Verification                   | linux, windows |
-| **51**    | `verification.linux.md` | Verification (supplement)      | linux          |
-| **60**    | `collaboration.md`      | Collaboration & output         | linux, windows |
+| **order** | **fragment**               | **cluster**                    | **platforms**  |
+| --------- | -------------------------- | ------------------------------ | -------------- |
+| **5**     | `preamble.md`              | (title, assembly note, legend) | linux, windows |
+| **10**    | `agent-knowledge.md`       | Agent instructions & knowledge | linux, windows |
+| **11**    | `agent-knowledge.linux.md` | (supplement of the above)      | linux          |
+| **20**    | `git.md`                   | Git & commits                  | linux, windows |
+| **21**    | `git.linux.md`             | Git & commits (supplement)     | linux          |
+| **22**    | `git.windows.md`           | Git & commits (supplement)     | windows        |
+| **30**    | `bash.md`                  | Bash & tool use                | linux, windows |
+| **31**    | `bash.linux.md`            | Bash & tool use (supplement)   | linux          |
+| **32**    | `bash.windows.md`          | Bash & tool use (supplement)   | windows        |
+| **40**    | `research.md`              | Research & design              | linux, windows |
+| **41**    | `research.linux.md`        | Research & design (supplement) | linux          |
+| **50**    | `verification.md`          | Verification                   | linux, windows |
+| **51**    | `verification.linux.md`    | Verification (supplement)      | linux          |
+| **60**    | `collaboration.md`         | Collaboration & output         | linux, windows |
 
 Each fragment contributes whole `##` sections; the assembler never merges at the rule level, so no
 cluster is split across two fragments. With one cluster per fragment that holds by construction.

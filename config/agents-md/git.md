@@ -235,13 +235,3 @@ count. "I will commit but not push, and ask first" is a stated intention, not a 
 genuinely must be withheld has to stay off the shared branch, and otherwise the user should be told
 before the commit that the commit itself is the publishing decision. This is where the
 confidentiality rule above is sharpest, since all of it turns on a push being irreversible.
-
-### Pushing to a personal repo's default branch
-
-Direct pushes to `main`/`master` are the norm on the user's own personal repos
-(`power-user-linux-setup`, `repo-tasks`, `scaffoldapy`, ...) — sole contributor and owner, so PR
-review gates nothing. A "bypassing branch protection" message on push is expected there, since the
-rule is a force-push guard rather than a review gate. Don't flag it and don't suggest a PR. None of
-this transfers to a shared/team repo with real other contributors. Work on the default branch unless
-the user asks for another one, and `git fetch` before pushing to make sure it is not behind its
-remote.

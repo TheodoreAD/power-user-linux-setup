@@ -83,11 +83,7 @@ copy under `~/.agents/skills/`: the next install overwrites it and it never leav
 Built-in `Plan`/`Explore` subagents never load it. Claude Code deliberately skips
 `CLAUDE.md`/`AGENTS.md` at every level for those agent types. Every rule in this file reaches only
 the main session and custom subagents whose definitions don't override the system prompt. When a
-rule matters for a `Plan`/`Explore` task, restate it in that subagent's own prompt. The Bash rules
-always matter there, since subagents had the worst measured `sed -n`/`cd` rates of any session, so
-paste this into every `Plan`/`Explore`/`claude-code-guide` prompt: "Use Read/Grep/Glob for files,
-never `cat`/`sed -n`/`grep` via Bash. One Bash command per call, no `&&`/`;` chains, no `cd` — cwd
-is already the repo. Never pipe output through `| head`/`| tail`."
+rule matters for a `Plan`/`Explore` task, restate it in that subagent's own prompt.
 
 ### Writing conventions into a shareable skill or template
 
