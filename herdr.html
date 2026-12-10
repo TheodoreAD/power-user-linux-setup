@@ -2543,7 +2543,7 @@
   
 
 
-<h1 id="herdr">Herdr</h1>
+<h1 id="herdr">Herdr<a class="headerlink" href="#herdr" title="Permanent link">&para;</a></h1>
 <p><a href="https://herdr.dev/">Herdr</a> runs terminals and coding agents that keep running when its window
 closes. This repo installs the desktop app on Linux, gives it the Estro layout and a reviewed set of
 mods on Linux and Windows, and adds one mod of its own,
@@ -2553,7 +2553,7 @@ distro) to Herdr over SSH is the <code>herdr-remote</code> skill&rsquo;s job, on
 <a href="https://github.com/TheodoreAD/agent-skills">agent-skills</a> that <code>[packages.agent-skills]</code> installs.</p>
 <p>Herdr keeps its whole configuration as plain files in <code>~/.config/herdr-app/</code> (on Windows too) and
 redraws itself within about a second of any change.</p>
-<h2 id="two-products-dont-mix-them-up">Two products, don&rsquo;t mix them up</h2>
+<h2 id="two-products-dont-mix-them-up">Two products, don&rsquo;t mix them up<a class="headerlink" href="#two-products-dont-mix-them-up" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Herdr desktop app</strong>: <code>herdr-app</code> (the window) plus <code>herdr-core</code> / <code>hc</code>, which run the terminals
   and agents and keep them running when the window closes. Extensions are <strong>mods</strong> (JavaScript, in
@@ -2562,7 +2562,7 @@ redraws itself within about a second of any change.</p>
   Its extensions are <strong>plugins</strong> (<code>herdr-plugin.toml</code>), which do <strong>not</strong> work in the desktop app.
   Not installed here.</li>
 </ul>
-<h2 id="install">Install</h2>
+<h2 id="install">Install<a class="headerlink" href="#install" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Linux:</strong> <code>inv tools.install</code> installs the app and herdr-core (<code>[packages.herdr-app]</code> in
   <code>setup.toml</code>), with telemetry off (<code>HERDR_TELEMETRY=0</code>, and a seeded <code>settings.json</code>). It installs
@@ -2597,7 +2597,7 @@ redraws itself within about a second of any change.</p>
 <li><strong><code>Ctrl+Alt+Shift+Esc</code></strong> in the app: emergency reset; sets the shown layout and <code>keys.json</code> aside
   and restores the default layout.</li>
 </ul>
-<h2 id="settings">Settings</h2>
+<h2 id="settings">Settings<a class="headerlink" href="#settings" title="Permanent link">&para;</a></h2>
 <p><code>config/herdr-app/settings.json</code> is seeded on Linux before the first start and is the app&rsquo;s own
 afterwards. On Windows, set the same values in Herdr&rsquo;s Settings or in
 <code>~/.config/herdr-app/settings.json</code> by hand.</p>
@@ -2616,7 +2616,7 @@ afterwards. On Windows, set the same values in Herdr&rsquo;s Settings or in
 <p>Every pane gets <code>TERM=xterm-256color</code>, <code>COLORTERM=truecolor</code> and <code>TERM_PROGRAM=ghostty</code>, so programs
 use 24-bit colour. New terminals open in the login shell on Linux, and in <code>pwsh</code> on Windows when
 PowerShell 7 is installed (Windows PowerShell 5.1 otherwise).</p>
-<h2 id="windows-notes">Windows notes</h2>
+<h2 id="windows-notes">Windows notes<a class="headerlink" href="#windows-notes" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Ctrl+Alt is AltGr</strong> on Windows, so avoid Ctrl+Alt key bindings if you type characters with
   AltGr.</li>
@@ -2635,7 +2635,7 @@ PowerShell 7 is installed (Windows PowerShell 5.1 otherwise).</p>
   a terminal outside Herdr, may also keep them (&ldquo;parks kept terminals; next core start gives them
   shells&rdquo;, <code>hc --help</code>); not tested across a real reboot.</li>
 </ul>
-<h2 id="getting-spaces-and-claude-sessions-back-after-a-reboot">Getting spaces and Claude sessions back after a reboot</h2>
+<h2 id="getting-spaces-and-claude-sessions-back-after-a-reboot">Getting spaces and Claude sessions back after a reboot<a class="headerlink" href="#getting-spaces-and-claude-sessions-back-after-a-reboot" title="Permanent link">&para;</a></h2>
 <p>Herdr never reruns a lost program, so after a reboot every agent is gone even where the space
 survived, and on Windows the spaces can go too (above). The <strong>herdr-sessions</strong> mod
 (<code>config/herdr-app/mods/herdr-sessions/</code>) keeps a copy:</p>
@@ -2668,14 +2668,14 @@ terminal:</p>
 from herdr-core&rsquo;s API (<code>doc.get</code> and <code>terminal.list</code> over <code>hc connect</code>). The mod runs the helper
 with <code>uv run --no-project --python '&gt;=3.11'</code>, so <code>uv</code> must be on the PATH Herdr&rsquo;s server started
 with.</p>
-<h2 id="themes">Themes</h2>
+<h2 id="themes">Themes<a class="headerlink" href="#themes" title="Permanent link">&para;</a></h2>
 <p>Built in: <code>graphite</code>, <code>ink</code>, <code>moss</code> (dark), <code>paper</code> (light). Switch in Settings → Look, or
 <code>herdr-app do app.theme '{"name":"&lt;name&gt;"}'</code>. More: drop a JSON file into
 <code>~/.config/herdr-app/themes/</code> with <code>background</code>, <code>foreground</code>, <code>selection</code>, <code>cursor</code> and a 16-colour
 <code>ansi</code> list; any terminal colour scheme maps onto those fields. A theme named like a layout shows
 only while that layout is active. The <a href="https://herdr.dev/gallery">gallery</a> has community themes;
 none are installed.</p>
-<h2 id="estro-layout-and-mods">Estro layout and mods</h2>
+<h2 id="estro-layout-and-mods">Estro layout and mods<a class="headerlink" href="#estro-layout-and-mods" title="Permanent link">&para;</a></h2>
 <p>Estro is <a href="https://github.com/munza/herdr-mods">munza/herdr-mods</a>&rsquo;s layout: sidebar on the left,
 session in the middle, a 368px right panel with Files, Changes, PRs and Issues, and a status bar
 with herdr-sessions at its right. It is installed <strong>without Branch Issue</strong> (Linear, not used) and
@@ -2750,7 +2750,7 @@ re-run to take a newer one. Branch PR&rsquo;s Go helper is built with <code>GOTO
 purpose: once <code>keys.json</code> is edited, Herdr treats the whole file as yours and stops adding new
 default shortcuts on updates. Everything works from the toolbar. <code>Ctrl+Shift+L</code> switches back to the
 <code>main</code> layout.</p>
-<h3 id="two-local-edits-made-on-a-fresh-copy-only">Two local edits, made on a fresh copy only</h3>
+<h3 id="two-local-edits-made-on-a-fresh-copy-only">Two local edits, made on a fresh copy only<a class="headerlink" href="#two-local-edits-made-on-a-fresh-copy-only" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Better Tabs follows the session&rsquo;s title</strong>
   (<code>config/herdr-app/patches/better-tabs-launch-names.patch</code>). Better Tabs names a tab after what
@@ -2764,7 +2764,7 @@ default shortcuts on updates. Everything works from the toolbar. <code>Ctrl+Shif
   slow renders, so a repo with a few hundred changed files hangs it (&ldquo;This view could not be
   re-rendered&rdquo;). The header still counts all changes. Mod settings → Better Changes changes it.</li>
 </ul>
-<h3 id="known-issues-deliberately-left-alone">Known issues, deliberately left alone</h3>
+<h3 id="known-issues-deliberately-left-alone">Known issues, deliberately left alone<a class="headerlink" href="#known-issues-deliberately-left-alone" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Better Files quoting bug (Windows).</strong> It runs PowerShell with file names inside single quotes
   and only escapes <code>'</code> (<code>files/shell.js:6</code>). PowerShell also treats typographic quotes (<code>’</code>, <code>‘</code>) as
@@ -2783,7 +2783,7 @@ default shortcuts on updates. Everything works from the toolbar. <code>Ctrl+Shif
   <code>github.com</code> remotes, so <code>GH_HOST</code> doesn&rsquo;t help.</li>
 </ul>
 <p>The upstream reports and the fork-or-patch decision for these are a plan of their own.</p>
-<h3 id="uninstalling">Uninstalling</h3>
+<h3 id="uninstalling">Uninstalling<a class="headerlink" href="#uninstalling" title="Permanent link">&para;</a></h3>
 <p>Delete the mod folders and <code>layouts/estro*</code>. Leftovers (all harmless): issues&rsquo; cache in
 <code>data/issues/</code> and a few keys in <code>shared.json</code>; branch-pr&rsquo;s worktrees under <code>~/.herdr/worktrees/</code>
 and <code>branch.&lt;name&gt;.herdr-pr</code> entries in each repo&rsquo;s git config; better-config&rsquo;s backups in
