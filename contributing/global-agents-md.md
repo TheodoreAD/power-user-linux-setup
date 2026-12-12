@@ -1522,6 +1522,13 @@ so a skill or script written without that skill loaded had nothing to go on. Thi
 statement, kept to the four paths and the quote because the table and the resolution order are the
 skill's to hold.
 
+Scope, the same day: the first wording said "all of ours", and the user narrowed it on being asked
+whether it covered the game's own saves (which `platformdirs` puts in `%LOCALAPPDATA%` on Windows):
+"my game isn't a software tool, so let it not break conventions used by games ... the xdg rule is
+for my own tooling/skills/mcps/programming related stuff, not for standard non-engineer end user
+applications or games". The rule now says so in one sentence; a game or end-user app follows its
+platform's conventions.
+
 What changed in `agent-skills` on 2026-12-12: the library's config moved to
 `~/.config/research-library/` with a `roots migrate` command that copies the old files and deletes
 nothing, and `tests/unit/test_locations.py` now fails when a script names a platform directory

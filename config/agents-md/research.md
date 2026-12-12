@@ -49,13 +49,19 @@ default, and offer to reach that one audience through its environment. The full 
 
 ### Deciding where a tool or skill keeps its config, state, data or cache
 
-**All of ours follow the XDG base directories on every OS, Windows included**: config in
-`$XDG_CONFIG_HOME` (`~/.config/<name>/`), state in `$XDG_STATE_HOME` (`~/.local/state/<name>/`),
-data in `$XDG_DATA_HOME` (`~/.local/share/<name>/`), cache in `$XDG_CACHE_HOME`
-(`~/.cache/<name>/`). Never `%APPDATA%`, `%LOCALAPPDATA%` or `~/Library/Application Support`. The
-user: "all of our configs should follow xdg conventions, regardless of os". It binds a script, an
-invoke task or a consumer reading another tool's file, not only a skill. `skill-authoring-taudelta`
-has the table, the resolution order and what to do with a file already at a platform location.
+**All of our own tooling follows the XDG base directories on every OS, Windows included** (skills,
+scripts, invoke tasks, MCP servers, programming and developer tools): config in `$XDG_CONFIG_HOME`
+(`~/.config/<name>/`), state in `$XDG_STATE_HOME` (`~/.local/state/<name>/`), data in
+`$XDG_DATA_HOME` (`~/.local/share/<name>/`), cache in `$XDG_CACHE_HOME` (`~/.cache/<name>/`). Never
+`%APPDATA%`, `%LOCALAPPDATA%` or `~/Library/Application Support`. The user: "all of our configs
+should follow xdg conventions, regardless of os". It binds a script, an invoke task or a consumer
+reading another tool's file, not only a skill. **It does not bind a game or any end-user application
+meant for people who are not engineers**: those keep to the conventions of the platform they run on
+(a game's settings and saves go where players of that OS expect them, such as `%LOCALAPPDATA%` on
+Windows through `platformdirs`). The user, 2026-12-12: "the xdg rule is for my own
+tooling/skills/mcps/programming related stuff, not for standard non-engineer end user applications
+or games". `skill-authoring-taudelta` has the table, the resolution order and what to do with a file
+already at a platform location.
 
 ### Naming around a collision
 
