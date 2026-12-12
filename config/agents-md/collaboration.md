@@ -19,6 +19,16 @@ whether a fresh session could continue from the plan alone.
 
 When compacting, keep the active plan's path, its next step, and anything not yet written into it.
 
+### Closing out a batch of work [needs agent-skills]
+
+The last step of a batch's plan is its close-out, **written into the plan when the plan is
+written**, since nothing at the end reminds you. When the batch lands: retire every plan whose
+content now has a home (`plan-conveyor`'s `guide retire`, migrating first what lacks one), correct
+the status of the rest, and rewrite any roadmap or snapshot plan down to its live state: replace a
+snapshot, never append the next one under it. Then tell the user the session can be cleared. A
+compaction keeps their messages word for word, so a long session never gets cheaper than the plans
+it already wrote, and a new one starts at the instructions plus one small plan.
+
 ### Deciding how something should be built or done [needs ~/vaults/dev]
 
 Outside a client's root, read `~/vaults/dev/20-areas/principles.md` once per session, before the

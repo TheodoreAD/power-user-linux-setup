@@ -2530,6 +2530,42 @@ The compaction sentence sits here and not in its own section because Claude Code
 instructions from this file, and its trigger is the same event. Whether a sentence without the
 documented `Compact instructions` heading is picked up has not been verified.
 
+## Closing out a batch of work
+
+Added 2026-12-13, after one very long orchestrating session on a game repo. The user, in three
+messages: "i think there's already a step in your overall approach to close all the things you've
+done and retire as much as you can from the plans", "i suppose the right thing is to clear this
+session once we're done now", and "we should draw some conclusions from this, and it should go in
+our user-wide setup, so that we don't make the mistake again". It followed the user asking why a
+session was already half full right after a compaction ("some gigantic plan files? this is
+expensive").
+
+**What was measured** (the sizes are characters over four, so token counts are estimates):
+
+- **The plans folder never closed.** 181 plans after one day of work that merged dozens of branches,
+  none with status `landed`: 75 in-progress, 95 idea, 8 planned. Nothing in the roadmap plan, which
+  was the session's own task list, named a retire step; the convention (`plan-conveyor`, rule 9) was
+  known and never applied, because nothing in the batch's plan slot asked for it.
+- **The roadmap plan was 55,357 characters, about 13,800 tokens**, grown by appending a numbered
+  snapshot at each compaction and keeping the earlier ones. A fresh session reads it first, so each
+  restart paid for the whole history to learn the live state.
+- **What a session starts with, measured:** the global file 47,906 characters (about 12,000 tokens),
+  the repo's own instructions about 3,600, and the skill listing. Compaction does not reduce what
+  follows: it keeps the user's messages verbatim (estimated 20,000 to 30,000 tokens that day) and
+  adds a summary of about 10,000. The plans' own text, written in the agent's turns, was the
+  remainder (estimated 15,000 for five new plans and a snapshot). The session was half full before
+  any work resumed.
+
+The failure is an omission, and the slot is the plan being kept, per criterion 4: the close-out is a
+step of the plan itself, written with it, so it is not a reminder near it. Two rejected
+alternatives: a size gate on a plan (the failure was never closing it, not its length) and a hook
+that retires (per "Proposing an enforcement mechanism for agent behavior", teach what to run). The
+clause "tell the user the session can be cleared" is there because the user works through prompts
+and `/clear` is theirs to run.
+
+[UNVERIFIED: that the rule is followed on the next long batch, and the compaction-retained message
+size, which was estimated from the visible text, not counted.]
+
 ## Deciding how something should be built or done
 
 Added 2026-12-10. The user asked for a skill that pushes back "when we've done things that are
