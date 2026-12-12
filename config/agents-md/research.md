@@ -47,6 +47,16 @@ others depend on. Say so before building it the other way, even when the user as
 default, and offer to reach that one audience through its environment. The full rule is in
 `python-conventions-taudelta`'s `references/tools-and-packaging.md`.
 
+### Deciding where a tool or skill keeps its config, state, data or cache
+
+**All of ours follow the XDG base directories on every OS, Windows included**: config in
+`$XDG_CONFIG_HOME` (`~/.config/<name>/`), state in `$XDG_STATE_HOME` (`~/.local/state/<name>/`),
+data in `$XDG_DATA_HOME` (`~/.local/share/<name>/`), cache in `$XDG_CACHE_HOME`
+(`~/.cache/<name>/`). Never `%APPDATA%`, `%LOCALAPPDATA%` or `~/Library/Application Support`. The
+user: "all of our configs should follow xdg conventions, regardless of os". It binds a script, an
+invoke task or a consumer reading another tool's file, not only a skill. `skill-authoring-taudelta`
+has the table, the resolution order and what to do with a file already at a platform location.
+
 ### Naming around a collision
 
 Use the full, unambiguous canonical name (e.g. "power-user-linux-setup"), not a new compound short

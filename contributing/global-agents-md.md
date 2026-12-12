@@ -347,6 +347,7 @@ than doing nothing.
 - [Writing conventions into a shareable skill or template](#writing-conventions-into-a-shareable-skill-or-template)
 - [Adding a flag, or changing what a tool does by default](#adding-a-flag-or-changing-what-a-tool-does-by-default)
 - [Proposing an enforcement mechanism for agent behavior](#proposing-an-enforcement-mechanism-for-agent-behavior)
+- [Deciding where a tool or skill keeps its config, state, data or cache](#deciding-where-a-tool-or-skill-keeps-its-config-state-data-or-cache)
 - [Naming around a collision](#naming-around-a-collision)
 - [Reading a command's result](#reading-a-commands-result)
 - [Probing whether a dependency is absent](#probing-whether-a-dependency-is-absent)
@@ -1504,6 +1505,31 @@ Two things the sweep would have concluded wrongly if read carelessly, both worth
   formatter, and the researched hook's fast subset runs no link check. The one post-rule instance is
   therefore not evidence for the mechanism that was rejected — a distinction only visible by reading
   the log.
+
+## Deciding where a tool or skill keeps its config, state, data or cache
+
+The layout was decided for skills on 2026-11-08: one location on every OS, because backup and
+restore is one procedure across machines only when every skill's config and state sit in the same
+place on all of them. It is written once, in `agent-skills`' `skill-authoring-taudelta` ("Where a
+skill may put things"), and nowhere a session reads without loading that skill.
+
+Confirmed 2026-12-12: `research-library`'s `roots.toml`, added a month after that decision,
+defaulted to `%APPDATA%\research-library\` on Windows, and a consumer of the library copied the
+Windows branch into its own task code. The user, on seeing it: "all of our configs should follow xdg
+conventions, regardless of os, don't we have that in the global instructions?" The answer was no.
+The global instructions named `~/.config/plan-conveyor/config.toml` in passing and stated no rule,
+so a skill or script written without that skill loaded had nothing to go on. This rule is that
+statement, kept to the four paths and the quote because the table and the resolution order are the
+skill's to hold.
+
+What changed in `agent-skills` on 2026-12-12: the library's config moved to
+`~/.config/research-library/` with a `roots migrate` command that copies the old files and deletes
+nothing, and `tests/unit/test_locations.py` now fails when a script names a platform directory
+without being declared a legacy fallback, so the miss no longer depends on anyone having read
+anything.
+
+Form (criterion 4): a positive recipe, the four paths, since the failure is a wrong-shaped output (a
+default path) and not a skipped discipline.
 
 ## Naming around a collision
 
