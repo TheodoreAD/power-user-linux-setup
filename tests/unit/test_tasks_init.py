@@ -69,13 +69,13 @@ def test_namespace_publishes_repo_tasks_ci_namespace():
 
 def test_import_repo_tasks_modules_returns_real_modules_when_available():
     modules = tasks._import_repo_tasks_modules()
-    assert len(modules) == 8
+    assert len(modules) == 9
     assert all(module is not None for module in modules)
 
 
 def test_import_repo_tasks_modules_degrades_to_all_none_when_missing():
     result = tasks._import_repo_tasks_modules(simulate_missing=True)
-    assert result == (None,) * 8
+    assert result == (None,) * 9
 
 
 def test_report_mode_configures_the_namespace_when_the_env_var_is_set(monkeypatch: pytest.MonkeyPatch):

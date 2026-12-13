@@ -1,0 +1,78 @@
+# The type-checking profile every repo in the family inherits, shipped by `configs.pull` and byte-
+# identical in every consumer. A repo never edits this file: its own `pyrefly.toml` sits beside it,
+# says `extends = "pyrefly-base.toml"`, and carries what differs per repo (its trees, its Python
+# floor, a rule it lowers locally). See repo-tasks' contributing/type-checker-selection.md for why
+# pyrefly, and what was measured to get this shape.
+#
+# The two files must sit in the same directory. Measured on pyrefly 1.5.3: the `[[sub-config]]` tier
+# below resolves its `matches` against the base's own folder, so a base in another directory never
+# applies it to the consumer's `tests/` and every untyped fixture becomes an error, with no message.
+# A child that declares a `[[sub-config]]` of its own replaces this file's list outright, so it must
+# restate the tests tier below.
+#
+# It carries no `project-includes` and no `python-version`, which differ per repo.
+
+# Pins the release so a bump is a deliberate edit here: 1.6.0 adds error kinds (`import-cycle`,
+# `property-type-mismatch`, `ignore-without-code`) this file cannot name yet, and a kind a release
+# does not know is a hard config error. Kept in step with the `pyrefly` entry in the package's own
+# `repo-tasks-quality` group, which `configs.ensure_deps` splices into every consumer.
+required-version = ">=1.5.3,<1.6"
+
+# `strict` turns on the `implicit-any` family, `missing-override-decorator`, `unused-ignore`,
+# `possibly-uninitialized-attribute`, `property-type-mismatch` and a few more. The table below adds
+# or raises the rest rather than relying on the preset's membership, which changes between releases.
+preset = "strict"
+
+# basedpyright's `failOnWarnings`: a warning fails the run. pyrefly otherwise exits 0 on warnings.
+# A warning that is structural rather than a defect is suppressed at its one site with
+# `# pyrefly: ignore[kind]` and a comment saying why, never by lowering the kind for everyone.
+min-severity = "warn"
+
+use-ignore-files = true
+
+[errors]
+# basedpyright's `reportAny`. pyrefly's `explicit-any-use` is the closest kind, and was rejected: it
+# flags every value whose type merely contains `Any` (the groups of `re.Match.group()`, the argument
+# of `cast()`, argparse's namespace), which `reportAny` does not. Measured on one repo, 75 findings
+# against 0. These two catch an `Any` written in an annotation and an `Any` leaving a typed function.
+explicit-any = "error"
+no-any-return = "error"
+# reportUnreachable, reportUnnecessaryIsInstance, reportUnnecessaryComparison, reportUnnecessaryContains
+unreachable = "error"
+redundant-condition = "error"
+incompatible-comparison = "error"
+unnecessary-comparison = "error"
+# reportUnnecessaryTypeIgnoreComment
+unused-ignore = "error"
+unused-type-ignore = "error"
+# reportUnusedImport, reportUnusedVariable, reportUnusedCoroutine (hints by default in pyrefly)
+unused-import = "error"
+unused-variable = "error"
+unused-coroutine = "error"
+# reportUnnecessaryCast, reportMatchNotExhaustive, reportRedeclaration
+redundant-cast = "error"
+non-exhaustive-match = "error"
+redefinition = "error"
+# reportPrivateUsage
+protected-access = "error"
+# reportMissingTypeArgument was a warning, which `min-severity = "warn"` still fails on.
+implicit-any-type-argument = "warn"
+# reportTypedDictNotRequiredAccess
+not-required-key-access = "error"
+
+# The tests tier, the `executionEnvironments[root=tests]` equivalent: every kind that finds a bug in
+# a test stays on (unused imports and variables, redundant casts and conditions, a misused
+# TypedDict); off are the ones that only measure annotation discipline or police API conventions
+# tests violate on purpose. Without the `no-any-return` kinds an untyped fixture parameter, which
+# pyrefly counts as `Any`, makes every fixture that returns it an error.
+[[sub-config]]
+matches = "tests/**"
+
+[sub-config.errors]
+implicit-any-parameter = "ignore"
+implicit-any-lambda = "ignore"
+implicit-any-empty-container = "ignore"
+protected-access = "ignore"
+no-any-return = "ignore"
+no-any-return-implicit = "ignore"
+no-any-return-explicit = "ignore"

@@ -57,15 +57,15 @@ def _import_repo_tasks_modules(simulate_missing: bool = False):
     directly and testably instead, with no need to fake an import failure via sys.modules
     patching."""
     if simulate_missing:
-        return None, None, None, None, None, None, None, None
+        return None, None, None, None, None, None, None, None, None
     try:
-        from repo_tasks import agents, ci, configs, deps, dev_env, docs, quality, testing  # noqa: PLC0415
+        from repo_tasks import agents, ci, configs, deps, dev_env, docs, quality, testing, typecheck  # noqa: PLC0415
     except ImportError:
-        return None, None, None, None, None, None, None, None
-    return agents, ci, configs, deps, dev_env, docs, quality, testing
+        return None, None, None, None, None, None, None, None, None
+    return agents, ci, configs, deps, dev_env, docs, quality, testing, typecheck
 
 
-agents, ci, configs, deps, dev_env, docs, quality, testing = _import_repo_tasks_modules()
+agents, ci, configs, deps, dev_env, docs, quality, testing, typecheck = _import_repo_tasks_modules()
 
 
 def _configure_report_mode(ns: Collection, simulate_missing: bool = False) -> bool:
@@ -187,5 +187,9 @@ if configs is not None:
     # entrypoints (`inv setup` for full machine bootstrap, `inv dev-env.setup` for the dev loop);
     # only the nested `inv configs.pull`/`inv configs.diff` are relevant here.
     _add_borrowed(configs)
+if typecheck is not None:
+    # `inv typecheck.check-config` is what `quality.type-check` runs first on a pyrefly repo, so it
+    # has to be runnable on its own here too.
+    _add_borrowed(typecheck)
 
 _configure_report_mode(namespace)
