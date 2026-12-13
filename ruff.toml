@@ -45,6 +45,13 @@ select = [
   "FURB", # refurb — modernization past UP's syntax-only scope, low false-positive rate
   "PGH", # blanket-suppression hygiene (a bare `# noqa`, a `# type: ignore` with no rule) — the ruff
   # half of what pyright's reportIgnoreCommentWithoutRule does for its own comments
+  # Five single rules for what pyrefly does not report: self/cls misnamed, an invalid escape, an
+  # untyped collections.namedtuple, a # type: comment. The rest of those families is pyrefly's.
+  "N804",
+  "N805",
+  "W605",
+  "PYI024",
+  "PYI033",
 ]
 ignore = [
   "PLR", # see PL comment above — refactor-suggestion noise, not bug-catching
