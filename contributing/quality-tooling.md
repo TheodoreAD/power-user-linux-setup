@@ -40,7 +40,6 @@ repo-tasks'
 [`contributing/type-checker-selection.md`](https://github.com/TheodoreAD/repo-tasks/blob/main/contributing/type-checker-selection.md).
 basedpyright stays installed for editors, so what follows still describes `pyrightconfig.json`.
 
-
 The four real contenders as of Aug 2026, none of them a consensus winner: **mypy** (incumbent,
 deepest ecosystem, lowest typing-spec conformance at ~58% in one third-party run, slowest),
 **pyright** (mature, highest install base via Pylance, ~95–98% conformance), **pyrefly** (Meta, 1.0
