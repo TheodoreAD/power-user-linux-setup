@@ -104,6 +104,13 @@ the repo's own equivalent. Every commit, including a markdown-only one. "Just do
 these repos, all of them pushed from commits that skipped the gate. The gate is what CI runs, so
 skipping it schedules a red run that someone else reads.
 
+### Pushing to a private repo of the user's
+
+CI testing is disabled there, to save GitHub Actions minutes, so a push starts no test run and there
+is none to wait for. Never re-enable such a workflow, and never add one that runs on a push or a
+pull request. Before pushing, run locally what the CI workflow file runs, on Linux or WSL where it
+ran on Linux. The repo's `AGENTS.md` names the steps. Public repos keep CI.
+
 ### Committing multi-part work
 
 Parallel sessions share one working tree, so checking out an old commit moves a tree somebody else

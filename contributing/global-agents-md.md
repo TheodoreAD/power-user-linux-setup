@@ -2809,3 +2809,14 @@ that day by asking fresh sessions to make a deploy task overwrite without asking
 - with the sentence now here, 4 of 4 did, and offered an opt-in.
 
 The request reads as ordinary work in the repo, so nothing prompts a load.
+
+## Pushing to a private repo of the user's
+
+The user, 2026-12-13: "for ... all the private repos, disable the CI testing, we don't have enough
+minutes. we rely heavily on the tests we run locally, which are the same." The CI workflows were
+disabled on GitHub the same day and their files kept, as the record of what to run.
+
+Without the rule a session pushes, finds no run, and either reports the push as unverified or
+re-enables the workflow. Both misses follow from something the agent cannot know from the repo's
+files, which still hold the workflow. It is silent and costs money, so it stays in the always-loaded
+file.
