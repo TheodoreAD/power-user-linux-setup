@@ -20,9 +20,17 @@ $dir = (Get-Location).ProviderPath
 while ($dir) {
     $exe = Join-Path $dir ".venv\Scripts\$name.exe"
     if (Test-Path -LiteralPath $exe) {
-        $env:VIRTUAL_ENV = Join-Path $dir ".venv"
-        $env:PATH = (Join-Path $dir ".venv\Scripts") + ";" + $env:PATH
-        & $exe @args
+        # Restored afterwards: a .ps1 shares its caller's environment, and a venv left on PATH would
+        # answer the next call of this name from any other directory, ahead of the shim.
+        $venv, $path = $env:VIRTUAL_ENV, $env:PATH
+        try {
+            $env:VIRTUAL_ENV = Join-Path $dir ".venv"
+            $env:PATH = (Join-Path $dir ".venv\Scripts") + ";" + $env:PATH
+            & $exe @args
+        }
+        finally {
+            $env:VIRTUAL_ENV, $env:PATH = $venv, $path
+        }
         exit $LASTEXITCODE
     }
     $dir = Split-Path -Parent $dir
