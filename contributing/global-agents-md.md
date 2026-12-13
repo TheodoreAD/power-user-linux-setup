@@ -333,6 +333,7 @@ than doing nothing.
 - [Viewing or editing a file](#viewing-or-editing-a-file)
 - [Searching a tree, by name or by content](#searching-a-tree-by-name-or-by-content)
 - [Translating a `grep` invocation to `rg`](#translating-a-grep-invocation-to-rg)
+- [About to touch anything in Google Drive](#about-to-touch-anything-in-google-drive)
 - [Writing to a repo other than the session's](#writing-to-a-repo-other-than-the-sessions)
 - [Running a read-only command against a different repo](#running-a-read-only-command-against-a-different-repo)
 - [Changing `~/.claude/settings.json`](#changing-claudesettingsjson)
@@ -1204,6 +1205,19 @@ checkable, not a device that raises adherence:
 | `rg -ril`   | `rg -il`  | `il`      | **case-sensitive** search, and lines instead of files      |
 | `rg -rlF`   | `rg -lF`  | `lF`      | regex, not fixed-string; lines, not files                  |
 | `rg -r p f` | `rg p f`  | `p`       | **`f` becomes the pattern and the whole tree is searched** |
+
+## About to touch anything in Google Drive
+
+Added 2026-12-13, on the user's instruction: forbid Google Drive access, "read or write, without
+express user permission. it should have list access [...] but not contents. the agent should always
+ask for access where it believes useful info is, and when the user permits it or asks it, write or
+update files there, and for deletion the warnings should be more vocal", and the model "shouldn't
+try to write magical scripts to circumvent this". Drive is where the user keeps the important files
+that are not plain text.
+
+A discipline rule, so it takes a prohibition (criterion 4). It is an instruction, not a technical
+barrier: an agent running as the user can still open a mirrored file. The client-root sentence
+extends "Working in a repo under a client's root" to listing.
 
 ## Writing to a repo other than the session's
 

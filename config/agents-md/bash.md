@@ -49,3 +49,32 @@ environment changes the bytes, and that is not yours to assume:
   fix: the common convention ignores it whenever `FORCE_COLOR` is set.
 
 "The terminal looks fine" is not proof — verify the actual bytes.
+
+### About to touch anything in Google Drive
+
+**Google Drive is list-only until the user says otherwise.** This covers every route to it: the
+Drive for desktop drive (`G:` on Windows), the local folder it mirrors to (`G:\My Drive.lnk` points
+at it), a Drive, Docs or Sheets connector, and any API or sync tool.
+
+- **List** names, folders, sizes and dates (Glob, `fd`, `Get-ChildItem`): no need to ask.
+- **Read** contents — opening, searching inside, copying out, converting, attaching: only with the
+  user's permission.
+- **Write** — creating, editing, renaming, moving: only when the user asks for it or approves it.
+- **Delete** — including moving something out of Drive or overwriting it: only after the warning
+  below.
+
+**Ask where you think the useful thing is.** Name the files or folder, say why, and ask before
+opening them. A request from the user naming a file to read or change is itself the permission.
+Permission covers what was named, for the task at hand: not the rest of the folder and not a later
+session, and permission to read never implies permission to write.
+
+**Before deleting, warn loudly and get a yes for that deletion.** Start with **WARNING**, list every
+file and folder by full path with the total count, say that the deletion syncs to Drive and every
+linked device and that Drive keeps trashed files for only 30 days, then stop and wait. An earlier
+permission to write does not cover it, and neither does a general "clean up".
+
+**Never work around any of this.** No script, shortcut, junction, archive, index, cache, sync tool
+or subagent that gets at contents or changes files indirectly: if the direct way needs permission,
+so does every other. A refusal is final for that task. Put this rule in the prompt of any subagent
+whose task could reach Drive. Under a client's root the stricter rule there applies, and Drive is
+not listed either.
