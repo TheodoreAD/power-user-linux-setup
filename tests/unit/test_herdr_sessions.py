@@ -7,6 +7,7 @@ snapshots are written under tmp_path.
 """
 
 # pyright: reportAny=false, reportExplicitAny=false
+# pyrefly: ignore-errors[explicit-any, no-any-return-implicit]
 # Structural: a module loaded by path is a bare ModuleType, so every name read from it is Any,
 # and the fixtures are JSON shaped like herdr-core's replies, which is what the helper types as Any.
 

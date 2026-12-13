@@ -272,8 +272,8 @@ def _exposure(section: util.ProxySection) -> _Exposure:
     with Px's stock allow-list hands anyone who can route to this machine authenticated egress
     through the user's own corporate account.
     """
-    gateway = bool(section.get("gateway", False))
-    allow = str(section.get("allow", "")).strip()
+    gateway = section.get("gateway", False)
+    allow = section.get("allow", "").strip()
     if gateway and not allow:
         raise RuntimeError(
             "[proxy] gateway = true needs an allow list: the daemon is unauthenticated to its "

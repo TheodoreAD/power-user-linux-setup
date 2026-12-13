@@ -795,14 +795,14 @@ def evaluate(  # noqa: C901
         )
     elif not proxy and tcp_failures and facts.is_wsl and (facts.windows_proxy or facts.pac_proxies):
         candidates = [facts.windows_proxy] if facts.windows_proxy else facts.pac_proxies
-        first = split_host_port(str(candidates[0]))
+        first = split_host_port(candidates[0])
         export = f"http://{first[0]}:{first[1]}" if first else "http://<proxy>:<port>"
         findings.append(
             Finding(
                 BLOCKER,
                 "Windows has a proxy configured; this distro doesn't",
                 f"The Windows host is configured to reach the internet through "
-                f"{', '.join(str(c) for c in candidates)}"
+                f"{', '.join(candidates)}"
                 + (f" (from the PAC file at {facts.windows_pac})" if facts.pac_proxies else "")
                 + ", but nothing inside this distro is pointed at it — which is why direct "
                 "connections fail here and work on Windows.",

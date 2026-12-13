@@ -99,6 +99,7 @@ def test_run_bypasses_skip_logic_under_global_dry_run(monkeypatch):
     # falls straight through to running funcs for real, once, still under DRY_RUN — the full
     # diagnostic report documented in docs/index.md, not a silently skipped phase.
     assert ok.calls == [True]
+    # pyrefly: ignore[unnecessary-comparison]  -- the point is that the flag is still set after the phase ran
     assert util.DRY_RUN is True
 
 

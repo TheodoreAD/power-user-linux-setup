@@ -617,7 +617,7 @@ def _apply_declared_account_sync(*, yes: bool = False) -> None:
     changed = False
     for key, value in declared.items():
         current: object = settings.get(key)
-        matches = bool(current == value)
+        matches = current == value
         if util.DRY_RUN:
             print(f"[ai.install-skills] {key}: {util.ok_label(matches)}")
             continue
@@ -629,6 +629,7 @@ def _apply_declared_account_sync(*, yes: bool = False) -> None:
         ):
             print(f"[ai.install-skills] {key}: left existing value in place")
             continue
+        # pyrefly: ignore[unsupported-operation]  -- `key` is a declared setting name, not a TypedDict literal
         settings[key] = value
         changed = True
         print(f"[ai.install-skills] {util.CLAUDE_SETTINGS}: {key} set to {value!r}")

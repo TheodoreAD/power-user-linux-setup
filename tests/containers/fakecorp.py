@@ -84,7 +84,7 @@ def tls_server(crt: str, key: str) -> None:
             with context.wrap_socket(conn, server_side=True) as tls:
                 tls.recv(4096)
                 tls.sendall(b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n")
-        except (OSError, ssl.SSLError):  # fmt: skip
+        except OSError:  # ssl.SSLError is an OSError
             pass
 
 

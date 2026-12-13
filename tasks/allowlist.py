@@ -861,6 +861,7 @@ def _build_tree(
             if depth < max_depth and not duplicates_parent
             else []
         )
+        # pyrefly: ignore[open-unpacking]  -- `_NodeProbe` is the cache node minus `children`, added here
         nodes[key] = {**node_entry, "children": [f"{key} {c}" for c in child_names]}
         queue.extend(([*path, c], depth + 1, node_entry["content_hash"], len(child_names)) for c in child_names)
 
@@ -1576,7 +1577,9 @@ def _tool_rules(name: str, entry: RuleEntry, cfg: ToolConfig) -> list[permission
     allow_overrides: list[str] = cfg.get("allow_overrides", [])
     extended = [body.split() for body in allow_overrides]
     # `...` alone, the grammar's "any arguments", defers every node of the tool.
-    deferred = [[] if body == permission_rules.ANY_ARGS else body.split() for body in cfg.get("defer_overrides", [])]
+    deferred: list[list[str]] = [
+        [] if body == permission_rules.ANY_ARGS else body.split() for body in cfg.get("defer_overrides", [])
+    ]
     # cloud_cli tools (gcloud, aws) never recurse — every node is necessarily a bare
     # top-level service-group command, classified on what *that* does with no args (usually
     # "shows help/lists things"), never on what its real subcommands do. That's the wrong

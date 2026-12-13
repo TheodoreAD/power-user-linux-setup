@@ -380,6 +380,7 @@ def test_select_entry_narrows_remote_names_to_the_requested_ones():
 
     assert ai._select_entry(entry, {"a"}) == {"source": "npx", "repo": "o/r", "names": ["a"]}
     # the original entry is not mutated
+    # pyrefly: ignore[not-required-key-access]  -- the fixture entry above sets `names`
     assert entry["names"] == ["a", "b"]
 
 

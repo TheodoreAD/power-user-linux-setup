@@ -10,6 +10,11 @@ Programs read the environment when they start, so a terminal, VS Code or Claude 
 already running keeps the old PATH until it is restarted.
 """
 
+# pyrefly: ignore-errors[missing-attribute, unbound-name]
+# Structural: this module is Windows-only and pyrefly, unlike basedpyright's default platform "All", checks one
+# platform per run (linux, set in pyrefly.toml), so winreg and ctypes.windll do not exist to it. It does not
+# treat code after if sys.platform != "win32": return as unreachable either.
+
 import ntpath
 import os
 import sys

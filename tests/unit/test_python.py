@@ -181,6 +181,7 @@ def test_setup_toml_declares_no_uv_python_export_anywhere():
     here would fail."""
     for name, cfg in util.load_config()["packages"].items():
         for field in ("zshenv", "zshrc", "zprofile"):
+            # pyrefly: ignore[not-iterable]  -- a [packages] field is a str in the TOML, typed `object` by `.get`
             assert "UV_PYTHON" not in cfg.get(field, ""), f"[packages.{name}] {field} exports UV_PYTHON"
 
 

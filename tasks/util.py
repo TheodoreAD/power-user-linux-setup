@@ -957,7 +957,7 @@ def load_overrides() -> dict[str, bool]:
             continue
         enabled = cfg.get("enabled")
         if enabled is not None:
-            overrides[name] = bool(enabled)
+            overrides[name] = enabled
     return overrides
 
 

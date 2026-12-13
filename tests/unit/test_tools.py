@@ -465,6 +465,7 @@ def test_archive_urls_resolve_the_version_once_for_both(tmp_path):
     }
     context = MockContext(run={"latest": Result(stdout="1.2.3\n")}, repeat=False)
 
+    # pyrefly: ignore[not-required-key-access]  -- the fixture `cfg` above sets `download_url`
     assert tools._archive_urls(context, "t", cfg, cfg["download_url"]) == (
         "https://e/v1.2.3/tool_1.2.3.tar.gz",
         "https://e/v1.2.3/checksums.txt",

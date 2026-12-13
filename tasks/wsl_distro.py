@@ -27,6 +27,9 @@ Runs on Windows only, and stdlib only: `winreg` is imported where it is used, af
 check, so the module still imports on Linux, where every task refuses with a message instead.
 """
 
+# pyrefly: ignore-errors[missing-attribute, unbound-name]
+# Structural: Windows-only module, see tasks/windows.py for why pyrefly cannot see winreg.
+
 import os
 import re
 import shutil

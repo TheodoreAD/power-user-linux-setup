@@ -96,7 +96,7 @@ def main() -> int:
     timeout = float(cast(float, args.timeout))
 
     master, slave = pty.openpty()
-    rows, cols = int(cast(int, args.rows)), int(cast(int, args.cols))
+    rows, cols = cast(int, args.rows), cast(int, args.cols)
     fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0))
     proc = subprocess.Popen(cmd, stdin=slave, stdout=slave, stderr=slave, close_fds=True)
     os.close(slave)
