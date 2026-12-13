@@ -1,5 +1,5 @@
 ---
-status: idea
+status: landed
 updated: 2026-12-13
 source_repo: personal/repo-tasks
 source_session: 84081ab1-d8d6-4570-9a3a-c910b1adc7d9.jsonl
@@ -48,3 +48,7 @@ exit $LASTEXITCODE
 
 The child still inherits both. Add a test that runs the shim twice from two directories with two
 venvs in one session and checks the second call ran the second venv.
+
+## Migrated to
+
+- The fix and why it restores: `config/venv-shim.ps1`. The case it guards: `tests/unit/test_venv_shim.py`.
