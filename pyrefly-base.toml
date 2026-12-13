@@ -30,6 +30,12 @@ min-severity = "warn"
 
 use-ignore-files = true
 
+# A repo that uses the global `uv tool` install of repo-tasks has no `repo_tasks` in its own venv,
+# so its `tasks.py` import cannot resolve. It reads as `Any` there and is checked as installed
+# anywhere it is a dependency. A suppression at the import would be an `unused-ignore` error in the
+# second case. A child that sets this key replaces the list, so it restates these two.
+ignore-missing-imports = ["repo_tasks", "repo_tasks.*"]
+
 [errors]
 # basedpyright's `reportAny`. pyrefly's `explicit-any-use` is the closest kind, and was rejected: it
 # flags every value whose type merely contains `Any` (the groups of `re.Match.group()`, the argument
