@@ -1,0 +1,27 @@
+# This repo's type-checking config. Owned by this repo: `configs.pull` never rewrites it. The shipped
+# profile it inherits is `pyrefly-base.toml`, beside it and byte-identical in every repo, so a profile
+# change reaches this repo through a pull and a local choice stays here.
+extends = "pyrefly-base.toml"
+
+# This repo's own trees, as top-level globs. `inv configs.check-include` reports tracked Python none
+# of them covers.
+project-includes = ["src*", "tests*", "tasks*"]
+
+# The floor from `requires-python`. pyrefly never reads it, so `inv quality.type-check` fails
+# when the two disagree rather than checking against whichever interpreter it finds.
+python-version = "3.14"
+
+# pyrefly checks one platform per run and defaults to the machine's own, so a laptop and CI could
+# disagree. This is CI's. It understands `if sys.platform == 'win32':` but not an early return.
+python-platform = "linux"
+
+# A kind lowered for this repo only, with the reason. A warning that is structural rather than a
+# defect is better suppressed at its one site (`# pyrefly: ignore[kind]`) than lowered here.
+# [errors]
+# some-kind = "ignore"
+
+# Adding a `[[sub-config]]` replaces the shipped list, which holds the tests tier. Restate it:
+# [[sub-config]]
+# matches = "tests/**"
+# [sub-config.errors]
+# implicit-any-parameter = "ignore"

@@ -34,6 +34,13 @@ change only. `dprint.json` already worked this way.
 
 ## Type checking: basedpyright, `recommended` — not `strict`
 
+**The gate runs pyrefly since 2026-12-13**, with the profile repo-tasks ships (`pyrefly-base.toml`,
+`pyrefly.toml`), because basedpyright went into maintenance mode. Why pyrefly and not ty is in
+repo-tasks'
+[`contributing/type-checker-selection.md`](https://github.com/TheodoreAD/repo-tasks/blob/main/contributing/type-checker-selection.md).
+basedpyright stays installed for editors, so what follows still describes `pyrightconfig.json`.
+
+
 The four real contenders as of Aug 2026, none of them a consensus winner: **mypy** (incumbent,
 deepest ecosystem, lowest typing-spec conformance at ~58% in one third-party run, slowest),
 **pyright** (mature, highest install base via Pylance, ~95–98% conformance), **pyrefly** (Meta, 1.0
