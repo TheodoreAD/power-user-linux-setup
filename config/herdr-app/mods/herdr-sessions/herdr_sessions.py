@@ -58,6 +58,8 @@ OFFERED = STATE / "offered-boot"  # the boot the mod last offered a restore for
 CLAUDE_SESSIONS = HOME / ".claude" / "sessions"
 CLAUDE_PROJECTS = HOME / ".claude" / "projects"
 KEEP_SNAPSHOTS = 500
+# Seconds. The boot time is derived from an uptime counter on Windows and moves if the clock is set.
+BOOT_SLACK = 60
 # Seconds between starting terminals on restore: shells started in the same second can race on a
 # file their profile writes at start (seen on Windows with Terminal-Icons, since removed there).
 LAUNCH_GAP = 2.0
@@ -221,14 +223,23 @@ def boot_time() -> float:
 
 
 def running_claude_sessions() -> list[Json]:
-    """Claude Code's own records of its running sessions, one per live claude process."""
+    """Claude Code's records of its sessions, without the ones a reboot or a crash left behind.
+
+    A record outlives a process that did not exit cleanly, and counting it as running makes restore
+    skip the very session it should resume. So its pid has to be running, and the session has to
+    have started since this boot: a live pid alone may belong to an unrelated process by now."""
+    running = parent_pids()
+    earliest = boot_time() - BOOT_SLACK
     sessions: list[Json] = []
     for f in CLAUDE_SESSIONS.glob("*.json"):
         try:
             s = json.loads(f.read_text(encoding="utf-8"))
         except OSError, json.JSONDecodeError:
             continue
-        if isinstance(s, dict) and s.get("sessionId") and s.get("pid"):
+        if not (isinstance(s, dict) and s.get("sessionId") and s.get("pid")):
+            continue
+        started = s.get("startedAt")  # milliseconds since the epoch
+        if int(s["pid"]) in running and (not started or started / 1000 >= earliest):
             sessions.append(s)
     return sessions
 
@@ -594,7 +605,7 @@ def offered_this_boot(boot: float) -> bool:
     """Whether the offer was already made since this boot. The boot time is derived from an uptime
     counter on Windows, so two readings differ by milliseconds; a minute apart counts as one boot."""
     try:
-        return abs(float(OFFERED.read_text(encoding="utf-8")) - boot) < 60
+        return abs(float(OFFERED.read_text(encoding="utf-8")) - boot) < BOOT_SLACK
     except OSError, ValueError:
         return False
 
