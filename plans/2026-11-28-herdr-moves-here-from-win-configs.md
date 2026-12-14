@@ -242,30 +242,9 @@ space: it keeps the user's splits at their sizes, which recreation cannot.]
 say ("a lost terminal gets a shell in its last folder, with the same address"). It held on Windows
 on 2026-11-30. Linux has not been rebooted with the fix.]
 
-### Windows reboot of 2026-12-13: Restore ran and resumed nothing
-
-The first reboot with the offer in place. The machine booted at 06:00 and the Herdr window opened at
-14:40. The mod marked the offer as made at 14:40:59, and 12 terminals appeared from 14:41:03, 2
-seconds apart (`LAUNCH_GAP`), in spaces with new ids. So Restore recreated all six spaces, but not
-one pane got a `claude --resume` argument: each was a plain shell, in the first snapshot after boot
-too. The sessions were resumed by hand, the last four by typing `claude --resume <id>` with
-`hc send`, matched to panes by tab name.
-
-[PITFALL: `running_claude_sessions()` returns every `~/.claude/sessions/*.json` record without
-checking that its pid is alive. A record left behind by a reboot would make `pane_launch()` treat
-the session as still running and open a plain shell.]
-
-[UNVERIFIED: that stale records are what happened here. It fits what was seen, but by the time
-anyone looked, only live records were left. The other candidate is `herdr-app` dropping the `argv`
-given to `space.new` and `tab.new`. To tell them apart: keep the dry-run text of the next offer, or
-run a dry run with a fake dead-pid record in a scratch `HOME`.]
-
-To do: count a record as running only when its pid is alive and is a Claude process, with a test for
-a leftover record.
-
-[PITFALL: after spaces are lost and recreated by hand or by Restore, their ids and terminal
-addresses are all new, so a second Restore from the pre-boot snapshot would create every space
-again. Check `restore --dry-run` before running it.]
+The first Windows reboots with the offer in place, 2026-12-13 and 2026-12-14, rebuilt the spaces and
+resumed nothing. That and its fix are in
+`plans/2026-12-13-herdr-restore-resumes-nothing-after-a-windows-reboot.md`.
 
 ## Ideas carried over from win-configs' README, not built
 
