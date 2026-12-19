@@ -1,6 +1,6 @@
 ---
 status: idea
-updated: 2026-12-19
+updated: 2026-12-20
 ---
 
 # Herdr group spaces into projects
@@ -25,22 +25,26 @@ existence."
   has no other project.
 - **No projects, no change.** While only the default project exists, the sidebar stays as it is:
   spaces with their agents, two tiers.
-- **A Projects tab** shows the controls to add and remove projects, and to move a space between
-  them.
+- **A Projects tab** shows the controls to add and remove projects.
+- **Grouped headers** (chosen 2026-12-20): with a second project, the Spaces list has a foldable
+  header per project, named only, and a space moves by dragging its row onto a header.
 - **Removing a project deletes nothing.** Its spaces go back to the default project.
 
 **How Herdr models this today.** A space has an `id`, a `name` and a `folder`, and the layout
 document holds spaces, tabs and splits (`doc.get`, see
 `config/herdr-app/mods/herdr-sessions/herdr_sessions.py`). The mod API (`api/herdr.d.ts` in the
 `herdr-app` clone, 2026-12-19) offers `space.new`, `space.close`, `space.rename` and `space.move`,
-and no project or group field. `herdr-core` was not searched. The sidebar is a mod (Better Sidebar,
-from munza/herdr-mods), so any grouping is something a mod draws, and the assignment has to be
-stored by the mod.
+and no project or group field. `herdr-core` stores the layout as a JSON document and checks only its
+version and size (`src/api/doc.rs`). The sidebar is a mod (Better Sidebar, from munza/herdr-mods),
+so any grouping is something a mod draws, and the assignment has to be stored by the mod.
 
 [PITFALL: space ids are not stable. After a Windows reboot Restore recreates lost spaces with new
-ids (2026-12-13 and 2026-12-14). A project assignment keyed by space id would be lost every reboot.
-Key it by the space's folder, the way `herdr-sessions` snapshots do, and settle what happens when
-two spaces share a folder.]
+ids (2026-12-13 and 2026-12-14). An assignment keyed by space id alone would be lost every reboot,
+so it carries the folder too. Two spaces in one folder but different projects cannot be told apart
+after a reboot.]
+
+[PITFALL: `inv herdr.install-mods` patches only a copy it has just installed, so trying a changed
+Better Sidebar patch means removing the installed `better-sidebar` folder first.]
 
 [UNVERIFIED: that no existing gallery mod already groups spaces. Two entries by name and one-line
 description only, not read: "Agent folders" (kiote), named, coloured, collapsible groups of agents,
@@ -49,35 +53,68 @@ spaces, as far as their descriptions say.]
 
 ## Open questions
 
-[NEEDS CLARIFICATION: where is the assignment stored? Options: a JSON file in the mod's state folder
-(`$XDG_STATE_HOME`), keyed by folder; or in Herdr itself if `doc.set` can hold a field on a space
-that survives a restart. Check what Herdr keeps in the layout document, and that restore does not
-drop an unknown field.]
+[DECISION: In Herdr's shared values (`setShared`, kept in `shared.json`), which every mod can read,
+so panel memory can use the same store. Each assignment keeps the space's id and folder: matched by
+id, else by folder, because Restore recreates a space under a new id. Not the layout document:
+herdr-app does write back fields it does not know (`rest` in `src/model.rs`), but a mod has no call
+that sets one, and a space lost at a reboot takes its fields with it. Found in the code, 2026-12-19,
+not asked. (decided 2026-12-19)]
 
-[NEEDS CLARIFICATION: does this replace Better Sidebar, wrap it, or patch it? The repo already
+The question as it stood: where is the assignment stored? Options: a JSON file in the mod's state
+folder (`$XDG_STATE_HOME`), keyed by folder; or in Herdr itself if `doc.set` can hold a field on a
+space that survives a restart. Check what Herdr keeps in the layout document, and that restore does
+not drop an unknown field.
+
+[DECISION: Patch it, as `better-tabs-launch-names.patch` does for Better Tabs. One mod cannot wrap
+another's drawing, and the rows come from `grouped()` in Better Sidebar's `views/spaces.js`, which
+already draws foldable headers per machine; the tab bar is in `views/lists.js`. A full copy would
+mean carrying all of upstream. Found in the code, 2026-12-19, not asked. (decided 2026-12-19)]
+
+The question as it stood: does this replace Better Sidebar, wrap it, or patch it? The repo already
 carries a patch for Better Tabs (`better-tabs-launch-names.patch`), and the layout is Estro's. A new
-sidebar mod has to carry everything Better Sidebar draws today (agents, status, git branch).]
+sidebar mod has to carry everything Better Sidebar draws today (agents, status, git branch).
 
-[NEEDS CLARIFICATION: does `herdr-sessions` save and restore the project of each space? It should,
-since it rebuilds the spaces. If the mod keys by folder it needs nothing, but a project that holds
-only a recreated space has to survive too.]
+[DECISION: No change there for the assignment: it lives outside the layout, and the folder fallback
+finds a recreated space. `restore_tab` recreates a space from its first terminal's folder, which is
+the folder Better Sidebar's `spaceFolder()` reads, so both sides match. Found in the code,
+2026-12-19, not asked. (decided 2026-12-19)]
 
-[NEEDS CLARIFICATION: is a project's name all it has, or also a colour and a collapsed state? And
-does the focused project follow the focused space?]
+The question as it stood: does `herdr-sessions` save and restore the project of each space? It
+should, since it rebuilds the spaces. If the mod keys by folder it needs nothing, but a project that
+holds only a recreated space has to survive too.
 
-[NEEDS CLARIFICATION: how does a space get a project: drag and drop, a menu on the space, or a
-command in the palette? The user described the Projects tab only for adding and removing.]
+[DECISION: Grouped headers: every project is a foldable header in the Spaces list with its spaces
+and agents under it, and the Projects tab only adds and removes projects. (decided 2026-12-20)]
+
+The question as it stood: once a second project exists, what does the list of spaces look like: all
+spaces grouped under project headers, or one project's spaces at a time?
+
+[DECISION: Name only, with a header that folds and remembers whether it is folded. With grouped
+headers there is no focused project to follow the focused space. (decided 2026-12-20)]
+
+The question as it stood: is a project's name all it has, or also a colour and a collapsed state?
+And does the focused project follow the focused space?
+
+[DECISION: Drag a space row onto a project header. No right-click entry. (decided 2026-12-20)]
+
+The question as it stood: how does a space get a project: drag and drop, a menu on the space, or a
+command in the palette? The user described the Projects tab only for adding and removing.
 
 ## Recommended direction
 
-1. Read how Better Sidebar draws spaces and agents, and what `doc.get` and `doc.set` allow, before
-   choosing between a wrapper and a patch.
-2. Look at the two gallery mods above, and any other grouping, for the interaction to copy.
-3. Build the assignment store first, a small helper with tests like `session_data.py`: projects and
-   `folder -> project`, the default project built in, remove-moves-to-default, stable across
-   restores. Cross-platform, standard library only.
-4. Then the sidebar change, and the Projects tab with its add and remove controls.
-5. Verify with a real reboot: spaces recreated by Restore come back in their projects.
+1. Look at the two gallery mods above, and any other grouping, for code or interaction to borrow.
+2. The assignment logic first, as its own JavaScript module with no Herdr imports, tested: projects,
+   space-to-project by id then folder, the default project built in, remove-moves-to-default. How
+   this repo tests JavaScript is to be settled here.
+3. The Better Sidebar patch: the Projects tab in `views/lists.js`; project headers in `grouped()`
+   and dropping a space on one in `views/spaces.js`. A worktree follows its main space. Unfold a
+   project when the shown space is inside it.
+4. Panel memory: patch Better Tabs to read the same folder fallback.
+5. Verify with `herdr-app check` (it leaves `shared.json` untouched), a screenshot, and a real
+   reboot: spaces recreated by Restore come back in their projects.
+
+[DEFERRED: how project headers and machine headers nest. No other machine is added on this PC, so it
+matters first on the Linux controller.]
 
 ## Related
 
