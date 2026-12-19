@@ -1,5 +1,5 @@
 ---
-status: idea
+status: in-progress
 updated: 2026-12-19
 source_repo: personal/nexus
 source_session: 23bacece-ee05-4b40-a693-ce9b000ae38e.jsonl
@@ -152,6 +152,24 @@ gallery lists several hundred entries and only its first part was read, so this 
   with the Sessions tab listing past sessions of the project and resuming one with a click. It
   overlaps `herdr-sessions` here. A "past sessions of this folder" list, with resume, is a cheap
   addition to the timeline, since the data is the same transcripts.
+
+## Progress
+
+**Slice 1, 2026-12-19: the Python helper.** `config/herdr-app/mods/session-panel/session_data.py`
+with `tests/unit/test_session_data.py`. The user's requirement, 2026-12-19: "everything we need
+needs to be cross platform". It does the timeline (`session --pid|--id|--transcript`) and the
+folder's session list (`history --cwd`), reads transcripts incrementally, and finds a terminal's
+session through `herdr_sessions.py`. On this session's 11 MB transcript it runs in about 0.1 s.
+
+- **Not done:** the plans section (`plans --repo`), the mod that draws, the layout change, the
+  tool-rail toggle.
+- **Not deployed:** the folder has no `mod.json`, so `inv herdr.install-mods` skips it until the mod
+  exists.
+- **Not tried:** Linux and macOS. The helper uses only `pathlib` and the process-tree code the
+  herdr-sessions mod already runs on all three.
+- A turn's duration is wall time, so a wait on a question to the user counts.
+- A session's first prompt in `history` skips housekeeping commands such as `/clear`
+  (`HOUSEKEEPING`); extend that set when another one shows up as noise.
 
 ## Open questions
 
