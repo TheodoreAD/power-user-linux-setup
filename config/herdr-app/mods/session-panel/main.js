@@ -18,7 +18,7 @@
 
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { exec, appHome, checking, focused, notify, terminals, theme, window } from "herdr";
+import { agents, exec, appHome, checking, focused, notify, terminals, theme, window } from "herdr";
 
 const CHECK_MS = 1500; // how often to look for a changed focus, which is cheap
 const REFRESH_MS = 4000; // how often to read the transcript again while the timeline is shown
@@ -85,6 +85,7 @@ export default class SessionPanel extends View {
     this.plansBusy = false;
     this.plansAt = 0;
     this.openPlans = new Set(); // paths of the plans whose open questions are shown
+    this.lastAgent = null; // the agent pane selected last, which Start falls back to
     if (checking()) return;
     cx.timer.every(CHECK_MS, (cx) => this.tick(cx));
     this.tick(cx);
@@ -95,6 +96,7 @@ export default class SessionPanel extends View {
     const f = focused();
     const address = f?.terminal ?? null;
     const cwd = f?.cwd ?? null;
+    if (agents().some((a) => a.address === address)) this.lastAgent = address;
     if (address !== this.terminal) {
       this.terminal = address;
       this.data = null;
@@ -343,19 +345,31 @@ export default class SessionPanel extends View {
     return v_flex().flex_1().min_h(0).child(header).child(list);
   }
 
-  // Start a plan in the agent that has the focus: one line, which points the agent at the
-  // plan-conveyor skill's `clarify` guide. The procedure for asking the open questions lives in the
-  // skill, so any agent and any machine gets the same interview. `--if idle` never types into an
-  // agent that is working, and `hc send` waits for a draft the person has not finished.
+  // The agent Start types into: the focused one, else the agent pane selected last, else the one an
+  // agent block shows. Selecting a shell or the panel itself therefore doesn't lose the target.
+  target() {
+    const list = agents();
+    const f = focused();
+    for (const address of [f?.terminal, this.lastAgent, f?.agent]) {
+      const agent = list.find((a) => a.address === address);
+      if (agent) return agent;
+    }
+    return null;
+  }
+
+  // Start a plan in the target agent: one line, which points the agent at the plan-conveyor
+  // skill's `clarify` guide. The procedure for asking the open questions lives in the skill, so any
+  // agent and any machine gets the same interview. `--if idle` never types into an agent that is
+  // working, and `hc send` waits for a draft the person has not finished.
   start(p, cx) {
-    const address = this.terminal;
-    const terminal = address ? terminals().find((t) => t.address === address) : null;
-    if (!terminal?.agent || !LOCAL_TERMINAL.test(address)) {
-      notify({ title: "Start plan", body: "Focus the agent window that should work on this plan, on this computer.", level: "warning" });
+    const agent = this.target();
+    if (!agent || !LOCAL_TERMINAL.test(agent.address)) {
+      notify({ title: "Start plan", body: "Select an agent pane on this computer first.", level: "warning" });
       return;
     }
+    const address = agent.address;
     const text =
-      `Start the plan ${p.file}. Run \`python3 ~/.agents/skills/plan-conveyor/scripts/plans.py guide clarify\` ` +
+      `Start the plan ${p.path}. Run\`python3 ~/.agents/skills/plan-conveyor/scripts/plans.py guide clarify\` ` +
       "and follow it: ask me the plan's open questions one at a time.";
     cx.spawn(async (_cx) => {
       let failed = null;
@@ -366,7 +380,7 @@ export default class SessionPanel extends View {
         failed = String(e?.message ?? e);
       }
       if (failed) notify({ title: "Plan not started", body: `${failed}. The agent has to be idle.`, level: "warning" });
-      else notify({ title: "Plan started", body: `${p.title}: sent to ${terminal.agent}`, level: "success" });
+      else notify({ title: "Plan started", body: `${p.title}: sent to ${agent.title || agent.app || address}`, level: "success" });
     });
   }
 

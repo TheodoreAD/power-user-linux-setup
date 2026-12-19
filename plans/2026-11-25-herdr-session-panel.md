@@ -200,7 +200,13 @@ blocked and the 8 most recently updated ideas, and reads each title from the pla
   procedure for asking the open questions one at a time and `resolve`-ing each answer. The procedure
   is in the skill, not the mod, so any agent and machine gets the same interview. Asked for by the
   user, who approved writing to `agent-skills` for it.
-- **Not seen:** the button pressed. Not tried: the refusal when the agent is busy (a test that would
+- **First press failed, 2026-12-19:** it only showed the "focus an agent" notice. The app's
+  `terminals()` record has no `agent` field (the `hc ls --json` record does; in the app the agent is
+  under `report` and `program`), so the check could never pass. Start now takes its target from
+  `agents()`: the focused one, else the agent pane selected last (the user: "can't it just select
+  the currently open window? i don't split panes", "or the last selected pane"). The line carries
+  the plan's full path, since that agent may be in another repo than the list.
+- **Not seen:** a press that sends. Not tried: the refusal when the agent is busy (a test that would
   have typed into this session's own terminal was blocked, rightly), the line reaching an idle
   agent, and an agent following the guide end to end.
 - **Not done:** clicking a plan to open it (which Herdr viewer, if any, takes a Markdown file as a
