@@ -33,6 +33,16 @@
           "min": 90
         },
         {
+          "id": "forest",
+          "type": "block",
+          "content": {
+            "mod": "mononoke-forest"
+          },
+          "size": {
+            "px": 96
+          }
+        },
+        {
           "id": "sidebar-footer",
           "type": "block",
           "content": {

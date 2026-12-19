@@ -190,6 +190,18 @@ adds the patch to a sidebar that lacks it, installed earlier or not, and leaves 
 Which panel a space had open is remembered by folder as well as by space, so it also comes back
 after a reboot (`config/herdr-app/patches/better-tabs-panel-memory.patch`, added the same way).
 
+## Mononoke forest
+
+A small pixel-art forest at the foot of the Estro sidebar: trees, moss, pools of a stream and
+fireflies, on whatever colour the theme gives the sidebar, with a second, paler set for light mode.
+It is this repo's own `mononoke-forest` mod (`config/herdr-app/mods/mononoke-forest/`): `scene.js`
+places the pixels and `main.js` draws them as rectangles. Nothing moves, runs or polls. A wider
+sidebar shows more forest.
+
+As with the Session button, a machine that already has `layouts/estro.json` keeps its copy without
+the strip: delete the copy and run `inv herdr.install-mods`. To remove it, delete the `forest` block
+from that file.
+
 ## Themes
 
 Built in: `graphite`, `ink`, `moss` (dark), `paper` (light). Switch in Settings → Look, or

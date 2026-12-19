@@ -1,0 +1,152 @@
+// The forest at the foot of the sidebar, as pixel art: original trees, moss, a stream and fireflies.
+// No Herdr imports, so tests/unit/test_herdr_forest.py runs it under node.
+//
+// Everything is placed by its own index, never by the width, so a wider sidebar shows more forest to
+// the right and leaves what was there alone.
+
+export const ROWS = 32;
+
+// Muted on purpose: the sidebar keeps the theme's own colours, and the forest sits on them.
+export const PALETTE = {
+  dark: {
+    far: "#26332f", mid: "#34493d", near: "#46664a", leaf: "#678a58", trunk: "#54463a",
+    moss: "#3d5a3f", water: "#3f5f73", glint: "#9fc2d4", stone: "#595f64", cap: "#a8695a",
+    stem: "#c4bca6", spark: "#d6cf7c",
+  },
+  light: {
+    far: "#d3ddd5", mid: "#adc2ad", near: "#85a482", leaf: "#a9c48c", trunk: "#927d68",
+    moss: "#97b088", water: "#9bbdd1", glint: "#e9f4f9", stone: "#adb2b5", cap: "#c07c69",
+    stem: "#ded6c2", spark: "#c2a93e",
+  },
+};
+
+const GROUND = ROWS - 5;
+
+// A number in [0, 1) that depends only on its two arguments.
+function chance(index, salt) {
+  let n = Math.imul(index + 1, 374761393) ^ Math.imul(salt + 1, 668265263);
+  n = Math.imul(n ^ (n >>> 13), 1274126177);
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+}
+
+const between = (index, salt, low, high) => low + Math.floor(chance(index, salt) * (high - low + 1));
+
+// Calls `draw(index, x)` for something that recurs every `spacing` columns, jittered.
+function every(cols, spacing, salt, draw) {
+  for (let i = 0; i * spacing < cols + spacing; i++) {
+    draw(i, i * spacing + between(i, salt, 0, spacing >> 1));
+  }
+}
+
+function paint(cols) {
+  const grid = Array.from({ length: ROWS }, () => new Array(cols).fill(null));
+  const dot = (x, y, key) => {
+    if (x >= 0 && x < cols && y >= 0 && y < ROWS) grid[y][x] = key;
+  };
+  const row = (x, y, width, key) => {
+    for (let i = 0; i < width; i++) dot(x + i, y, key);
+  };
+  const conifer = (x, height, key) => {
+    const top = GROUND - height;
+    for (let y = 0; y < height - 2; y++) {
+      // Tiers: the width steps back in every third row.
+      const half = Math.max(0, Math.floor((y + 1) / 2) - (y % 3 === 0 ? 1 : 0));
+      row(x - half, top + y, 2 * half + 1, key);
+    }
+    row(x, GROUND - 2, 1, "trunk");
+    row(x, GROUND - 1, 1, "trunk");
+  };
+
+  // The far treeline, one low jagged band.
+  every(cols, 5, 1, (i, x) => conifer(x, between(i, 2, 9, 15), "far"));
+  every(cols, 14, 3, (i, x) => conifer(x, between(i, 4, 11, 21), "mid"));
+
+  // Undergrowth, so no sky shows between the trunks.
+  for (let x = 0; x < cols; x++) {
+    const height = 2 + (chance(x >> 2, 22) < 0.5 ? 1 : 0) + (chance(x >> 1, 23) < 0.3 ? 1 : 0);
+    for (let y = GROUND - height; y < GROUND; y++) dot(x, y, "far");
+  }
+
+  // A lobe of leaves: an oval wider than tall, with a ragged edge, lit from the upper left.
+  const crown = (cx, cy, radius, seed) => {
+    for (let dy = -radius; dy <= radius; dy++) {
+      for (let dx = -radius - 3; dx <= radius + 3; dx++) {
+        const reach = (dx * dx) / 1.8 + dy * dy + chance(seed * 997 + dx * 31 + dy, 8) * radius * 2;
+        if (reach > radius * radius) continue;
+        const lit = dx + dy * 2 < -radius && chance(seed * 613 + dx * 17 + dy, 9) < 0.45;
+        dot(cx + dx, cy + dy, lit ? "leaf" : "near");
+      }
+    }
+  };
+
+  // A few old broadleaf trees, each a main crown and a smaller one to a side, on a flared trunk.
+  every(cols, 41, 5, (i, x) => {
+    const radius = between(i, 6, 5, 8);
+    const cy = GROUND - radius - between(i, 7, 7, 10);
+    const side = chance(i, 24) < 0.5 ? -1 : 1;
+    for (let y = cy + radius - 2; y < GROUND; y++) row(x - 1, y, 3, "trunk");
+    row(x - 3, GROUND - 1, 7, "trunk");
+    row(x + 2 * side, cy + radius, 2, "trunk");
+    crown(x + side * radius, cy + between(i, 25, 2, 4), radius - 2, i + 101);
+    crown(x, cy, radius, i);
+  });
+
+  // The mossy floor, uneven on top, with tufts.
+  for (let x = 0; x < cols; x++) {
+    const top = GROUND + (chance(x >> 2, 10) < 0.35 ? -1 : 0);
+    for (let y = top; y < ROWS; y++) dot(x, y, "moss");
+    if (chance(x, 11) < 0.18) dot(x, top - 1, "leaf");
+    if (chance(x, 12) < 0.12) dot(x, between(x, 13, top + 1, ROWS - 1), "near");
+  }
+
+  // Pools of a stream across the floor, of uneven length and not at every step.
+  every(cols, 34, 14, (i, x) => {
+    if (chance(i, 26) < 0.4) return;
+    const length = between(i, 15, 11, 24);
+    row(x + between(i, 27, 1, 4), ROWS - 4, length - between(i, 28, 4, 7), "water");
+    row(x, ROWS - 3, length, "water");
+    row(x + between(i, 29, 0, 3), ROWS - 2, length - 4, "water");
+    row(x + between(i, 16, 2, 5), ROWS - 3, between(i, 30, 2, 3), "glint");
+    if (length > 17) row(x + between(i, 17, 9, 13), ROWS - 2, 2, "glint");
+  });
+
+  // Mossy stones, and now and then a pair of mushrooms.
+  every(cols, 29, 18, (i, x) => {
+    const width = between(i, 31, 3, 6);
+    row(x + 1, GROUND - 1, width - 2, "stone");
+    row(x, GROUND, width, "stone");
+    row(x + 1, GROUND - 2, between(i, 32, 1, 2), "moss");
+  });
+  every(cols, 47, 19, (i, x) => {
+    const at = x + between(i, 33, 6, 18);
+    row(at + 1, GROUND - 2, 1, "cap");
+    row(at, GROUND - 1, 3, "cap");
+    dot(at + 1, GROUND, "stem");
+    if (chance(i, 34) < 0.6) {
+      row(at + 4, GROUND - 1, 2, "cap");
+      dot(at + 4, GROUND, "stem");
+    }
+  });
+
+  // Fireflies, in the open air only.
+  every(cols, 9, 20, (i, x) => {
+    const y = between(i, 21, 2, GROUND - 8);
+    if (x < cols && !grid[y][x]) dot(x, y, "spark");
+  });
+  return grid;
+}
+
+// The scene `cols` wide as `[x, y, width, palette key]` runs of one colour.
+export function scene(cols) {
+  const runs = [];
+  if (cols < 1) return runs;
+  paint(cols).forEach((line, y) => {
+    let start = 0;
+    for (let x = 1; x <= cols; x++) {
+      if (line[x] === line[start]) continue;
+      if (line[start]) runs.push([start, y, x - start, line[start]]);
+      start = x;
+    }
+  });
+  return runs;
+}
