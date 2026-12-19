@@ -222,8 +222,9 @@ blocked and the 8 most recently updated ideas, and reads each title from the pla
 - **Not done:** clicking a plan to open it (which Herdr viewer, if any, takes a Markdown file as a
   pane is unchecked), the tool-rail toggle, a past-sessions view with resume (the helper's `history`
   has no screen yet), remote machines.
-- **Not tried:** Linux and macOS. The helper uses only `pathlib`, `subprocess` and the process-tree
-  code the herdr-sessions mod already runs on all three.
+- **Partly tried:** in WSL, 2026-12-19, the helper's tests pass and `history` runs under Python 3.11
+  and 3.12, after `df74540` (it did not parse below 3.14). Not tried: the mod in a Linux Herdr, and
+  macOS.
 
 Smaller facts: a turn's duration is wall time, so a wait on a question to the user counts. A
 session's first prompt in `history` skips housekeeping commands such as `/clear` (`HOUSEKEEPING`);

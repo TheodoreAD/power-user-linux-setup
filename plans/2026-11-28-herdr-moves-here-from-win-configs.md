@@ -134,6 +134,15 @@ as you go. Nothing below has been run on Linux yet. These parts are unit-tested 
 - its Unix resume command (`<shell> -c 'claude --resume …; exec <shell>'`)
 - its POSIX `cd '…' && claude --resume …` line for surviving panes
 
+**Checked in WSL, 2026-12-19** (Ubuntu 24.04, not the Linux machine, so no step below is ticked).
+The helper's `/proc` process tree, its boot time from `/proc/stat`, the Unix resume command and the
+`cd … && claude --resume` line all behave, the last two run for real in `sh`, `bash` and `zsh`
+against a stand-in `claude` (`tests/unit/test_herdr_sessions.py`). The check found that the helper
+did not parse below Python 3.14 despite claiming 3.11, so step 5 would have failed with a
+`SyntaxError` on a machine whose `python3` is Ubuntu's 3.12. Fixed in `df74540`, and run since under
+3.11 and 3.12. Still only the Linux machine can show: Herdr's own documents and terminals there,
+`uv` on Herdr's `PATH`, the layout, and a real reboot.
+
 1. **Pull** this repo and agent-skills. This repo at `e54810a` or later, agent-skills at `7d3f552`
    or later.
 2. **Re-source herdr-remote.** Linux installed it from `TheodoreAD/win-configs`, which no longer has
