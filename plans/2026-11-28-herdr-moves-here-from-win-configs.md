@@ -1,6 +1,6 @@
 ---
 status: in-progress
-updated: 2026-11-30
+updated: 2026-12-19
 source_repo: personal/win-configs
 source_session: 6a324133-9a1e-4a22-a208-5819579cb955.jsonl
 source_moment: 2026-11-28T18:45:00Z
@@ -119,9 +119,12 @@ nothing is ever in neither repo.
   - `9ff39b5`, `ed6c136`, `f317cf9`: `docs/herdr.md`.
 
   The retired controller plan's last check joined the checklist as step 10.
-- **Still open**: the Linux checklist below. Windows has rebooted once with the mod (its spaces
-  survived), but not since the two 2026-11-30 changes. The next Windows restart is that test: the
-  Restore dialog should open by itself and list `resume in tN` lines.
+- **The Windows reboots since**, 2026-12-13 and 2026-12-14: Restore was offered and rebuilt the
+  spaces, but resumed no session, because records left by the reboot counted as still running. Fixed
+  in `7c61191`; `plans/2026-12-13-herdr-restore-resumes-nothing-after-a-windows-reboot.md` has the
+  cause and the check still owed.
+- **Still open** (2026-12-19): the Linux checklist below, and a Windows restart that brings the
+  sessions back. There has been no restart since the fix.
 
 ## On the Linux machine, next — do these in order
 
@@ -209,10 +212,9 @@ did not parse below Python 3.14 despite claiming 3.11, so step 5 would have fail
 - Fix what the checklist found, in this repo, with tests.
 - Remove the UNVERIFIED tag below.
 - Make `docs/herdr.md`'s Better Files line say what step 10 showed.
-- Once the next Windows restart has shown the dialog too (Progress above), set this plan to `landed`
-  and retire it. "Ideas carried over" at the end has no other home, so move those three into a plan
-  that stays (a new `herdr-ideas` plan, or the session-panel plan for the PR list) before deleting
-  this one.
+- Once the 2026-12-13 restore plan has passed its reboot check (Progress above), set this plan to
+  `landed` and retire it. The three ideas it carried from win-configs are in
+  `plans/2026-12-19-herdr-ideas-carried-over-from-win-configs.md`.
 
 ## Restore and spaces that survive a reboot (built 2026-11-30)
 
@@ -254,23 +256,3 @@ on 2026-11-30. Linux has not been rebooted with the fix.]
 The first Windows reboots with the offer in place, 2026-12-13 and 2026-12-14, rebuilt the spaces and
 resumed nothing. That and its fix are in
 `plans/2026-12-13-herdr-restore-resumes-nothing-after-a-windows-reboot.md`.
-
-## Ideas carried over from win-configs' README, not built
-
-win-configs' `herdr/README.md` kept these under "Ideas, not built" and "Follow-up plan". The
-upstream bug reports and the fork-or-patch decision are already the store plan
-`herdr-mods-enterprise-patch-and-upstream-reports`, and the layout and local-server ideas are the
-unscoped `professional-herdr-layout`. Nothing else holds these three:
-
-- **One list of all my open PRs across repos.** None of the mods do it. It is one
-  `gh search prs --author @me --state open` call, so a small custom panel would do.
-  [Cockpit](https://github.com/quaresc/cockpit) does it, but for macOS and Linux only.
-- **Report the Better Tabs naming fix upstream** to munza, with
-  `config/herdr-app/patches/better-tabs-launch-names.patch` as the change.
-- **An orchestrator agent in the Herdr TUI** (not the desktop app): Claude in a `herdr` pane with
-  the official skill (`npx skills add herdrdev/herdr --skill herdr -g`) and a brief to split work,
-  start helpers with `herdr agent start <name> --kind claude --pane <id>`, delegate with
-  `herdr agent prompt <name> "<task>" --wait --timeout 600000` and collect with `herdr agent read`,
-  never approving a blocked helper's prompts for the user. Caveats: agent state is read from the
-  screen, so an unrecognised approval dialog can look idle; waits are unbounded without `--timeout`;
-  no tmux inside panes.
