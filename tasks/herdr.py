@@ -24,7 +24,7 @@ from typing import cast
 from invoke import Context, task
 from invoke.exceptions import Exit
 
-from . import deploy
+from . import creature_font, deploy, util
 
 _REPO_ROOT = Path(__file__).parent.parent
 APP_HOME = Path.home() / ".config" / "herdr-app"
@@ -70,6 +70,10 @@ _SIDEBAR_PATCH = "config/herdr-app/patches/better-sidebar-projects.patch"
 _PANELS_PATCH = "config/herdr-app/patches/better-tabs-panel-memory.patch"
 # Added to a mod that lacks them, however long ago it was installed.
 _ADDED_PATCHES = (("better-sidebar", _SIDEBAR_PATCH), ("better-tabs", _PANELS_PATCH))
+# The spirits' pixel maps, and the font `render-creatures` builds from them for the mods.
+_CREATURE_MAPS = "config/herdr-app/creatures.txt"
+# Herdr loads a font file once: a changed font shows after it restarts.
+_CREATURE_FONT = "config/herdr-app/mods/mononoke-forest/fonts/mononoke-spirits.ttf"
 # Better Changes draws every changed file at once and Herdr interrupts a slow render, so a repo
 # with a few hundred changes hangs the panel; 100 is the README's value.
 _CHANGES_FILE_LIMIT = 100
@@ -123,14 +127,14 @@ def managed_files() -> list[deploy.Managed]:
     ]
     own = [
         deploy.Managed(
-            path=MODS_DIR / name / file.name,
+            path=MODS_DIR / file.relative_to(_OWN_MODS_DIR),
             package="herdr-app",
             source=file.relative_to(_REPO_ROOT).as_posix(),
             mechanism=deploy.Mechanism.MANAGED_FILE,
         )
         for name in own_mod_names()
-        for file in sorted((_OWN_MODS_DIR / name).iterdir())
-        if file.is_file()
+        for file in sorted((_OWN_MODS_DIR / name).rglob("*"))
+        if file.is_file() and "__pycache__" not in file.parts
     ]
     additions = _REPO_ROOT / "config" / "herdr-app" / "additions"
     added = [
@@ -177,6 +181,16 @@ def _add_patch(c: Context, mod: str, patch: str) -> None:
 def _add_patches(c: Context) -> None:
     for mod, patch in _ADDED_PATCHES:
         _add_patch(c, mod, patch)
+
+
+@util.dev_only
+@task
+def render_creatures(c: Context):
+    """Rebuild the font Herdr draws agent states with, from the creatures' pixel maps."""
+    font = _REPO_ROOT / _CREATURE_FONT
+    font.parent.mkdir(parents=True, exist_ok=True)
+    _ = font.write_bytes(creature_font.build((_REPO_ROOT / _CREATURE_MAPS).read_text(encoding="utf-8")))
+    print(f"[herdr] wrote {_CREATURE_FONT}")
 
 
 @task
