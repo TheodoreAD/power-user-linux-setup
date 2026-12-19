@@ -1,5 +1,5 @@
 diff --git a/views/agents.js b/views/agents.js
-index 9ed6164..8bf4a0b 100644
+index 9ed6164..d1f2f69 100644
 --- a/views/agents.js
 +++ b/views/agents.js
 @@ -19,6 +19,7 @@ import {
@@ -10,27 +10,22 @@ index 9ed6164..8bf4a0b 100644
  import { loadSettings } from "../settings.js";
  import { DEFAULT_SETTINGS } from "../defaults.js";
  import { TEXT, Icon, IconButton, GroupHeader, Menu, MenuLabel, MenuOption } from "./ui.js";
-@@ -312,55 +313,26 @@ export class Agents {
+@@ -312,55 +313,12 @@ export class Agents {
            .text_color(on ? t.foreground : t.muted)
            .child(k.name || k.template || k.program?.name || k.address),
        )
 -      .child(this.status(t, { status: st }, compact));
-+      .child(this.status(t, { status: st, address: k.address }, compact));
-   }
- 
+-  }
+-
 -  // compact: a ! for blocked where a header already says "Needs you".
-+  // compact: the spirit alone for blocked, where a header already says "Needs you".
-   status(t, a, compact = false) {
+-  status(t, a, compact = false) {
 -    const color = t[a.status] ?? t.dim;
 -    if (a.status === "working")
 -      return Icon("spinner").size(12).mx(1).flex_none().text_color(t.working).spin(900);
 -    if (a.status === "blocked" && compact)
 -      return div()
 -        .size(14)
-+    const spirit = creature(a.address, a.status);
-+    if (a.status === "blocked" && !compact)
-+      return h_flex()
-         .flex_none()
+-        .flex_none()
 -        .rounded(4)
 -        .bg(t.blocked + "26")
 -        .text_size(TEXT.avatar)
@@ -45,17 +40,14 @@ index 9ed6164..8bf4a0b 100644
 -        .flex_none()
 -        .px(6)
 -        .h(18)
-+        .gap(3)
-+        .px(4)
-         .rounded(5)
-         .bg(t.blocked + "26")
-         .text_size(TEXT.avatar)
-         .font_semibold()
-         .text_color(t.blocked)
+-        .rounded(5)
+-        .bg(t.blocked + "26")
+-        .text_size(TEXT.avatar)
+-        .font_semibold()
+-        .text_color(t.blocked)
 -        .flex()
-         .items_center()
-+        .child(spirit)
-         .child("Needs you");
+-        .items_center()
+-        .child("Needs you");
 -    // Idle: a ring; done: a dot.
 -    if (a.status === "idle")
 -      return div()
@@ -71,11 +63,16 @@ index 9ed6164..8bf4a0b 100644
 -      .flex_none()
 -      .rounded(4)
 -      .bg(a.status === "done" ? color : t.dim + "00");
-+    return spirit ?? div().size(7).mx(3).flex_none();
++      .child(this.status(t, { status: st, address: k.address }, compact));
++  }
++
++  // The spirit says it all, "needs you" included: its colour and its pose.
++  status(t, a) {
++    return creature(a.address, a.status) ?? div().size(7).mx(3).flex_none();
    }
  
    // opts, from the lists view: `view` already read, `heading: false` under its tabs.
-@@ -530,7 +502,7 @@ export class Agents {
+@@ -530,7 +488,7 @@ export class Agents {
        labelColor: t[group.status],
        folded,
        divided: index > 0,

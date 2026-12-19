@@ -213,7 +213,8 @@ fox, moth), and each agent gets one from its address, so it is the same one ever
 colour is still the state's, and so is the pose:
 
 - **Working** — busy, bobbing.
-- **Needs you** — wide-eyed and restless, next to the "Needs you" label where there was one.
+- **Needs you** — wide-eyed and restless, in the colour for it. It replaces the "Needs you" label
+  too.
 - **Done** — content, with a hop now and then.
 - **Idle** — asleep, under a drifting "z".
 

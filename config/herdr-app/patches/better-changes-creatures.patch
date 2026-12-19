@@ -1,5 +1,5 @@
 diff --git a/views/pane-header.js b/views/pane-header.js
-index 62b0b12..bab17fb 100644
+index 62b0b12..3e3a0ec 100644
 --- a/views/pane-header.js
 +++ b/views/pane-header.js
 @@ -4,6 +4,7 @@
@@ -10,7 +10,7 @@ index 62b0b12..bab17fb 100644
  
  function programIcon(program, size, color) {
    if (!program?.icon) return null;
-@@ -86,32 +87,23 @@ export const paneHeaderMethods = {
+@@ -86,32 +87,7 @@ export const paneHeaderMethods = {
        .when(head?.del > 0, (el) =>
          el.child(div().flex_none().text_color(t.ansi1).child(`−${head.del}`)),
        )
@@ -23,28 +23,24 @@ index 62b0b12..bab17fb 100644
 -            .spin(900),
 -        ),
 -      )
-+      .when(["working", "done"].includes(p.status), (el) => el.child(creature(p.terminal, p.status)))
-       .when(p.status === "blocked", (el) =>
-         el.child(
+-      .when(p.status === "blocked", (el) =>
+-        el.child(
 -          div()
-+          h_flex()
-             .flex_none()
+-            .flex_none()
 -            .px(6)
 -            .h(18)
 -            .flex()
-+            .gap(3)
-+            .px(4)
-             .items_center()
-             .rounded(5)
-             .bg(`${t.blocked}26`)
-             .text_size(10.5)
-             .font_semibold()
-             .text_color(t.blocked)
-+            .child(creature(p.terminal, p.status))
-             .child("Needs you"),
-         ),
-       )
+-            .items_center()
+-            .rounded(5)
+-            .bg(`${t.blocked}26`)
+-            .text_size(10.5)
+-            .font_semibold()
+-            .text_color(t.blocked)
+-            .child("Needs you"),
+-        ),
+-      )
 -      .when(p.status === "done", (el) => el.child(div().size(7).flex_none().rounded(4).bg(t.done)))
++      .when(["working", "blocked", "done"].includes(p.status), (el) => el.child(creature(p.terminal, p.status)))
        .when(Boolean(this.hovered), (el) =>
          el
            .when(p.mod === "better-changes", (el) => el.child(this.FullFileButton()))
