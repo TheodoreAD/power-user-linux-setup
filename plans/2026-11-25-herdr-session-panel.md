@@ -247,23 +247,36 @@ extend that set when another one shows up as noise.
 
 ## Open questions
 
-[NEEDS CLARIFICATION: build our own, or adopt herdr-over9k's timeline after a security review at a
-pinned commit (the same procedure munza's mods got)? The user said "build with python"; over9k's
+[DECISION: Built our own, 2026-12-19 (the three slices under Progress):
+config/herdr-app/mods/session-panel/. over9k was reviewed and not installed. (decided 2026-12-20)]
+
+The question as it stood: build our own, or adopt herdr-over9k's timeline after a security review at
+a pinned commit (the same procedure munza's mods got)? The user said "build with python"; over9k's
 Timeline turns out to parse with stdlib Python scripts too (`prompts.py`, `claude-info.py`), so that
 doesn't separate them. The review is done (section above): it recommends building our own, borrowing
 its transcript filters, because over9k has no Windows terminal-to-session mapping and covers about
-half of this plan.]
+half of this plan.
 
-[NEEDS CLARIFICATION: how the mod gets the Python data. Option A: `exec("python", ...)` per refresh,
-gated on the transcript's mtime. Option B: one long-running local server started at logon (the
-"Professional layout" idea in herdr/README.md: 127.0.0.1 only, token file, Host check, read-only). A
-is simpler and enough for one panel. B pays off once there are several panels. A third way, used by
-bettr, is a hook that writes a terminal label which the mod reads; it needs hooks, so it is out.]
+[DECISION: Option A, as built: the mod execs the helper every 4 s while its window is visible, and
+the helper reads only what the transcript has gained since. No server. (decided 2026-12-20)]
 
-[NEEDS CLARIFICATION: where the Python lives and how it runs: a `uv` project in win-configs
+The question as it stood: how the mod gets the Python data. Option A: `exec("python", ...)` per
+refresh, gated on the transcript's mtime. Option B: one long-running local server started at logon
+(the "Professional layout" idea in herdr/README.md: 127.0.0.1 only, token file, Host check,
+read-only). A is simpler and enough for one panel. B pays off once there are several panels. A third
+way, used by bettr, is a hook that writes a terminal label which the mod reads; it needs hooks, so
+it is out.
+
+[DECISION: As built: a standard-library script inside the mod folder in power-user-linux-setup
+(Herdr moved out of win-configs), run by uv run --no-project on every refresh, because a bare python
+can be a shim that exec cannot start. uv adds about 50 ms to a 160 to 220 ms run here. The old note
+against uv run per call was in the never-built "Professional layout" idea, about endpoint scanners
+seeing new processes. (decided 2026-12-20)]
+
+The question as it stood: where the Python lives and how it runs: a `uv` project in win-configs
 (`herdr/session-panel/`), synced once and called by the venv's interpreter on its full path, not
 `uv run` per call (as herdr/README.md already decided)? It needs no third-party packages, so plain
-`python -I` on a stdlib script would also work.]
+`python -I` on a stdlib script would also work.
 
 [NEEDS CLARIFICATION: is the blocked/done inbox wanted as a third section, or dropped?]
 
