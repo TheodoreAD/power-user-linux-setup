@@ -44,6 +44,9 @@ export function creature(who, status) {
   return div()
     .flex_none()
     .size(size)
+    // Up one art pixel: the maps keep their top row free for the hop, so they sit below the text.
+    .relative()
+    .top(-size / 11)
     .font_family(FAMILY)
     .text_size(size)
     .line_height(`${size}px`) // a bare number is taken as a multiple of the text size
