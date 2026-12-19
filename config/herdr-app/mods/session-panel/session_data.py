@@ -415,6 +415,7 @@ def history(cwd: str, limit: int, running: set[str]) -> list[Json]:
 
 PLAN_DATE = re.compile(r"^(\d{4}-\d{2}-\d{2})-")
 OPEN_QUESTION = "NEEDS CLARIFICATION"
+PLAN_BYTES = 512 * 1024  # a plan is read for its questions up to this size
 
 
 class PlansError(Exception):
@@ -442,6 +443,35 @@ def plan_title(path: str) -> str:
     return PLAN_DATE.sub("", Path(path).stem).replace("-", " ")
 
 
+def open_questions(text: str) -> list[str]:
+    """The `[NEEDS CLARIFICATION: ...]` blocks of a plan, each on one line.
+
+    A block can span lines and hold brackets of its own, such as a link or a code span, so its end
+    is found by counting brackets, not by the first `]`. One that never closes is ignored."""
+    marker = f"[{OPEN_QUESTION}:"
+    found: list[str] = []
+    start = 0
+    while (begin := text.find(marker, start)) != -1:
+        depth = 0
+        for end in range(begin, len(text)):
+            depth += (text[end] == "[") - (text[end] == "]")
+            if depth == 0:
+                found.append(" ".join(text[begin + len(marker) : end].split()))
+                start = end + 1
+                break
+        else:
+            break
+    return found
+
+
+def plan_questions(path: str) -> list[str]:
+    try:
+        with Path(path).open("rb") as f:
+            return open_questions(f.read(PLAN_BYTES).decode("utf-8", "replace"))
+    except OSError:
+        return []
+
+
 def plan_rows(rows: list[Json], limit: int) -> Json:
     """The plans worth showing from plans.py's listing: everything that is moving, then `limit` ideas.
 
@@ -463,6 +493,7 @@ def plan_rows(rows: list[Json], limit: int) -> Json:
                 continue
         name = Path(row["path"]).name
         created = PLAN_DATE.match(name)
+        questions = plan_questions(row["path"])
         shown.append(
             {
                 "path": row["path"],
@@ -472,7 +503,8 @@ def plan_rows(rows: list[Json], limit: int) -> Json:
                 "created": created.group(1) if created else None,
                 "updated": row.get("updated"),
                 "where": row.get("where"),
-                "questions": (row.get("tags") or {}).get(OPEN_QUESTION, 0),
+                "questions": len(questions),
+                "open_questions": questions,
             }
         )
     return {"counts": counts, "plans": shown}

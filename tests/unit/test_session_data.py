@@ -258,16 +258,32 @@ def test_plans_that_are_moving_come_first_then_the_newest_ideas_up_to_the_limit(
     assert shown["counts"] == {"idea": 3, "blocked": 1, "in-progress": 1, "planned": 1}
 
 
-def test_a_plan_shows_when_it_was_created_updated_and_how_many_questions_are_open(tmp_path):
+def test_a_plan_shows_when_it_was_created_updated_and_what_questions_are_open(tmp_path):
     row = _plan(tmp_path, "2026-11-25-herdr-session-panel.md", "idea", "2026-12-19", heading="Panel")
-    row["tags"] = {"NEEDS CLARIFICATION": 3, "PITFALL": 1}
+    Path(row["path"]).write_text(
+        "# Panel\n\n[NEEDS CLARIFICATION: one?]\n\n[PITFALL: not a question]\n\n"
+        "[NEEDS CLARIFICATION: two,\nover lines?]\n",
+        encoding="utf-8",
+    )
     (plan,) = sd.plan_rows([row], limit=0)["plans"]
     assert (plan["created"], plan["updated"], plan["questions"], plan["file"]) == (
         "2026-11-25",
         "2026-12-19",
-        3,
+        2,
         "2026-11-25-herdr-session-panel.md",
     )
+    assert plan["open_questions"] == ["one?", "two, over lines?"]
+
+
+def test_a_question_with_brackets_inside_runs_to_its_own_closing_bracket():
+    text = "[NEEDS CLARIFICATION: see [the guide](x) and `a[0]`, then decide?] after\n[NEEDS CLARIFICATION: second]"
+    assert sd.open_questions(text) == ["see [the guide](x) and `a[0]`, then decide?", "second"]
+
+
+def test_a_question_that_never_closes_is_ignored_and_a_plan_without_any_has_none():
+    assert sd.open_questions("[NEEDS CLARIFICATION: never ends, [nested] still open") == []
+    assert sd.open_questions("# Title\n\nNothing open.\n") == []
+    assert sd.plan_questions("/no/such/plan.md") == []
 
 
 def test_a_plan_without_a_heading_is_titled_by_its_file_name_and_the_title_plans_py_gave_wins(tmp_path):

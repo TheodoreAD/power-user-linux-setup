@@ -189,9 +189,11 @@ blocked and the 8 most recently updated ideas, and reads each title from the pla
   status that is not done. Settles two of the open questions below.]
 - [DECISION: "created" is the file name's date and "updated" is the frontmatter's `updated:`, both
   dates. Plans carry no times, and a file's mtime is the checkout time on a fresh clone.]
-- **Not seen:** the Plans tab drawn. The helper was run on this repo (21 in progress, 66 ideas, 0.6
-  s) and `herdr-app check` passes, but the window was not looked at: the panel was closed and the
-  user was working in it.
+- **Open questions expand:** a plan with open questions shows a chevron, and a click lists each
+  `[NEEDS CLARIFICATION: ...]` block of its file (`open_questions`). The helper finds a block's end
+  by counting brackets, since a question can hold links and code spans.
+- **Seen:** the Plans tab drawn in the live window (29 plans, dates, question counts), 2026-12-19.
+  Not seen: the expanded questions.
 - **Not done:** clicking a plan to open it (which Herdr viewer, if any, takes a Markdown file as a
   pane is unchecked), the tool-rail toggle, a past-sessions view with resume (the helper's `history`
   has no screen yet), remote machines.
@@ -231,6 +233,13 @@ plan files do not carry, or recently landed plans too?]
 [NEEDS CLARIFICATION: does it have to work for remote Herdr machines (the Linux controller reaching
 this PC and its WSL)? `exec` with `on:` runs on that machine, so the Python would have to be
 installed there too.]
+
+[NEEDS CLARIFICATION: which panel is open, and whether any is, is remembered per **space** by Better
+Tabs (`rememberPanels`, `views/panel-memory.js`, keyed by the space's id), including this panel. The
+user asked, 2026-12-19, whether it should be per agent instead. Recommended: no. The panels belong
+to the folder a space holds, and switching agents in one space would resize the reading area each
+time. But the key is the space id, which Restore changes, so every space forgets its panel after a
+reboot. Keying by folder needs a patch to an upstream mod pinned at a reviewed commit. Worth it?]
 
 ## Recommended direction
 

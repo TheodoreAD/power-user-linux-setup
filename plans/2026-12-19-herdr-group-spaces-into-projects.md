@@ -85,3 +85,6 @@ command in the palette? The user described the Projects tab only for adding and 
   left-hand grouping share the layout work.
 - `plans/2026-11-28-herdr-moves-here-from-win-configs.md`, "Restore and spaces that survive a
   reboot": why space ids change.
+- Better Tabs' per-space panel memory is keyed by space id too, so it is lost the same way (see the
+  open question at the end of `plans/2026-11-25-herdr-session-panel.md`). One folder-keyed store
+  could serve both.
