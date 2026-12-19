@@ -135,6 +135,30 @@ from herdr-core's API (`doc.get` and `terminal.list` over `hc connect`). The mod
 with `uv run --no-project --python '>=3.11'`, so `uv` must be on the PATH Herdr's server started
 with.
 
+## Session panel
+
+The **Session** button in the Estro tab bar opens a panel in the right-hand stack that follows the
+focused terminal and shows its Claude Code session as a **prompt timeline**: for each prompt, when
+it was sent, how long the work took, the files it changed with lines added and removed, the commands
+it ran, the subagents it started and the start of the final reply. The newest prompt is open; click
+another to open it. **Session timeline** in the command palette opens the same panel as a dialog,
+which works in any layout.
+
+It needs no hook and nothing installed in Claude Code. `session_data.py` in the mod's folder reads
+`~/.claude/projects/<folder>/<session>.jsonl`, finds the terminal's session the way `herdr-sessions`
+does (so that mod must be installed beside it), and keeps its parse in
+`$XDG_CACHE_HOME/herdr-session-panel/` (default `~/.cache`), so a refresh reads only what was added.
+It also runs from a terminal, and `history` lists a folder's saved sessions:
+
+```shell
+python3 ~/.config/herdr-app/mods/session-panel/session_data.py session --pid <shell pid>
+python3 ~/.config/herdr-app/mods/session-panel/session_data.py history --cwd <folder>
+```
+
+The layout is seeded, so a machine that already has `layouts/estro.json` keeps its copy without the
+button: delete the copy and run `inv herdr.install-mods` to take the new one, or use the palette
+entry. A terminal on another machine is not supported yet.
+
 ## Themes
 
 Built in: `graphite`, `ink`, `moss` (dark), `paper` (light). Switch in Settings → Look, or

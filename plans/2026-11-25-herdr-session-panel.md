@@ -161,12 +161,24 @@ needs to be cross platform". It does the timeline (`session --pid|--id|--transcr
 folder's session list (`history --cwd`), reads transcripts incrementally, and finds a terminal's
 session through `herdr_sessions.py`. On this session's 11 MB transcript it runs in about 0.1 s.
 
-- **Not done:** the plans section (`plans --repo`), the mod that draws, the layout change, the
-  tool-rail toggle.
-- **Not deployed:** the folder has no `mod.json`, so `inv herdr.install-mods` skips it until the mod
-  exists.
+- **Not done:** the plans section (`plans --repo`), the tool-rail toggle, a past-sessions view with
+  resume (the helper's `history` has no screen yet), remote machines.
 - **Not tried:** Linux and macOS. The helper uses only `pathlib` and the process-tree code the
-  herdr-sessions mod already runs on all three.
+  herdr-sessions mod already runs on all three. **Slice 2, 2026-12-19: the mod that draws it.**
+  `config/herdr-app/mods/session-panel/main.js`, a `Session` button and a `session` block in the
+  Estro layout's right-hand stack, and a palette entry **Session timeline** that opens the same view
+  as a dialog. The panel follows the focused terminal, looks up its shell pid, and runs the helper
+  through `uv`. `herdr-app check` passes, `herdr-app
+status` shows no errors, and in the live window
+  it showed the focused `ataraxia` session: 7 prompts, the newest open with its files, command and
+  reply.
+
+- **Not applied to the user's live layout.** The layout is seeded, so a machine with its own
+  `layouts/estro.json` does not get the button until it is replaced. The live copy differs from the
+  repo's only by this change.
+- **Not seen:** the panel docked in the right-hand stack at 368 px, which is where it is meant to
+  live, nor on a light theme. Only the dialog form was looked at.
+- **Rough edges seen:** a turn's prompt is one line, and the dialog showed it truncated when closed.
 - A turn's duration is wall time, so a wait on a question to the user counts.
 - A session's first prompt in `history` skips housekeeping commands such as `/clear`
   (`HOUSEKEEPING`); extend that set when another one shows up as noise.
