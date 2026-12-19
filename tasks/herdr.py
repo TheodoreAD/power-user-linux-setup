@@ -66,6 +66,10 @@ _PATCH = "config/herdr-app/patches/better-tabs-launch-names.patch"
 # Project grouping in the sidebar: the patch wires it in, and the files it imports are under
 # `config/herdr-app/additions/<mod>/`, so they are readable, testable and redeployed when changed.
 _SIDEBAR_PATCH = "config/herdr-app/patches/better-sidebar-projects.patch"
+# Which panel each space had open, found by folder too, so it survives the new ids a reboot brings.
+_PANELS_PATCH = "config/herdr-app/patches/better-tabs-panel-memory.patch"
+# Added to a mod that lacks them, however long ago it was installed.
+_ADDED_PATCHES = (("better-sidebar", _SIDEBAR_PATCH), ("better-tabs", _PANELS_PATCH))
 # Better Changes draws every changed file at once and Herdr interrupts a slow render, so a repo
 # with a few hundred changes hangs the panel; 100 is the README's value.
 _CHANGES_FILE_LIMIT = 100
@@ -159,14 +163,19 @@ def _add_patch(c: Context, mod: str, patch: str) -> None:
         print(f"[herdr]   delete {MODS_DIR / mod} and re-run to add it")
 
 
+def _add_patches(c: Context) -> None:
+    for mod, patch in _ADDED_PATCHES:
+        _add_patch(c, mod, patch)
+
+
 @task
 def install_mods(c: Context):
     """Install the Estro layout and its mods into Herdr, from the reviewed upstream commits.
 
     Start Herdr once first, so it creates its config folder. Never replaces an upstream mod that is
-    already there: delete that mod's folder to reinstall it. Better Sidebar gets the project grouping
-    patched in if it does not have it yet. This repo's own mods (`config/herdr-app/mods/`,
-    herdr-sessions) are updated on every run. Afterwards, switch to the layout with
+    already there: delete that mod's folder to reinstall it. Better Sidebar gets the project grouping,
+    and Better Tabs the panel memory by folder, patched in if they do not have them yet. This repo's
+    own mods (`config/herdr-app/mods/`) are updated on every run. Afterwards, switch to the layout with
     `herdr-app do layout.switch '{"name":"estro"}'`.
     """
     if not MODS_DIR.is_dir():
@@ -208,7 +217,7 @@ def install_mods(c: Context):
         managed.path.parent.mkdir(parents=True, exist_ok=True)
         deploy.deploy(managed)
     # After the deploy: the patched sidebar imports the added files, and Herdr reloads on each write.
-    _add_patch(c, "better-sidebar", _SIDEBAR_PATCH)
+    _add_patches(c)
     for name in [*mod_names(), *own_mod_names()]:
         c.run(f"herdr-app check {MODS_DIR / name}")
     print("""[herdr] done — switch to it with: herdr-app do layout.switch '{"name":"estro"}'""")

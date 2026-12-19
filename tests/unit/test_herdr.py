@@ -48,10 +48,10 @@ class _Recorder(Context):
             exited = 0 if fits else 1
         return Result(command=command, exited=exited)
 
-    def applied(self, mod: str) -> list[int]:
-        """Where a patch was applied to `mod`, as opposed to only checked."""
-        folder = str(self._mods_dir / mod)
-        return [i for i, c in enumerate(self.commands) if f"{folder} apply " in c and "--check" not in c]
+    def applied(self, patch: str) -> list[int]:
+        """Where `patch` was applied, as opposed to only checked."""
+        name = Path(patch).name
+        return [i for i, c in enumerate(self.commands) if c.endswith(name) and " apply " in c and "--check" not in c]
 
 
 @pytest.fixture
@@ -129,7 +129,7 @@ def test_install_mods_leaves_an_existing_mod_and_its_edits_alone(app_home):
     for name in ("better-tabs", "better-changes", "branch-pr"):
         assert sorted(p.name for p in (app_home / "mods" / name).iterdir()) == ["mine"]
     assert not any(c.startswith("go -C") for c in context.commands)
-    assert not context.applied("better-tabs")
+    assert not context.applied(herdr._PATCH)
 
 
 def test_install_mods_patches_and_limits_only_a_fresh_copy(app_home):
@@ -137,7 +137,7 @@ def test_install_mods_patches_and_limits_only_a_fresh_copy(app_home):
 
     herdr.install_mods(context)
 
-    applies = context.applied("better-tabs")
+    applies = context.applied(herdr._PATCH)
     assert len(applies) == 1
     assert context.envs[applies[0]] == {"GIT_CEILING_DIRECTORIES": str(app_home / "mods")}
     manifest = cast(object, json.loads((app_home / "mods" / "better-changes" / "mod.json").read_text(encoding="utf-8")))
@@ -162,20 +162,21 @@ def test_install_mods_builds_branch_pr_with_the_local_go_toolchain_only(app_home
     [(False, True, 1), (True, True, 0), (False, False, 0)],
     ids=["not there yet", "already there", "the folder differs"],
 )
-def test_install_mods_adds_the_sidebar_patch_once_and_only_where_it_fits(app_home, capsys, patched, fits, applied):
-    """Unlike the other edits it also reaches a sidebar installed before the patch existed."""
-    (app_home / "mods" / "better-sidebar").mkdir()
+def test_install_mods_adds_the_later_patches_once_and_only_where_they_fit(app_home, capsys, patched, fits, applied):
+    """Unlike the other edits they also reach a mod installed before the patch existed."""
+    for mod, _patch in herdr._ADDED_PATCHES:
+        (app_home / "mods" / mod).mkdir()
     context = _Recorder(app_home / "mods", patched=patched, patch_fits=fits)
 
     herdr.install_mods(context)
 
-    assert len(context.applied("better-sidebar")) == applied
+    assert [len(context.applied(patch)) for _mod, patch in herdr._ADDED_PATCHES] == [applied, applied]
     assert ("delete" in capsys.readouterr().out) is (not fits and not patched)
     assert (app_home / "mods" / "better-sidebar" / "views" / "projects.js").is_file()
 
 
 def test_the_patch_and_layout_sources_are_in_the_repo():
-    assert (herdr._REPO_ROOT / herdr._PATCH).is_file()
-    assert (herdr._REPO_ROOT / herdr._SIDEBAR_PATCH).is_file()
+    for patch in (herdr._PATCH, *(patch for _mod, patch in herdr._ADDED_PATCHES)):
+        assert (herdr._REPO_ROOT / patch).is_file()
     for managed in herdr.managed_files():
         assert managed.src.is_file()

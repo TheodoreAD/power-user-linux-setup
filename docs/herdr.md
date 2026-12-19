@@ -186,6 +186,9 @@ This is Better Sidebar plus a patch (`config/herdr-app/patches/better-sidebar-pr
 two files of this repo's (`config/herdr-app/additions/better-sidebar/`). `inv herdr.install-mods`
 adds the patch to a sidebar that lacks it, installed earlier or not, and leaves one it does not fit.
 
+Which panel a space had open is remembered by folder as well as by space, so it also comes back
+after a reboot (`config/herdr-app/patches/better-tabs-panel-memory.patch`, added the same way).
+
 ## Themes
 
 Built in: `graphite`, `ink`, `moss` (dark), `paper` (light). Switch in Settings → Look, or
@@ -211,10 +214,10 @@ herdr-app do layout.switch '{"name":"estro"}'
 `tasks/herdr.py` clones each upstream source at the commit security-reviewed on 2026-11-23, never a
 branch: `munza/herdr-mods` at `1abf4870` (2026-11-19, Apache-2.0) and `jankeesvw/herdr-issues` at
 `15ffaad0` (2026-11-03). Bump a pin only after reviewing the diff. An upstream mod already installed
-is left alone (delete its folder to reinstall it), except for the project patch above; this repo's
-own mods are updated on every run. The layout is seeded: a machine that has it keeps its copy, so
-delete `layouts/estro.json` and re-run to take a newer one. Branch PR's Go helper is built with
-`GOTOOLCHAIN=local`.
+is left alone (delete its folder to reinstall it), except for the two patches under "Projects in the
+sidebar"; this repo's own mods are updated on every run. The layout is seeded: a machine that has it
+keeps its copy, so delete `layouts/estro.json` and re-run to take a newer one. Branch PR's Go helper
+is built with `GOTOOLCHAIN=local`.
 
 | **Mod**                | **What it does**                                                            | **Review verdict**                                                                                                                                        |
 | ---------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
