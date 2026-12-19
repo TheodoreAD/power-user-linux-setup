@@ -81,6 +81,8 @@ def mod_names() -> list[str]:
 
 
 _OWN_MODS_DIR = _REPO_ROOT / "config" / "herdr-app" / "mods"
+# This repo's own colour themes; Settings → Look lists whatever is in Herdr's `themes/`.
+_THEMES = "config/herdr-app/themes"
 
 
 def own_mod_names() -> list[str]:
@@ -89,15 +91,15 @@ def own_mod_names() -> list[str]:
 
 
 def managed_files() -> list[deploy.Managed]:
-    """The Estro layout and its Issues icon, every file of this repo's own mods, and the files this
-    repo adds to upstream mods.
+    """The Estro layout and its Issues icon, this repo's themes, every file of its own mods, and the
+    files it adds to upstream mods.
 
     The layout is CONFIG_FILE, so seeded rather than owned: a layout is something a person
     rearranges in the app, and an edit made there is theirs to keep, not drift to report. A machine
     that already has it therefore keeps its copy when the source changes; delete
-    `layouts/estro.json` and re-run to take the new one. The own mods are MANAGED_FILE: this repo
-    is their source, so a changed source redeploys them, and a hand edit is shown before it is
-    overwritten. Not `config_files` on the package, because a declared destination is one
+    `layouts/estro.json` and re-run to take the new one. The themes and own mods are MANAGED_FILE:
+    this repo is their source, so a changed source redeploys them, and a hand edit is shown before
+    it is overwritten. Not `config_files` on the package, because a declared destination is one
     `inv verify.all` requires after every setup, and these exist only once somebody has run this
     task.
     """
@@ -109,6 +111,15 @@ def managed_files() -> list[deploy.Managed]:
             mechanism=deploy.Mechanism.CONFIG_FILE,
         )
         for name in ("estro.json", "estro-issues.svg")
+    ]
+    themes = [
+        deploy.Managed(
+            path=APP_HOME / "themes" / file.name,
+            package="herdr-app",
+            source=file.relative_to(_REPO_ROOT).as_posix(),
+            mechanism=deploy.Mechanism.MANAGED_FILE,
+        )
+        for file in sorted((_REPO_ROOT / _THEMES).glob("*.json"))
     ]
     own = [
         deploy.Managed(
@@ -132,7 +143,7 @@ def managed_files() -> list[deploy.Managed]:
         for file in sorted(additions.rglob("*"))
         if file.is_file()
     ]
-    return layouts + own + added
+    return layouts + themes + own + added
 
 
 def _limit_changes(mod_json: Path) -> None:
@@ -170,9 +181,10 @@ def _add_patches(c: Context) -> None:
 
 @task
 def install_mods(c: Context):
-    """Install the Estro layout and its mods into Herdr, from the reviewed upstream commits.
+    """Install the Estro layout, its mods and this repo's themes into Herdr.
 
-    Start Herdr once first, so it creates its config folder. Never replaces an upstream mod that is
+    Upstream mods come from the reviewed commits. Start Herdr once first, so it creates its config
+    folder. Never replaces an upstream mod that is
     already there: delete that mod's folder to reinstall it. Better Sidebar gets the project grouping,
     and Better Tabs the panel memory by folder, patched in if they do not have them yet. This repo's
     own mods (`config/herdr-app/mods/`) are updated on every run. Afterwards, switch to the layout with

@@ -175,6 +175,44 @@ def test_install_mods_adds_the_later_patches_once_and_only_where_they_fit(app_ho
     assert (app_home / "mods" / "better-sidebar" / "views" / "projects.js").is_file()
 
 
+def test_install_mods_puts_this_repos_themes_where_herdr_lists_them(app_home):
+    herdr.install_mods(_Recorder(app_home / "mods"))
+
+    assert sorted(p.name for p in (app_home / "themes").iterdir()) == ["mononoke-mist.json", "mononoke.json"]
+
+
+def _contrast(a: str, b: str) -> float:
+    """WCAG 2 contrast ratio of two `#rrggbb` colours."""
+
+    def luminance(colour: str) -> float:
+        channels = [int(colour[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+        r, g, b = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+    light, dark = sorted((luminance(a), luminance(b)), reverse=True)
+    return (light + 0.05) / (dark + 0.05)
+
+
+_THEME_FILES = sorted((herdr._REPO_ROOT / herdr._THEMES).glob("*.json"))
+
+
+@pytest.mark.parametrize("path", _THEME_FILES, ids=[p.stem for p in _THEME_FILES])
+def test_theme_text_is_readable_on_its_background(path):
+    """`minimum_contrast` is 1, so Herdr rescues no colour a theme gets wrong. 0 and 7 (15 on a
+    light theme) are the backdrop colours of each appearance and are not text."""
+    theme = cast(dict[str, object], json.loads(path.read_text(encoding="utf-8")))
+    ansi = cast(list[str], theme["ansi"])
+    colours = cast(dict[str, str], theme["colors"])
+    background = cast(str, theme["background"])
+
+    assert len(ansi) == 16
+    assert _contrast(cast(str, theme["foreground"]), background) >= 7
+    for index in (*range(1, 7), *range(8, 15)):
+        assert _contrast(ansi[index], background) >= 3, f"ansi{index}"
+    for name in ("muted", "dim"):
+        assert _contrast(colours[name], colours["chrome"]) >= 3, name
+
+
 def test_the_patch_and_layout_sources_are_in_the_repo():
     for patch in (herdr._PATCH, *(patch for _mod, patch in herdr._ADDED_PATCHES)):
         assert (herdr._REPO_ROOT / patch).is_file()

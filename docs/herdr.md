@@ -199,6 +199,12 @@ Built in: `graphite`, `ink`, `moss` (dark), `paper` (light). Switch in Settings 
 only while that layout is active. The [gallery](https://herdr.dev/gallery) has community themes;
 none are installed.
 
+This repo ships two of its own in `config/herdr-app/themes/`, installed by `inv herdr.install-mods`:
+`mononoke`, a dark forest, and `mononoke-mist`, a pale morning one. `app.theme` sets the half of the
+layout's theme that matches the theme's lightness, so choosing both keeps light and dark following
+the system. `herdr-app do app.theme '{"name":"graphite"}'` and `'{"name":"paper"}'` go back to what
+Estro started with.
+
 ## Estro layout and mods
 
 Estro is [munza/herdr-mods](https://github.com/munza/herdr-mods)'s layout: sidebar on the left,
