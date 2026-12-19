@@ -216,8 +216,9 @@ blocked and the 8 most recently updated ideas, and reads each title from the pla
   mod's `start()` from a temporary block in `tick` with `target()` overridden to that terminal. Done
   2026-12-19: the line arrived through the mod's own `exec`, and the test caught a space missing
   from the line.
-- **Not seen:** a press by the user that sends, the notice for a busy agent, and an agent following
-  the guide end to end.
+- **Works, 2026-12-19:** the user's press sent the line to an agent, which ran the guide. That plan
+  had no open question, so the agent said so and offered the next step.
+- **Not seen:** the notice for a busy agent, and an interview over a plan that has open questions.
 - **Not done:** clicking a plan to open it (which Herdr viewer, if any, takes a Markdown file as a
   pane is unchecked), the tool-rail toggle, a past-sessions view with resume (the helper's `history`
   has no screen yet), remote machines.
