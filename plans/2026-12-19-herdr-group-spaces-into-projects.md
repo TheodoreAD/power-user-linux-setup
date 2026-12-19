@@ -115,6 +115,9 @@ All of the direction below except the reboot, installed on the Windows PC and do
 - **Tried by the user, 2026-12-20:** adding a project, dragging a space onto it, moving it back out
   and removing the project all work in the running app, and with no project left the Spaces tab
   shows no Main header.
+- **After using it, 2026-12-20,** the user asked for headers that stand out, larger, and for
+  renaming; renaming works. A grey fill read as "selected", which is what grey means in that list,
+  so headers are tinted with the theme's `done` blue.
 - **Next:** the reboot check, after the next restart of the PC: spaces recreated by Restore come
   back in their projects and with their open panel. Retire this plan once that holds.
 
