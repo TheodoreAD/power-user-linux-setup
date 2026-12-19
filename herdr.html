@@ -2692,11 +2692,15 @@ with <code>uv run --no-project --python '&gt;=3.11'</code>, so <code>uv</code> m
 with.</p>
 <h2 id="session-panel">Session panel<a class="headerlink" href="#session-panel" title="Permanent link">&para;</a></h2>
 <p>The <strong>Session</strong> button in the Estro tab bar opens a panel in the right-hand stack that follows the
-focused terminal and shows its Claude Code session as a <strong>prompt timeline</strong>: for each prompt, when
-it was sent, how long the work took, the files it changed with lines added and removed, the commands
-it ran, the subagents it started and the start of the final reply. The newest prompt is open; click
-another to open it. <strong>Session timeline</strong> in the command palette opens the same panel as a dialog,
-which works in any layout.</p>
+focused terminal. Its <strong>Timeline</strong> tab shows the terminal&rsquo;s Claude Code session as a prompt
+timeline: for each prompt, when it was sent, how long the work took, the files it changed with lines
+added and removed, the commands it ran, the subagents it started and the start of the final reply.
+The newest prompt is open; click another to open it. Its <strong>Plans</strong> tab lists the open plans of the
+repo the terminal is in, from the repo and the plans store: what is in progress, planned or blocked
+first, then the eight most recently updated ideas, each with the date it was created (from its file
+name), the date it was last updated and its open questions. Plans carry dates, not times. It asks
+plan-conveyor&rsquo;s <code>plans.py</code>, so that skill has to be installed. <strong>Session timeline</strong> in the command
+palette opens the panel as a dialog, which works in any layout.</p>
 <p>It needs no hook and nothing installed in Claude Code. <code>session_data.py</code> in the mod&rsquo;s folder reads
 <code>~/.claude/projects/&lt;folder&gt;/&lt;session&gt;.jsonl</code>, finds the terminal&rsquo;s session the way <code>herdr-sessions</code>
 does (so that mod must be installed beside it), and keeps its parse in
@@ -2704,6 +2708,7 @@ does (so that mod must be installed beside it), and keeps its parse in
 It also runs from a terminal, and <code>history</code> lists a folder&rsquo;s saved sessions:</p>
 <div class="language-shell highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>python3<span class="w"> </span>~/.config/herdr-app/mods/session-panel/session_data.py<span class="w"> </span>session<span class="w"> </span>--pid<span class="w"> </span>&lt;shell<span class="w"> </span>pid&gt;
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>python3<span class="w"> </span>~/.config/herdr-app/mods/session-panel/session_data.py<span class="w"> </span><span class="nb">history</span><span class="w"> </span>--cwd<span class="w"> </span>&lt;folder&gt;
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>python3<span class="w"> </span>~/.config/herdr-app/mods/session-panel/session_data.py<span class="w"> </span>plans<span class="w"> </span>--cwd<span class="w"> </span>&lt;folder&gt;
 </span></code></pre></div>
 <p>The layout is seeded, so a machine that already has <code>layouts/estro.json</code> keeps its copy without the
 button: delete the copy and run <code>inv herdr.install-mods</code> to take the new one, or use the palette
