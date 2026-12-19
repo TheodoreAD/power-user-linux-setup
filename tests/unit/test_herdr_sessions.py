@@ -13,7 +13,11 @@ snapshots are written under tmp_path.
 
 import importlib.util
 import json
+import os
+import shutil
+import subprocess
 import sys
+import time
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -303,3 +307,63 @@ def test_proc_parents_reads_the_parent_after_a_command_name_with_spaces_and_pare
     (tmp_path / "42" / "stat").write_text("42 (tmux: server (x)) S 7 42 42 0", encoding="utf-8")
     (tmp_path / "self").mkdir()
     assert hs._proc_parents(tmp_path) == {42: 7}
+
+
+# --- against this machine, with nothing faked: the per-OS code runs only on its own OS ----------
+
+
+def test_a_child_process_descends_from_this_one_in_the_real_process_tree():
+    """How a pane's Claude session is found: its process descends from the pane's terminal."""
+    child = subprocess.Popen([sys.executable, "-c", "import sys; sys.stdin.read()"], stdin=subprocess.PIPE)
+    try:
+        parents = hs.parent_pids()
+        assert hs.descends_from(child.pid, os.getpid(), parents)
+        assert parents[os.getpid()] == os.getppid()
+    finally:
+        child.communicate()
+
+
+def test_boot_time_is_in_the_past_and_the_same_on_a_second_read():
+    boot = hs.boot_time()
+    assert 0 < boot < time.time()
+    assert abs(hs.boot_time() - boot) < 1
+
+
+def test_running_claude_sessions_counts_a_record_of_a_process_running_now(tmp_path, monkeypatch):
+    monkeypatch.setattr(hs, "CLAUDE_SESSIONS", tmp_path)
+    record = {"pid": os.getpid(), "sessionId": "s1", "startedAt": int(time.time() * 1000)}
+    (tmp_path / "me.json").write_text(json.dumps(record), encoding="utf-8")
+    assert [s["sessionId"] for s in hs.running_claude_sessions()] == ["s1"]
+
+
+_UNIX_SHELLS = [s for s in (shutil.which(n) for n in ("sh", "bash", "zsh")) if s and sys.platform != "win32"]
+
+
+@pytest.fixture
+def fake_claude(tmp_path, monkeypatch) -> Path:
+    """A `claude` first on PATH that logs its folder and arguments. Answers the log's path."""
+    log = tmp_path / "claude.log"
+    exe = tmp_path / "bin" / "claude"
+    exe.parent.mkdir()
+    exe.write_text(f'#!/bin/sh\nprintf "%s|%s\\n" "$PWD" "$*" >> "{log}"\n', encoding="utf-8")
+    exe.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{exe.parent}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setenv("HOME", str(tmp_path))  # no shell reads the real startup files
+    monkeypatch.setenv("ZDOTDIR", str(tmp_path))
+    return log
+
+
+@pytest.mark.parametrize("shell", _UNIX_SHELLS)
+def test_resume_argv_runs_claude_then_leaves_a_shell(shell, fake_claude, tmp_path):
+    argv = hs.resume_argv([shell], "abc")
+    done = subprocess.run(argv, cwd=tmp_path, input="echo still-a-shell\n", capture_output=True, text=True, check=True)
+    assert fake_claude.read_text(encoding="utf-8") == f"{tmp_path}|--resume abc\n"
+    assert done.stdout == "still-a-shell\n"
+
+
+@pytest.mark.parametrize("shell", _UNIX_SHELLS)
+def test_resume_line_resumes_in_a_folder_with_a_space_and_a_quote(shell, fake_claude, tmp_path):
+    folder = tmp_path / "it's here"
+    folder.mkdir()
+    subprocess.run([shell, "-c", hs.resume_line([shell], str(folder), "abc")], check=True)
+    assert fake_claude.read_text(encoding="utf-8") == f"{folder}|--resume abc\n"
