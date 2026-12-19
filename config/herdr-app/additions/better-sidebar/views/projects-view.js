@@ -60,24 +60,26 @@ export function projectRows(list, rows, draw, t, machine) {
   });
 }
 
-// Click folds; a dragged space dropped here moves into the project.
+// A filled strip, so the sections stand apart. Click folds; a dragged space dropped here moves into
+// the project.
 function header(list, t, p, machine, folded) {
   const key = `${machine ?? ""}/${p.id}`;
   return h_flex()
     .id(`project-${key}`)
-    .h(26)
+    .h(30)
     .flex_none()
     .px(8)
-    .mt(4)
+    .mt(8)
+    .mb(2)
     .gap(7)
     .items_center()
-    .rounded(7)
+    .rounded(6)
     .cursor_pointer()
-    .text_size(TEXT.caption)
-    .text_color(t.muted)
-    .font_medium()
-    .when(list.overProject === key, (el) => el.bg(t.selected))
-    .when(list.overProject !== key, (el) => el.hover((s) => s.bg(t.hover)))
+    .text_size(TEXT.body + 1)
+    .text_color(t.foreground)
+    .font_semibold()
+    .when(list.overProject === key, (el) => el.bg(t.selection))
+    .when(list.overProject !== key, (el) => el.bg(t.raised).hover((s) => s.bg(t.popover)))
     .on_mouse_move((_e, cx) => {
       if (list.pressed === null || list.overProject === key) return;
       list.overProject = key;
@@ -119,12 +121,46 @@ function button(t, id, label, onClick) {
     .child(label);
 }
 
+const box = (t, state) =>
+  div()
+    .flex_1()
+    .min_w(0)
+    .px(8)
+    .rounded(7)
+    .border_1()
+    .border_color(t.border)
+    .bg(t.background)
+    .child(Input.new(state).h(26).w_full().text_color(t.foreground));
+
 export class ProjectsTab {
   init() {
     this.problem = "";
     // Made here, since Herdr allows making a text box only outside render.
     this.input = InputState.new({ placeholder: "New project" });
     this.input.on("submit", (_e, cx) => this.create(cx));
+    this.renaming = null; // the id of the project whose row is a text box
+    this.renameProblem = "";
+    this.newName = InputState.new({ placeholder: "Project name" });
+    this.newName.on("submit", (_e, cx) => this.finishRename(cx));
+  }
+
+  startRename(p, cx) {
+    this.renaming = p.id;
+    this.renameProblem = "";
+    this.newName.set_value(p.name);
+    this.newName.focus();
+    cx.notify();
+  }
+
+  finishRename(cx) {
+    const state = projects();
+    const name = this.newName.value();
+    this.renameProblem = store.nameProblem(state, name, this.renaming);
+    if (!this.renameProblem) {
+      save(state, store.rename(state, this.renaming, name));
+      this.renaming = null;
+    }
+    cx.notify();
   }
 
   create(cx) {
@@ -136,6 +172,51 @@ export class ProjectsTab {
       this.input.set_value("");
     }
     cx.notify();
+  }
+
+  // Main has no buttons: its name and existence are fixed.
+  projectRow(t, p, spacesIn) {
+    return h_flex()
+      .id(`projects-row-${p.id}`)
+      .h(30)
+      .flex_none()
+      .px(8)
+      .gap(6)
+      .items_center()
+      .rounded(7)
+      .hover((s) => s.bg(t.hover))
+      .child(div().flex_1().min_w(0).truncate().text_color(t.foreground).child(p.name))
+      .child(Badge(String(spacesIn)))
+      .when(p.id !== store.DEFAULT.id, (el) =>
+        el.child(button(t, `projects-rename-${p.id}`, "Rename", (_e, cx) => this.startRename(p, cx))).child(
+          button(t, `projects-remove-${p.id}`, "Remove", (_e, cx) => {
+            const now = projects();
+            save(now, store.remove(now, p.id));
+            cx.notify();
+          }),
+        ),
+      );
+  }
+
+  renameRow(t, p) {
+    return v_flex()
+      .id(`projects-row-${p.id}`)
+      .flex_none()
+      .gap(3)
+      .child(
+        h_flex()
+          .gap(6)
+          .items_center()
+          .child(box(t, this.newName))
+          .child(button(t, "projects-rename-save", "Save", (_e, cx) => this.finishRename(cx)))
+          .child(
+            button(t, "projects-rename-cancel", "Cancel", (_e, cx) => {
+              this.renaming = null;
+              cx.notify();
+            }),
+          ),
+      )
+      .when(Boolean(this.renameProblem), (el) => el.child(div().px(8).text_size(TEXT.caption).text_color(t.ansi1).child(this.renameProblem)));
   }
 
   // `shownIn` is where the spaces list last drew each space, which puts a worktree with its main one.
@@ -151,47 +232,14 @@ export class ProjectsTab {
       .px(8)
       .gap(2)
       .overflow_y_scrollbar()
-      .children(
-        store.list(state).map((p) =>
-          h_flex()
-            .id(`projects-row-${p.id}`)
-            .h(30)
-            .flex_none()
-            .px(8)
-            .gap(8)
-            .items_center()
-            .rounded(7)
-            .hover((s) => s.bg(t.hover))
-            .child(div().flex_1().min_w(0).truncate().text_color(t.foreground).child(p.name))
-            .child(Badge(String(count(p.id))))
-            .when(p.id !== store.DEFAULT.id, (el) =>
-              el.child(
-                button(t, `projects-remove-${p.id}`, "Remove", (_e, cx) => {
-                  const now = projects();
-                  save(now, store.remove(now, p.id));
-                  cx.notify();
-                }),
-              ),
-            ),
-        ),
-      )
+      .children(store.list(state).map((p) => (p.id === this.renaming ? this.renameRow(t, p) : this.projectRow(t, p, count(p.id)))))
       .child(
         h_flex()
           .flex_none()
           .pt(8)
           .gap(6)
           .items_center()
-          .child(
-            div()
-              .flex_1()
-              .min_w(0)
-              .px(8)
-              .rounded(7)
-              .border_1()
-              .border_color(t.border)
-              .bg(t.background)
-              .child(Input.new(this.input).h(26).w_full().text_color(t.foreground)),
-          )
+          .child(box(t, this.input))
           .child(button(t, "projects-add", "Add", (_e, cx) => this.create(cx))),
       )
       .when(Boolean(this.problem), (el) => el.child(div().px(8).text_size(TEXT.caption).text_color(t.ansi1).child(this.problem)))

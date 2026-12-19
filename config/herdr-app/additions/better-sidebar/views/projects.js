@@ -29,11 +29,17 @@ export function read(value) {
 // Every project, the default first.
 export const list = (state) => [DEFAULT, ...state.projects];
 
-// Why a name can't be used, or "" when it can.
-export function nameProblem(state, name) {
+// Why a name can't be used, or "" when it can. `self` is the project being renamed, whose own name
+// is free to it.
+export function nameProblem(state, name, self = null) {
   const wanted = name.trim().toLowerCase();
   if (!wanted) return "Type a name.";
-  return list(state).some((p) => p.name.toLowerCase() === wanted) ? "That project exists." : "";
+  return list(state).some((p) => p.id !== self && p.name.toLowerCase() === wanted) ? "That project exists." : "";
+}
+
+export function rename(state, id, name) {
+  if (!state.projects.some((p) => p.id === id) || nameProblem(state, name, id)) return state;
+  return { ...state, projects: state.projects.map((p) => (p.id === id ? { id, name: name.trim() } : p)) };
 }
 
 export function add(state, name, id) {

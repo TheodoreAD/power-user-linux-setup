@@ -88,6 +88,26 @@ def test_adding_trims_the_name(call):
     assert call("add", EMPTY, "  Games ", "p2")["projects"] == [{"id": "p2", "name": "Games"}]
 
 
+@pytest.mark.parametrize("name", ["Games", "  work  "], ids=["a new name", "its own name, recased"])
+def test_renaming_keeps_the_id_and_the_spaces(call, name):
+    state: State = {"projects": [WORK], "assigned": [_entry("s1", "/a")], "folded": ["p1"]}
+
+    renamed = call("rename", state, "p1", name)
+
+    assert renamed == {**state, "projects": [{"id": "p1", "name": name.strip()}]}
+
+
+@pytest.mark.parametrize(
+    ("project", "name"),
+    [("p1", ""), ("p1", "main"), ("p1", "games"), ("main", "Other"), ("gone", "Other")],
+    ids=["empty", "the default's name", "another's name", "the default itself", "no such project"],
+)
+def test_a_rename_that_cannot_be_done_changes_nothing(call, project, name):
+    state: State = {**ONE, "projects": [WORK, {"id": "p2", "name": "Games"}]}
+
+    assert call("rename", state, project, name) == state
+
+
 def test_the_default_project_cannot_be_removed(call):
     assert call("remove", ONE, "main") == ONE
 

@@ -175,8 +175,9 @@ entry. A terminal on another machine is not supported yet.
 The sidebar's **Projects** tab groups spaces. Add a project there, and the **Spaces** tab shows a
 header per project with its spaces and agents under it: drag a space onto a header (or onto a space
 of another project) to move it, and click a header to fold it. **Main** holds every space that has
-no other project and cannot be renamed or removed. Removing a project closes nothing: its spaces go
-back to Main. With no project of your own, the sidebar looks as it did.
+no other project and cannot be renamed or removed; the others have **Rename** and **Remove** in the
+Projects tab. Removing a project closes nothing: its spaces go back to Main. With no project of your
+own, the sidebar looks as it did.
 
 A space stays in its project across a reboot: the choice is kept by space and by folder, because
 Restore recreates a lost space under a new id. A new space opened in that folder joins the same
