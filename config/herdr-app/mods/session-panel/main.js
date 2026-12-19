@@ -417,13 +417,22 @@ export default class SessionPanel extends View {
     ].filter(Boolean);
     const questions = p.open_questions ?? [];
     const open = this.openPlans.has(p.path);
-    // The title and facts open the questions; the Start button beside them is a separate target, so
-    // pressing it does not also fold or unfold the row.
-    const label = v_flex()
+    // The dot, title and facts open the questions; the Start button beside them is a separate target,
+    // so pressing it does not also fold or unfold the row. The fold arrow sits under the dot, away
+    // from Start, where it would read as that button's play glyph.
+    const marks = v_flex()
+      .w(8)
+      .flex_none()
+      .items_center()
+      .gap(3)
+      .child(h_flex().h(18).items_center().child(waiting ? dot.border_2().border_color(color) : dot.bg(color)))
+      .when(questions.length > 0, (el) => el.child(div().text_size(11.5).text_color(t.dim).child(open ? "▾" : "▸")));
+    const label = h_flex()
       .id(`plan-${p.file}`)
       .flex_1()
       .min_w(0)
-      .gap(3)
+      .gap(8)
+      .items_start()
       .when(questions.length > 0, (el) =>
         el.cursor_pointer().on_click((_e, cx) => {
           if (open) this.openPlans.delete(p.path);
@@ -431,15 +440,15 @@ export default class SessionPanel extends View {
           cx.notify();
         }),
       )
+      .child(marks)
       .child(
-        h_flex()
-          .gap(8)
-          .items_center()
-          .child(waiting ? dot.border_2().border_color(color) : dot.bg(color))
-          .child(div().flex_1().min_w(0).truncate().text_color(t.foreground).child(p.title))
-          .when(questions.length > 0, (el) => el.child(div().text_color(t.dim).child(open ? "▾" : "▸"))),
-      )
-      .child(div().pl(15).text_size(11.5).text_color(t.dim).child(facts.join(" · ")));
+        v_flex()
+          .flex_1()
+          .min_w(0)
+          .gap(3)
+          .child(div().h(18).truncate().text_color(t.foreground).child(p.title))
+          .child(div().text_size(11.5).text_color(t.dim).child(facts.join(" · "))),
+      );
     const start = div()
       .id(`start-${p.file}`)
       .px(8)
@@ -459,7 +468,7 @@ export default class SessionPanel extends View {
     return box.child(
       v_flex()
         .gap(8)
-        .pl(29)
+        .pl(30)
         .pr(14)
         .pb(10)
         .text_size(12)
