@@ -224,7 +224,7 @@ blocked and the 8 most recently updated ideas, and reads each title from the pla
   the colour rests on also took mentions of the tag in prose as questions (three plans of this
   repo), so `session_data.py` now anchors it the way plan-conveyor does. On screen the two were hard
   to tell apart (the user): the theme's `ansi2` and `working` are both pale (`#a6bd91`, `#e5c07b`).
-  Ready is now a solid `#34d168` and waiting a hollow amber ring.
+  Ready is now a solid `#34d168` and waiting a hollow amber ring, and the user says it looks good.
 - **Not done:** clicking a plan to open it (which Herdr viewer, if any, takes a Markdown file as a
   pane is unchecked), the tool-rail toggle, a past-sessions view with resume (the helper's `history`
   has no screen yet), remote machines.
