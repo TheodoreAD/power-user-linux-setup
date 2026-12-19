@@ -26,6 +26,9 @@ Where the data comes from: the layout is herdr-core's `herdr-app` document (`doc
 in ~/.claude/sessions/<pid>.json. A pane's session is the one whose pid descends from the pane's
 terminal process. Standard library only, for Windows, Linux and macOS.
 
+It runs on Python 3.11 and up while this repo is formatted for 3.14, whose formatter drops the
+parentheses in `except (A, B)`. Older Pythons require them, hence `# fmt: skip` on those lines.
+
 Usage:
   python herdr_sessions.py save
   python herdr_sessions.py list
@@ -165,7 +168,7 @@ def _proc_parents(proc: Path = Path("/proc")) -> dict[int, int]:
         try:
             fields = stat.read_text(encoding="utf-8", errors="replace").rpartition(")")[2].split()
             parents[int(stat.parent.name)] = int(fields[1])
-        except OSError, IndexError, ValueError:
+        except (OSError, IndexError, ValueError):  # fmt: skip
             continue  # the process ended while being read
     return parents
 
@@ -234,7 +237,7 @@ def running_claude_sessions() -> list[Json]:
     for f in CLAUDE_SESSIONS.glob("*.json"):
         try:
             s = json.loads(f.read_text(encoding="utf-8"))
-        except OSError, json.JSONDecodeError:
+        except (OSError, json.JSONDecodeError):  # fmt: skip
             continue
         if not (isinstance(s, dict) and s.get("sessionId") and s.get("pid")):
             continue
@@ -606,7 +609,7 @@ def offered_this_boot(boot: float) -> bool:
     counter on Windows, so two readings differ by milliseconds; a minute apart counts as one boot."""
     try:
         return abs(float(OFFERED.read_text(encoding="utf-8")) - boot) < BOOT_SLACK
-    except OSError, ValueError:
+    except (OSError, ValueError):  # fmt: skip
         return False
 
 

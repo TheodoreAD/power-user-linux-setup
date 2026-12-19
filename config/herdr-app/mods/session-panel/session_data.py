@@ -23,6 +23,9 @@ incremental: what was read is kept in $XDG_CACHE_HOME/herdr-session-panel/<sessi
 (default ~/.cache) with the byte offset it reached, and each run reads only what was appended, up
 to the last complete line. Standard library only, for Windows, Linux and macOS.
 
+It runs on Python 3.11 and up while this repo is formatted for 3.14, whose formatter drops the
+parentheses in `except (A, B)`. Older Pythons require them, hence `# fmt: skip` on those lines.
+
 Usage:
   python session_data.py session --pid <shell pid> [--limit N]
   python session_data.py session --id <session id> | --transcript <file>
@@ -284,7 +287,7 @@ def load(transcript: Path) -> Json:
         state = json.loads(cache.read_text(encoding="utf-8"))
         if state["version"] != CACHE_VERSION or state["offset"] > transcript.stat().st_size:
             state = empty_state()  # a new format, or a transcript rewritten shorter
-    except OSError, ValueError, KeyError:
+    except (OSError, ValueError, KeyError):  # fmt: skip
         state = empty_state()
     with transcript.open("rb") as f:
         f.seek(state["offset"])
