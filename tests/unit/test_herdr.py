@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import cast, override
 
 import pytest
-from invoke import Context, Result
+from invoke import Config, Context, Result
 from invoke.exceptions import Exit
 
 from tasks import deploy, herdr
@@ -34,7 +34,7 @@ class _Recorder(Context):
         env = kwargs.get("env")
         self.envs.append(env if isinstance(env, dict) else {})
         words = command.split()
-        if words[:2] == ["git", "clone"]:
+        if words[0] == "git" and "clone" in words:
             clone = Path(words[-1])
             source = next(s for s in herdr._SOURCES if s.repo == words[-2])
             for path in source.mods:
@@ -115,7 +115,7 @@ def test_install_mods_clones_each_source_at_its_reviewed_commit(app_home):
     herdr.install_mods(context)
 
     for source in herdr._SOURCES:
-        assert any(c.startswith("git -C") and c.endswith(f"checkout --quiet {source.commit}") for c in context.commands)
+        assert any(c.startswith("git ") and c.endswith(f"checkout --quiet {source.commit}") for c in context.commands)
 
 
 def test_install_mods_leaves_an_existing_mod_and_its_edits_alone(app_home):
@@ -179,6 +179,27 @@ def test_install_mods_adds_the_later_patches_once_and_only_where_they_fit(app_ho
     assert [len(context.applied(patch)) for patch in patches] == [applied] * len(patches)
     assert ("delete" in capsys.readouterr().out) is (not fits and not patched)
     assert (app_home / "mods" / "better-sidebar" / "views" / "projects.js").is_file()
+
+
+@pytest.mark.parametrize("autocrlf", ["false", "true"])
+def test_a_patch_applies_to_a_crlf_mod_whatever_git_is_set_to(app_home, tmp_path, monkeypatch, autocrlf):
+    """Git for Windows converts checkouts to CRLF while this repo's patches are LF. The attributes
+    file decides, so the machine's own git settings don't."""
+    config = tmp_path / "gitconfig"
+    _ = config.write_text(f"[core]\n\tautocrlf = {autocrlf}\n", encoding="utf-8")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(config))
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    mod = app_home / "mods" / "some-mod"
+    mod.mkdir()
+    _ = (mod / "f.js").write_bytes(b"a\r\nb\r\nc\r\n")
+    patch = tmp_path / "add-x.patch"
+    _ = patch.write_bytes(b"--- a/f.js\n+++ b/f.js\n@@ -1,3 +1,4 @@\n a\n b\n+x\n c\n")
+    context = Context(Config(overrides={"run": {"in_stream": False, "hide": True}}))
+
+    herdr._add_patch(context, "some-mod", str(patch))
+    herdr._add_patch(context, "some-mod", str(patch))  # the second run finds it there
+
+    assert (mod / "f.js").read_bytes() == b"a\nb\nx\nc\n"
 
 
 def test_install_mods_puts_this_repos_themes_where_herdr_lists_them(app_home):

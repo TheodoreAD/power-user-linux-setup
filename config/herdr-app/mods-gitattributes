@@ -1,0 +1,4 @@
+# The attributes `inv herdr.install-mods` clones and patches upstream mods with. They ship none, so
+# Git for Windows (`core.autocrlf=true` in its system config) would check them out CRLF. This keeps
+# them LF, as this repo's patches are, and lets a patch still match a mod installed with CRLF.
+* text=auto eol=lf

@@ -63,6 +63,7 @@ _BRANCH_PR = "branch-pr"
 _BRANCH_PR_HELPER = "branch-pr/helper"
 
 _PATCH = "config/herdr-app/patches/better-tabs-launch-names.patch"
+_MOD_ATTRIBUTES = "config/herdr-app/mods-gitattributes"
 # Project grouping in the sidebar: the patch wires it in, and the files it imports are under
 # `config/herdr-app/additions/<mod>/`, so they are readable, testable and redeployed when changed.
 _SIDEBAR_PATCH = "config/herdr-app/patches/better-sidebar-projects.patch"
@@ -176,10 +177,15 @@ def _limit_changes(mod_json: Path) -> None:
     _ = mod_json.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
 
+def _git() -> str:
+    """`git` for cloning and patching upstream mods, with this repo's line-ending attributes."""
+    return f"git -c core.attributesFile={_REPO_ROOT / _MOD_ATTRIBUTES}"
+
+
 def _add_patch(c: Context, mod: str, patch: str) -> None:
     """Apply `patch` to an installed mod unless it already carries it, fresh copy or not, so a patch
     added here reaches a machine that has the mod. A folder the patch does not fit is left alone."""
-    git = f"git -C {MODS_DIR / mod} apply"
+    git = f"{_git()} -C {MODS_DIR / mod} apply"
     path = _REPO_ROOT / patch
     env = {"GIT_CEILING_DIRECTORIES": str(MODS_DIR)}
 
@@ -229,8 +235,8 @@ def install_mods(c: Context):
     with TemporaryDirectory(prefix="pulse-herdr-") as tmp:
         for source in _SOURCES:
             clone = Path(tmp) / source.repo.rsplit("/", 1)[-1]
-            c.run(f"git clone --quiet {source.repo} {clone}")
-            c.run(f"git -C {clone} checkout --quiet {source.commit}")
+            c.run(f"{_git()} clone --quiet {source.repo} {clone}")
+            c.run(f"{_git()} -C {clone} checkout --quiet {source.commit}")
             for path in source.mods:
                 dst = MODS_DIR / Path(path).name
                 if dst.exists():
@@ -252,7 +258,7 @@ def install_mods(c: Context):
         # GIT_CEILING_DIRECTORIES stops git finding a repository above the mods folder, where
         # `git apply` would read the patch's paths as relative to that repository's root instead.
         c.run(
-            f"git -C {MODS_DIR / 'better-tabs'} apply {_REPO_ROOT / _PATCH}",
+            f"{_git()} -C {MODS_DIR / 'better-tabs'} apply {_REPO_ROOT / _PATCH}",
             env={"GIT_CEILING_DIRECTORIES": str(MODS_DIR)},
         )
     if "better-changes" in fresh:
