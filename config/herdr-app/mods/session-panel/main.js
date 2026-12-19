@@ -426,7 +426,7 @@ export default class SessionPanel extends View {
       .items_center()
       .gap(3)
       .child(h_flex().h(18).items_center().child(waiting ? dot.border_2().border_color(color) : dot.bg(color)))
-      .when(questions.length > 0, (el) => el.child(div().text_size(11.5).text_color(t.dim).child(open ? "▾" : "▸")));
+      .when(questions.length > 0, (el) => el.child(div().text_size(17).text_color(t.muted).child(open ? "▾" : "▸")));
     const label = h_flex()
       .id(`plan-${p.file}`)
       .flex_1()
