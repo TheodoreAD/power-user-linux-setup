@@ -1,0 +1,32 @@
+diff --git a/views/tab-bar.js b/views/tab-bar.js
+index b4348eb..71a1efb 100644
+--- a/views/tab-bar.js
++++ b/views/tab-bar.js
+@@ -1,7 +1,8 @@
+ // The bar: tabs that wrap onto more lines, the + after them, then the toolbar and ⋮.
+ import { div, svg, image } from "gpui-kit";
+ import { h_flex } from "gpui-base";
+-import { spaces, panes, run, openOverlay, theme, window, shared, layout, settings } from "herdr";
++import { spaces, panes, agents, run, openOverlay, theme, window, shared, layout, settings } from "herdr";
++import { creature } from "./creature.js";
+ import { find } from "../actions/engine.js";
+ import { TEXT, Icon, IconButton, DropLine } from "./ui.js";
+ 
+@@ -89,12 +90,11 @@ export const tabBarMethods = {
+           .tooltip(tab.name)
+           .child(tab.zoomed ? `${tab.name} Z` : tab.name),
+       )
+-      .when(tab.status === "working", (el) =>
+-        el.child(Icon("spinner", 12).text_color(t.working).spin(900)),
+-      )
+-      .when(["blocked", "done"].includes(tab.status), (el) =>
+-        el.child(div().size(6).rounded(3).bg(t[tab.status])),
+-      )
++      .when(["working", "blocked", "done"].includes(tab.status), (el) => {
++        // The spirit of the agent that gives the tab its status, as the sidebar shows it.
++        const who = agents().find((a) => a.tab === tab.id && a.status === tab.status)?.address;
++        return el.child(creature(who ?? tab.id, tab.status));
++      })
+       .when(tab.active, (el) => el.child(this.closeTabButton(tab)))
+       .when(drag?.active && drag.target?.id === tab.id, (el) =>
+         el.child(DropLine(drag.target.after)),

@@ -94,6 +94,7 @@ def test_install_mods_updates_this_repos_own_mod_but_not_an_upstream_one(app_hom
     (own / "herdr-sessions").mkdir(parents=True)
     (own / "herdr-sessions" / "mod.json").write_text('{"v": 1}\n', encoding="utf-8")
     monkeypatch.setattr(herdr, "_OWN_MODS_DIR", own)
+    monkeypatch.setattr(herdr, "_CREATURE_MODS", ())  # its source is not in the stand-in repo
     monkeypatch.setattr(herdr, "_REPO_ROOT", tmp_path)
     monkeypatch.setattr(deploy, "_REPO_ROOT", tmp_path)
     (tmp_path / "config" / "herdr-app" / "layouts").mkdir(parents=True)
@@ -127,7 +128,11 @@ def test_install_mods_leaves_an_existing_mod_and_its_edits_alone(app_home):
     herdr.install_mods(context)
 
     for name in ("better-tabs", "better-changes", "branch-pr"):
-        assert sorted(p.name for p in (app_home / "mods" / name).iterdir()) == ["mine"]
+        folder = app_home / "mods" / name
+        files = sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file())
+        # The spirits' module is a new file beside the mod's own, inert unless a patch imports it.
+        assert files == ["mine", *(["views/creature.js"] if name in herdr._CREATURE_MODS else [])]
+        assert (folder / "mine").read_text(encoding="utf-8") == "kept\n"
     assert not any(c.startswith("go -C") for c in context.commands)
     assert not context.applied(herdr._PATCH)
 
@@ -164,13 +169,14 @@ def test_install_mods_builds_branch_pr_with_the_local_go_toolchain_only(app_home
 )
 def test_install_mods_adds_the_later_patches_once_and_only_where_they_fit(app_home, capsys, patched, fits, applied):
     """Unlike the other edits they also reach a mod installed before the patch existed."""
-    for mod, _patch in herdr._ADDED_PATCHES:
+    for mod in {mod for mod, _patch in herdr._ADDED_PATCHES}:
         (app_home / "mods" / mod).mkdir()
     context = _Recorder(app_home / "mods", patched=patched, patch_fits=fits)
 
     herdr.install_mods(context)
 
-    assert [len(context.applied(patch)) for _mod, patch in herdr._ADDED_PATCHES] == [applied, applied]
+    patches = [patch for _mod, patch in herdr._ADDED_PATCHES]
+    assert [len(context.applied(patch)) for patch in patches] == [applied] * len(patches)
     assert ("delete" in capsys.readouterr().out) is (not fits and not patched)
     assert (app_home / "mods" / "better-sidebar" / "views" / "projects.js").is_file()
 

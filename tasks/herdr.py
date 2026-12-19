@@ -69,7 +69,16 @@ _SIDEBAR_PATCH = "config/herdr-app/patches/better-sidebar-projects.patch"
 # Which panel each space had open, found by folder too, so it survives the new ids a reboot brings.
 _PANELS_PATCH = "config/herdr-app/patches/better-tabs-panel-memory.patch"
 # Added to a mod that lacks them, however long ago it was installed.
-_ADDED_PATCHES = (("better-sidebar", _SIDEBAR_PATCH), ("better-tabs", _PANELS_PATCH))
+_ADDED_PATCHES = (
+    ("better-sidebar", _SIDEBAR_PATCH),
+    ("better-tabs", _PANELS_PATCH),
+    # Agent states as forest spirits: each patch swaps the mod's marks for `shared/creature.js`.
+    ("better-sidebar", "config/herdr-app/patches/better-sidebar-creatures.patch"),
+    ("better-tabs", "config/herdr-app/patches/better-tabs-creatures.patch"),
+    ("better-changes", "config/herdr-app/patches/better-changes-creatures.patch"),
+)
+_CREATURE_JS = "config/herdr-app/shared/creature.js"
+_CREATURE_MODS = ("better-sidebar", "better-tabs", "better-changes")
 # The spirits' pixel maps, and the font `render-creatures` builds from them for the mods.
 _CREATURE_MAPS = "config/herdr-app/creatures.txt"
 # Herdr loads a font file once: a changed font shows after it restarts.
@@ -136,6 +145,15 @@ def managed_files() -> list[deploy.Managed]:
         for file in sorted((_OWN_MODS_DIR / name).rglob("*"))
         if file.is_file() and "__pycache__" not in file.parts
     ]
+    shared = [
+        deploy.Managed(
+            path=MODS_DIR / mod / "views" / "creature.js",
+            package="herdr-app",
+            source=_CREATURE_JS,
+            mechanism=deploy.Mechanism.MANAGED_FILE,
+        )
+        for mod in _CREATURE_MODS
+    ]
     additions = _REPO_ROOT / "config" / "herdr-app" / "additions"
     added = [
         deploy.Managed(
@@ -147,7 +165,7 @@ def managed_files() -> list[deploy.Managed]:
         for file in sorted(additions.rglob("*"))
         if file.is_file()
     ]
-    return layouts + themes + own + added
+    return layouts + themes + own + added + shared
 
 
 def _limit_changes(mod_json: Path) -> None:
@@ -199,9 +217,10 @@ def install_mods(c: Context):
 
     Upstream mods come from the reviewed commits. Start Herdr once first, so it creates its config
     folder. Never replaces an upstream mod that is
-    already there: delete that mod's folder to reinstall it. Better Sidebar gets the project grouping,
-    and Better Tabs the panel memory by folder, patched in if they do not have them yet. This repo's
-    own mods (`config/herdr-app/mods/`) are updated on every run. Afterwards, switch to the layout with
+    already there: delete that mod's folder to reinstall it. Better Sidebar gets the project grouping
+    and Better Tabs the panel memory by folder, and both with Better Changes show agent states as
+    forest spirits, each patched in if not there yet. This repo's own mods
+    (`config/herdr-app/mods/`) are updated on every run. Afterwards, switch to the layout with
     `herdr-app do layout.switch '{"name":"estro"}'`.
     """
     if not MODS_DIR.is_dir():
