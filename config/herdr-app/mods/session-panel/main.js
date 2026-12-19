@@ -27,6 +27,8 @@ const TURNS = 40;
 const SHOWN_COMMANDS = 4; // a long turn runs dozens, and listing them all buries its files and reply
 const LOCAL_TERMINAL = /^t[0-9a-z]+$/;
 const GROUPS = ["in-progress", "planned", "blocked", "idea"]; // the order plans are listed in
+// Not from the theme: its green is as pale as its amber, and the two dots read as one colour.
+const READY = "#34d168";
 
 // uv picks a Python of at least the helper's floor on every OS. A bare `python` won't do: on
 // Windows it can be a PowerShell shim, which exec cannot start.
@@ -401,10 +403,11 @@ export default class SessionPanel extends View {
   }
 
   plan(t, p) {
-    // An in-progress plan's light says whether it can be worked on: green when no question is open,
-    // amber while it waits for answers.
-    const active = p.questions ? t.working : t.ansi2;
-    const dot = p.status === "in-progress" ? active : p.status === "planned" ? t.accent : p.status.startsWith("blocked") ? t.blocked : t.dim;
+    // An in-progress plan's light says whether it can be worked on: solid green when no question is
+    // open, a hollow amber ring while it waits for answers, so shape tells them apart too.
+    const waiting = p.status === "in-progress" && p.questions > 0;
+    const color = p.status === "in-progress" ? (waiting ? t.working : READY) : p.status === "planned" ? t.accent : p.status.startsWith("blocked") ? t.blocked : t.dim;
+    const dot = div().w(8).h(8).rounded(4);
     const facts = [
       p.status.startsWith("blocked") ? "blocked" : p.status,
       p.created ? `created ${p.created}` : null,
@@ -432,7 +435,7 @@ export default class SessionPanel extends View {
         h_flex()
           .gap(8)
           .items_center()
-          .child(div().w(7).h(7).rounded(4).bg(dot))
+          .child(waiting ? dot.border_2().border_color(color) : dot.bg(color))
           .child(div().flex_1().min_w(0).truncate().text_color(t.foreground).child(p.title))
           .when(questions.length > 0, (el) => el.child(div().text_color(t.dim).child(open ? "▾" : "▸"))),
       )
