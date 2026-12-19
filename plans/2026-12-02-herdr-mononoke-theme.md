@@ -70,6 +70,20 @@ layout on the Windows PC, the old copy in `$XDG_STATE_HOME/herdr-app/backups/`.
   only in an off-screen render.]
 - [DECISION: static, with no animation or timer, so it costs nothing while the window is idle.]
 
+## Creatures as agent states, asked 2026-12-20
+
+The user: "would it be possible to have the agent states be mononoke creatures being active or
+asleep or idle instead of the current circle icons?" It is, read from the installed mods:
+
+- The marks are drawn in Better Sidebar (`views/agents.js`, `status()`), Better Tabs
+  (`views/tab-bar.js`) and the Estro pane header (`better-changes/views/pane-header.js`). Each needs
+  a patch, as `better-sidebar-projects.patch` does.
+- A mod can show another mod's picture by its path, so the creatures can be SVG files in
+  `mononoke-forest` and each patch only swaps the mark.
+- Herdr has four states: working, blocked, done and idle. Motion is native `.loop` on position or
+  opacity, so a creature can bob or glow; there is no frame-by-frame animation of pictures.
+- The creatures are original forest spirits, none from the film.
+
 ## Recommended direction
 
 Elements that leave the theme's major colours alone (the user's words above). Next, only if asked:
