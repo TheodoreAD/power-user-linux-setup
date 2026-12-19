@@ -170,6 +170,22 @@ The layout is seeded, so a machine that already has `layouts/estro.json` keeps i
 button: delete the copy and run `inv herdr.install-mods` to take the new one, or use the palette
 entry. A terminal on another machine is not supported yet.
 
+## Projects in the sidebar
+
+The sidebar's **Projects** tab groups spaces. Add a project there, and the **Spaces** tab shows a
+header per project with its spaces and agents under it: drag a space onto a header (or onto a space
+of another project) to move it, and click a header to fold it. **Main** holds every space that has
+no other project and cannot be renamed or removed. Removing a project closes nothing: its spaces go
+back to Main. With no project of your own, the sidebar looks as it did.
+
+A space stays in its project across a reboot: the choice is kept by space and by folder, because
+Restore recreates a lost space under a new id. A new space opened in that folder joins the same
+project. The narrow sidebar rail shows no headers.
+
+This is Better Sidebar plus a patch (`config/herdr-app/patches/better-sidebar-projects.patch`) and
+two files of this repo's (`config/herdr-app/additions/better-sidebar/`). `inv herdr.install-mods`
+adds the patch to a sidebar that lacks it, installed earlier or not, and leaves one it does not fit.
+
 ## Themes
 
 Built in: `graphite`, `ink`, `moss` (dark), `paper` (light). Switch in Settings → Look, or
@@ -195,9 +211,10 @@ herdr-app do layout.switch '{"name":"estro"}'
 `tasks/herdr.py` clones each upstream source at the commit security-reviewed on 2026-11-23, never a
 branch: `munza/herdr-mods` at `1abf4870` (2026-11-19, Apache-2.0) and `jankeesvw/herdr-issues` at
 `15ffaad0` (2026-11-03). Bump a pin only after reviewing the diff. An upstream mod already installed
-is left alone (delete its folder to reinstall it); this repo's own mods are updated on every run.
-The layout is seeded: a machine that has it keeps its copy, so delete `layouts/estro.json` and
-re-run to take a newer one. Branch PR's Go helper is built with `GOTOOLCHAIN=local`.
+is left alone (delete its folder to reinstall it), except for the project patch above; this repo's
+own mods are updated on every run. The layout is seeded: a machine that has it keeps its copy, so
+delete `layouts/estro.json` and re-run to take a newer one. Branch PR's Go helper is built with
+`GOTOOLCHAIN=local`.
 
 | **Mod**                | **What it does**                                                            | **Review verdict**                                                                                                                                        |
 | ---------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |

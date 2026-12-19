@@ -20,8 +20,10 @@ from tasks import deploy, herdr
 class _Recorder(Context):
     """Records every command; `git clone` lays out the mod folders the task copies from."""
 
-    def __init__(self, mods_dir: Path) -> None:
+    def __init__(self, mods_dir: Path, *, patched: bool = False, patch_fits: bool = True) -> None:
         super().__init__()
+        self._patched: bool = patched
+        self._patch_fits: bool = patch_fits
         self.commands: list[str] = []
         self.envs: list[dict[str, str]] = []
         self._mods_dir: Path = mods_dir
@@ -40,7 +42,16 @@ class _Recorder(Context):
                 (clone / path / "mod.json").write_text('{"title": "upstream"}\n', encoding="utf-8")
         if words[:2] == ["go", "-C"]:
             (self._mods_dir / "branch-pr").mkdir()
-        return Result(command=command, exited=0)
+        exited = 0
+        if "--check" in words:
+            fits = self._patched if "--reverse" in words else self._patch_fits
+            exited = 0 if fits else 1
+        return Result(command=command, exited=exited)
+
+    def applied(self, mod: str) -> list[int]:
+        """Where a patch was applied to `mod`, as opposed to only checked."""
+        folder = str(self._mods_dir / mod)
+        return [i for i, c in enumerate(self.commands) if f"{folder} apply " in c and "--check" not in c]
 
 
 @pytest.fixture
@@ -118,7 +129,7 @@ def test_install_mods_leaves_an_existing_mod_and_its_edits_alone(app_home):
     for name in ("better-tabs", "better-changes", "branch-pr"):
         assert sorted(p.name for p in (app_home / "mods" / name).iterdir()) == ["mine"]
     assert not any(c.startswith("go -C") for c in context.commands)
-    assert not any(" apply " in c for c in context.commands)
+    assert not context.applied("better-tabs")
 
 
 def test_install_mods_patches_and_limits_only_a_fresh_copy(app_home):
@@ -126,7 +137,7 @@ def test_install_mods_patches_and_limits_only_a_fresh_copy(app_home):
 
     herdr.install_mods(context)
 
-    applies = [i for i, c in enumerate(context.commands) if " apply " in c]
+    applies = context.applied("better-tabs")
     assert len(applies) == 1
     assert context.envs[applies[0]] == {"GIT_CEILING_DIRECTORIES": str(app_home / "mods")}
     manifest = cast(object, json.loads((app_home / "mods" / "better-changes" / "mod.json").read_text(encoding="utf-8")))
@@ -146,7 +157,25 @@ def test_install_mods_builds_branch_pr_with_the_local_go_toolchain_only(app_home
     assert context.envs[builds[0]] == {"GOTOOLCHAIN": "local"}
 
 
+@pytest.mark.parametrize(
+    ("patched", "fits", "applied"),
+    [(False, True, 1), (True, True, 0), (False, False, 0)],
+    ids=["not there yet", "already there", "the folder differs"],
+)
+def test_install_mods_adds_the_sidebar_patch_once_and_only_where_it_fits(app_home, capsys, patched, fits, applied):
+    """Unlike the other edits it also reaches a sidebar installed before the patch existed."""
+    (app_home / "mods" / "better-sidebar").mkdir()
+    context = _Recorder(app_home / "mods", patched=patched, patch_fits=fits)
+
+    herdr.install_mods(context)
+
+    assert len(context.applied("better-sidebar")) == applied
+    assert ("delete" in capsys.readouterr().out) is (not fits and not patched)
+    assert (app_home / "mods" / "better-sidebar" / "views" / "projects.js").is_file()
+
+
 def test_the_patch_and_layout_sources_are_in_the_repo():
     assert (herdr._REPO_ROOT / herdr._PATCH).is_file()
+    assert (herdr._REPO_ROOT / herdr._SIDEBAR_PATCH).is_file()
     for managed in herdr.managed_files():
         assert managed.src.is_file()
