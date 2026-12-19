@@ -86,8 +86,31 @@ asleep or idle instead of the current circle icons?" It is, read from the instal
 
 **Preview shown 2026-12-20**, asked for before anything in Herdr changes: three designs (A a sprout
 spirit, B a mushroom spirit, C an owl), each on an 11×11 grid in the four states, the body in
-`graphite`'s state colour and asleep with a "z" when idle. The sheet was a throwaway render; the
-picked design's pixel maps go into `mononoke-forest`. Waiting for the pick.
+`graphite`'s state colour and asleep with a "z" when idle. The sheet was a throwaway render.
+
+[DECISION: all creatures, more of them, at random, colour coded and animated. The user, 2026-12-20:
+"why not all of them, randomly? the more creatures of the forest the merrier, and they are color
+coded anyway. they should have animations, too." (decided 2026-12-20)]
+
+**Built 2026-12-20** (`docs/herdr.md`, "Agent states as forest spirits"): eight creatures, a colour
+font from `creatures.txt`, one `creature.js` and a patch each for Better Sidebar, Better Tabs and
+Better Changes. Seen in the live window on the dark appearance: sidebar rows, tabs and a pane header
+draw crisp, and successive screenshots differ.
+
+- [DECISION: a colour font (COLR), one letter per pose. An ordinary font tinted by `text_color` was
+  tried first: Windows puts ClearType's red and blue fringes on every pixel edge. The cost is that
+  the state colours are baked in for the built-in themes.]
+- [PITFALL: a bare number to `line_height` is a multiple of the text size, so the creatures drew
+  eight rows low. Give pixels as `"22px"`.]
+- [PITFALL: a patch's added line must stay out of an earlier patch's context, or that one no longer
+  reads as applied and `install-mods` reports the folder as differing.]
+- [UNVERIFIED: "needs you" and "done" in the live window, and the light colours. No agent was in
+  those states, and the appearance stayed dark.]
+
+The first attempt's art, judged against the `ataraxia-pixel-craft` rules as the user asked: flat,
+several creatures read as blobs, moth spots read as eyes, and everything flipped at one pace. The
+second lights them from the upper left, redraws the shapes and times each state unevenly. Still
+weak: the sleeping ones look alike, and faces are tiny at real size.
 
 ## Recommended direction
 
