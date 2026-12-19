@@ -7,6 +7,10 @@ The panel mod only draws. This reads Claude Code's own files and prints compact 
             it started and the start of the final reply. Newest prompt first.
   history   the sessions Claude Code has kept for one folder, newest first, with title, first
             and last prompt, and whether one is running now.
+  plans     the open plans of the repo a folder is in, from the repo and the plans store: what is
+            in progress, planned or blocked first, then the most recently updated ideas, each with
+            its title, status, the date it was created (from its file name) and last updated.
+            Asked of plan-conveyor's plans.py, so that skill has to be installed.
 
 Where the data comes from: ~/.claude/projects/<folder>/<session id>.jsonl, one JSON record per
 line, and ~/.claude/sessions/<pid>.json for the running ones. Both are undocumented and change
@@ -23,6 +27,7 @@ Usage:
   python session_data.py session --pid <shell pid> [--limit N]
   python session_data.py session --id <session id> | --transcript <file>
   python session_data.py history --cwd <folder> [--limit N]
+  python session_data.py plans --cwd <folder> [--limit N]
 """
 
 import sys
@@ -36,6 +41,7 @@ import importlib.util
 import json
 import os
 import re
+import subprocess
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -45,6 +51,9 @@ Json = dict[str, Any]
 HOME = Path.home()
 CACHE = Path(os.environ.get("XDG_CACHE_HOME") or HOME / ".cache") / "herdr-session-panel"
 CLAUDE_PROJECTS = HOME / ".claude" / "projects"
+PLAN_CONVEYOR = HOME / ".agents" / "skills" / "plan-conveyor" / "scripts" / "plans.py"
+# Run from the Herdr mod, a child console program would otherwise flash a window on Windows.
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 CACHE_VERSION = 1
 PROMPT_CHARS = 200
 COMMAND_CHARS = 200
@@ -402,7 +411,103 @@ def history(cwd: str, limit: int, running: set[str]) -> list[Json]:
     ]
 
 
+# --- plans ----------------------------------------------------------------------------------
+
+PLAN_DATE = re.compile(r"^(\d{4}-\d{2}-\d{2})-")
+OPEN_QUESTION = "NEEDS CLARIFICATION"
+
+
+class PlansError(Exception):
+    """plans.py could not say which plans a folder has."""
+
+
+def plan_group(status: str) -> str:
+    """The group a plan's status belongs to: a status that starts `blocked on ...` is one group."""
+    return "blocked" if status.startswith("blocked") else status
+
+
+GROUP_ORDER = {"in-progress": 0, "planned": 1, "blocked": 2, "idea": 3}
+
+
+def plan_title(path: str) -> str:
+    """The plan's first heading, or its file name without the date when it has none."""
+    try:
+        with Path(path).open("rb") as f:
+            head = f.read(4096).decode("utf-8", "replace")
+    except OSError:
+        head = ""
+    for line in head.splitlines():
+        if line.startswith("# "):
+            return line[2:].strip()
+    return PLAN_DATE.sub("", Path(path).stem).replace("-", " ")
+
+
+def plan_rows(rows: list[Json], limit: int) -> Json:
+    """The plans worth showing from plans.py's listing: everything that is moving, then `limit` ideas.
+
+    Unscoped plans belong to no repo, so they are left out. Within a group the most recently
+    updated comes first."""
+    mine = [r for r in rows if r.get("where") != "unscoped" and r.get("status")]
+    counts: dict[str, int] = {}
+    for row in mine:
+        group = plan_group(row["status"])
+        counts[group] = counts.get(group, 0) + 1
+    by_recent = sorted(mine, key=lambda r: str(r.get("updated") or ""), reverse=True)
+    ordered = sorted(by_recent, key=lambda r: GROUP_ORDER.get(plan_group(r["status"]), len(GROUP_ORDER)))
+    shown: list[Json] = []
+    ideas = 0
+    for row in ordered:
+        if plan_group(row["status"]) == "idea":
+            ideas += 1
+            if limit and ideas > limit:
+                continue
+        name = Path(row["path"]).name
+        created = PLAN_DATE.match(name)
+        shown.append(
+            {
+                "path": row["path"],
+                "file": name,
+                "title": row.get("title") or plan_title(row["path"]),
+                "status": row["status"],
+                "created": created.group(1) if created else None,
+                "updated": row.get("updated"),
+                "where": row.get("where"),
+                "questions": (row.get("tags") or {}).get(OPEN_QUESTION, 0),
+            }
+        )
+    return {"counts": counts, "plans": shown}
+
+
+def list_plans(cwd: str) -> list[Json]:
+    """Every open plan of the repo `cwd` is in, as plan-conveyor's plans.py lists them."""
+    if not PLAN_CONVEYOR.is_file():
+        raise PlansError("plan-conveyor is not installed")
+    command = [sys.executable, str(PLAN_CONVEYOR), "list", "--json", "--limit", "0", "--scope", "repo", "--path", cwd]
+    try:
+        done = subprocess.run(
+            command, capture_output=True, text=True, encoding="utf-8", timeout=30, creationflags=NO_WINDOW, check=False
+        )
+    except (OSError, subprocess.TimeoutExpired) as e:
+        raise PlansError(str(e)) from e
+    try:
+        rows = json.loads(done.stdout)
+    except ValueError:  # plans.py answers in words when the folder is no repo, or needs a decision
+        raise PlansError("no plans for this folder") from None
+    if not isinstance(rows, list):
+        raise PlansError("no plans for this folder")
+    return [r for r in rows if isinstance(r, dict)]
+
+
 # --- command line ---------------------------------------------------------------------------
+
+
+def cmd_plans(args: argparse.Namespace) -> int:
+    try:
+        print(json.dumps({"cwd": args.cwd, **plan_rows(list_plans(args.cwd), args.limit)}))
+    except PlansError as e:
+        print(json.dumps({"error": str(e)}))
+        return 1
+    return 0
 
 
 def cmd_session(args: argparse.Namespace) -> int:
@@ -446,6 +551,10 @@ def main(argv: list[str] | None = None) -> int:
     past.add_argument("--cwd", required=True)
     past.add_argument("--limit", type=int, default=30, help="newest sessions to show, 0 for all (default 30)")
     past.set_defaults(run=cmd_history)
+    plans = commands.add_parser("plans", help="the open plans of the repo a folder is in")
+    plans.add_argument("--cwd", required=True)
+    plans.add_argument("--limit", type=int, default=8, help="ideas to show besides plans that are moving; 0 for all")
+    plans.set_defaults(run=cmd_plans)
     args = parser.parse_args(argv)
     return args.run(args)
 

@@ -161,17 +161,13 @@ needs to be cross platform". It does the timeline (`session --pid|--id|--transcr
 folder's session list (`history --cwd`), reads transcripts incrementally, and finds a terminal's
 session through `herdr_sessions.py`. On this session's 11 MB transcript it runs in about 0.1 s.
 
-- **Not done:** the plans section (`plans --repo`), the tool-rail toggle, a past-sessions view with
-  resume (the helper's `history` has no screen yet), remote machines.
-- **Not tried:** Linux and macOS. The helper uses only `pathlib` and the process-tree code the
-  herdr-sessions mod already runs on all three. **Slice 2, 2026-12-19: the mod that draws it.**
-  `config/herdr-app/mods/session-panel/main.js`, a `Session` button and a `session` block in the
-  Estro layout's right-hand stack, and a palette entry **Session timeline** that opens the same view
-  as a dialog. The panel follows the focused terminal, looks up its shell pid, and runs the helper
-  through `uv`. `herdr-app check` passes, `herdr-app
-status` shows no errors, and in the live window
-  it showed the focused `ataraxia` session: 7 prompts, the newest open with its files, command and
-  reply.
+**Slice 2, 2026-12-19: the mod that draws it.** `config/herdr-app/mods/session-panel/main.js`, a
+`Session` button and a `session` block in the Estro layout's right-hand stack, and a palette entry
+**Session timeline** that opens the same view as a dialog. The panel follows the focused terminal,
+looks up its shell pid, and runs the helper through `uv`. `herdr-app check` passes,
+`herdr-app
+status` shows no errors, and in the live window it showed the focused session with its
+files, commands and reply.
 
 - **Applied to the user's live layout, 2026-12-19, with their yes.** The layout is seeded, so other
   machines with their own `layouts/estro.json` do not get the button until it is replaced. The live
@@ -183,9 +179,28 @@ status` shows no errors, and in the live window
   reply out of view. The panel now shows four and "+N more commands" (`SHOWN_COMMANDS`).
 - **Rough edges seen:** a turn's prompt is one line when closed, and the newest turn's reply is
   empty while it is still working.
-- A turn's duration is wall time, so a wait on a question to the user counts.
-- A session's first prompt in `history` skips housekeeping commands such as `/clear`
-  (`HOUSEKEEPING`); extend that set when another one shows up as noise.
+
+**Slice 3, 2026-12-19: the plans section.** A **Timeline | Plans** switch at the top of the panel,
+and `session_data.py plans --cwd <folder>`. It asks plan-conveyor's `plans.py list` (about 0.5 s, so
+the panel asks every 20 s), drops unscoped plans, shows every plan that is in progress, planned or
+blocked and the 8 most recently updated ideas, and reads each title from the plan's heading.
+
+- [DECISION: only the focused terminal's repo, repo and store plans, unscoped ideas left out; every
+  status that is not done. Settles two of the open questions below.]
+- [DECISION: "created" is the file name's date and "updated" is the frontmatter's `updated:`, both
+  dates. Plans carry no times, and a file's mtime is the checkout time on a fresh clone.]
+- **Not seen:** the Plans tab drawn. The helper was run on this repo (21 in progress, 66 ideas, 0.6
+  s) and `herdr-app check` passes, but the window was not looked at: the panel was closed and the
+  user was working in it.
+- **Not done:** clicking a plan to open it (which Herdr viewer, if any, takes a Markdown file as a
+  pane is unchecked), the tool-rail toggle, a past-sessions view with resume (the helper's `history`
+  has no screen yet), remote machines.
+- **Not tried:** Linux and macOS. The helper uses only `pathlib`, `subprocess` and the process-tree
+  code the herdr-sessions mod already runs on all three.
+
+Smaller facts: a turn's duration is wall time, so a wait on a question to the user counts. A
+session's first prompt in `history` skips housekeeping commands such as `/clear` (`HOUSEKEEPING`);
+extend that set when another one shows up as noise.
 
 ## Open questions
 
@@ -209,12 +224,9 @@ bettr, is a hook that writes a terminal label which the mod reads; it needs hook
 
 [NEEDS CLARIFICATION: is the blocked/done inbox wanted as a third section, or dropped?]
 
-[NEEDS CLARIFICATION: which plans to show: only the focused session's repo, or also unscoped ideas?
-Which statuses (open only, or recently landed too)?]
-
-[NEEDS CLARIFICATION: what "updated at" means for a plan: the frontmatter `updated:` (a date,
-stamped by `set-status`), the file's last git commit time, or its mtime (catches uncommitted edits)?
-"Created" is the filename date, or the first commit time if a datetime is wanted.]
+[NEEDS CLARIFICATION: the user has not yet reacted to the plans tab as built (only the focused
+repo's plans, no unscoped ideas, open statuses only, dates not times). Does it need times, which the
+plan files do not carry, or recently landed plans too?]
 
 [NEEDS CLARIFICATION: does it have to work for remote Herdr machines (the Linux controller reaching
 this PC and its WSL)? `exec` with `on:` runs on that machine, so the Python would have to be

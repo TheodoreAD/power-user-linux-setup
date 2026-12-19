@@ -234,6 +234,69 @@ def test_the_session_under_a_terminal_is_the_newest_running_one_that_descends_fr
     assert sd.session_for_pid(99, records, parents, hs.descends_from) is None
 
 
+def _plan(
+    tmp_path: Path, name: str, status: str, updated: str, *, heading: str | None = None, **extra: Any
+) -> dict[str, Any]:
+    path = tmp_path / name
+    text = f"---\nstatus: {status}\n---\n\n# {heading}\n" if heading else "no heading here\n"
+    path.write_text(text, encoding="utf-8")
+    return {"path": str(path), "status": status, "updated": updated, "where": "repo", "title": "", **extra}
+
+
+def test_plans_that_are_moving_come_first_then_the_newest_ideas_up_to_the_limit(tmp_path):
+    rows = [
+        _plan(tmp_path, "2026-01-01-old-idea.md", "idea", "2026-01-02", heading="Old idea"),
+        _plan(tmp_path, "2026-02-01-new-idea.md", "idea", "2026-12-01", heading="New idea"),
+        _plan(tmp_path, "2026-03-01-middle-idea.md", "idea", "2026-06-01", heading="Middle idea"),
+        _plan(tmp_path, "2026-04-01-stuck.md", "blocked on the user: answers", "2026-07-01", heading="Stuck"),
+        _plan(tmp_path, "2026-05-01-going.md", "in-progress", "2026-05-02", heading="Going"),
+        _plan(tmp_path, "2026-05-05-next.md", "planned", "2026-05-06", heading="Next"),
+        _plan(tmp_path, "2026-05-09-elsewhere.md", "idea", "2026-12-30", heading="No repo", **{"where": "unscoped"}),
+    ]
+    shown = sd.plan_rows(rows, limit=2)
+    assert [p["title"] for p in shown["plans"]] == ["Going", "Next", "Stuck", "New idea", "Middle idea"]
+    assert shown["counts"] == {"idea": 3, "blocked": 1, "in-progress": 1, "planned": 1}
+
+
+def test_a_plan_shows_when_it_was_created_updated_and_how_many_questions_are_open(tmp_path):
+    row = _plan(tmp_path, "2026-11-25-herdr-session-panel.md", "idea", "2026-12-19", heading="Panel")
+    row["tags"] = {"NEEDS CLARIFICATION": 3, "PITFALL": 1}
+    (plan,) = sd.plan_rows([row], limit=0)["plans"]
+    assert (plan["created"], plan["updated"], plan["questions"], plan["file"]) == (
+        "2026-11-25",
+        "2026-12-19",
+        3,
+        "2026-11-25-herdr-session-panel.md",
+    )
+
+
+def test_a_plan_without_a_heading_is_titled_by_its_file_name_and_the_title_plans_py_gave_wins(tmp_path):
+    bare = _plan(tmp_path, "2026-11-25-no-heading-plan.md", "idea", "2026-12-19")
+    named = _plan(tmp_path, "2026-11-26-other.md", "idea", "2026-12-18", heading="Ignored", title="From plans.py")
+    assert [p["title"] for p in sd.plan_rows([bare, named], limit=0)["plans"]] == ["no heading plan", "From plans.py"]
+
+
+def test_plans_py_missing_or_answering_in_words_is_reported_not_raised(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(sd, "PLAN_CONVEYOR", tmp_path / "absent.py")
+    assert sd.main(["plans", "--cwd", str(tmp_path)]) == 1
+    assert "not installed" in json.loads(capsys.readouterr().out)["error"]
+    script = tmp_path / "plans.py"
+    script.write_text("print('verdict: needs-decision')\n", encoding="utf-8")
+    monkeypatch.setattr(sd, "PLAN_CONVEYOR", script)
+    assert sd.main(["plans", "--cwd", str(tmp_path)]) == 1
+    assert "no plans" in json.loads(capsys.readouterr().out)["error"]
+
+
+def test_plans_are_read_from_plans_py_output(tmp_path, monkeypatch, capsys):
+    row = _plan(tmp_path, "2026-12-01-thing.md", "in-progress", "2026-12-02", heading="Thing")
+    script = tmp_path / "plans.py"
+    script.write_text(f"import json\nprint(json.dumps({[row]!r}))\n", encoding="utf-8")
+    monkeypatch.setattr(sd, "PLAN_CONVEYOR", script)
+    assert sd.main(["plans", "--cwd", str(tmp_path)]) == 0
+    shown = json.loads(capsys.readouterr().out)
+    assert [p["title"] for p in shown["plans"]] == ["Thing"]
+
+
 def test_history_lists_a_folders_sessions_newest_first_with_titles_prompts_and_what_runs(tmp_path, monkeypatch):
     monkeypatch.setattr(sd, "CLAUDE_PROJECTS", tmp_path / "projects")
     folder = sd.project_folder("C:\\Users\\me\\repo")

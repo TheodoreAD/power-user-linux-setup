@@ -138,11 +138,15 @@ with.
 ## Session panel
 
 The **Session** button in the Estro tab bar opens a panel in the right-hand stack that follows the
-focused terminal and shows its Claude Code session as a **prompt timeline**: for each prompt, when
-it was sent, how long the work took, the files it changed with lines added and removed, the commands
-it ran, the subagents it started and the start of the final reply. The newest prompt is open; click
-another to open it. **Session timeline** in the command palette opens the same panel as a dialog,
-which works in any layout.
+focused terminal. Its **Timeline** tab shows the terminal's Claude Code session as a prompt
+timeline: for each prompt, when it was sent, how long the work took, the files it changed with lines
+added and removed, the commands it ran, the subagents it started and the start of the final reply.
+The newest prompt is open; click another to open it. Its **Plans** tab lists the open plans of the
+repo the terminal is in, from the repo and the plans store: what is in progress, planned or blocked
+first, then the eight most recently updated ideas, each with the date it was created (from its file
+name), the date it was last updated and its open questions. Plans carry dates, not times. It asks
+plan-conveyor's `plans.py`, so that skill has to be installed. **Session timeline** in the command
+palette opens the panel as a dialog, which works in any layout.
 
 It needs no hook and nothing installed in Claude Code. `session_data.py` in the mod's folder reads
 `~/.claude/projects/<folder>/<session>.jsonl`, finds the terminal's session the way `herdr-sessions`
@@ -153,6 +157,7 @@ It also runs from a terminal, and `history` lists a folder's saved sessions:
 ```shell
 python3 ~/.config/herdr-app/mods/session-panel/session_data.py session --pid <shell pid>
 python3 ~/.config/herdr-app/mods/session-panel/session_data.py history --cwd <folder>
+python3 ~/.config/herdr-app/mods/session-panel/session_data.py plans --cwd <folder>
 ```
 
 The layout is seeded, so a machine that already has `layouts/estro.json` keeps its copy without the
