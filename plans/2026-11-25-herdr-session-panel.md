@@ -173,12 +173,16 @@ status` shows no errors, and in the live window
   it showed the focused `ataraxia` session: 7 prompts, the newest open with its files, command and
   reply.
 
-- **Not applied to the user's live layout.** The layout is seeded, so a machine with its own
-  `layouts/estro.json` does not get the button until it is replaced. The live copy differs from the
-  repo's only by this change.
-- **Not seen:** the panel docked in the right-hand stack at 368 px, which is where it is meant to
-  live, nor on a light theme. Only the dialog form was looked at.
-- **Rough edges seen:** a turn's prompt is one line, and the dialog showed it truncated when closed.
+- **Applied to the user's live layout, 2026-12-19, with their yes.** The layout is seeded, so other
+  machines with their own `layouts/estro.json` do not get the button until it is replaced. The live
+  copy differed from the repo's only by this change; the old one is in
+  `$XDG_STATE_HOME/herdr-app/backups/` (`estro-20261219T174747.json`).
+- **Seen docked** in the right-hand stack on the live window, following this session: 12 prompts,
+  the newest open. Not seen: a light theme, a narrow panel, a long prompt list scrolled.
+- **Fixed after the first look:** a long turn listed all its commands (20) and pushed the files and
+  reply out of view. The panel now shows four and "+N more commands" (`SHOWN_COMMANDS`).
+- **Rough edges seen:** a turn's prompt is one line when closed, and the newest turn's reply is
+  empty while it is still working.
 - A turn's duration is wall time, so a wait on a question to the user counts.
 - A session's first prompt in `history` skips housekeeping commands such as `/clear`
   (`HOUSEKEEPING`); extend that set when another one shows up as noise.

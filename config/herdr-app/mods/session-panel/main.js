@@ -17,6 +17,7 @@ import { exec, appHome, checking, focused, terminals, theme, window } from "herd
 const CHECK_MS = 1500; // how often to look for a changed focus, which is cheap
 const REFRESH_MS = 4000; // how often to read the transcript again while the window is shown
 const TURNS = 40;
+const SHOWN_COMMANDS = 4; // a long turn runs dozens, and listing them all buries its files and reply
 const LOCAL_TERMINAL = /^t[0-9a-z]+$/;
 
 // uv picks a Python of at least the helper's floor on every OS. A bare `python` won't do: on
@@ -191,7 +192,7 @@ export default class SessionPanel extends View {
         ),
       );
     }
-    for (const [i, c] of turn.commands.entries()) {
+    for (const [i, c] of turn.commands.slice(0, SHOWN_COMMANDS).entries()) {
       body.child(
         row(
           `c${turn.id}-${i}`,
@@ -200,6 +201,8 @@ export default class SessionPanel extends View {
         ),
       );
     }
+    const more = turn.commands.length - SHOWN_COMMANDS;
+    if (more > 0) body.child(div().text_color(t.dim).child(`+${more} more command${more === 1 ? "" : "s"}`));
     for (const [i, s] of turn.subagents.entries()) {
       body.child(row(`a${turn.id}-${i}`, div().text_color(t.dim).child("↳"), div().flex_1().min_w(0).truncate().text_color(t.muted).child(s)));
     }
