@@ -1,6 +1,6 @@
 ---
 status: idea
-updated: 2026-12-02
+updated: 2026-12-19
 ---
 
 # Herdr theme prototype: mononoke
@@ -21,6 +21,12 @@ art needs some other carrier.
 
 [NEEDS CLARIFICATION: what carries the pixel art in Herdr: a mod, layout icons, or something else?
 Not researched yet.]
+
+**A lead, 2026-12-19, not followed up.** The gallery's art-heavy entries (Fallout, Factory Floor,
+Maid Café ADV, Herdr Pets by name) are **layouts**, not themes, each with a preview image, and
+`herdrdev/herdr-app` carries `defaults/frame/` (35 files) and `defaults/icons/` (128 files). A
+layout that bundles a theme, frame and icons is the likelier carrier. The research library holds
+`herdr-app` at `repos/github.com--herdrdev--herdr-app`; start with those two folders.
 
 ## Recommended direction
 

@@ -1,6 +1,6 @@
 ---
 status: idea
-updated: 2026-11-30
+updated: 2026-12-19
 source_repo: personal/nexus
 source_session: 23bacece-ee05-4b40-a693-ce9b000ae38e.jsonl
 source_moment: 2026-11-25T14:40:07Z
@@ -119,6 +119,40 @@ research library (`github.com--herunan--herdr-over9k`). The Timeline mod
   herdr-sessions already implements (`parent_pids`, `descends_from`, `running_claude_sessions` in
   `config/herdr-app/mods/herdr-sessions/herdr_sessions.py`).
 
+## Prior art in the gallery, 2026-12-19
+
+The user asked for inspiration from other Herdr layouts before committing to this plan, and wants
+the right-hand side used even if the reading area shrinks. The research library now holds ten
+layouts and mods (`repos/github.com--dissimulate--bettr`, `--Lamb-Yang--herdr-sessions`,
+`--itisvincent--herdr-session-history`, `--riyhs--herdr-tool-rail`, `--armedi--herdr-mods`,
+`--sodiumsun--agenttrail`, `--shiro-el--herdr-workbench`, `--abdh01h--herdr-agentee-theme`,
+`--mhenke--herdr-orca`, `--SOUMITRO-SAHA--herdr-mIDE`) and eight preview screenshots
+(`assets/github.com--<owner>--<repo>-screenshot/preview.png`). Nothing was installed or run. The
+gallery lists several hundred entries and only its first part was read, so this is a sample.
+
+**Verdict: nothing replaces this plan, three things change it.**
+
+- **bettr** (`dissimulate/bettr` `92d041c`) is the closest. Its screenshot shows the terminal
+  between a spaces sidebar and two right panels, **Activity** (about 260 px) and **Context**, which
+  take about a third of the window. Activity is a per-prompt log: first line of the prompt, elapsed
+  time and a Working chip, then the tools used, files with `+9-1` line counts, search patterns and
+  running subagents. That is this plan's timeline, so the content is right.
+  - It is **hook-driven**: it merges hooks into `~/.claude/settings.json`, reads `transcript_path`
+    from each hook event, and publishes the result as a terminal label that the mod reads. Its
+    README says the hooks and usage bars **do not work on Windows**, and a hook is what this
+    machine's rules forbid for anything but harness plumbing. So the transcript helper stays, run by
+    the mod.
+  - It has **no licence file**. Read it for shape (its `providers/claude.py` and `activity.py`, with
+    73 test assertions in `test_activity.py`); copy no code.
+- **Layout.** `riyhs/herdr-tool-rail` is a 40 px icon rail on the right edge with a two-slot dock
+  that opens on click and remembers its arrangement per space. That fits the wish to claim the right
+  side without losing the reading area for good: panel open while reviewing, one click to close it.
+  Estro's right stack has no such rail today. This is a second slice, after the panel.
+- **`Lamb-Yang/herdr-sessions`** puts Files, Changes, Sessions and Favorites in one right panel,
+  with the Sessions tab listing past sessions of the project and resuming one with a click. It
+  overlaps `herdr-sessions` here. A "past sessions of this folder" list, with resume, is a cheap
+  addition to the timeline, since the data is the same transcripts.
+
 ## Open questions
 
 [NEEDS CLARIFICATION: build our own, or adopt herdr-over9k's timeline after a security review at a
@@ -131,7 +165,8 @@ half of this plan.]
 [NEEDS CLARIFICATION: how the mod gets the Python data. Option A: `exec("python", ...)` per refresh,
 gated on the transcript's mtime. Option B: one long-running local server started at logon (the
 "Professional layout" idea in herdr/README.md: 127.0.0.1 only, token file, Host check, read-only). A
-is simpler and enough for one panel. B pays off once there are several panels.]
+is simpler and enough for one panel. B pays off once there are several panels. A third way, used by
+bettr, is a hook that writes a terminal label which the mod reads; it needs hooks, so it is out.]
 
 [NEEDS CLARIFICATION: where the Python lives and how it runs: a `uv` project in win-configs
 (`herdr/session-panel/`), synced once and called by the venv's interpreter on its full path, not
