@@ -88,3 +88,7 @@ command in the palette? The user described the Projects tab only for adding and 
 - Better Tabs' per-space panel memory is keyed by space id too, so it is lost the same way (see the
   open question at the end of `plans/2026-11-25-herdr-session-panel.md`). One folder-keyed store
   could serve both.
+
+[DECISION: the user chose, 2026-12-19, to fix the panel memory together with this plan, with one
+folder-keyed store, rather than patching Better Tabs on its own now. Until then the open panel is
+forgotten at each reboot. Steps 3 and 4 of the direction above should cover panel memory too.]

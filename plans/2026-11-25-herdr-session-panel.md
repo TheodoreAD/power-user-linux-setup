@@ -239,7 +239,9 @@ Tabs (`rememberPanels`, `views/panel-memory.js`, keyed by the space's id), inclu
 user asked, 2026-12-19, whether it should be per agent instead. Recommended: no. The panels belong
 to the folder a space holds, and switching agents in one space would resize the reading area each
 time. But the key is the space id, which Restore changes, so every space forgets its panel after a
-reboot. Keying by folder needs a patch to an upstream mod pinned at a reviewed commit. Worth it?]
+reboot. Keying by folder needs a patch to an upstream mod pinned at a reviewed commit. Worth it?
+Answered 2026-12-19: do it together with `plans/2026-12-19-herdr-group-spaces-into-projects.md`, on
+one folder-keyed store, not on its own now.]
 
 ## Recommended direction
 
