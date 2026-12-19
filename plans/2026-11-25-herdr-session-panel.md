@@ -278,11 +278,19 @@ The question as it stood: where the Python lives and how it runs: a `uv` project
 `uv run` per call (as herdr/README.md already decided)? It needs no third-party packages, so plain
 `python -I` on a stdlib script would also work.
 
-[NEEDS CLARIFICATION: is the blocked/done inbox wanted as a third section, or dropped?]
+[DECISION: Dropped: the sidebar Agents tab sorted by priority already is that inbox. (The user:
+"Drop it".) (decided 2026-12-20)]
 
-[NEEDS CLARIFICATION: the user has not yet reacted to the plans tab as built (only the focused
+The question as it stood: is the blocked/done inbox wanted as a third section, or dropped?
+
+[DECISION: Add both, not yet built: the times of day, read from git (created is the first commit of
+the plan file, updated its last), and the recently finished plans, read from git history since
+retired files are deleted. (The user picked "Times from git" and "Recently finished plans".)
+(decided 2026-12-20)]
+
+The question as it stood: the user has not yet reacted to the plans tab as built (only the focused
 repo's plans, no unscoped ideas, open statuses only, dates not times). Does it need times, which the
-plan files do not carry, or recently landed plans too?]
+plan files do not carry, or recently landed plans too?
 
 [NEEDS CLARIFICATION: does it have to work for remote Herdr machines (the Linux controller reaching
 this PC and its WSL)? `exec` with `on:` runs on that machine, so the Python would have to be
