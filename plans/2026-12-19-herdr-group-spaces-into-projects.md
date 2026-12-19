@@ -109,11 +109,12 @@ All of the direction below except the reboot, installed on the Windows PC and do
   and no "Agent folders" mod turned up on GitHub.
 - The rules are tested under node (`tests/unit/test_herdr_projects.py`). Both new views were
   rendered by `herdr-app check` on a copy with a project, and broken copies failed it.
-- **Not tried:** removing and folding in the running app, a reboot with projects, a remote machine.
-  With other machines, project headers sit inside each machine's header; that nesting is untried and
-  not a settled choice.
-- **Tried by the user, 2026-12-20:** adding a project and dragging a space onto it in the running
-  app works. Folding and removing were not asked about separately.
+- **Not tried:** folding in the running app, a reboot with projects, a remote machine. With other
+  machines, project headers sit inside each machine's header; that nesting is untried and not a
+  settled choice.
+- **Tried by the user, 2026-12-20:** adding a project, dragging a space onto it, moving it back out
+  and removing the project all work in the running app, and with no project left the Spaces tab
+  shows no Main header.
 - **Next:** the reboot check, after the next restart of the PC: spaces recreated by Restore come
   back in their projects and with their open panel. Retire this plan once that holds.
 
