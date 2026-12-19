@@ -46,13 +46,33 @@ The art is original: the film gives the mood only, with none of its characters o
 
 ## Open questions
 
-[NEEDS CLARIFICATION: how do the colours look? Asked 2026-12-20.]
+[DECISION: The user: "the colors look nice, but i'm not used to the green, and the contrast with
+other colors is worse. let's go back to the usual colors and let's try to introduce mononoke
+elements that don't chagne the major colors." Back on graphite and paper; the two mononoke themes
+stay in Settings, unused. (decided 2026-12-20)]
 
-[NEEDS CLARIFICATION: where should the pixel art sit: a faint scene behind the terminals, a small
-strip in the sidebar or status bar, or neither?]
+The question as it stood: how do the colours look? Asked 2026-12-20.
+
+[DECISION: A strip at the foot of the sidebar, drawn by a mod. (decided 2026-12-20)]
+
+The question as it stood: where should the pixel art sit: a faint scene behind the terminals, a
+small strip in the sidebar or status bar, or neither?
+
+## The sidebar strip, 2026-12-20
+
+`config/herdr-app/mods/mononoke-forest/`, a 96 px block above the sidebar's footer in the Estro
+layout (`docs/herdr.md`, "Mononoke forest"; `tests/unit/test_herdr_forest.py`). Applied to the live
+layout on the Windows PC, the old copy in `$XDG_STATE_HOME/herdr-app/backups/`.
+
+- Seen in the live window on the dark appearance: it fills the sidebar's width and draws crisp at
+  zoom 1.2.
+- [UNVERIFIED: the light palette in the app, and the narrow sidebar rail. The light one was seen
+  only in an off-screen render.]
+- [DECISION: static, with no animation or timer, so it costs nothing while the window is idle.]
 
 ## Recommended direction
 
-Judge the colours first, then add a small accent drawn by a mod, which leaves the text's background
-alone. For how `ataraxia` makes its pixel art, read `skills/ataraxia-art-pipeline/SKILL.md` in that
-repo.
+Elements that leave the theme's major colours alone (the user's words above). Next, only if asked:
+slowly glowing fireflies (`.loop("opacity")`, which keeps the window redrawing), a sky by the hour,
+or a second small element elsewhere. For how `ataraxia` makes its pixel art, read
+`skills/ataraxia-art-pipeline/SKILL.md` in that repo.
