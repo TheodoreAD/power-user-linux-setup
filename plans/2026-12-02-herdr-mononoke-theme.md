@@ -84,6 +84,11 @@ asleep or idle instead of the current circle icons?" It is, read from the instal
   opacity, so a creature can bob or glow; there is no frame-by-frame animation of pictures.
 - The creatures are original forest spirits, none from the film.
 
+**Preview shown 2026-12-20**, asked for before anything in Herdr changes: three designs (A a sprout
+spirit, B a mushroom spirit, C an owl), each on an 11×11 grid in the four states, the body in
+`graphite`'s state colour and asleep with a "z" when idle. The sheet was a throwaway render; the
+picked design's pixel maps go into `mononoke-forest`. Waiting for the pick.
+
 ## Recommended direction
 
 Elements that leave the theme's major colours alone (the user's words above). Next, only if asked:
