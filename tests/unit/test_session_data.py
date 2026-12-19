@@ -1,0 +1,250 @@
+"""Unit tests for the session-panel mod's helper, config/herdr-app/mods/session-panel/session_data.py.
+
+The helper ships inside the mod folder and runs on whatever Python it meets, so it is loaded by
+path rather than imported from `tasks`. The transcripts are built here, record by record, in the
+shape Claude Code writes them; nothing reads ~/.claude and the cache goes under tmp_path.
+"""
+
+# pyright: reportAny=false, reportExplicitAny=false
+# pyrefly: ignore-errors[explicit-any, no-any-return-implicit]
+# Structural: a module loaded by path is a bare ModuleType, so every name read from it is Any,
+# and the records are JSON shaped like Claude Code's, which the helper types as Any.
+
+import importlib.util
+import json
+import os
+from pathlib import Path
+from types import ModuleType
+from typing import Any
+
+import pytest
+
+_MODS = Path(__file__).parents[2] / "config" / "herdr-app" / "mods"
+
+
+def _load() -> ModuleType:
+    spec = importlib.util.spec_from_file_location("session_data", _MODS / "session-panel" / "session_data.py")
+    assert spec
+    assert spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+sd = _load()
+
+CWD = "/work/repo"
+
+
+def _stamp(second: int) -> str:
+    return f"2026-12-19T10:00:{second:02d}.000Z"
+
+
+def _prompt(text: str, second: int, **extra: Any) -> dict[str, Any]:
+    return {"type": "user", "timestamp": _stamp(second), "cwd": CWD, "message": {"content": text}, **extra}
+
+
+def _assistant(second: int, *blocks: dict[str, Any], **extra: Any) -> dict[str, Any]:
+    return {"type": "assistant", "timestamp": _stamp(second), "message": {"content": list(blocks)}, **extra}
+
+
+def _tool(name: str, tool_id: str, **args: Any) -> dict[str, Any]:
+    return {"type": "tool_use", "id": tool_id, "name": name, "input": args}
+
+
+def _result(second: int, tool_id: str, *, error: bool = False) -> dict[str, Any]:
+    block = {"type": "tool_result", "tool_use_id": tool_id, "is_error": error, "content": "x"}
+    return {"type": "user", "timestamp": _stamp(second), "message": {"content": [block]}}
+
+
+def _text(text: str) -> dict[str, Any]:
+    return {"type": "text", "text": text}
+
+
+def _write(path: Path, records: list[dict[str, Any]]) -> Path:
+    path.write_text("".join(json.dumps(r) + "\n" for r in records), encoding="utf-8")
+    return path
+
+
+@pytest.fixture(autouse=True)
+def cache(tmp_path, monkeypatch) -> Path:
+    folder = tmp_path / "cache"
+    monkeypatch.setattr(sd, "CACHE", folder)
+    return folder
+
+
+def _timeline(tmp_path: Path, records: list[dict[str, Any]], limit: int = 0) -> dict[str, Any]:
+    return sd.present(sd.load(_write(tmp_path / "s1.jsonl", records)), limit)
+
+
+def test_each_real_prompt_starts_a_turn_and_the_rest_of_the_conversation_does_not():
+    not_prompts = [
+        _prompt("meta", 1, isMeta=True),
+        _prompt("summary", 1, isCompactSummary=True),
+        _prompt("subagent", 1, isSidechain=True),
+        _prompt("<local-command-stdout>ok</local-command-stdout>", 1),
+        _prompt("<system-reminder>note</system-reminder>", 1),
+        _result(1, "t0"),
+        {"type": "user", "timestamp": _stamp(1), "message": {"content": [{"type": "image"}]}},
+    ]
+    state = sd.empty_state()
+    sd.feed(state, [json.dumps(r) for r in [*not_prompts, _prompt("first\nsecond line", 2), _prompt("again", 9)]])
+    assert [t["prompt"] for t in state["turns"]] == ["first", "again"]
+
+
+def test_a_slash_command_is_a_prompt_named_by_the_command_and_its_arguments():
+    record = _prompt("<command-name>/loop</command-name><command-args>5m /foo</command-args>", 1)
+    state = sd.empty_state()
+    sd.feed(state, [json.dumps(record)])
+    assert state["turns"][0]["prompt"] == "/loop 5m /foo"
+    assert sd.prompt_text(_prompt("<command-name>/clear</command-name>", 2)) is None
+
+
+def test_a_prompt_sent_while_the_agent_works_counts_only_when_a_person_sent_it():
+    def queued(origin: dict[str, Any]) -> dict[str, Any]:
+        attachment = {"type": "queued_command", "prompt": "also this", "commandMode": "prompt", "origin": origin}
+        return {"type": "attachment", "timestamp": _stamp(5), "attachment": attachment}
+
+    state = sd.empty_state()
+    records = [_prompt("go", 1), queued({"kind": "task-notification"}), queued({"kind": "human"})]
+    sd.feed(state, [json.dumps(r) for r in records])
+    assert [t["prompt"] for t in state["turns"]] == ["go", "also this"]
+
+
+def test_a_turn_collects_files_commands_subagents_the_last_reply_and_how_long_it_took(tmp_path):
+    records = [
+        _prompt("fix it", 10),
+        _assistant(11, _text("looking"), _tool("PowerShell", "c1", command="git status\nmore")),
+        _assistant(
+            12,
+            _tool("Agent", "a1", description="Find callers"),
+            _tool("Edit", "e1", file_path=f"{CWD}/src/a.py", old_string="x\n", new_string="y\nz\n"),
+        ),
+        _assistant(25, _text("done, all fixed")),
+    ]
+    (turn,) = _timeline(tmp_path, records)["turns"]
+    assert turn["seconds"] == 15
+    assert turn["commands"] == [{"tool": "PowerShell", "text": "git status"}]
+    assert turn["subagents"] == ["Find callers"]
+    assert turn["reply"] == "done, all fixed"
+    assert turn["files"] == [{"path": "src/a.py", "added": 2, "removed": 1}]
+
+
+def test_lines_are_counted_per_tool_and_a_file_changed_twice_is_listed_once(tmp_path):
+    records = [
+        _prompt("go", 1),
+        _assistant(2, _tool("Edit", "e1", file_path=f"{CWD}/a.py", old_string="a\nb\nc", new_string="a\nB\nc")),
+        _assistant(
+            3,
+            _tool(
+                "MultiEdit",
+                "e2",
+                file_path=f"{CWD}/a.py",
+                edits=[{"old_string": "a", "new_string": "a\na"}, {"old_string": "c", "new_string": ""}],
+            ),
+        ),
+        _assistant(4, _tool("Write", "w1", file_path="/elsewhere/new.txt", content="1\n2\n3\n")),
+        _assistant(5, _tool("NotebookEdit", "n1", notebook_path=f"{CWD}/n.ipynb", new_source="print(1)")),
+    ]
+    files = {f["path"]: (f["added"], f["removed"]) for f in _timeline(tmp_path, records)["turns"][0]["files"]}
+    assert files == {"a.py": (1 + 1, 1 + 1), "/elsewhere/new.txt": (3, 0), "n.ipynb": (1, 0)}
+
+
+def test_an_edit_whose_tool_result_is_an_error_is_not_listed(tmp_path):
+    records = [
+        _prompt("go", 1),
+        _assistant(2, _tool("Edit", "bad", file_path=f"{CWD}/a.py", old_string="a", new_string="b")),
+        _result(3, "bad", error=True),
+        _assistant(4, _tool("Edit", "ok", file_path=f"{CWD}/b.py", old_string="a", new_string="b")),
+        _result(5, "ok"),
+    ]
+    assert [f["path"] for f in _timeline(tmp_path, records)["turns"][0]["files"]] == ["b.py"]
+
+
+def test_a_very_large_edit_is_counted_by_size_instead_of_compared_line_by_line():
+    big = "line\n" * (sd.DIFF_LINES + 1)
+    assert sd.line_counts(big, big + "more\n") == (sd.DIFF_LINES + 2, sd.DIFF_LINES + 1)
+
+
+def test_turns_come_newest_first_and_the_limit_keeps_the_newest(tmp_path):
+    records = [_prompt(f"p{n}", n) for n in range(1, 6)]
+    shown = _timeline(tmp_path, records, limit=2)
+    assert [t["prompt"] for t in shown["turns"]] == ["p5", "p4"]
+    assert shown["prompts"] == 5
+
+
+def test_an_unknown_record_or_a_broken_line_is_skipped(tmp_path):
+    path = tmp_path / "s1.jsonl"
+    lines = ["not json", json.dumps({"type": "something-new", "x": 1}), "[1, 2]", json.dumps(_prompt("hi", 1))]
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    assert [t["prompt"] for t in sd.present(sd.load(path), 0)["turns"]] == ["hi"]
+
+
+def test_a_rename_wins_over_the_automatic_title(tmp_path):
+    records = [
+        _prompt("go", 1),
+        {"type": "ai-title", "aiTitle": "auto"},
+        {"type": "custom-title", "customTitle": "mine"},
+        {"type": "ai-title", "aiTitle": "auto again"},
+    ]
+    assert _timeline(tmp_path, records)["title"] == "mine"
+
+
+def test_the_second_run_reads_only_what_was_appended_and_never_a_half_written_line(tmp_path):
+    path = _write(tmp_path / "s1.jsonl", [_prompt("one", 1)])
+    assert [t["prompt"] for t in sd.present(sd.load(path), 0)["turns"]] == ["one"]
+    offset = (sd.CACHE / "s1.json").read_text(encoding="utf-8")
+    assert json.loads(offset)["offset"] == path.stat().st_size
+    half = json.dumps(_prompt("two", 2))
+    with path.open("a", encoding="utf-8") as f:
+        f.write(half[:20])
+    assert len(sd.load(path)["turns"]) == 1
+    with path.open("a", encoding="utf-8") as f:
+        f.write(half[20:] + "\n")
+    assert [t["prompt"] for t in sd.present(sd.load(path), 0)["turns"]] == ["two", "one"]
+
+
+def test_a_transcript_rewritten_shorter_is_read_again_from_the_start(tmp_path):
+    path = _write(tmp_path / "s1.jsonl", [_prompt("a long first prompt " * 5, 1), _prompt("second", 2)])
+    sd.load(path)
+    _write(path, [_prompt("new", 1)])
+    assert [t["prompt"] for t in sd.present(sd.load(path), 0)["turns"]] == ["new"]
+
+
+def test_a_line_separator_inside_a_json_string_does_not_split_the_record(tmp_path):
+    path = tmp_path / "s1.jsonl"
+    path.write_text(json.dumps(_prompt("a\u2028b", 1), ensure_ascii=False) + "\n", encoding="utf-8")
+    assert len(sd.load(path)["turns"]) == 1
+
+
+def test_paths_outside_the_sessions_folder_keep_their_own_form_with_forward_slashes():
+    assert sd.shorten("/work/repo/src/a.py", "/work/repo") == "src/a.py"
+    assert sd.shorten("C:\\other\\b.py", "/work/repo") == "C:/other/b.py"
+
+
+def test_the_session_under_a_terminal_is_the_newest_running_one_that_descends_from_its_shell():
+    hs = sd.herdr_sessions()
+    parents = {22: 21, 21: 20, 23: 20, 30: 1}  # 20 is the terminal's shell; 30 is another pane's
+    records = [
+        {"pid": 22, "sessionId": "old", "updatedAt": 1},
+        {"pid": 23, "sessionId": "new", "updatedAt": 2},
+        {"pid": 30, "sessionId": "other", "updatedAt": 9},
+    ]
+    assert sd.session_for_pid(20, records, parents, hs.descends_from)["sessionId"] == "new"
+    assert sd.session_for_pid(99, records, parents, hs.descends_from) is None
+
+
+def test_history_lists_a_folders_sessions_newest_first_with_titles_prompts_and_what_runs(tmp_path, monkeypatch):
+    monkeypatch.setattr(sd, "CLAUDE_PROJECTS", tmp_path / "projects")
+    folder = sd.project_folder("C:\\Users\\me\\repo")
+    assert folder.name == "C--Users-me-repo"
+    folder.mkdir(parents=True)
+    old = _write(folder / "old.jsonl", [_prompt("first ask", 1), {"type": "ai-title", "aiTitle": "Old work"}])
+    last = {"type": "last-prompt", "lastPrompt": "the last thing"}
+    _write(folder / "new.jsonl", [_prompt("later ask", 1), last])
+    os.utime(old, (1, 1))
+    listed = sd.history("C:\\Users\\me\\repo", 0, {"new"})
+    assert [(s["id"], s["running"]) for s in listed] == [("new", True), ("old", False)]
+    assert listed[1]["title"] == "Old work"
+    assert (listed[0]["first"], listed[0]["last"]) == ("later ask", "the last thing")
+    assert sd.history("/no/such/folder", 0, set()) == []
