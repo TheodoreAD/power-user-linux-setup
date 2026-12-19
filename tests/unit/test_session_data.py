@@ -184,6 +184,11 @@ def test_a_transcript_that_holds_its_subagents_records_counts_them_as_the_subage
     assert turn["reply"] == ""
 
 
+def test_pasted_text_shows_its_words_not_the_tags_around_them():
+    record = _prompt('<pasted_content id="1a">\nContinue the work.\n</pasted_content id="1a">', 1)
+    assert sd.prompt_text(record) == "Continue the work."
+
+
 def test_a_turn_collects_files_commands_subagents_the_last_reply_and_how_long_it_took(tmp_path):
     records = [
         _prompt("fix it", 10),

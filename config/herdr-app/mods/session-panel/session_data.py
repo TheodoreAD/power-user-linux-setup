@@ -62,7 +62,7 @@ CLAUDE_PROJECTS = HOME / ".claude" / "projects"
 PLAN_CONVEYOR = HOME / ".agents" / "skills" / "plan-conveyor" / "scripts" / "plans.py"
 # Run from the Herdr mod, a child console program would otherwise flash a window on Windows.
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-CACHE_VERSION = 2
+CACHE_VERSION = 3
 # Our name for each token count, and Claude Code's.
 TOKENS = {
     "in": "input_tokens",
@@ -99,6 +99,8 @@ HOUSEKEEPING = {
     "/status",
     "/usage",
 }
+# Claude Code wraps pasted text in these; the words inside are what the prompt says.
+PASTE_TAG = re.compile(r"</?pasted_content\b[^>]*>")
 COMMAND_NAME = re.compile(r"<command-name>\s*(.*?)\s*</command-name>", re.DOTALL)
 COMMAND_ARGS = re.compile(r"<command-args>\s*(.*?)\s*</command-args>", re.DOTALL)
 
@@ -142,7 +144,7 @@ def prompt_text(record: Json) -> str | None:
             return None
         args = COMMAND_ARGS.search(text)
         return f"{name.group(1)} {args.group(1) if args else ''}".strip()
-    return None if not text or text.startswith(NOT_A_PROMPT) else text
+    return None if not text or text.startswith(NOT_A_PROMPT) else PASTE_TAG.sub("", text).strip()
 
 
 def queued_prompt(record: Json) -> str | None:
