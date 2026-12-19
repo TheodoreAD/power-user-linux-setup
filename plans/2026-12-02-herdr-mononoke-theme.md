@@ -112,6 +112,10 @@ several creatures read as blobs, moth spots read as eyes, and everything flipped
 second lights them from the upper left, redraws the shapes and times each state unevenly. Still
 weak: the sleeping ones look alike, and faces are tiny at real size.
 
+The user then picked the sleepers to redraw. Each now rests in its own shape (owl upright, sprout
+under drooping leaves, frog on two eye domes, snail in its spiral, hedgehog rolled up, fox curled in
+its tail, moth folded into a tent), judged on an off-screen render. Faces stay tiny at real size.
+
 ## Recommended direction
 
 Elements that leave the theme's major colours alone (the user's words above). Next, only if asked:
