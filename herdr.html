@@ -2699,8 +2699,11 @@ The newest prompt is open; click another to open it. Its <strong>Plans</strong> 
 repo the terminal is in, from the repo and the plans store: what is in progress, planned or blocked
 first, then the eight most recently updated ideas, each with the date it was created (from its file
 name), the date it was last updated and its open questions. Plans carry dates, not times. It asks
-plan-conveyor&rsquo;s <code>plans.py</code>, so that skill has to be installed. <strong>Session timeline</strong> in the command
-palette opens the panel as a dialog, which works in any layout.</p>
+plan-conveyor&rsquo;s <code>plans.py</code>, so that skill has to be installed. Click a plan that has open questions
+to read them. Each plan has a <strong>Start</strong> button: it types one line into the focused agent, only when
+that agent is idle, which sends it to the skill&rsquo;s <code>clarify</code> guide (<code>plans.py guide clarify</code>), so the
+agent asks you the plan&rsquo;s open questions one at a time and records each answer as you give it.
+<strong>Session timeline</strong> in the command palette opens the panel as a dialog, which works in any layout.</p>
 <p>It needs no hook and nothing installed in Claude Code. <code>session_data.py</code> in the mod&rsquo;s folder reads
 <code>~/.claude/projects/&lt;folder&gt;/&lt;session&gt;.jsonl</code>, finds the terminal&rsquo;s session the way <code>herdr-sessions</code>
 does (so that mod must be installed beside it), and keeps its parse in
