@@ -31,10 +31,11 @@ existence."
 
 **How Herdr models this today.** A space has an `id`, a `name` and a `folder`, and the layout
 document holds spaces, tabs and splits (`doc.get`, see
-`config/herdr-app/mods/herdr-sessions/herdr_sessions.py`). No project or group level was found in
-the `herdr-app` and `herdr-core` clones. The sidebar is a mod (Better Sidebar, from
-munza/herdr-mods), so any grouping is something a mod draws, and the assignment has to be stored by
-the mod.
+`config/herdr-app/mods/herdr-sessions/herdr_sessions.py`). The mod API (`api/herdr.d.ts` in the
+`herdr-app` clone, 2026-12-19) offers `space.new`, `space.close`, `space.rename` and `space.move`,
+and no project or group field. `herdr-core` was not searched. The sidebar is a mod (Better Sidebar,
+from munza/herdr-mods), so any grouping is something a mod draws, and the assignment has to be
+stored by the mod.
 
 [PITFALL: space ids are not stable. After a Windows reboot Restore recreates lost spaces with new
 ids (2026-12-13 and 2026-12-14). A project assignment keyed by space id would be lost every reboot.
