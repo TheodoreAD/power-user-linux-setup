@@ -26,6 +26,7 @@ const PLANS_MS = 20_000; // plans change rarely, and listing them costs half a s
 const TURNS = 40;
 const SHOWN_COMMANDS = 4; // a long turn runs dozens, and listing them all buries its files and reply
 const LOCAL_TERMINAL = /^t[0-9a-z]+$/;
+const GROUPS = ["in-progress", "planned", "blocked", "idea"]; // the order plans are listed in
 
 // uv picks a Python of at least the helper's floor on every OS. A bare `python` won't do: on
 // Windows it can be a PowerShell shim, which exec cannot start.
@@ -67,10 +68,11 @@ function totals(turn) {
 }
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const groupLabel = (group, n) => (group === "idea" ? (n === 1 ? "idea" : "ideas") : group.replace("-", " "));
 
 export default class SessionPanel extends View {
   init(_props, cx) {
-    this.view = "timeline"; // or "plans"
+    this.view = localStorage.getItem("view") === "plans" ? "plans" : "timeline"; // kept across reloads
     this.data = null; // the timeline for the focused terminal
     this.message = "Focus a terminal that runs Claude Code.";
     this.terminal = null; // whose session this.data is
@@ -111,6 +113,7 @@ export default class SessionPanel extends View {
 
   show(view, cx) {
     this.view = view;
+    localStorage.setItem("view", view);
     this.last = 0;
     this.plansAt = 0;
     cx.notify();
@@ -319,7 +322,8 @@ export default class SessionPanel extends View {
       return div().p(16).text_color(t.dim).child(this.plansBusy ? "Listing plans…" : this.plansMessage);
     }
     const counts = Object.entries(this.plans.counts)
-      .map(([group, n]) => `${n} ${group}`)
+      .sort(([a], [b]) => GROUPS.indexOf(a) - GROUPS.indexOf(b))
+      .map(([group, n]) => `${n} ${groupLabel(group, n)}`)
       .join(" · ");
     const header = h_flex()
       .h(32)
