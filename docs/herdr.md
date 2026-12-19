@@ -147,10 +147,10 @@ first, then the eight most recently updated ideas, each with the date it was cre
 name), the date it was last updated and its open questions. Plans carry dates, not times. It asks
 plan-conveyor's `plans.py`, so that skill has to be installed. Click a plan that has open questions
 to read them. Each plan has a **Start** button: it types one line into the focused agent, else the
-agent pane selected last, only when that agent is idle. The line sends it to the skill's `clarify`
-guide (`plans.py guide clarify`), so the agent asks you the plan's open questions one at a time and
-records each answer as you give it. **Session timeline** in the command palette opens the panel as a
-dialog, which works in any layout.
+agent pane selected last, unless that agent is working or blocked. The line sends it to the skill's
+`clarify` guide (`plans.py guide clarify`), so the agent asks you the plan's open questions one at a
+time and records each answer as you give it. **Session timeline** in the command palette opens the
+panel as a dialog, which works in any layout.
 
 It needs no hook and nothing installed in Claude Code. `session_data.py` in the mod's folder reads
 `~/.claude/projects/<folder>/<session>.jsonl`, finds the terminal's session the way `herdr-sessions`

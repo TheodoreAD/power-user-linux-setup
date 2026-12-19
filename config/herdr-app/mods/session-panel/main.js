@@ -67,7 +67,17 @@ function totals(turn) {
   return { added, removed };
 }
 
-const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+// Why an `hc` command failed, in words: piped, hc prints its errors as {"error": {...}}.
+function failure(r) {
+  const line = r.stderr.trim().split("\n").pop() || r.stdout.trim().split("\n").pop() || "";
+  try {
+    return JSON.parse(line).error.message;
+  } catch (_e) {
+    return line || `exit code ${r.code}`;
+  }
+}
+
+const plural = (n, word) =>`${n} ${word}${n === 1 ? "" : "s"}`;
 const groupLabel = (group, n) => (group === "idea" ? (n === 1 ? "idea" : "ideas") : group.replace("-", " "));
 
 export default class SessionPanel extends View {
@@ -359,27 +369,33 @@ export default class SessionPanel extends View {
 
   // Start a plan in the target agent: one line, which points the agent at the plan-conveyor
   // skill's `clarify` guide. The procedure for asking the open questions lives in the skill, so any
-  // agent and any machine gets the same interview. `--if idle` never types into an agent that is
-  // working, and `hc send` waits for a draft the person has not finished.
+  // agent and any machine gets the same interview. It never types into an agent that is working.
+  // That is checked here rather than with `hc send --if idle`, because hc keeps calling a finished
+  // agent "done" after it has been looked at, and so refuses it. hc itself refuses a blocked agent
+  // and waits for a draft the person has not finished.
   start(p, cx) {
     const agent = this.target();
     if (!agent || !LOCAL_TERMINAL.test(agent.address)) {
       notify({ title: "Start plan", body: "Select an agent pane on this computer first.", level: "warning" });
       return;
     }
+    if (agent.status === "working" || agent.status === "blocked") {
+      notify({ title: "Plan not started", body: `That agent is ${agent.status}. Press Start when it has finished.`, level: "warning" });
+      return;
+    }
     const address = agent.address;
     const text =
-      `Start the plan ${p.path}. Run\`python3 ~/.agents/skills/plan-conveyor/scripts/plans.py guide clarify\` ` +
+      `Start the plan ${p.path}. Run \`python3 ~/.agents/skills/plan-conveyor/scripts/plans.py guide clarify\` ` +
       "and follow it: ask me the plan's open questions one at a time.";
     cx.spawn(async (_cx) => {
       let failed = null;
       try {
-        const r = await exec("hc", ["send", address, text, "--if", "idle"], { timeout: 30_000 });
-        if (r.code !== 0) failed = r.stderr.trim().split("\n").pop() || r.stdout.trim().split("\n").pop() || `exit code ${r.code}`;
+        const r = await exec("hc", ["send", address, text], { timeout: 30_000 });
+        if (r.code !== 0) failed = failure(r);
       } catch (e) {
         failed = String(e?.message ?? e);
       }
-      if (failed) notify({ title: "Plan not started", body: `${failed}. The agent has to be idle.`, level: "warning" });
+      if (failed) notify({ title: "Plan not started", body: failed, level: "warning" });
       else notify({ title: "Plan started", body: `${p.title}: sent to ${agent.title || agent.app || address}`, level: "success" });
     });
   }

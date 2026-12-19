@@ -206,9 +206,18 @@ blocked and the 8 most recently updated ideas, and reads each title from the pla
   `agents()`: the focused one, else the agent pane selected last (the user: "can't it just select
   the currently open window? i don't split panes", "or the last selected pane"). The line carries
   the plan's full path, since that agent may be in another repo than the list.
-- **Not seen:** a press that sends. Not tried: the refusal when the agent is busy (a test that would
-  have typed into this session's own terminal was blocked, rightly), the line reaching an idle
-  agent, and an agent following the guide end to end.
+- **Second press failed, 2026-12-19:** `hc send --if idle` refused with `status_mismatch` ("is done,
+  not idle"). `hc` keeps calling a finished agent `done` after it has been looked at, while the app
+  shows `idle` (herdr-core `cli/output.rs`: "Done stays done after you looked (hc can't tell)").
+  Start now checks the app's status itself, refuses `working` and `blocked`, and sends without
+  `--if`.
+- **How to test the send without a click or a real agent:** `hc run --bg` a script that prints
+  `ESC ]7501;state=done:app=probe-agent ESC \` and writes the line it reads to a file, then call the
+  mod's `start()` from a temporary block in `tick` with `target()` overridden to that terminal. Done
+  2026-12-19: the line arrived through the mod's own `exec`, and the test caught a space missing
+  from the line.
+- **Not seen:** a press by the user that sends, the notice for a busy agent, and an agent following
+  the guide end to end.
 - **Not done:** clicking a plan to open it (which Herdr viewer, if any, takes a Markdown file as a
   pane is unchecked), the tool-rail toggle, a past-sessions view with resume (the helper's `history`
   has no screen yet), remote machines.
