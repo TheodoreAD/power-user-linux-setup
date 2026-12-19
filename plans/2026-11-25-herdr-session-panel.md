@@ -292,9 +292,9 @@ The question as it stood: the user has not yet reacted to the plans tab as built
 repo's plans, no unscoped ideas, open statuses only, dates not times). Does it need times, which the
 plan files do not carry, or recently landed plans too?
 
-[NEEDS CLARIFICATION: does it have to work for remote Herdr machines (the Linux controller reaching
-this PC and its WSL)? `exec` with `on:` runs on that machine, so the Python would have to be
-installed there too.]
+[DEFERRED: working for terminals on a remote Herdr machine (the Linux controller reaching this PC
+and its WSL), to be built and tested in a session on the Linux machine (the user, 2026-12-20:
+"Later"). `exec` with `on:` runs on that machine, so the panel's mod has to be installed there too.]
 
 [DECISION: Stays per space, and is now also found by folder, so it survives the new ids a reboot
 brings (`config/herdr-app/patches/better-tabs-panel-memory.patch`, 2026-12-20). Not yet seen across
