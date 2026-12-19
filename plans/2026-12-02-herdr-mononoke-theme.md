@@ -116,6 +116,10 @@ The user then picked the sleepers to redraw. Each now rests in its own shape (ow
 under drooping leaves, frog on two eye domes, snail in its spiral, hedgehog rolled up, fox curled in
 its tail, moth folded into a tent), judged on an off-screen render. Faces stay tiny at real size.
 
+- [DECISION: no "Needs you" label beside the creature. The user, 2026-12-20: "the needs you
+  signalling is now looking weird, we already have the creature that changes color, could we drop
+  that?" Dropped in the sidebar and the pane header; group headings keep their words.]
+
 ## Recommended direction
 
 Elements that leave the theme's major colours alone (the user's words above). Next, only if asked:
