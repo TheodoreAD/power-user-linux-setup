@@ -2753,6 +2753,8 @@ project. The narrow sidebar rail shows no headers.</p>
 <p>This is Better Sidebar plus a patch (<code>config/herdr-app/patches/better-sidebar-projects.patch</code>) and
 two files of this repo&rsquo;s (<code>config/herdr-app/additions/better-sidebar/</code>). <code>inv herdr.install-mods</code>
 adds the patch to a sidebar that lacks it, installed earlier or not, and leaves one it does not fit.</p>
+<p>Which panel a space had open is remembered by folder as well as by space, so it also comes back
+after a reboot (<code>config/herdr-app/patches/better-tabs-panel-memory.patch</code>, added the same way).</p>
 <h2 id="themes">Themes<a class="headerlink" href="#themes" title="Permanent link">&para;</a></h2>
 <p>Built in: <code>graphite</code>, <code>ink</code>, <code>moss</code> (dark), <code>paper</code> (light). Switch in Settings → Look, or
 <code>herdr-app do app.theme '{"name":"&lt;name&gt;"}'</code>. More: drop a JSON file into
@@ -2772,10 +2774,10 @@ Issues slot. Better Alerts is skipped: not reviewed, and its notifications use L
 <p><code>tasks/herdr.py</code> clones each upstream source at the commit security-reviewed on 2026-11-23, never a
 branch: <code>munza/herdr-mods</code> at <code>1abf4870</code> (2026-11-19, Apache-2.0) and <code>jankeesvw/herdr-issues</code> at
 <code>15ffaad0</code> (2026-11-03). Bump a pin only after reviewing the diff. An upstream mod already installed
-is left alone (delete its folder to reinstall it), except for the project patch above; this repo&rsquo;s
-own mods are updated on every run. The layout is seeded: a machine that has it keeps its copy, so
-delete <code>layouts/estro.json</code> and re-run to take a newer one. Branch PR&rsquo;s Go helper is built with
-<code>GOTOOLCHAIN=local</code>.</p>
+is left alone (delete its folder to reinstall it), except for the two patches under &ldquo;Projects in the
+sidebar&rdquo;; this repo&rsquo;s own mods are updated on every run. The layout is seeded: a machine that has it
+keeps its copy, so delete <code>layouts/estro.json</code> and re-run to take a newer one. Branch PR&rsquo;s Go helper
+is built with <code>GOTOOLCHAIN=local</code>.</p>
 <table>
 <thead>
 <tr>
