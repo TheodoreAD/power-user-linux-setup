@@ -194,6 +194,15 @@ blocked and the 8 most recently updated ideas, and reads each title from the pla
   by counting brackets, since a question can hold links and code spans.
 - **Seen:** the Plans tab drawn in the live window (29 plans, dates, question counts), 2026-12-19.
   Not seen: the expanded questions.
+- **Start button, 2026-12-19:** each plan has a **Start** button that types one line into the
+  focused agent with `hc send <terminal> <text> --if idle`. The line points the agent at
+  plan-conveyor's new `clarify` guide (`agent-skills` `33e9865`, installed here), which holds the
+  procedure for asking the open questions one at a time and `resolve`-ing each answer. The procedure
+  is in the skill, not the mod, so any agent and machine gets the same interview. Asked for by the
+  user, who approved writing to `agent-skills` for it.
+- **Not seen:** the button pressed. Not tried: the refusal when the agent is busy (a test that would
+  have typed into this session's own terminal was blocked, rightly), the line reaching an idle
+  agent, and an agent following the guide end to end.
 - **Not done:** clicking a plan to open it (which Herdr viewer, if any, takes a Markdown file as a
   pane is unchecked), the tool-rail toggle, a past-sessions view with resume (the helper's `history`
   has no screen yet), remote machines.

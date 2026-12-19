@@ -18,7 +18,7 @@
 
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { exec, appHome, checking, focused, terminals, theme, window } from "herdr";
+import { exec, appHome, checking, focused, notify, terminals, theme, window } from "herdr";
 
 const CHECK_MS = 1500; // how often to look for a changed focus, which is cheap
 const REFRESH_MS = 4000; // how often to read the transcript again while the timeline is shown
@@ -343,6 +343,33 @@ export default class SessionPanel extends View {
     return v_flex().flex_1().min_h(0).child(header).child(list);
   }
 
+  // Start a plan in the agent that has the focus: one line, which points the agent at the
+  // plan-conveyor skill's `clarify` guide. The procedure for asking the open questions lives in the
+  // skill, so any agent and any machine gets the same interview. `--if idle` never types into an
+  // agent that is working, and `hc send` waits for a draft the person has not finished.
+  start(p, cx) {
+    const address = this.terminal;
+    const terminal = address ? terminals().find((t) => t.address === address) : null;
+    if (!terminal?.agent || !LOCAL_TERMINAL.test(address)) {
+      notify({ title: "Start plan", body: "Focus the agent window that should work on this plan, on this computer.", level: "warning" });
+      return;
+    }
+    const text =
+      `Start the plan ${p.file}. Run \`python3 ~/.agents/skills/plan-conveyor/scripts/plans.py guide clarify\` ` +
+      "and follow it: ask me the plan's open questions one at a time.";
+    cx.spawn(async (_cx) => {
+      let failed = null;
+      try {
+        const r = await exec("hc", ["send", address, text, "--if", "idle"], { timeout: 30_000 });
+        if (r.code !== 0) failed = r.stderr.trim().split("\n").pop() || r.stdout.trim().split("\n").pop() || `exit code ${r.code}`;
+      } catch (e) {
+        failed = String(e?.message ?? e);
+      }
+      if (failed) notify({ title: "Plan not started", body: `${failed}. The agent has to be idle.`, level: "warning" });
+      else notify({ title: "Plan started", body: `${p.title}: sent to ${terminal.agent}`, level: "success" });
+    });
+  }
+
   plan(t, p) {
     const dot = p.status === "in-progress" ? t.working : p.status === "planned" ? t.accent : p.status.startsWith("blocked") ? t.blocked : t.dim;
     const facts = [
@@ -354,20 +381,19 @@ export default class SessionPanel extends View {
     ].filter(Boolean);
     const questions = p.open_questions ?? [];
     const open = this.openPlans.has(p.path);
-    const head = v_flex()
+    // The title and facts open the questions; the Start button beside them is a separate target, so
+    // pressing it does not also fold or unfold the row.
+    const label = v_flex()
       .id(`plan-${p.file}`)
+      .flex_1()
+      .min_w(0)
       .gap(3)
-      .px(14)
-      .py(9)
       .when(questions.length > 0, (el) =>
-        el
-          .cursor_pointer()
-          .hover((s) => s.bg(t.hover))
-          .on_click((_e, cx) => {
-            if (open) this.openPlans.delete(p.path);
-            else this.openPlans.add(p.path);
-            cx.notify();
-          }),
+        el.cursor_pointer().on_click((_e, cx) => {
+          if (open) this.openPlans.delete(p.path);
+          else this.openPlans.add(p.path);
+          cx.notify();
+        }),
       )
       .child(
         h_flex()
@@ -378,6 +404,20 @@ export default class SessionPanel extends View {
           .when(questions.length > 0, (el) => el.child(div().text_color(t.dim).child(open ? "▾" : "▸"))),
       )
       .child(div().pl(15).text_size(11.5).text_color(t.dim).child(facts.join(" · ")));
+    const start = div()
+      .id(`start-${p.file}`)
+      .px(8)
+      .py(2)
+      .rounded(5)
+      .border_1()
+      .border_color(t.border)
+      .text_size(11)
+      .text_color(t.muted)
+      .cursor_pointer()
+      .hover((s) => s.bg(t.raised))
+      .on_click((_e, cx) => this.start(p, cx))
+      .child("Start");
+    const head = h_flex().gap(8).items_start().px(14).py(9).hover((s) => s.bg(t.hover)).child(label).child(start);
     const box = v_flex().id(`plan-box-${p.file}`).border_b(1).border_color(t.border).child(head);
     if (!open) return box;
     return box.child(
