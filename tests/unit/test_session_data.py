@@ -111,6 +111,79 @@ def test_a_prompt_sent_while_the_agent_works_counts_only_when_a_person_sent_it()
     assert [t["prompt"] for t in state["turns"]] == ["go", "also this"]
 
 
+def _call(second: int, message: str, usage: tuple[int, int, int, int], *blocks: dict[str, Any], **extra: Any):
+    """An assistant record of the model call `message`, with the tokens the API reported for it."""
+    names = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")
+    record = _assistant(second, *blocks, **extra)
+    record["message"] |= {"id": message, "usage": dict(zip(names, usage, strict=True))}
+    return record
+
+
+def _subagent(tmp_path: Path, name: str, records: list[dict[str, Any]], call: str | None = None) -> Path:
+    """A subagent's transcript where Claude Code keeps it, beside the session `s1`."""
+    folder = tmp_path / "s1" / "subagents"
+    folder.mkdir(parents=True, exist_ok=True)
+    if call:
+        (folder / f"agent-{name}.meta.json").write_text(json.dumps({"toolUseId": call}), encoding="utf-8")
+    return _write(folder / f"agent-{name}.jsonl", records)
+
+
+def _tokens(uncached: int, write: int, read: int, out: int) -> dict[str, int]:
+    return {"in": uncached, "write": write, "read": read, "out": out}
+
+
+def test_tokens_are_counted_once_per_model_call_and_split_by_prompt(tmp_path):
+    records = [
+        _prompt("go", 1),
+        # One call written as two records, each repeating its usage.
+        _call(2, "m1", (10, 200, 3000, 40), _text("looking")),
+        _call(3, "m1", (10, 200, 3000, 40), _tool("PowerShell", "c1", command="ls")),
+        _call(4, "m2", (1, 2, 3, 4), _text("done")),
+        _prompt("more", 5),
+        _call(6, "m3", (5, 6, 7, 8), _text("done")),
+    ]
+    timeline = _timeline(tmp_path, records)
+
+    assert [t["tokens"] for t in timeline["turns"]] == [_tokens(5, 6, 7, 8), _tokens(11, 202, 3003, 44)]
+    assert timeline["tokens"] == _tokens(16, 208, 3010, 52)
+
+
+def test_a_subagents_tokens_go_to_the_prompt_that_started_it(tmp_path):
+    records = [
+        _prompt("go", 10),
+        _call(11, "m1", (1, 1, 1, 1), _tool("Agent", "a1", description="Find callers")),
+        _prompt("more", 30),
+        _call(31, "m2", (2, 2, 2, 2), _text("done")),
+    ]
+    # It ran on past the next prompt, and started one of its own, which no call here names.
+    _subagent(tmp_path, "one", [_call(12, "s1", (100, 0, 0, 5)), _call(40, "s2", (100, 0, 0, 5))], call="a1")
+    _subagent(tmp_path, "nested", [_call(20, "n1", (7, 0, 0, 0))], call="elsewhere")
+    later, first = _timeline(tmp_path, records)["turns"]
+
+    assert first["agent_tokens"] == _tokens(207, 0, 0, 10)
+    assert first["tokens"] == _tokens(208, 1, 1, 11)
+    assert later["agent_tokens"] == _tokens(0, 0, 0, 0)
+
+
+def test_what_a_subagent_uses_between_two_runs_is_added_once(tmp_path):
+    transcript = _write(tmp_path / "s1.jsonl", [_prompt("go", 1), _call(2, "m1", (1, 0, 0, 0), _tool("Agent", "a1"))])
+    agent = _subagent(tmp_path, "one", [_call(3, "s1", (10, 0, 0, 0))], call="a1")
+    assert sd.present(sd.load(transcript), 0)["tokens"] == _tokens(11, 0, 0, 0)
+
+    with agent.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(_call(4, "s1", (10, 0, 0, 0))) + "\n" + json.dumps(_call(5, "s2", (20, 0, 0, 0))) + "\n")
+
+    assert sd.present(sd.load(transcript), 0)["tokens"] == _tokens(31, 0, 0, 0)
+
+
+def test_a_transcript_that_holds_its_subagents_records_counts_them_as_the_subagents(tmp_path):
+    records = [_prompt("go", 1), _call(2, "s1", (4, 0, 0, 2), _text("inside"), isSidechain=True)]
+    (turn,) = _timeline(tmp_path, records)["turns"]
+
+    assert turn["agent_tokens"] == turn["tokens"] == _tokens(4, 0, 0, 2)
+    assert turn["reply"] == ""
+
+
 def test_a_turn_collects_files_commands_subagents_the_last_reply_and_how_long_it_took(tmp_path):
     records = [
         _prompt("fix it", 10),

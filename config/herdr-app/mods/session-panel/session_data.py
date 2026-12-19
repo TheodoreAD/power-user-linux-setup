@@ -3,8 +3,12 @@
 The panel mod only draws. This reads Claude Code's own files and prints compact JSON:
 
   session   the prompt timeline of one session: for each prompt its time, how long the work took,
-            the files it changed with lines added and removed, the commands it ran, the subagents
-            it started and the start of the final reply. Newest prompt first.
+            the tokens it used, the files it changed with lines added and removed, the commands it
+            ran, the subagents it started and the start of the final reply. Newest prompt first.
+            Tokens are what the API reported for each model call, counted once per message: input
+            that was not cached, cache writes, cache reads and output. A subagent's own transcript
+            is counted into the prompt that started it. Calls Claude Code does not record, such as
+            the one that writes a compaction summary, are not in the numbers.
   history   the sessions Claude Code has kept for one folder, newest first, with title, first
             and last prompt, and whether one is running now.
   plans     the open plans of the repo a folder is in, from the repo and the plans store: what is
@@ -13,7 +17,8 @@ The panel mod only draws. This reads Claude Code's own files and prints compact 
             Asked of plan-conveyor's plans.py, so that skill has to be installed.
 
 Where the data comes from: ~/.claude/projects/<folder>/<session id>.jsonl, one JSON record per
-line, and ~/.claude/sessions/<pid>.json for the running ones. Both are undocumented and change
+line, the subagents' transcripts under <session id>/subagents/ beside it, and
+~/.claude/sessions/<pid>.json for the running ones. Both are undocumented and change
 between versions, so a record or a field this does not know is skipped, never an error. A session
 is found from a Herdr terminal's shell pid the same way herdr-sessions finds it: through the
 process tree, with that mod's helper in the folder beside this one.
@@ -57,7 +62,14 @@ CLAUDE_PROJECTS = HOME / ".claude" / "projects"
 PLAN_CONVEYOR = HOME / ".agents" / "skills" / "plan-conveyor" / "scripts" / "plans.py"
 # Run from the Herdr mod, a child console program would otherwise flash a window on Windows.
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-CACHE_VERSION = 1
+CACHE_VERSION = 2
+# Our name for each token count, and Claude Code's.
+TOKENS = {
+    "in": "input_tokens",
+    "write": "cache_creation_input_tokens",
+    "read": "cache_read_input_tokens",
+    "out": "output_tokens",
+}
 PROMPT_CHARS = 200
 COMMAND_CHARS = 200
 REPLY_CHARS = 400
@@ -191,6 +203,29 @@ def best_title(titles: Json) -> str | None:
     return titles.get("custom-title") or titles.get("agent-name") or titles.get("ai-title")
 
 
+def no_tokens() -> Json:
+    return dict.fromkeys(TOKENS, 0)
+
+
+def add_tokens(into: Json, more: Json) -> Json:
+    for name in TOKENS:
+        into[name] += more[name]
+    return into
+
+
+def count_usage(counted: Json, into: Json, record: Json) -> None:
+    """Add an assistant record's tokens to `into`. One model call writes a record per block of its
+    answer, each repeating the same usage, so `counted` keeps the messages already added."""
+    message = record.get("message") or {}
+    usage, key = message.get("usage"), message.get("id")
+    if not isinstance(usage, dict) or not key or key in counted:
+        return
+    counted[key] = 1
+    for name, field in TOKENS.items():
+        if isinstance(usage.get(field), int):
+            into[name] += usage[field]
+
+
 def new_turn(text: str, stamp: float | None, key: Any) -> Json:
     return {
         "id": key,
@@ -201,6 +236,8 @@ def new_turn(text: str, stamp: float | None, key: Any) -> Json:
         "commands": [],
         "subagents": [],
         "reply": "",
+        "tokens": no_tokens(),
+        "agent_tokens": no_tokens(),  # from a transcript that keeps its subagents' records inline
     }
 
 
@@ -233,11 +270,14 @@ def feed(state: Json, lines: list[str]) -> None:
         note_title(state["titles"], record)
         if start := turn_start(record):
             turns.append(new_turn(start[0], start[1], record.get("promptId") or record.get("uuid")))
-        elif turns and not record.get("isSidechain"):
+        elif turns and record.get("isSidechain"):
+            count_usage(state["counted"], turns[-1]["agent_tokens"], record)
+        elif turns:
             stamp, kind = epoch(record.get("timestamp")), record.get("type")
             if stamp is not None and kind in ("assistant", "user"):
                 turns[-1]["end"] = stamp
             if kind == "assistant":
+                count_usage(state["counted"], turns[-1]["tokens"], record)
                 add_assistant(state, turns[-1], record)
             elif kind == "user":
                 mark_failures(state, record)
@@ -261,6 +301,7 @@ def add_assistant(state: Json, turn: Json, record: Json) -> None:
             turn["commands"].append({"tool": tool, "text": first_line(str(args["command"]), COMMAND_CHARS)})
         elif tool in SUBAGENT_TOOLS:
             turn["subagents"].append(first_line(str(args.get("description") or args.get("subagent_type") or tool), 80))
+            state["agent_calls"][str(block.get("id"))] = len(state["turns"]) - 1
 
 
 def mark_failures(state: Json, record: Json) -> None:
@@ -277,7 +318,57 @@ def mark_failures(state: Json, record: Json) -> None:
 
 
 def empty_state() -> Json:
-    return {"version": CACHE_VERSION, "offset": 0, "turns": [], "tool_index": {}, "titles": {}, "cwd": None}
+    return {
+        "version": CACHE_VERSION,
+        "offset": 0,
+        "turns": [],
+        "tool_index": {},
+        "titles": {},
+        "cwd": None,
+        "counted": {},  # message ids whose tokens are in
+        "agent_calls": {},  # tool use id of a subagent call -> the turn that made it
+        "agents": {},  # subagent transcript -> how far it was read and what it used
+    }
+
+
+def read_appended(path: Path, offset: int) -> tuple[list[str], int]:
+    """The complete lines written after `offset`, and where they end."""
+    with path.open("rb") as f:
+        f.seek(offset)
+        chunk = f.read()
+    complete = chunk.rfind(b"\n") + 1  # the last line may still be being written
+    if not complete:
+        return [], offset
+    # Not splitlines(): that also splits on characters that can sit inside a JSON string.
+    return chunk[:complete].decode("utf-8", "replace").split("\n"), offset + complete
+
+
+def agent_call(transcript: Path) -> str | None:
+    """The tool use that started a subagent, from the file Claude Code writes beside its transcript."""
+    try:
+        meta = json.loads(transcript.with_suffix(".meta.json").read_text(encoding="utf-8"))
+        return str(meta["toolUseId"])
+    except (OSError, ValueError, KeyError, TypeError):  # fmt: skip
+        return None
+
+
+def read_agents(state: Json, transcript: Path) -> bool:
+    """Count what the session's subagents have used since the last run. True when one had more."""
+    folder = transcript.with_suffix("") / "subagents"
+    grew = False
+    for path in folder.rglob("*.jsonl"):
+        name = path.relative_to(folder).as_posix()
+        seen = state["agents"].setdefault(name, {"offset": 0, "tokens": no_tokens(), "start": None, "call": None})
+        seen["call"] = seen["call"] or agent_call(path)
+        lines, offset = read_appended(path, seen["offset"])
+        grew = grew or offset != seen["offset"]
+        seen["offset"] = offset
+        for record in filter(None, map(parse, lines)):
+            if seen["start"] is None:
+                seen["start"] = epoch(record.get("timestamp"))
+            if record.get("type") == "assistant":
+                count_usage(state["counted"], seen["tokens"], record)
+    return grew
 
 
 def load(transcript: Path) -> Json:
@@ -289,14 +380,11 @@ def load(transcript: Path) -> Json:
             state = empty_state()  # a new format, or a transcript rewritten shorter
     except (OSError, ValueError, KeyError):  # fmt: skip
         state = empty_state()
-    with transcript.open("rb") as f:
-        f.seek(state["offset"])
-        chunk = f.read()
-    complete = chunk.rfind(b"\n") + 1  # the last line may still be being written
-    if complete:
-        # Not splitlines(): that also splits on characters that can sit inside a JSON string.
-        feed(state, chunk[:complete].decode("utf-8", "replace").split("\n"))
-        state["offset"] += complete
+    lines, offset = read_appended(transcript, state["offset"])
+    feed(state, lines)
+    grew = read_agents(state, transcript) or offset != state["offset"]
+    state["offset"] = offset
+    if grew:
         try:
             CACHE.mkdir(parents=True, exist_ok=True)
             temporary = cache.with_suffix(".tmp")
@@ -315,10 +403,38 @@ def shorten(path: str, folder: Any) -> str:
         return path.replace("\\", "/")
 
 
+def turn_of(state: Json, agent: Json) -> int | None:
+    """The turn a subagent belongs to: the one whose call started it, else (a subagent's own
+    subagent) the one under way when it began."""
+    if (turn := state["agent_calls"].get(agent["call"])) is not None:
+        return turn
+    began = agent["start"]
+    if began is None:
+        return None
+    before = [i for i, t in enumerate(state["turns"]) if t["start"] is not None and t["start"] <= began]
+    return before[-1] if before else None
+
+
+def token_counts(state: Json) -> tuple[list[tuple[Json, Json]], Json]:
+    """For each turn its tokens with its subagents' and the subagents' alone; and the session's."""
+    from_agents = [add_tokens(no_tokens(), t["agent_tokens"]) for t in state["turns"]]
+    unplaced = no_tokens()
+    for agent in state["agents"].values():
+        where = turn_of(state, agent)
+        add_tokens(unplaced if where is None else from_agents[where], agent["tokens"])
+    each = [(add_tokens(dict(t["tokens"]), a), a) for t, a in zip(state["turns"], from_agents, strict=True)]
+    total = unplaced
+    for all_of_turn, _agents in each:
+        add_tokens(total, all_of_turn)
+    return each, total
+
+
 def present(state: Json, limit: int) -> Json:
     """The turns newest first, each file listed once with its lines summed."""
     turns: list[Json] = []
-    for turn in reversed(state["turns"][-limit:] if limit else state["turns"]):
+    tokens, total = token_counts(state)
+    shown = list(zip(state["turns"], tokens, strict=True))
+    for turn, (used, by_agents) in reversed(shown[-limit:] if limit else shown):
         merged: dict[str, Json] = {}
         for change in turn["files"]:
             if change["failed"]:
@@ -337,9 +453,17 @@ def present(state: Json, limit: int) -> Json:
                 "commands": turn["commands"],
                 "subagents": turn["subagents"],
                 "reply": turn["reply"],
+                "tokens": used,
+                "agent_tokens": by_agents,
             }
         )
-    return {"cwd": state["cwd"], "title": best_title(state["titles"]), "prompts": len(state["turns"]), "turns": turns}
+    return {
+        "cwd": state["cwd"],
+        "title": best_title(state["titles"]),
+        "prompts": len(state["turns"]),
+        "tokens": total,
+        "turns": turns,
+    }
 
 
 # --- finding the session --------------------------------------------------------------------

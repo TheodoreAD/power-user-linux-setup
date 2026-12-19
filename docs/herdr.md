@@ -139,20 +139,23 @@ with.
 
 The **Session** button in the Estro tab bar opens a panel in the right-hand stack that follows the
 focused terminal. Its **Timeline** tab shows the terminal's Claude Code session as a prompt
-timeline: for each prompt, when it was sent, how long the work took, the files it changed with lines
-added and removed, the commands it ran, the subagents it started and the start of the final reply.
-The newest prompt is open; click another to open it. Its **Plans** tab lists the open plans of the
-repo the terminal is in, from the repo and the plans store: what is in progress, planned or blocked
-first, then the eight most recently updated ideas, each with the date it was created (from its file
-name), the date it was last updated and its open questions. Plans carry dates, not times. It asks
-plan-conveyor's `plans.py`, so that skill has to be installed. Click a plan that has open questions
-to read them. An in-progress plan's dot is solid green when no question is open, so it is ready to
-be worked on, and a hollow amber ring while it waits for your answers. Each plan has a **Start**
-button: it types one line into the focused agent, else the agent pane selected last, unless that
-agent is working or blocked. The line sends it to the skill's `clarify` guide
-(`plans.py guide clarify`), so the agent asks you the plan's open questions one at a time and
-records each answer as you give it. **Session timeline** in the command palette opens the panel as a
-dialog, which works in any layout.
+timeline: for each prompt, when it was sent, how long the work took, the tokens it used, the files
+it changed with lines added and removed, the commands it ran, the subagents it started and the start
+of the final reply. "In" is everything the model read, most of it usually from the cache; open a
+prompt for the uncached, cache-write, cache-read and output counts, and its subagents' share. The
+line under the title totals the session. The counts are what the API reported to Claude Code, so a
+call it does not record, such as writing a compaction summary, is missing. The newest prompt is
+open; click another to open it. Its **Plans** tab lists the open plans of the repo the terminal is
+in, from the repo and the plans store: what is in progress, planned or blocked first, then the eight
+most recently updated ideas, each with the date it was created (from its file name), the date it was
+last updated and its open questions. Plans carry dates, not times. It asks plan-conveyor's
+`plans.py`, so that skill has to be installed. Click a plan that has open questions to read them. An
+in-progress plan's dot is solid green when no question is open, so it is ready to be worked on, and
+a hollow amber ring while it waits for your answers. Each plan has a **Start** button: it types one
+line into the focused agent, else the agent pane selected last, unless that agent is working or
+blocked. The line sends it to the skill's `clarify` guide (`plans.py guide clarify`), so the agent
+asks you the plan's open questions one at a time and records each answer as you give it. **Session
+timeline** in the command palette opens the panel as a dialog, which works in any layout.
 
 It needs no hook and nothing installed in Claude Code. `session_data.py` in the mod's folder reads
 `~/.claude/projects/<folder>/<session>.jsonl`, finds the terminal's session the way `herdr-sessions`

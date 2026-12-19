@@ -63,6 +63,20 @@ function clock(epoch) {
   return epoch == null ? "" : new Date(epoch * 1000).toTimeString().slice(0, 5);
 }
 
+// 940, 1.2k, 45k, 2.31M
+function compact(n) {
+  if (n < 1000) return String(n);
+  if (n < 999_500) return `${(n / 1000).toFixed(n < 9950 ? 1 : 0)}k`;
+  return `${(n / 1e6).toFixed(n < 9_995_000 ? 2 : 1)}M`;
+}
+
+// Everything the model read, cached or not, and everything it wrote.
+function spent(tokens) {
+  return `${compact(tokens.in + tokens.write + tokens.read)} in · ${compact(tokens.out)} out`;
+}
+
+const any = (tokens) => tokens.in + tokens.write + tokens.read + tokens.out > 0;
+
 function totals(turn) {
   const added = turn.files.reduce((n, f) => n + f.added, 0);
   const removed = turn.files.reduce((n, f) => n + f.removed, 0);
@@ -260,7 +274,13 @@ export default class SessionPanel extends View {
       .min_h(0)
       .overflow_y_scrollbar()
       .children(d.turns.map((turn, i) => this.turn(t, turn, i)));
-    return v_flex().flex_1().min_h(0).child(header).child(list);
+    const total = div().px(14).pb(6).text_size(11.5).text_color(t.dim).border_b(1).border_color(t.border);
+    return v_flex()
+      .flex_1()
+      .min_h(0)
+      .child(header)
+      .when(any(d.tokens), (el) => el.child(total.child(`Session: ${spent(d.tokens)} tokens`)))
+      .child(list);
   }
 
   turn(t, turn, index) {
@@ -296,6 +316,9 @@ export default class SessionPanel extends View {
               .child(div().text_color(t.ansi2).child(`+${added}`))
               .child(div().text_color(t.ansi1).child(`−${removed}`)),
           ),
+      )
+      .when(any(turn.tokens), (el) =>
+        el.child(div().text_size(11.5).text_color(t.dim).child(`${spent(turn.tokens)} tokens`)),
       );
     const box = v_flex().id(`turn-box-${turn.id}`).border_b(1).border_color(t.border).child(head);
     return open ? box.child(this.details(t, turn)) : box;
@@ -304,6 +327,19 @@ export default class SessionPanel extends View {
   details(t, turn) {
     const row = (key, ...children) => h_flex().id(key).gap(8).items_center().min_w(0).children(children);
     const body = v_flex().gap(6).px(14).pb(10).text_size(12);
+    if (any(turn.tokens)) {
+      const k = turn.tokens;
+      body.child(
+        div()
+          .text_color(t.muted)
+          .child(
+            `${compact(k.in)} uncached · ${compact(k.write)} cache write · ${compact(k.read)} cache read · ${compact(k.out)} output`,
+          ),
+      );
+      if (any(turn.agent_tokens)) {
+        body.child(div().text_color(t.muted).child(`of which subagents: ${spent(turn.agent_tokens)}`));
+      }
+    }
     for (const [i, f] of turn.files.entries()) {
       body.child(
         row(
