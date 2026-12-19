@@ -401,7 +401,10 @@ export default class SessionPanel extends View {
   }
 
   plan(t, p) {
-    const dot = p.status === "in-progress" ? t.working : p.status === "planned" ? t.accent : p.status.startsWith("blocked") ? t.blocked : t.dim;
+    // An in-progress plan's light says whether it can be worked on: green when no question is open,
+    // amber while it waits for answers.
+    const active = p.questions ? t.working : t.ansi2;
+    const dot = p.status === "in-progress" ? active : p.status === "planned" ? t.accent : p.status.startsWith("blocked") ? t.blocked : t.dim;
     const facts = [
       p.status.startsWith("blocked") ? "blocked" : p.status,
       p.created ? `created ${p.created}` : null,

@@ -280,6 +280,19 @@ def test_a_question_with_brackets_inside_runs_to_its_own_closing_bracket():
     assert sd.open_questions(text) == ["see [the guide](x) and `a[0]`, then decide?", "second"]
 
 
+def test_only_a_tag_that_opens_its_line_outside_a_code_fence_is_a_question():
+    """The panel colours a plan by this count, so prose that mentions the tag must not count."""
+    text = (
+        "Mark each one `[NEEDS CLARIFICATION: like this]` in the body.\n"
+        "```md\n[NEEDS CLARIFICATION: an example in a fence]\n```\n"
+        "- [NEEDS CLARIFICATION: in a list?]\n"
+        "> [NEEDS CLARIFICATION: in a quote?]\n"
+        "1. [NEEDS CLARIFICATION: numbered,\nover lines?]\n"
+        "- [ ] [NEEDS CLARIFICATION: in a task box?]\n"
+    )
+    assert sd.open_questions(text) == ["in a list?", "in a quote?", "numbered, over lines?", "in a task box?"]
+
+
 def test_a_question_that_never_closes_is_ignored_and_a_plan_without_any_has_none():
     assert sd.open_questions("[NEEDS CLARIFICATION: never ends, [nested] still open") == []
     assert sd.open_questions("# Title\n\nNothing open.\n") == []

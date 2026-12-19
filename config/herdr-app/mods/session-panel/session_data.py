@@ -418,6 +418,8 @@ def history(cwd: str, limit: int, running: set[str]) -> list[Json]:
 
 PLAN_DATE = re.compile(r"^(\d{4}-\d{2}-\d{2})-")
 OPEN_QUESTION = "NEEDS CLARIFICATION"
+QUESTION_RE = re.compile(rf"\s*(?:>\s*)*(?:(?:[-*+]|\d+[.)])\s*(?:\[[ xX]\]\s+)?)?(\[){OPEN_QUESTION}:")
+FENCE_RE = re.compile(r"\s*(```|~~~)")
 PLAN_BYTES = 512 * 1024  # a plan is read for its questions up to this size
 
 
@@ -446,6 +448,23 @@ def plan_title(path: str) -> str:
     return PLAN_DATE.sub("", Path(path).stem).replace("-", " ")
 
 
+def question_starts(text: str) -> list[int]:
+    """Where each open question's `[` is, by plan-conveyor's rule (`TAG_RE` in its plans.py): the tag
+    opens its own line, after an optional quote, list marker or task box, outside a code fence.
+    Anywhere else it is a mention of the syntax."""
+    starts: list[int] = []
+    fence: str | None = None
+    offset = 0
+    for line in text.splitlines(keepends=True):
+        if opened := FENCE_RE.match(line):
+            mark = opened.group(1)
+            fence = None if fence == mark else (fence or mark)
+        elif fence is None and (match := QUESTION_RE.match(line)):
+            starts.append(offset + match.start(1))
+        offset += len(line)
+    return starts
+
+
 def open_questions(text: str) -> list[str]:
     """The `[NEEDS CLARIFICATION: ...]` blocks of a plan, each on one line.
 
@@ -453,17 +472,13 @@ def open_questions(text: str) -> list[str]:
     is found by counting brackets, not by the first `]`. One that never closes is ignored."""
     marker = f"[{OPEN_QUESTION}:"
     found: list[str] = []
-    start = 0
-    while (begin := text.find(marker, start)) != -1:
+    for begin in question_starts(text):
         depth = 0
         for end in range(begin, len(text)):
             depth += (text[end] == "[") - (text[end] == "]")
             if depth == 0:
                 found.append(" ".join(text[begin + len(marker) : end].split()))
-                start = end + 1
                 break
-        else:
-            break
     return found
 
 
