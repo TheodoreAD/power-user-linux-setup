@@ -232,6 +232,15 @@ blocked and the 8 most recently updated ideas, and reads each title from the pla
   and 3.12, after `df74540` (it did not parse below 3.14). Not tried: the mod in a Linux Herdr, and
   macOS.
 
+**Tokens per prompt, 2026-12-20**, asked by the user: "could we add the token consumption for each
+step in the session timeline we built?" Input and output per prompt and for the session, the cache
+split and the subagents' share when a prompt is open. Seen in the live panel, and the session total
+matched a separate count of the transcript. A compaction's own call is not recorded, so not counted.
+No cost in money: not asked, and prices change.
+
+- [PITFALL: one model call writes a transcript record per block of its answer, each repeating the
+  same `usage`. Count once per `message.id`, or a session reads about three times too high.]
+
 Smaller facts: a turn's duration is wall time, so a wait on a question to the user counts. A
 session's first prompt in `history` skips housekeeping commands such as `/clear` (`HOUSEKEEPING`);
 extend that set when another one shows up as noise.
