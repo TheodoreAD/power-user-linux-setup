@@ -2763,6 +2763,11 @@ after a reboot (<code>config/herdr-app/patches/better-tabs-panel-memory.patch</c
 <code>ansi</code> list; any terminal colour scheme maps onto those fields. A theme named like a layout shows
 only while that layout is active. The <a href="https://herdr.dev/gallery">gallery</a> has community themes;
 none are installed.</p>
+<p>This repo ships two of its own in <code>config/herdr-app/themes/</code>, installed by <code>inv herdr.install-mods</code>:
+<code>mononoke</code>, a dark forest, and <code>mononoke-mist</code>, a pale morning one. <code>app.theme</code> sets the half of the
+layout&rsquo;s theme that matches the theme&rsquo;s lightness, so choosing both keeps light and dark following
+the system. <code>herdr-app do app.theme '{"name":"graphite"}'</code> and <code>'{"name":"paper"}'</code> go back to what
+Estro started with.</p>
 <h2 id="estro-layout-and-mods">Estro layout and mods</h2>
 <p>Estro is <a href="https://github.com/munza/herdr-mods">munza/herdr-mods</a>&rsquo;s layout: sidebar on the left,
 session in the middle, a 368px right panel with Files, Changes, PRs and Issues, and a status bar
