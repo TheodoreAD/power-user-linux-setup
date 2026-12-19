@@ -1,0 +1,13 @@
+{
+  "place": "none",
+  "title": "Session",
+  "overlay": { "kind": "dialog", "width": 560, "height": 720 },
+  "palette": [
+    {
+      "title": "Session timeline",
+      "command": "mod.open",
+      "args": { "name": "session-panel" },
+      "words": "claude prompts files changed history agent"
+    }
+  ]
+}

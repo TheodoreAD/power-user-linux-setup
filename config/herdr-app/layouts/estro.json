@@ -123,6 +123,18 @@
                         "stack": "panel-body",
                         "target": "issues"
                       }
+                    },
+                    {
+                      "id": "session",
+                      "label": "Session",
+                      "icon": "mods/session-panel/session.svg",
+                      "group": "panels",
+                      "action": {
+                        "type": "panel",
+                        "container": "panel",
+                        "stack": "panel-body",
+                        "target": "session"
+                      }
                     }
                   ]
                 }
@@ -214,6 +226,13 @@
                       "type": "block",
                       "content": {
                         "mod": "issues"
+                      }
+                    },
+                    {
+                      "id": "session",
+                      "type": "block",
+                      "content": {
+                        "mod": "session-panel"
                       }
                     }
                   ],
