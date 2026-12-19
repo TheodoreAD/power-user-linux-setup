@@ -34,6 +34,7 @@ _BLEED = 3  # overlap, so neighbouring pixels leave no seam
 _ASCENT = 900
 _Z_LOW = ((1, 7, "BBB"), (2, 8, "B"), (3, 7, "BBB"))
 _Z_HIGH = ((0, 8, "BBB"), (1, 9, "B"), (2, 8, "BBB"))
+_Z_ROWS, _Z_LEFT = 4, 7  # the corner both take, which an idle pose leaves empty
 
 type Pose = list[str]
 
@@ -71,6 +72,8 @@ def frames(poses: dict[str, Pose], creature: str, state: str) -> tuple[Pose, Pos
     base = poses[f"{creature} {state}"]
     drawn = poses.get(f"{creature} {state} 2")
     if state == "idle":
+        if any(row[_Z_LEFT:].strip(".") for row in base[:_Z_ROWS]):
+            raise ValueError(f"{creature} idle: the top right is the z's, so leave it empty")
         return _with(base, _Z_LOW), drawn or _with(base, _Z_HIGH)
     if drawn:
         return base, drawn
