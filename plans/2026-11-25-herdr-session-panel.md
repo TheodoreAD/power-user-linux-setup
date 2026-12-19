@@ -1,6 +1,6 @@
 ---
 status: in-progress
-updated: 2026-12-19
+updated: 2026-12-20
 source_repo: personal/nexus
 source_session: 23bacece-ee05-4b40-a693-ce9b000ae38e.jsonl
 source_moment: 2026-11-25T14:40:07Z
@@ -266,14 +266,19 @@ plan files do not carry, or recently landed plans too?]
 this PC and its WSL)? `exec` with `on:` runs on that machine, so the Python would have to be
 installed there too.]
 
-[NEEDS CLARIFICATION: which panel is open, and whether any is, is remembered per **space** by Better
-Tabs (`rememberPanels`, `views/panel-memory.js`, keyed by the space's id), including this panel. The
-user asked, 2026-12-19, whether it should be per agent instead. Recommended: no. The panels belong
-to the folder a space holds, and switching agents in one space would resize the reading area each
-time. But the key is the space id, which Restore changes, so every space forgets its panel after a
-reboot. Keying by folder needs a patch to an upstream mod pinned at a reviewed commit. Worth it?
-Answered 2026-12-19: do it together with `plans/2026-12-19-herdr-group-spaces-into-projects.md`, on
-one folder-keyed store, not on its own now.]
+[DECISION: Stays per space, and is now also found by folder, so it survives the new ids a reboot
+brings (`config/herdr-app/patches/better-tabs-panel-memory.patch`, 2026-12-20). Not yet seen across
+a real reboot. (decided 2026-12-20)]
+
+The question as it stood: which panel is open, and whether any is, is remembered per **space** by
+Better Tabs (`rememberPanels`, `views/panel-memory.js`, keyed by the space's id), including this
+panel. The user asked, 2026-12-19, whether it should be per agent instead. Recommended: no. The
+panels belong to the folder a space holds, and switching agents in one space would resize the
+reading area each time. But the key is the space id, which Restore changes, so every space forgets
+its panel after a reboot. Keying by folder needs a patch to an upstream mod pinned at a reviewed
+commit. Worth it? Answered 2026-12-19: do it together with
+`plans/2026-12-19-herdr-group-spaces-into-projects.md`, on one folder-keyed store, not on its own
+now.
 
 ## Recommended direction
 

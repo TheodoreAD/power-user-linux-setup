@@ -100,6 +100,20 @@ And does the focused project follow the focused space?
 The question as it stood: how does a space get a project: drag and drop, a menu on the space, or a
 command in the palette? The user described the Projects tab only for adding and removing.
 
+## Built, 2026-12-20
+
+All of the direction below except the reboot, installed on the Windows PC and documented in
+`docs/herdr.md`, "Projects in the sidebar".
+
+- No gallery mod had anything to borrow: `elied-dev/herdr-agent-columns` has no folders or grouping,
+  and no "Agent folders" mod turned up on GitHub.
+- The rules are tested under node (`tests/unit/test_herdr_projects.py`). Both new views were
+  rendered by `herdr-app check` on a copy with a project, and broken copies failed it.
+- **Not tried:** adding, removing, folding and dragging in the running app (they need a person's
+  clicks), a reboot with projects, a remote machine. With other machines, project headers sit inside
+  each machine's header; that nesting is untried and not a settled choice.
+- **Next:** the user tries it. Then the reboot check.
+
 ## Recommended direction
 
 1. Look at the two gallery mods above, and any other grouping, for code or interaction to borrow.
