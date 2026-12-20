@@ -252,14 +252,20 @@ than before; with one consumer it is a rename. Needs the user's approval to touc
 
 **Done 2026-12-21**, sooner than that decision said: the user, "you may work on the repo tasks repo
 from here, add the js quality stuff as proposed, including 4." repo-tasks `f792bc5` (module, tests,
-shipped config), `f706f38` (`contributing/javascript.md`), released as `v0.11.0` (`00d8cb8`; branch
-and tag pushed, no GitHub Release made). Here: the pin and lock are bumped, `[javascript] roots` is
-declared, `config/herdr-app/biome.json` extends the pulled `biome-base.json`, `tasks/js.py` keeps
-only `js.pull-types`, `javascript` is borrowed so `inv javascript.install` exists, and `quality.yml`
-calls it. Checked end to end before releasing: the new step run through the repo-tasks checkout
-against this repo's real JavaScript (exit 0), and against a deliberately bad file (exit 1).
+shipped config), `f706f38` (`contributing/javascript.md`), released as `v0.11.0` (`00d8cb8`), then
+`d7b92d9` as `v0.11.1` (`931bad0`); branch and tags pushed, no GitHub Release made. Here: the pin
+and lock are bumped, `[javascript] roots` is declared, `config/herdr-app/biome.json` extends the
+pulled `biome-base.json`, `tasks/js.py` keeps only `js.pull-types`, `javascript` is borrowed so
+`inv javascript.install` exists, and `quality.yml` calls it. Checked end to end before releasing:
+the new step run through the repo-tasks checkout against this repo's real JavaScript (exit 0), and
+against a deliberately bad file (exit 1).
 
-- [PITFALL: `configs.pull` now writes a `biome-base.json` into **every** consumer's root, JavaScript
-  or not, and `configs.diff` reports a consumer without it as behind. The other consumers need
-  `inv configs.pull` when they bump to v0.11.0 (`contributing/consumer-sweep.md` in repo-tasks).]
+- [PITFALL: v0.11.0 wrote `biome-base.json` into **every** consumer's root, JavaScript or not, and
+  `configs.diff` called a repo without it behind. The user objected ("other repos shouldn't have the
+  js stuff committed if they don't need it"), so v0.11.1 pulls it only where `[javascript] roots` is
+  declared; v0.11.0 stays as tagged. This repo is on v0.11.1. Other consumers need nothing on a
+  bump.]
+- [DEFERRED: the unbuilt design of `.repo-tasks/` holding the shipped base files, with each repo's
+  config extending them (repo-tasks `plans/2026-12-13-ux-pass-…`, item 4 "Overrides"). It would move
+  `biome-base.json` there and change the path in `config/herdr-app/biome.json`; nothing else.]
 - [DEFERRED: `npm audit` beside `deps.audit`, and a JS test runner: neither is in the gate.]
