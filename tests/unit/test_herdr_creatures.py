@@ -186,4 +186,4 @@ def test_every_mod_that_imports_the_spirits_gets_the_module():
     deployed = {m.path.parent.parent.name for m in herdr.managed_files() if m.path.name == "creature.js"}
 
     assert patched == set(herdr._CREATURE_MODS)
-    assert deployed == patched | set(herdr._OWN_CREATURE_MODS)
+    assert deployed == patched

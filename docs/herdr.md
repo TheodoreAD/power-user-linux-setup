@@ -334,10 +334,11 @@ from that file.
 ## Agent states as forest spirits
 
 An agent's state mark is a small animated creature instead of a spinner, ring or dot: in the
-sidebar, on tabs, in pane headers and in the session panel's header. There are nine (fox, fawn,
-bird, snail, hedgehog, mushroom, frog, sprout, owl), each with an outline of its own, and each agent
-gets one from its address and the seed spirit's last shake, so it is the same one everywhere it
-shows. The colour is still the state's, and so are the pose and the way it moves:
+sidebar, on tabs and in pane headers. The session panel's header has none: the window's own title
+already shows it. There are nine (fox, fawn, bird, snail, hedgehog, mushroom, frog, sprout, owl),
+each with an outline of its own, and each agent gets one from its address and the seed spirit's last
+shake, so it is the same one everywhere it shows. The colour is still the state's, and so are the
+pose and the way it moves:
 
 - **Working** — circles by a pixel.
 - **Needs you** — wide-eyed, pacing to and fro and turning about, in the colour for it. It replaces

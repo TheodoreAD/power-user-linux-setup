@@ -95,7 +95,6 @@ def test_install_mods_updates_this_repos_own_mod_but_not_an_upstream_one(app_hom
     (own / "herdr-sessions" / "mod.json").write_text('{"v": 1}\n', encoding="utf-8")
     monkeypatch.setattr(herdr, "_OWN_MODS_DIR", own)
     monkeypatch.setattr(herdr, "_CREATURE_MODS", ())  # its source is not in the stand-in repo
-    monkeypatch.setattr(herdr, "_OWN_CREATURE_MODS", ())
     monkeypatch.setattr(herdr, "_REPO_ROOT", tmp_path)
     monkeypatch.setattr(deploy, "_REPO_ROOT", tmp_path)
     (tmp_path / "config" / "herdr-app" / "layouts").mkdir(parents=True)

@@ -17,7 +17,6 @@ from typing import TypedDict, cast
 
 _REPO_ROOT = Path(__file__).parent.parent
 _MODS = _REPO_ROOT / "config" / "herdr-app" / "mods"
-_CREATURE_JS = _REPO_ROOT / "config" / "herdr-app" / "shared" / "creature.js"
 _HARNESS = _REPO_ROOT / "tests" / "herdr_panel"
 # Herdr writes its types on every start, so they are the running app's own.
 TYPE_FILE = Path.home() / ".config" / "herdr-app" / "gpui-kit.d.ts"
@@ -52,9 +51,6 @@ def prepare(root: Path, mod: str) -> Path:
     mods = root / "mods"
     for name in {mod, "herdr-sessions", "session-panel"}:  # session-panel's helper loads that mod's
         _ = shutil.copytree(_MODS / name, mods / name, ignore=shutil.ignore_patterns("__pycache__"))
-    views = mods / "session-panel" / "views"
-    views.mkdir(exist_ok=True)
-    _ = shutil.copyfile(_CREATURE_JS, views / "creature.js")
     for module in ("gpui-kit", "gpui-base", "herdr"):
         folder = root / "node_modules" / module
         folder.mkdir(parents=True)

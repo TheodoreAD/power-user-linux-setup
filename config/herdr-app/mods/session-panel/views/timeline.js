@@ -4,7 +4,6 @@
 import { div } from "gpui-kit";
 import { h_flex, TextView, v_flex } from "gpui-base";
 import { agents, theme } from "herdr";
-import { creature } from "./creature.js";
 import { codeChip, languageTag, scriptView, toggle } from "./script.js";
 import { AFTER_GLYPH, fact, glyph, monoFont } from "./glyphs.js";
 import { headerRows } from "./status.js";
@@ -73,18 +72,17 @@ export function timelineView(panel, t) {
         .child(`${d.prompts - d.turns.length} older`),
     );
   }
-  return v_flex().flex_1().min_h(0).child(header(panel, t, d, status)).child(headerRows(t, d)).child(list);
+  return v_flex().flex_1().min_h(0).child(header(panel, t, d)).child(headerRows(t, d)).child(list);
 }
 
-function header(panel, t, d, status) {
-  const spirit = creature(panel.terminal, status);
+// The session's state is not shown here: the creature in the window's own title already says it.
+function header(panel, t, d) {
   return h_flex()
     .px(12)
     .pt(8)
     .pb(6)
     .gap(8)
     .items_center()
-    .child(spirit ?? div().flex_none().w(8).h(8).rounded(4).bg(d.status === "busy" ? t.working : t.idle))
     .child(div().flex_1().min_w(0).truncate().font_semibold().child(d.title ?? "Claude Code session"))
     .child(iconButton("unfold-all", "unfold", "Open every turn", t, (cx) => panel.all(true, cx)))
     .child(iconButton("fold-all", "fold", "Close every turn", t, (cx) => panel.all(false, cx)));
