@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: landed
 updated: 2026-12-20
 ---
 
@@ -30,7 +30,15 @@ Built: what it does is in `docs/herdr.md`, "Session panel", and why in
 - [x] A subagent opens to its calls and report; three were launched here to check it
 - [x] The reply first in a turn, then subagents, then the rest
 - [x] Long scripts and chains open whole in place
-- [ ] Close out: ask the user what to change, then retire this plan
+- [x] A long request (a subagent's prompt) opens whole
+- [x] Close out: the user chose "Expand prompts, close out"
 
-- [UNVERIFIED: a mouse click on a row in the real window; Linux; a bash command in the panel, as
-  this machine's sessions run PowerShell only.]
+## Migrated to
+
+- `docs/herdr.md`, "Session panel": what a command, a script and a subagent show and how they open.
+- `contributing/session-panel.md`: the user's asks, why the splitter is our own, the order of a
+  turn's sections and the two subagent traps.
+- `plans/2026-12-20-herdr-session-panel-remote-and-later.md`: what is unchecked and what the Reply
+  leaves out.
+
+Not migrated: the step list, which the code and the commits say better.
