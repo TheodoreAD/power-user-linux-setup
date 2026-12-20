@@ -2,5 +2,11 @@
   "// why": "The files with every parameter annotated, checked with noImplicitAny on. Add a file here once it is annotated; tsconfig.json checks the rest more loosely.",
   "extends": "./tsconfig.json",
   "compilerOptions": { "noImplicitAny": true },
-  "include": ["types/*.d.ts", "mods/tsukimori-forest/**/*.js", "shared/**/*.js"]
+  "include": [
+    "types/*.d.ts",
+    "mods/tsukimori-forest/**/*.js",
+    "shared/**/*.js",
+    "mods/herdr-sessions/**/*.js",
+    "mods/session-panel/**/*.js"
+  ]
 }

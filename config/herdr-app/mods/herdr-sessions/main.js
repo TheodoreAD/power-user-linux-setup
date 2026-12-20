@@ -16,12 +16,25 @@ import { appHome, checking, closeOverlay, exec, nextCommand, notify, openOverlay
 const SAVE_EVERY_MS = 120_000;
 const NAMING_OFF = "naming-off";
 
+/** @typedef {import("herdr").ExecResult} ExecResult */
+/** @typedef {import("herdr").HexColour} HexColour */
+/** @typedef {import("gpui-kit").Context} Cx */
+/** @typedef {{ dialog?: boolean, text?: string, overlay: string }} Props What the layout or openOverlay gave this copy. */
+
+// props() is typed `any` by Herdr; it is an object, or nothing, and these are its keys.
+const viewProps = () => /** @type {Props} */ (props() ?? {});
+
 // uv picks a Python of at least the helper's floor on every OS. A bare `python` won't do: on
 // Windows it can be a PowerShell shim, which exec cannot start.
+/** @param {string[]} args */
 function helper(...args) {
   return python("herdr_sessions.py", ...args);
 }
 
+/**
+ * @param {string} file
+ * @param {string[]} args
+ */
 function python(file, ...args) {
   const script = `${appHome()}/mods/herdr-sessions/${file}`;
   return exec("uv", ["run", "--no-project", "--python", ">=3.11", "--color", "never", script, ...args], {
@@ -29,17 +42,22 @@ function python(file, ...args) {
   });
 }
 
+/** @param {ExecResult} r */
 function firstLine(r) {
   return (r.stderr.trim() || r.stdout.trim()).split("\n").pop() ?? `exit code ${r.code}`;
 }
 
 export default class HerdrSessions extends View {
+  /**
+   * @param {unknown} _props
+   * @param {import("gpui-kit").AsyncContext} cx
+   */
   init(_props, cx) {
     // props(), not init's argument: an overlay's props reach the view through props() only. A
     // dialog copy that took itself for the status bar copy would start a second save timer and a
     // second command loop, and Restore would then run twice.
     this.handle = cx.focus_handle();
-    if (props()?.dialog) {
+    if (viewProps().dialog) {
       this.handle.focus();
       return;
     }
@@ -63,6 +81,10 @@ export default class HerdrSessions extends View {
     });
   }
 
+  /**
+   * @param {Cx} cx
+   * @param {boolean} announce
+   */
   save(cx, announce) {
     if (this.busy) return;
     this.busy = true;
@@ -84,6 +106,10 @@ export default class HerdrSessions extends View {
   }
 
   // `asked` is from the palette: it names every session now, even while the timer's naming is off.
+  /**
+   * @param {Cx} cx
+   * @param {boolean} asked
+   */
   name(cx, asked) {
     if (this.naming || (!asked && localStorage.getItem(NAMING_OFF))) return;
     this.naming = true;
@@ -101,6 +127,7 @@ export default class HerdrSessions extends View {
     });
   }
 
+  /** @param {Cx} cx */
   toggleNaming(cx) {
     const off = !localStorage.getItem(NAMING_OFF);
     if (off) localStorage.setItem(NAMING_OFF, "1");
@@ -116,6 +143,7 @@ export default class HerdrSessions extends View {
   // After a boot, open the Restore dialog by itself when there is something to restore. The
   // helper answers nonzero only once per boot, so a mod reload or a reopened window doesn't ask
   // again; Restore sessions in the palette still works any time.
+  /** @param {Cx} cx */
   offerOnce(cx) {
     cx.spawn(async (cx) => {
       const r = await helper("pending", "--once");
@@ -123,6 +151,7 @@ export default class HerdrSessions extends View {
     });
   }
 
+  /** @param {Cx} cx */
   preview(cx) {
     cx.spawn(async () => {
       const r = await helper("restore", "--dry-run");
@@ -140,6 +169,7 @@ export default class HerdrSessions extends View {
     });
   }
 
+  /** @param {Cx} cx */
   restore(cx) {
     if (this.busy) return;
     this.busy = true;
@@ -158,13 +188,14 @@ export default class HerdrSessions extends View {
   }
 
   confirm() {
-    closeOverlay(props().overlay);
+    closeOverlay(viewProps().overlay);
     run("herdr-sessions.restore-now");
   }
 
+  /** @param {Cx} _cx */
   render(_cx) {
     const t = theme();
-    const p = props() ?? {};
+    const p = viewProps();
     if (p.dialog) return this.dialog(t, p);
     return h_flex()
       .id("herdr-sessions")
@@ -182,7 +213,18 @@ export default class HerdrSessions extends View {
       .child(div().truncate().child(this.label));
   }
 
+  /**
+   * @param {Record<string, HexColour>} t
+   * @param {Props} p
+   */
   dialog(t, p) {
+    /**
+     * @param {string} id
+     * @param {string} label
+     * @param {HexColour} bg
+     * @param {HexColour} fg
+     * @param {() => void} onClick
+     */
     const button = (id, label, bg, fg, onClick) =>
       h_flex()
         .id(id)
@@ -203,7 +245,7 @@ export default class HerdrSessions extends View {
       .track_focus(this.handle)
       .on_key_down((e, cx) => {
         if (e.key === "enter") this.confirm();
-        else if (e.key === "escape") closeOverlay(props().overlay);
+        else if (e.key === "escape") closeOverlay(viewProps().overlay);
         else return;
         cx.stop_propagation();
       })
@@ -240,7 +282,7 @@ export default class HerdrSessions extends View {
           .justify_end()
           .gap(8)
           .text_size(12)
-          .child(button("no", "Cancel", t.raised, t.foreground, () => closeOverlay(props().overlay)))
+          .child(button("no", "Cancel", t.raised, t.foreground, () => closeOverlay(viewProps().overlay)))
           .child(button("yes", "Restore", t.solid, t.solid_foreground, () => this.confirm())),
       );
   }

@@ -9,6 +9,7 @@ import { settings } from "herdr";
 
 const PIXEL = 2; // px for one pixel
 
+/** @type {Record<"dark" | "light", Record<string, import("herdr").HexColour>>} */
 const PALETTE = {
   // Leaf, moss, stem, cap, firefly, orange, white, deep hide; then the boar's browns (b, u, h), ruff
   // (e), snout (n) and dark (k), its eye (r); the bear's blue-greys (g, j, i) and muzzle (t); ivory
@@ -67,7 +68,10 @@ const PALETTE = {
   },
 };
 
+/** @typedef {{ from: number, name: string, rows: string[] }} Creature */
+
 // Least cost first. `from` is a turn's cost in USD at list prices.
+/** @type {Creature[]} */
 export const CREATURES = [
   {
     from: 0,
@@ -193,11 +197,14 @@ export const CREATURES = [
   },
 ];
 
+/** @param {number | null | undefined} usd */
 export const creatureFor = (usd) => CREATURES.findLast((c) => (usd ?? 0) >= c.from) ?? CREATURES[0];
 
+/** @param {number} usd */
 export function sprig(usd) {
   const { rows } = creatureFor(usd);
   const colours = PALETTE[settings().dark ? "dark" : "light"];
+  /** @type {[x: number, y: number, width: number, key: string][]} */
   const runs = [];
   rows.forEach((row, y) => {
     for (let x = 0; x < row.length; ) {

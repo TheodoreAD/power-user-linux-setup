@@ -391,9 +391,9 @@ in the real window, a mod listens with `nextCommand()`, so `herdr-app do session
 The JavaScript is formatted, linted and type-checked by the repo's gate (`inv js.check`, run by
 `inv quality.check`): Biome, and `tsc --checkJs` against copies of Herdr's own type files. Types are
 JSDoc comments, so the files stay plain JavaScript that Herdr loads as they are, with no build step.
-The forest mod and `shared/` are fully annotated and held to `noImplicitAny`
-(`config/herdr-app/tsconfig.strict.json`); the other mods are checked more loosely until they are
-annotated. See
+Every mod of this repo's and `shared/` are fully annotated and held to `noImplicitAny`
+(`config/herdr-app/tsconfig.strict.json`). `additions/` is checked by Biome only: it imports files
+that exist only inside the upstream mods, so it needs them vendored first. See
 [CONTRIBUTING.md](https://github.com/TheodoreAD/power-user-linux-setup/blob/master/CONTRIBUTING.md)
 for the tasks.
 

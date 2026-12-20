@@ -32,6 +32,15 @@ import {
   whole,
 } from "./ui.js";
 
+/** @typedef {import("../main.js").default} Panel */
+/** @typedef {import("./types.js").Theme} Theme */
+/** @typedef {import("./types.js").Turn} Turn */
+/** @typedef {import("./types.js").Call} Call */
+/** @typedef {import("./types.js").FileChange} FileChange */
+/** @typedef {import("gpui-kit").Element} Element */
+/** @typedef {import("gpui-kit").Context} Cx */
+/** @typedef {import("herdr").HexColour} Colour */
+
 // A long list shows its first and last rows, and an open one wherever it is, with `⋯` for the rest.
 const HEAD_ROWS = 3;
 const TAIL_ROWS = 3;
@@ -56,8 +65,13 @@ const SECTIONS = [
   { key: "look", title: "Explored", icon: "search", kinds: ["read", "search", "web"] },
   { key: "other", title: "Other", icon: "other", kinds: ["ask", "other"] },
 ];
+/** @param {string} kind */
 const sectionOf = (kind) => SECTIONS.find((s) => s.kinds.includes(kind));
 
+/**
+ * @param {Panel} panel
+ * @param {Theme} t
+ */
 export function timelineView(panel, t) {
   if (!panel.data) {
     return div()
@@ -106,6 +120,11 @@ export function timelineView(panel, t) {
 }
 
 // The session's state is not shown here: the creature in the window's own title already says it.
+/**
+ * @param {Panel} panel
+ * @param {Theme} t
+ * @param {import("./types.js").SessionData} d
+ */
 function header(panel, t, d) {
   return h_flex()
     .px(12)
@@ -126,6 +145,7 @@ function header(panel, t, d) {
 }
 
 // The creature a turn's cost picks, saying on hover what it stands for.
+/** @param {Turn} turn */
 function spentCreature(turn) {
   const k = turn.tokens;
   const cached = input(k) ? Math.round((100 * k.read) / input(k)) : 0;
@@ -135,6 +155,13 @@ function spentCreature(turn) {
 
 // What separates a turn from the one before it, and says what it was: its creature, when it began,
 // what it cost, what it did, and how long nothing happened before it.
+/**
+ * @param {Panel} _panel
+ * @param {Theme} t
+ * @param {Turn} turn
+ * @param {Turn | undefined} older
+ * @param {boolean} running
+ */
 function delimiter(_panel, t, turn, older, running) {
   const idle = older?.start != null && turn.start != null ? turn.start - (older.start + (older.seconds ?? 0)) : 0;
   return h_flex()
@@ -169,6 +196,13 @@ function delimiter(_panel, t, turn, older, running) {
     );
 }
 
+/**
+ * @param {Panel} panel
+ * @param {Theme} t
+ * @param {Turn} turn
+ * @param {number} index
+ * @param {import("herdr").Status | undefined} status
+ */
 function turnBlock(panel, t, turn, index, status) {
   const open = panel.isOpen(turn.id, index === 0);
   const running = index === 0 && status === "working";
@@ -236,8 +270,10 @@ function turnBlock(panel, t, turn, index, status) {
 
 // The start of a long reply: its lines until they would fill REPLY_ROWS rows of the panel, or null
 // when all of it is hardly more than that.
+/** @param {string} text */
 function clipped(text) {
   const lines = text.split("\n");
+  /** @param {string} line */
   const tall = (line) => Math.max(1, Math.ceil(line.length / ROW_CHARS));
   if (lines.reduce((rows, line) => rows + tall(line), 0) <= REPLY_ROWS + 3) return null;
   const kept = [];
@@ -254,6 +290,11 @@ function clipped(text) {
 }
 
 // The last reply, set as the prompt is, with its own mark where the prompt has its chevron.
+/**
+ * @param {Panel} panel
+ * @param {Theme} t
+ * @param {Turn} turn
+ */
 function replied(panel, t, turn) {
   const key = `${turn.id}:reply`;
   const long = clipped(turn.reply);
@@ -286,7 +327,13 @@ function replied(panel, t, turn) {
     );
 }
 
+/**
+ * @param {Theme} t
+ * @param {Turn} turn
+ * @param {boolean} running
+ */
 function turnStats(t, turn, running) {
+  /** @param {string} kind */
   const count = (kind) => turn.calls.filter((c) => c.kind === kind).length;
   const commands = count("shell");
   const subagents = count("agent");
@@ -295,6 +342,7 @@ function turnStats(t, turn, running) {
   const removed = turn.files.reduce((n, f) => n + f.removed, 0);
   const k = turn.tokens;
   const value = valueColor(t);
+  /** @type {Element[]} */
   const stats = [];
   if (turn.seconds != null) {
     stats.push(
@@ -350,7 +398,13 @@ function turnStats(t, turn, running) {
 
 // The shape of a turn's work: one segment per run of calls of the same kind, wider for longer
 // runs. A click opens the run's first call.
+/**
+ * @param {Panel} panel
+ * @param {Theme} t
+ * @param {Turn} turn
+ */
 function ribbon(panel, t, turn) {
+  /** @type {{ kind: import("./types.js").Kind, failed: boolean, calls: Call[] }[]} */
   const runs = [];
   for (const call of turn.calls) {
     const last = runs[runs.length - 1];
@@ -385,6 +439,17 @@ function ribbon(panel, t, turn) {
 }
 
 // A line of the explorer: a chevron when it opens, an icon, what it is, and what trails it.
+/**
+ * @param {string} key
+ * @param {Theme} t
+ * @param {object} spec
+ * @param {boolean | null} [spec.open] Null when the row does not open.
+ * @param {string} spec.name The icon.
+ * @param {Colour} spec.color
+ * @param {Element} spec.main
+ * @param {Element[]} [spec.trailing]
+ * @param {(cx: Cx) => void} [spec.onClick]
+ */
 function row(key, t, { open = null, name, color, main, trailing = [], onClick }) {
   return (
     h_flex()
@@ -425,11 +490,23 @@ function row(key, t, { open = null, name, color, main, trailing = [], onClick })
 }
 
 // Indented under a guide line, the way a file tree draws depth.
+/**
+ * @param {Theme} t
+ * @param {Element[]} children
+ */
 const branch = (t, children) => v_flex().ml(9).pl(7).border_l(1).border_color(t.border).min_w(0).children(children);
 
+/**
+ * @param {Theme} t
+ * @param {string | number} text
+ */
 const badge = (t, text) =>
   div().flex_none().px(5).rounded(7).bg(t.raised).text_size(10.5).text_color(t.muted).child(String(text));
 
+/**
+ * @param {string} key
+ * @param {string} text
+ */
 const markdown = (key, text) =>
   div()
     .id(key)
@@ -438,6 +515,11 @@ const markdown = (key, text) =>
     .child(TextView.markdown(`md-${key}`, text).w_full().min_w(0).scrollable(false).selectable(true));
 
 // What was said in the turn before its last reply, folded under it, newest first.
+/**
+ * @param {Panel} panel
+ * @param {Theme} t
+ * @param {Turn} turn
+ */
 function earlier(panel, t, turn) {
   const said = turn.earlier ?? [];
   if (!said.length) return [];
@@ -463,6 +545,11 @@ function earlier(panel, t, turn) {
   return nodes;
 }
 
+/**
+ * @param {Panel} panel
+ * @param {Theme} t
+ * @param {Turn} turn
+ */
 function tree(panel, t, turn) {
   const body = v_flex().px(8).pt(2).pb(6).text_size(12).min_w(0);
   for (const section of SECTIONS) {
@@ -516,11 +603,25 @@ function tree(panel, t, turn) {
 
 // Which rows a shortened list keeps. A gap of a single row is kept too: its `⋯` would take as much
 // room as the row.
+/**
+ * @template T
+ * @param {T[]} items
+ * @param {number} head
+ * @param {number} tail
+ * @param {(item: T) => boolean} isOpen
+ */
 function visible(items, head, tail, isOpen) {
   const keep = items.map((item, i) => i < head || i >= items.length - tail || isOpen(item));
   return keep.map((kept, i) => kept || (keep[i - 1] !== false && keep[i + 1] !== false));
 }
 
+/**
+ * @param {Theme} t
+ * @param {string} key
+ * @param {string} mark
+ * @param {string} label
+ * @param {(cx: Cx) => void} onClick
+ */
 function ellipsis(t, key, mark, label, onClick) {
   return h_flex()
     .id(key)
@@ -538,14 +639,34 @@ function ellipsis(t, key, mark, label, onClick) {
     .child(label);
 }
 
+/**
+ * @param {Panel} panel
+ * @param {Theme} t
+ * @param {string} allKey
+ * @param {number} n
+ * @param {number} hidden
+ */
 const more = (panel, t, allKey, n, hidden) =>
   ellipsis(t, `more-${allKey}-${n}`, "⋯", `${hidden} more`, (cx) => panel.toggle(allKey, false, cx));
+/**
+ * @param {Panel} panel
+ * @param {Theme} t
+ * @param {string} allKey
+ */
 const fewer = (panel, t, allKey) => ellipsis(t, `less-${allKey}`, "⌃", "fewer", (cx) => panel.toggle(allKey, true, cx));
 
 // The rows of a list of calls: all of them once asked for, else its two ends and what is open.
+/**
+ * @param {Panel} panel
+ * @param {Theme} t
+ * @param {string} allKey
+ * @param {Call[]} calls
+ * @param {(call: Call) => Element} draw
+ */
 function truncated(panel, t, allKey, calls, draw) {
   const keep = visible(calls, HEAD_ROWS, TAIL_ROWS, (call) => panel.isOpen(call.id, false));
   const all = panel.isOpen(allKey, false);
+  /** @type {Element[]} */
   const nodes = [];
   let hidden = 0;
   let gaps = 0;
@@ -564,16 +685,25 @@ function truncated(panel, t, allKey, calls, draw) {
   return nodes;
 }
 
+/** @param {string} path */
 const folderOf = (path) => path.slice(0, Math.max(0, path.lastIndexOf("/")));
 
 // These changed files under their folders.
+/**
+ * @param {Panel} panel
+ * @param {Theme} t
+ * @param {Turn} turn
+ * @param {FileChange[]} shown
+ */
 function folders(panel, t, turn, shown) {
+  /** @type {Map<string, (FileChange & { name: string })[]>} */
   const grouped = new Map();
   for (const f of shown) {
     const folder = folderOf(f.path);
     if (!grouped.has(folder)) grouped.set(folder, []);
     grouped.get(folder).push({ ...f, name: f.path.slice(f.path.lastIndexOf("/") + 1) });
   }
+  /** @type {Element[]} */
   const nodes = [];
   for (const [folder, files] of grouped) {
     const rows = files.map((f) => fileNode(panel, t, turn, f));
@@ -604,6 +734,11 @@ function folders(panel, t, turn, shown) {
 }
 
 // Lines added and removed; a side with none says nothing.
+/**
+ * @param {Theme} t
+ * @param {number} added
+ * @param {number} removed
+ */
 function lineCounts(t, added, removed) {
   return h_flex()
     .flex_none()
@@ -616,6 +751,12 @@ function lineCounts(t, added, removed) {
 // How large a change is, on one scale for every file: every segment is filled at FULL_CHANGE lines.
 // The count grows with lines to the power 0.4, so 1, 10, 100 and 1000 lines all look different; the
 // green and red segments are the shares of added and removed lines.
+/**
+ * @param {Theme} t
+ * @param {string} key
+ * @param {number} added
+ * @param {number} removed
+ */
 function changeBar(t, key, added, removed) {
   const lines = added + removed;
   const sides = Number(added > 0) + Number(removed > 0);
@@ -639,6 +780,12 @@ function changeBar(t, key, added, removed) {
     );
 }
 
+/**
+ * @param {Panel} panel
+ * @param {Theme} t
+ * @param {Turn} turn
+ * @param {FileChange & { name: string }} f
+ */
 function fileNode(panel, t, turn, f) {
   const key = `${turn.id}:file:${f.path}`;
   const open = panel.isOpen(key, false);
@@ -667,6 +814,10 @@ function fileNode(panel, t, turn, f) {
 }
 
 // A path as inline code on a ground of its own, cut from the left: its end says the most.
+/**
+ * @param {Theme} t
+ * @param {string} path
+ */
 function pathChip(t, path) {
   const color = t.ansi4;
   return div()
@@ -682,8 +833,14 @@ function pathChip(t, path) {
 }
 
 // What a look at the project was at: a path, or a pattern and where it was searched for.
+/**
+ * @param {Theme} t
+ * @param {Call} call
+ * @param {boolean} failed
+ */
 function looked(t, call, failed) {
   const [pattern, where] = call.label.split("  in ");
+  /** @type {Element[]} */
   const nodes = [];
   if (call.kind === "search") {
     const pieces = call.spans ?? [["rx", pattern]];
@@ -705,6 +862,11 @@ function looked(t, call, failed) {
     .children(nodes);
 }
 
+/**
+ * @param {Panel} panel
+ * @param {Theme} t
+ * @param {Call} call
+ */
 function callNode(panel, t, call) {
   const open = panel.isOpen(call.id, false);
   const failed = call.failed;
@@ -732,6 +894,7 @@ function callNode(panel, t, call) {
         .text_color(failed ? t.ansi1 : t.muted)
         .child(call.desc || call.label),
     );
+  /** @type {Element[]} */
   const trailing = [];
   for (const lang of call.runs ?? []) trailing.push(languageTag(t, lang));
   if (call.agent?.model) trailing.push(badge(t, call.agent.model));
@@ -754,9 +917,20 @@ function callNode(panel, t, call) {
   return node;
 }
 
+/**
+ * @param {Theme} t
+ * @param {string} text
+ */
 const waiting = (t, text) => div().py(4).pl(16).text_color(t.dim).child(text);
 
 // A monospace block with its buttons in the top right corner.
+/**
+ * @param {Theme} t
+ * @param {string} key
+ * @param {string} text
+ * @param {Colour} color
+ * @param {Element[]} [buttons]
+ */
 function codeBlock(t, key, text, color, buttons = []) {
   return div()
     .id(key)
@@ -777,6 +951,14 @@ function codeBlock(t, key, text, color, buttons = []) {
 }
 
 // What was asked, as text: its start, and all of it once asked for.
+/**
+ * @param {Panel} panel
+ * @param {Theme} t
+ * @param {string} key
+ * @param {string} text
+ * @param {Colour} color
+ * @param {Element[]} buttons
+ */
 function asked(panel, t, key, text, color, buttons) {
   const lines = text.split("\n");
   let start = lines.slice(0, INLINE_ASKED).join("\n");
@@ -794,6 +976,11 @@ function asked(panel, t, key, text, color, buttons) {
 }
 
 // A call opened in place: what was asked for and what came back.
+/**
+ * @param {Panel} panel
+ * @param {Theme} t
+ * @param {Call} call
+ */
 function detail(panel, t, call) {
   const found = panel.details.get(call.id);
   if (!found?.data) return waiting(t, found?.message ?? "Reading…");
@@ -848,6 +1035,11 @@ function detail(panel, t, call) {
 
 // A subagent opened: how long it took and what it used, what it was asked, its own calls, each
 // opening like any other, and what it reported.
+/**
+ * @param {Panel} panel
+ * @param {Theme} t
+ * @param {Call} call
+ */
 function subagent(panel, t, call) {
   const a = call.agent;
   const found = panel.details.get(call.id);
@@ -926,6 +1118,13 @@ function subagent(panel, t, call) {
   );
 }
 
+/**
+ * @param {Panel} panel
+ * @param {Theme} t
+ * @param {string} key
+ * @param {string} tooltip
+ * @param {string} text
+ */
 function copyButton(panel, t, key, tooltip, text) {
   const done = panel.copied === key;
   return iconButton(`copy-${key}`, done ? "check" : "copy", done ? "Copied" : tooltip, t, (cx) =>
@@ -934,6 +1133,11 @@ function copyButton(panel, t, key, tooltip, text) {
 }
 
 // One edit's changed lines.
+/**
+ * @param {Panel} panel
+ * @param {Theme} t
+ * @param {Call} call
+ */
 function diff(panel, t, call) {
   const found = panel.details.get(call.id);
   if (!found?.data) return waiting(t, found?.message ?? "Reading…");

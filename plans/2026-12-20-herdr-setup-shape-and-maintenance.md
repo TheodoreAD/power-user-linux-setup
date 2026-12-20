@@ -95,11 +95,11 @@ friend's machine, at the price of building and publishing binaries per OS.
   pyrefly, pytest, C901.
 - **JavaScript**: the interface. **No formatter, linter or type check at all.** Behaviour is tested
   by running the mods under node with stand-ins (`tasks/herdr_preview.py`), skipped without node.
-- **TypeScript**: none written, and none planned: JSDoc types in plain .js give the same checking
-  with no build step (inv js.types). The app drops type declarations and a strict `jsconfig.json`
-  into every mod folder, so `tsc --checkJs` works with nothing added. Measured 2026-12-20:
-  session-panel 388 errors, 342 of them missing parameter types; 17 with that rule off; Branch
-  PR 185.
+- **TypeScript**: none written, and none planned (the user, 2026-12-21: stay with the current
+  setup): JSDoc types in plain .js give the same checking with no build step (inv js.types). The app
+  drops type declarations and a strict `jsconfig.json` into every mod folder, so `tsc --checkJs`
+  works with nothing added. Measured 2026-12-20: session-panel 388 errors, 342 of them missing
+  parameter types; 17 with that rule off; Branch PR 185.
 - **Go**: Branch PR's helper (upstream), built on install.
 - **JSON, patch, text art**: layout, themes, six patches, the creature maps.
 
@@ -135,9 +135,8 @@ friend's machine, at the price of building and publishing binaries per OS.
       `tsc --checkJs`, pinned by `config/herdr-app/package-lock.json`. The forest mod and `shared/`
       are annotated (JSDoc) and held to `noImplicitAny` by `tsconfig.strict.json`; the rest is
       checked loosely (26 real errors fixed, 654 missing parameter types remain)
-- [ ] Annotate the other mods file by file and add each to `tsconfig.strict.json`: session-panel
-      (`views/timeline.js` is 168 of the errors), herdr-sessions, then `additions/` (needs the
-      upstream mods vendored first, as it imports files only they have)
+- [x] Annotated session-panel and herdr-sessions (2026-12-21): both strict. Left: `additions/`,
+      which imports upstream-only files and needs the upstream mods vendored first
 - [ ] Move the JS gate into repo-tasks as a `quality` step that no-ops without JavaScript, then
       delete `_extend_quality_gate` from `tasks/__init__.py`. Another repo: needs the user's
       approval
@@ -215,3 +214,38 @@ carries the panel buttons (Files, Changes, PRs, Issues, Session), because Better
 - Better Tabs had no such setting, so a patch adds a 	abs: false prop and the layout sets it. Seen
   in the running window. Lost with the strip: drag to reorder, the tab's close button and
   right-click menu.
+
+## Moving the JavaScript gate into repo-tasks, asked 2026-12-21
+
+The user: "what would involve moving the quality gates to repo tasks?" Read from the repo-tasks
+checkout (v0.10.0, `src/repo_tasks/quality.py`, `AGENTS.md`, `repo-tasks.toml`); nothing was changed
+there, and a change there needs the user's approval.
+
+**What repo-tasks has to gain**
+
+1. A module, `javascript.py` (one module per facility), with `js_check` and `js_apply` tasks in the
+   `quality` namespace, added to `quality._CHECKS` and to `fix`'s `pre`, so `check`, `fix` and
+   `precommit` carry them for every consumer. Like `shell_check`, they must **no-op cleanly** with
+   no JavaScript, so no consumer opts out and none needs Node.
+2. A way to find the JavaScript. Declared, not derived: a
+   `[javascript] roots = ["config/herdr-app"]` in the consumer's `repo-tasks.toml`.
+   `contributing/consumer-sweep.md` there records three derived lists that each assumed a path shape
+   some consumer lacked.
+3. An install task (`npm ci --ignore-scripts` in each root) and a clear `require_tool`-style message
+   when `node_modules` is missing. `inv dev-env.setup` there should call it when roots exist.
+4. Shared config, if any: the formatter settings could ship as a canonical `biome-base.json`
+   (`configs.pull` already ships ruff, dprint and pytest ones), but `include` globs and the strict
+   type list are per repo, so those stay in the consumer.
+5. Tests with a fake JS project, a `contributing/` note on why Biome and `tsc` were picked and what
+   was rejected, `README.md`, then a release (v0.11.0).
+
+**What this repo then does**: bumps the pin (`pyproject.toml` tag plus
+`inv deps.lock --package repo-tasks`), adds `[javascript]` to `repo-tasks.toml`, deletes
+`_extend_quality_gate` from `tasks/__init__.py` and the generic tasks from `tasks/js.py`, keeping
+only `js.pull-types`, which is Herdr-specific. `quality.yml` still needs its `setup-node` step; a
+shared workflow in repo-tasks would need that step made conditional.
+
+**Cost and timing**: about one module of 150 lines, its tests, docs and a release, then one bump per
+consumer. The gain is one more repo for free: the planned `herdr-tsukimori` repo has Python and
+JavaScript, so it is the second consumer. [DECISION: do the move when that repo is created rather
+than before; with one consumer it is a rename. Needs the user's approval to touch repo-tasks.]

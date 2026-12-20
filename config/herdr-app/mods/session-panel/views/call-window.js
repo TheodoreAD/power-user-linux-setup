@@ -6,7 +6,21 @@ import { div } from "gpui-kit";
 import { closeOverlay, theme } from "herdr";
 import { answer, codeFont, errorText, helper, icon, iconButton, KIND_ICON, kindColor } from "./ui.js";
 
+/** @typedef {{ session: string, call: string, title?: string, overlay: string }} CallProps */
+
+/**
+ * What the window draws from: filled in once the helper has answered.
+ * @typedef {object} CallWin
+ * @property {CallProps} props
+ * @property {import("gpui-base").EditorState | null} state
+ * @property {import("./types.js").CallDetail | null} detail
+ * @property {string} text
+ * @property {string} message
+ * @property {boolean} copied
+ */
+
 // What the dialog's one editor holds: the request, then what came back.
+/** @param {import("./types.js").CallDetail} d */
 function whole(d) {
   const asked = d.diff ? d.diff.map(([sign, text]) => (sign === "@" ? "⋯" : `${sign} ${text}`)).join("\n") : d.input;
   const prompt = d.kind === "shell" ? `$ ${asked}` : asked;
@@ -14,9 +28,16 @@ function whole(d) {
 }
 
 // Starts reading the call and returns what the window draws from.
+/**
+ * @param {CallProps} given
+ * @param {import("gpui-kit").AsyncContext} cx
+ * @returns {CallWin}
+ */
 export function openCallWindow(given, cx) {
+  /** @type {CallWin} */
   const win = { props: given, state: null, detail: null, text: "", message: "Reading…", copied: false };
   cx.spawn(async (cx) => {
+    /** @type {import("./types.js").Answer<{ calls?: import("./types.js").CallDetail[] }>} */
     let result;
     try {
       result = answer(await helper("call", "--id", given.session, "--call", given.call, "--full"));
@@ -45,6 +66,10 @@ export function openCallWindow(given, cx) {
   return win;
 }
 
+/**
+ * @param {CallWin} win
+ * @param {import("./types.js").Theme} t
+ */
 export function callWindowView(win, t) {
   const d = win.detail;
   const head = h_flex()
