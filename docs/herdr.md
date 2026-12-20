@@ -135,6 +135,20 @@ from herdr-core's API (`doc.get` and `terminal.list` over `hc connect`). The mod
 with `uv run --no-project --python '>=3.11'`, so `uv` must be on the PATH Herdr's server started
 with.
 
+## Tabs named after what their session is doing
+
+Claude Code titles a session once, from its first prompt. The herdr-sessions mod renames a tab when
+its session has moved on: after each two-minute save, a session with three new requests, or one and
+twenty minutes, is named again by Claude's small model from its last requests, at most three a run.
+It is on unless you run **Turn session auto-naming on or off** from the palette; **Name sessions
+now** names them all at once.
+
+- **A name you typed is left alone**, and so is a session you named with `/rename`. Rename a tab to
+  nothing to hand it back.
+- **It spends from your plan.** A call is about 1,100 tokens of Haiku, $0.0003 at list prices, run
+  as `claude -p` with no tools, settings or saved session.
+- `namer.py --dry-run`, beside the mod, says what would be named and why not the rest.
+
 ## Session panel
 
 The **Session** button in the Estro tab bar opens a panel in the right-hand stack that follows the
@@ -345,17 +359,17 @@ updated on every run. The layout is seeded: a machine that has it keeps its copy
 `layouts/estro.json` and re-run to take a newer one. Branch PR's Go helper is built with
 `GOTOOLCHAIN=local`.
 
-| **Mod**                | **What it does**                                                            | **Review verdict**                                                                                                                                        |
-| ---------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **better-sidebar**     | Spaces with branch, PR status icon and number, nested worktrees             | Safe. Runs `git`/`gh` read-only, at most once a minute per checkout. github.com remotes only                                                              |
-| **better-tabs**        | Draggable, wrapping tabs plus the panel toolbar                             | Safe. Only Herdr's own commands                                                                                                                           |
-| **better-files**       | File browser, Markdown preview, hand a file to an agent                     | Safe, minor: Markdown previews load remote pictures (below)                                                                                               |
-| **better-changes**     | Git panel: stage, unstage, commit, amend, history, diffs                    | Safe. No discard/reset/push. "Stage all" doesn't confirm                                                                                                  |
-| **better-config**      | One settings dialog for every mod                                           | Safe, minor: the same quoting bug on mod folder names; writes backups to `~/.config/herdr-mods/`                                                          |
-| **better-icons**       | VS Code Material icons for the other mods, shipped, nothing downloaded      | Safe                                                                                                                                                      |
-| **branch-pr**          | The current branch's PR: blockers, checks, threads, merge, "Fix with agent" | Caveats: hands PR comments and CI logs to an agent (prompt injection from anyone who can comment); comments post in one click; merges confirm first       |
-| **issues** (jankeesvw) | GitHub issues for the focused terminal's repo                               | Caveats: buttons act on GitHub as you; reads the focused terminal's last 300 lines every 3s for `#123` references (local only)                            |
-| **herdr-sessions**     | Saves spaces and Claude sessions, restores them after a reboot (above)      | This repo's own. Runs `hc`, `herdr-app do` and `uv`; reads `~/.claude/sessions/`; writes only `~/.local/state/herdr-sessions/` and the spaces it restores |
+| **Mod**                | **What it does**                                                            | **Review verdict**                                                                                                                                                                                       |
+| ---------------------- | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **better-sidebar**     | Spaces with branch, PR status icon and number, nested worktrees             | Safe. Runs `git`/`gh` read-only, at most once a minute per checkout. github.com remotes only                                                                                                             |
+| **better-tabs**        | Draggable, wrapping tabs plus the panel toolbar                             | Safe. Only Herdr's own commands                                                                                                                                                                          |
+| **better-files**       | File browser, Markdown preview, hand a file to an agent                     | Safe, minor: Markdown previews load remote pictures (below)                                                                                                                                              |
+| **better-changes**     | Git panel: stage, unstage, commit, amend, history, diffs                    | Safe. No discard/reset/push. "Stage all" doesn't confirm                                                                                                                                                 |
+| **better-config**      | One settings dialog for every mod                                           | Safe, minor: the same quoting bug on mod folder names; writes backups to `~/.config/herdr-mods/`                                                                                                         |
+| **better-icons**       | VS Code Material icons for the other mods, shipped, nothing downloaded      | Safe                                                                                                                                                                                                     |
+| **branch-pr**          | The current branch's PR: blockers, checks, threads, merge, "Fix with agent" | Caveats: hands PR comments and CI logs to an agent (prompt injection from anyone who can comment); comments post in one click; merges confirm first                                                      |
+| **issues** (jankeesvw) | GitHub issues for the focused terminal's repo                               | Caveats: buttons act on GitHub as you; reads the focused terminal's last 300 lines every 3s for `#123` references (local only)                                                                           |
+| **herdr-sessions**     | Saves spaces and Claude sessions, restores them after a reboot (above)      | This repo's own. Runs `hc`, `herdr-app do`, `uv` and `claude -p` (naming); reads Claude's session records and transcripts; writes `~/.local/state/herdr-sessions/`, tab names and the spaces it restores |
 
 The shortcuts Better Sidebar, Better Files and Better Config offer in `keys.json` are not merged on
 purpose: once `keys.json` is edited, Herdr treats the whole file as yours and stops adding new

@@ -1,6 +1,8 @@
 // Herdr sessions: saves every space, tab and split, and the Claude Code session in each pane,
 // every 2 minutes, and rebuilds them after a reboot: it offers that by itself once per boot, and
 // Restore sessions in the command palette does it any time.
+// After each save, namer.py renames the tabs whose sessions have moved on to other work; it is on
+// unless turned off from the palette.
 // The work is done by herdr_sessions.py beside this file, which also runs from a terminal; its
 // docstring says what is saved and where. This mod only schedules it and shows the result.
 //
@@ -12,11 +14,16 @@ import { v_flex, h_flex } from "gpui-base";
 import { exec, appHome, checking, closeOverlay, notify, nextCommand, openOverlay, props, run, theme } from "herdr";
 
 const SAVE_EVERY_MS = 120_000;
+const NAMING_OFF = "naming-off";
 
 // uv picks a Python of at least the helper's floor on every OS. A bare `python` won't do: on
 // Windows it can be a PowerShell shim, which exec cannot start.
 function helper(...args) {
-  const script = `${appHome()}/mods/herdr-sessions/herdr_sessions.py`;
+  return python("herdr_sessions.py", ...args);
+}
+
+function python(file, ...args) {
+  const script = `${appHome()}/mods/herdr-sessions/${file}`;
   return exec("uv", ["run", "--no-project", "--python", ">=3.11", "--color", "never", script, ...args], {
     timeout: 600_000,
   });
@@ -39,6 +46,7 @@ export default class HerdrSessions extends View {
     this.label = "sessions: not saved yet";
     this.failed = false;
     this.busy = false;
+    this.naming = false;
     if (checking()) return;
     cx.timer.every(SAVE_EVERY_MS, (cx) => this.save(cx, false));
     this.save(cx, false);
@@ -49,6 +57,8 @@ export default class HerdrSessions extends View {
         if (command === "save") this.save(cx, true);
         else if (command === "restore") this.preview(cx);
         else if (command === "restore-now") this.restore(cx);
+        else if (command === "name-now") this.name(cx, true);
+        else if (command === "toggle-naming") this.toggleNaming(cx);
       }
     });
   }
@@ -64,7 +74,34 @@ export default class HerdrSessions extends View {
       this.label = this.failed ? `sessions: ${firstLine(r)}` : `sessions saved ${time}`;
       if (announce) notify({ title: this.failed ? "Save failed" : "Sessions saved", body: firstLine(r), level: this.failed ? "error" : "success" });
       cx.notify();
+      this.name(cx, false);
     });
+  }
+
+  // `asked` is from the palette: it names every session now, even while the timer's naming is off.
+  name(cx, asked) {
+    if (this.naming || (!asked && localStorage.getItem(NAMING_OFF))) return;
+    this.naming = true;
+    cx.spawn(async () => {
+      const r = await python("namer.py", ...(asked ? ["--force"] : []));
+      this.naming = false;
+      if (r.code !== 0) console.warn(`herdr-sessions: naming: ${firstLine(r)}`);
+      if (!asked) return;
+      const renamed = r.stdout.split("\n").filter((l) => l.includes(" -> ")).length;
+      notify({
+        title: r.code !== 0 ? "Naming failed" : "Sessions named",
+        body: r.code !== 0 ? firstLine(r) : `${renamed} renamed`,
+        level: r.code !== 0 ? "error" : "success",
+      });
+    });
+  }
+
+  toggleNaming(cx) {
+    const off = !localStorage.getItem(NAMING_OFF);
+    if (off) localStorage.setItem(NAMING_OFF, "1");
+    else localStorage.removeItem(NAMING_OFF);
+    notify({ title: off ? "Auto-naming off" : "Auto-naming on", body: off ? "Tabs keep the names they have" : "Tabs follow their sessions' latest work", level: "info" });
+    if (!off) this.name(cx, false);
   }
 
   // After a boot, open the Restore dialog by itself when there is something to restore. The
