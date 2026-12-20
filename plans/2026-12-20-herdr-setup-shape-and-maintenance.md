@@ -90,7 +90,7 @@ friend's machine, at the price of building and publishing binaries per OS.
 ## Next steps
 
 - [ ] Answer the open questions
-- [ ] Session auto-naming (asked 2026-12-20, default on; research running)
+- [x] Session auto-naming, default on (`namer.py` in herdr-sessions)
 - [ ] Create the repo and move the history
 - [ ] Vendor the upstream mods and drop the patches
 - [ ] Installer and collector, tried on a clean Windows user and in WSL
