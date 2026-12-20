@@ -39,6 +39,16 @@ def test_the_committed_font_is_what_the_maps_build():
     assert _FONT.read_bytes() == creature_font.build(_MAPS), "run `inv herdr.render-creatures`"
 
 
+def test_each_letter_states_the_left_bearing_its_outline_starts_at():
+    """A renderer slides an outline to its stated bearing, so a 0 over an outline that starts a pixel in
+    pulls the letter left, and a frame that moved sideways is put back where it was."""
+    font = TTFont(BytesIO(_FONT.read_bytes()))
+    outlines, metrics = font["glyf"], font["hmtx"]
+
+    for name in font.getGlyphOrder():
+        assert metrics[name][1] == getattr(outlines[name], "xMin", 0), name
+
+
 def _filled(canvas):
     return {(x, y) for y, row in enumerate(canvas) for x, char in enumerate(row) if char not in ".D"}
 
@@ -67,7 +77,9 @@ def test_no_two_creatures_have_nearly_the_same_outline():
 def _letters_the_forest_asks_for(tmp_path) -> set[int]:
     """The code points the forest's animals draw, at every mood, for every animal, in both looks."""
     source = (herdr._REPO_ROOT / "config/herdr-app/mods/mononoke-forest/animals.js").read_text(encoding="utf-8")
-    (tmp_path / "animals.mjs").write_text(source.replace('from "gpui-kit";', 'from "./stubs.mjs";'), encoding="utf-8")
+    for module in ('"gpui-kit"', '"herdr"'):
+        source = source.replace(f"from {module};", 'from "./stubs.mjs";')
+    (tmp_path / "animals.mjs").write_text(source, encoding="utf-8")
     (tmp_path / "stubs.mjs").write_text(_STUBS, encoding="utf-8")
     script = """
       import { animal, MOODS, NAMES } from "./animals.mjs";

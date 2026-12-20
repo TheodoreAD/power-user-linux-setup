@@ -339,6 +339,9 @@ letters, and one patch each swaps it into Better Sidebar, Better Tabs and Better
 (`config/herdr-app/patches/*-creatures.patch`).
 
 - **Restart Herdr after the font changes.** It loads each font file once.
+- **A letter's stated left bearing is where its outline starts**, or a renderer slides it there:
+  with a 0, every letter with an empty first column drew a pixel to the left of where it was drawn,
+  and a frame that moved sideways was put back. `tests/unit/test_herdr_creatures.py` holds it.
 - **Colours are the built-in themes'** (`graphite`, `ink`, `moss`, `paper`), baked into the font: a
   custom theme's state colours don't reach the creatures.
 - **Without the `mononoke-forest` mod** there is no font, and the marks show as missing letters.

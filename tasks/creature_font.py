@@ -59,7 +59,9 @@ _MOTION = {
     "idle": ((0, 0, False),) * FRAMES,
 }
 # The "z" of each idle frame, on the canvas: rising, then gone.
-_Z = ((3, 7), (2, 9), (0, 11), None)
+# Clear of the creature: a map's top right corner is empty from its 8th column, the canvas's 9th is
+# where a z may start, and the one between keeps a z from touching an ear.
+_Z = ((3, 9), (2, 10), (0, 11), None)
 _Z_SHAPE = ("BBBB", "..B.", ".B..", "BBBB")
 _Z_ROWS, _Z_LEFT = 6, 7  # the corner of a map that the z's pass over, which an idle pose leaves empty
 
@@ -198,7 +200,11 @@ def build(text: str) -> bytes:
     builder.setupGlyphOrder(list(glyphs))
     builder.setupCharacterMap(cmap)
     builder.setupGlyf(glyphs)
-    builder.setupHorizontalMetrics(dict.fromkeys(glyphs, (width, 0)))
+    # The left bearing is where the outline starts. A renderer slides an outline to its stated bearing,
+    # so a stated 0 pulled every letter with an empty first column a pixel to the left, and a frame that
+    # moved sideways was put back where it had been.
+    glyf = builder.font["glyf"]
+    builder.setupHorizontalMetrics({name: (width, getattr(glyf[name], "xMin", 0)) for name in glyphs})
     builder.setupHorizontalHeader(ascent=_ASCENT, descent=descent)
     builder.setupNameTable({"familyName": FAMILY, "styleName": "Regular"})
     builder.setupOS2(sTypoAscender=_ASCENT, sTypoDescender=descent, usWinAscent=_ASCENT, usWinDescent=-descent)
