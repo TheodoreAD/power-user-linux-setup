@@ -2842,10 +2842,11 @@ puts on a machine. Without it the panel uses its own icons and short words, and 
 before that, the year too when it isn&rsquo;t this one; hover for the exact moment), its cost, how long it
 took, its subagents, commands, files with lines added and removed, failed calls, tokens read and
 written, and a moon with how long nothing happened before it.</p>
-<p><strong>A card</strong> holds the prompt and, when open, the reply under it, marked with an arrow, with the
-earlier replies folded below. The <strong>activity ribbon</strong> has a band of its own under a line across the
-card: one segment for each run of tool calls of one kind (yellow commands, green edits, blue
-lookups, purple subagents, red failures), wider for longer runs; click a segment to open that call.</p>
+<p><strong>A card</strong> holds the prompt and, when open, the reply under it (a long one cut short until you ask
+for the rest), marked with an arrow, with the earlier replies folded below. The <strong>activity ribbon</strong>
+has a band of its own under a line across the card: one segment for each run of tool calls of one
+kind (yellow commands, green edits, blue lookups, purple subagents, red failures), wider for longer
+runs; click a segment to open that call.</p>
 <p><strong>The status line is empty inside Herdr</strong>, since the panel shows the same. Both status line scripts
 do this when <code>HC_TERMINAL_ID</code> is set; <code>CLAUDE_STATUSLINE=on</code> shows the line there anyway, and <code>off</code>
 hides it everywhere.</p>
