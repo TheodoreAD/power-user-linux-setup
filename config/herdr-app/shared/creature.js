@@ -60,6 +60,10 @@ export function creature(who, status) {
     .size(size)
     // The room the glyph keeps to move in does not push its neighbours apart.
     .my(-size / 15)
+    // Lifted a pixel of art so it is level with the row's text, and two for a sleeper, whose weight sits
+    // at the foot of its box and looked low (measured against the rows, 2026-12-20).
+    .relative()
+    .top((-size / 15) * (status === "idle" ? 2 : 1))
     .font_family(FAMILY)
     .text_size(size)
     .line_height(`${size}px`) // a bare number is taken as a multiple of the text size
