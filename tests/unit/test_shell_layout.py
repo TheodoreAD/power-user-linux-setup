@@ -209,3 +209,65 @@ def test_a_bash_loop_closes_where_it_opened():
 
     shown = [(column, text) for _, column, text in lines]
     assert shown == [(0, "for f in a"), (0, "do cat $f"), (1, "echo ok"), (0, "done")]
+
+
+def _patterns(command: str, powershell: bool = True) -> list[str]:
+    """The words of a command that are drawn as regular expressions."""
+    return [
+        "".join(text for _, text in word)
+        for line in sl.layout(command, powershell)
+        for word in line.get("words", [])
+        if any(role.startswith("rx") for role, _ in word)
+    ]
+
+
+@pytest.mark.parametrize(
+    ("command", "powershell", "found"),
+    [
+        (r"rg -n -A 3 'def \w+\(' src", True, [r"'def \w+\('"]),
+        ("git log | grep -i -e fix$ -e x", False, ["fix$", "x"]),
+        ("sed -n 's/a+/b/p' notes.txt", False, ["'s/a+/b/p'"]),
+        ("$name -match '^v\\d+'", True, ["'^v\\d+'"]),
+        ("Select-String -Path a.log -Pattern 'err(or)?'", True, ["'err(or)?'"]),
+        ("rg -F 'a.b(' src", True, []),
+        ("git commit -m 'fix (a|b)'", True, []),
+    ],
+    ids=["rg", "grep -e", "sed", "-match", "Select-String", "fixed strings", "not a search"],
+)
+def test_what_a_command_searches_for_is_known_to_be_a_pattern(command, powershell, found):
+    assert _patterns(command, powershell) == found
+
+
+def test_a_long_pattern_is_not_shortened_like_a_path():
+    pattern = r"'^(?P<root>[\w.-]+)/(?P<area>[\w.-]+)/(?P<name>[\w.-]+)\.(py|js)$'"
+
+    assert _patterns(f"rg {pattern}") == [pattern]
+
+
+def test_a_pattern_is_read_as_its_parts():
+    assert sl.pattern_spans(r"^a(?:b|c)[^x]+\d{2}.$") == [
+        ["rxa", "^"],
+        ["rx", "a"],
+        ["rxg", "(?:"],
+        ["rx", "b"],
+        ["rxg", "|"],
+        ["rx", "c"],
+        ["rxg", ")"],
+        ["rxc", "[^x]"],
+        ["rxq", "+"],
+        ["rxe", "\\d"],
+        ["rxq", "{2}"],
+        ["rxa", "."],
+        ["rxa", "$"],
+    ]
+    assert sl.pattern_spans("**/*.{js,ts}", glob=True) == [
+        ["rxq", "**"],
+        ["rx", "/"],
+        ["rxq", "*"],
+        ["rx", "."],
+        ["rxg", "{"],
+        ["rx", "js"],
+        ["rxg", ","],
+        ["rx", "ts"],
+        ["rxg", "}"],
+    ]

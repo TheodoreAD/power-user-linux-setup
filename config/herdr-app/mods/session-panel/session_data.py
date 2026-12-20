@@ -72,7 +72,7 @@ CLAUDE_PROJECTS = HOME / ".claude" / "projects"
 PLAN_CONVEYOR = HOME / ".agents" / "skills" / "plan-conveyor" / "scripts" / "plans.py"
 # Run from the Herdr mod, a child console program would otherwise flash a window on Windows.
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-CACHE_VERSION = 12
+CACHE_VERSION = 13
 # Our name for each token count, and Claude Code's.
 TOKENS = {
     "in": "input_tokens",
@@ -106,6 +106,12 @@ KINDS = {
     "ask": ("AskUserQuestion",),
 }
 KIND_OF = {tool: kind for kind, tools in KINDS.items() for tool in tools}
+# A toolchain shown in the header: the files that say a folder uses it, and what prints its version.
+TOOLCHAINS = {
+    "node": (("package.json", ".nvmrc", ".node-version"), ("node", "--version")),
+    "rust": (("Cargo.toml",), ("rustc", "--version")),
+    "go": (("go.mod",), ("go", "version")),
+}
 # The program a command line starts with, after PowerShell's call operator and a `cd` out of the way.
 PROGRAM = re.compile(
     r"""^\s*(?:(?:cd|Set-Location)\s+(?:"[^"]*"|'[^']*'|\S+)\s*(?:&&|;)\s*)?"""
@@ -445,6 +451,9 @@ def new_call(tool: str, call_id: str, args: Json) -> Json:
         call["desc"] = first_line(str(args.get("description") or ""), LABEL_CHARS)
         call["program"] = found.group(1) if (found := PROGRAM.match(command_label(command))) else ""
         call["runs"] = beside("shell_layout").runs(command_layout(tool, command))
+    elif kind == "search":
+        pattern = first_line(str(args.get("pattern", "")), LABEL_CHARS)
+        call["spans"] = beside("shell_layout").pattern_spans(pattern, glob=tool == "Glob")
     elif kind == "edit" and (change := file_change(tool, args)):
         _, call["added"], call["removed"] = change
     return call
@@ -717,6 +726,7 @@ def present(state: Json, limit: int) -> Json:
             "commands": sum(c["kind"] == "shell" for c in calls),
             "subagents": sum(c["kind"] == "agent" for c in calls),
             "files": len({c["label"] for c in calls if c["kind"] == "edit" and not c["failed"]}),
+            "calls": len(calls),
         },
         "turns": turns,
     }
@@ -781,8 +791,8 @@ def git_facts(folder: str) -> Json:
 
 
 def runtimes(folder: str) -> Json:
-    """The versions a folder's own files call for: its virtual environment's Python, and Node in a
-    Node project."""
+    """The versions a folder's own files call for: its virtual environment's Python, and each
+    toolchain it has a project file for."""
     found: Json = {}
     try:
         settings = (Path(folder) / ".venv" / "pyvenv.cfg").read_text(encoding="utf-8")
@@ -790,14 +800,17 @@ def runtimes(folder: str) -> Json:
             found["python"] = version.group(1)
     except OSError:
         pass
-    if any((Path(folder) / name).is_file() for name in ("package.json", ".nvmrc", ".node-version")):
+    for name, (markers, command) in TOOLCHAINS.items():
+        if not any((Path(folder) / marker).is_file() for marker in markers):
+            continue
         try:
             done = subprocess.run(
-                ["node", "--version"], capture_output=True, text=True, timeout=5, creationflags=NO_WINDOW, check=False
+                command, cwd=folder, capture_output=True, text=True, timeout=5, creationflags=NO_WINDOW, check=False
             )
-            found["node"] = done.stdout.strip().lstrip("v")
         except (OSError, subprocess.TimeoutExpired):  # fmt: skip
-            pass
+            continue
+        if version := re.search(r"\d+\.\d+(?:\.\d+)?", done.stdout):
+            found[name] = version.group(0)
     return found
 
 

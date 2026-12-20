@@ -376,14 +376,90 @@ def paint(kind: str, text: str, expect: bool) -> tuple[str, bool]:
     return fixed.get(kind, (kind, expect))
 
 
+# --- patterns -------------------------------------------------------------------------------
+
+# A regular expression's parts, each with its role: escapes, classes, groups and `|`, counts, anchors.
+REGEX_PARTS = re.compile(
+    r"(?P<rxe>\\.)"
+    r"|(?P<rxc>\[\^?\]?(?:\\.|[^\]\\])*\])"
+    r"|(?P<rxg>\((?:\?(?:[:=!>]|<[=!]|P?<\w+>|[a-zA-Z-]+:?))?|\)|\|)"
+    r"|(?P<rxq>[*+?]\??|\{\d*,?\d*\}\??)"
+    r"|(?P<rxa>[\^$.])"
+    r"|(?P<rx>[^\\\[()|*+?{^$.]+|.)"
+)
+GLOB_PARTS = re.compile(r"(?P<rxq>\*\*?|\?)|(?P<rxc>\[[^\]]*\])|(?P<rxg>[{},])|(?P<rx>[^*?\[{},]+|.)")
+
+# Commands whose first argument that is no option is a regular expression.
+SEARCHERS = frozenset({"rg", "grep", "egrep", "ag", "ack", "sed", "select-string", "sls"})
+# Their options that take a value, which is then no pattern.
+VALUED = frozenset(
+    {"-A", "-B", "-C", "-m", "-g", "-t", "-T", "-f", "-d", "-D"}
+    | {"--glob", "--type", "--type-not", "--max-depth", "--max-count", "--context"}
+)
+VALUED_PS = frozenset({"-path", "-literalpath", "-context", "-encoding", "-include", "-exclude"})
+# PowerShell operators that take a regular expression on their right.
+MATCHES = re.compile(r"^-[ci]?(?:not)?(?:match|replace|split)$", re.IGNORECASE)
+
+
+def pattern_spans(pattern: str, glob: bool = False) -> list[list[str]]:
+    """A regular expression, or a glob, as `[role, text]` pieces."""
+    out: list[list[str]] = []
+    for found in (GLOB_PARTS if glob else REGEX_PARTS).finditer(pattern):
+        role = str(found.lastgroup)
+        if out and out[-1][0] == role == "rx":
+            out[-1][1] += found.group()
+        else:
+            out.append([role, found.group()])
+    return out
+
+
+def quoted_pattern(text: str) -> list[list[str]]:
+    """A command's pattern argument, its quotes left as a string's."""
+    text = text if len(text) <= STRING_CHARS else text[: STRING_CHARS - 2] + "…" + text[-1]
+    if len(text) > 1 and text[0] in "\"'" and text[-1] == text[0]:
+        return [["str", text[0]], *pattern_spans(text[1:-1]), ["str", text[0]]]
+    return pattern_spans(text)
+
+
+def patterns(words: list[str]) -> set[int]:
+    """Which of a step's words are regular expressions."""
+    found = {i + 1 for i, word in enumerate(words) if MATCHES.match(word) and i + 1 < len(words)}
+    for start, word in enumerate(words):
+        name = re.split(r"[\\/]", word)[-1].removesuffix(".exe").lower()
+        if name not in SEARCHERS:
+            continue
+        rest = words[start + 1 :]
+        options = {each.lower() for each in rest if each.startswith("-")}
+        if options & {"-f", "--fixed-strings", "-simplematch"} and name != "sed":
+            break
+        explicit = {i + 1 for i, each in enumerate(rest) if each in ("-e", "--regexp") or each.lower() == "-pattern"}
+        skipped = False
+        for i, each in enumerate(rest):
+            if explicit:
+                break
+            if skipped:
+                skipped = False
+            elif each.startswith("-"):
+                skipped = each in VALUED or each.lower() in VALUED_PS
+            else:
+                explicit = {i}
+        found |= {start + 1 + i for i in explicit if i < len(rest)}
+        break
+    return found
+
+
 def roles(words: list[list[Token]], shorten: bool = True) -> Painted:
     expect = True  # whether the next word names a command
     out: Painted = []
-    for word in words:
+    regex = patterns(["".join(token[1] for token in word) for word in words])
+    for index, word in enumerate(words):
         painted: list[list[str]] = []
         for kind, text, _ in word:
             role, expect = paint(kind, text, expect)
-            painted.append([role, short_path(text) if shorten and kind in ("word", "str") else text])
+            if index in regex and kind in ("word", "str"):
+                painted.extend(quoted_pattern(text))
+            else:
+                painted.append([role, short_path(text) if shorten and kind in ("word", "str") else text])
         out.append(painted)
     return out
 

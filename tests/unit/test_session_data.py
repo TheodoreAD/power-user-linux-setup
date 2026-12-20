@@ -272,7 +272,7 @@ def test_the_session_totals_count_calls_across_every_turn_not_only_the_shown_one
     timeline = _timeline(tmp_path, records, limit=1)
 
     assert len(timeline["turns"]) == 1
-    assert timeline["totals"] == {"commands": 1, "subagents": 1, "files": 1}
+    assert timeline["totals"] == {"commands": 1, "subagents": 1, "files": 1, "calls": 4}
 
 
 def test_a_call_in_full_has_its_command_and_output_without_terminal_codes(tmp_path):
