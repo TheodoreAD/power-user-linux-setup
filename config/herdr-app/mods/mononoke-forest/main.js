@@ -7,6 +7,7 @@ import { PALETTE, scene } from "./scene.js";
 import { BURST_MS, DRIFT_MS, HEIGHT, SALT_KEY, seedSpirit, WIDTH } from "./seed.js";
 
 const PIXEL = 3; // px at zoom 1 for one pixel of the scene; the layout block is ROWS * PIXEL tall
+const MARGIN = 6; // px around the seed spirit that also take a click: it is small
 
 export default class Forest extends View {
   init(_props, cx) {
@@ -61,11 +62,13 @@ export default class Forest extends View {
         div()
           .id("seed-spirit")
           .absolute()
-          // Near the right edge, its leaves on the moss. The narrow rail has no room for it.
-          .left(Math.max(0, this.width - WIDTH - 14))
-          .top(96 - HEIGHT - 8)
-          .w(WIDTH)
-          .h(HEIGHT)
+          // Near the right edge, on the scene's own pixel grid, its foot a little below the treeline.
+          // The narrow rail has no room for it.
+          .left(Math.max(0, Math.floor((this.width - WIDTH - 14) / PIXEL) * PIXEL - MARGIN))
+          .top(96 - HEIGHT - 2 * PIXEL - MARGIN)
+          .w(WIDTH + 2 * MARGIN)
+          .h(HEIGHT + 2 * MARGIN)
+          .p(MARGIN)
           .cursor_pointer()
           .tooltip("Shake the seed spirit: new forest spirits for every agent")
           .on_click((_e, cx) => this.shake(cx))

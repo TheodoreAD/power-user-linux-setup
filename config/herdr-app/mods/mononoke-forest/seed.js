@@ -17,27 +17,28 @@ const COLOURS = {
   light: { h: "#66755f", w: "#fffdf2", e: "#2c3b31", s: "#5f7f4c", l: "#6c8f5f" },
 };
 
-// `h` is the halo of fine hairs, `w` the head, `s` the stem and `l` the leaves it stands on.
-const HEAD = ["..h.h.h..", ".hwwwwwh.", "h.wwwww.h", ".wwwwwww.", "hwwwwwwwh", ".wwwwwww.", "h.wwwww.h", "..h.h.h.."];
-const BARE = ["....s....", "...sss..."]; // what is left when the seeds have gone
-const STEM = ["....s....", "....s....", ".ll.s.ll.", "..llsll.."];
+// `h` is the halo of fine hairs, `w` the head, `s` the stem and `l` the leaves it stands on. Small on
+// purpose: a little nearer than the trees and about two fifths as tall.
+const HEAD = ["..h.h..", ".wwwww.", "hwwwwwh", ".wwwww.", "hwwwwwh", ".h.h.h."];
+const BARE = [".......", "...s..."]; // what is left when the seeds have gone
+const STEM = ["...s...", ".l.s.l.", "..lsl.."];
 const EYES = [
-  [3, 3],
-  [5, 3],
+  [2, 2],
+  [4, 2],
 ];
-export const WIDTH = 9 * PIXEL;
+export const WIDTH = 7 * PIXEL;
 export const HEIGHT = (HEAD.length + STEM.length) * PIXEL;
 
 // Where each seed ends up, in px from the middle of the head: a loose ring, leaning downwind.
 const FLIGHT = [
-  [-20, -14],
-  [-9, -24],
-  [5, -27],
-  [18, -20],
-  [25, -7],
-  [-24, 0],
-  [14, -34],
-  [-4, -38],
+  [-16, -11],
+  [-7, -19],
+  [4, -22],
+  [15, -16],
+  [20, -6],
+  [-19, 0],
+  [11, -27],
+  [-3, -30],
 ];
 
 function pixels(rows, top, colours, key) {
@@ -63,7 +64,7 @@ function pixels(rows, top, colours, key) {
 export function seedSpirit(pose, dark) {
   const colours = COLOURS[dark ? "dark" : "light"];
   const out = pose !== null;
-  const hop = pose === "burst" ? -9 : 0;
+  const hop = pose === "burst" ? -7 : 0;
   const head = div()
     .id("seed-head")
     .absolute()
@@ -92,7 +93,7 @@ export function seedSpirit(pose, dark) {
     .id("seed-bare")
     .absolute()
     .left(0)
-    .top(6 * PIXEL + hop)
+    .top(4 * PIXEL + hop)
     .w(WIDTH)
     .h(2 * PIXEL)
     .opacity(out ? 1 : 0)
@@ -101,17 +102,17 @@ export function seedSpirit(pose, dark) {
     .children(pixels(BARE, 0, colours, "bare"));
   const seeds = FLIGHT.map(([dx, dy], i) => {
     const drift = pose === "drift" ? 1.35 : 1;
-    const x = WIDTH / 2 - 2 + (out ? dx * drift : 0);
-    const y = 4 * PIXEL + (out ? dy * drift : 0);
+    const x = WIDTH / 2 - 1.5 + (out ? dx * drift : 0);
+    const y = 3 * PIXEL + (out ? dy * drift : 0);
     const flight = { duration: pose === "drift" ? DRIFT_MS : BURST_MS - 90, easing: "ease-out" };
     return div()
       .id(`seed-${i}`)
       .absolute()
       .left(x)
       .top(y)
-      .w(PIXEL + 1)
-      .h(PIXEL + 1)
-      .rounded(2)
+      .w(PIXEL)
+      .h(PIXEL)
+      .rounded(1)
       .bg(i % 3 === 0 ? colours.h : colours.w)
       .opacity(pose === "burst" ? 1 : 0)
       .transition("left", flight)
