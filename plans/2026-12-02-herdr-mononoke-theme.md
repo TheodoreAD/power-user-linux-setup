@@ -145,12 +145,29 @@ fireflies glow and move, "but slowly, not frantically". Built: `fireflies.js` (e
 nested `.loop`s: sideways, up and down, glow) and `kodama.js` (one per tree, a click hops and flares
 it). Seen in the live window: two shots four seconds apart differ, the glow fades softly.
 
-- [DECISION: the "static, no timer" rule above is lifted for these two. Native loops keep the window
-  redrawing at about 30 fps while the forest shows; the script itself stays idle.]
+- [DECISION: the "static, no timer" rule above is lifted for these two. Native loops kept the window
+  redrawing at about 30 fps while the forest showed; replaced the same day, see the next section.]
 - [PITFALL: one flat translucent disc for a glow reads as a grey ball. Two nested rings, the inner
   brighter, fade towards the edge.]
 - [UNVERIFIED: the light appearance, a narrow sidebar, and the idle cost of the redraw (not
   measured).]
+
+## Sprites stepped, not looped, 2026-12-21
+
+The user: the forest shouldn't need 30 fps, take it as low as needed, even 1 fps, for lower-end
+machines, "it's pixel art after all", and it could match the fps the sleeping Zs need. Done:
+
+- `motion.js` gives each firefly and kodama a pose per tick (a few opacity steps, a pixel of drift
+  or lift); `sprites.js` is a view of its own holding the one `cx.timer.every(TICK_MS)`, so the
+  scene, animals and seed spirit are not rebuilt for it. No `.loop` is left in the forest. The only
+  `.frames` is the sleepers' own, at 550 ms.
+- [DECISION: `TICK_MS` is 550, the sleeping animals' step (`MOODS[0].ms`), not 1000. A test holds
+  them equal, so the forest redraws no faster than the sleepers already made it. About 1.8 redraws a
+  second against about 30.]
+- [PITFALL: gpui-kit's `.d.ts` writes `new(Class, props)` unquoted, which TypeScript reads as a
+  construct signature, so `cx.new` was untyped. Declared as a method in `types/herdr-typed.d.ts`.]
+- Seen in the live window: two shots two seconds apart differ (fireflies moved and dimmed, the
+  kodama glow changed). [UNVERIFIED: the CPU cost, still not measured.]
 
 ## Recommended direction
 

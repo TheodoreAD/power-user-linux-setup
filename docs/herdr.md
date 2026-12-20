@@ -310,15 +310,17 @@ no fill.
 A small pixel-art forest at the foot of the Estro sidebar: trees, moss, pools of a stream and
 fireflies, on whatever colour the theme gives the sidebar, with a second, paler set for light mode.
 It is this repo's own `tsukimori-forest` mod (`config/herdr-app/mods/tsukimori-forest/`): `scene.js`
-places the pixels and `main.js` draws them as rectangles. No script runs or polls on its own. A
-wider sidebar shows more forest.
+places the pixels and `main.js` draws them as rectangles. Nothing runs between clicks except the one
+slow timer below. A wider sidebar shows more forest.
 
-**The fireflies** (`fireflies.js`) swell and fade over three to six seconds and wander a few pixels
-over nine to sixteen, each at its own pace so they drift out of step. **The kodama** (`kodama.js`)
-are small pale tree spirits, one among the leaves of each tree: a soft glow that swells and fades, a
-slow bob and sway, and a hop and flare when clicked. Both move by native loops (`.loop`), which keep
-the window redrawing at about 30 frames a second while the forest is on screen; the script itself is
-idle between clicks. The animals keep clear of the kodama (`habitats.js`).
+**The fireflies** (`fireflies.js`) glow in four steps and hop a pixel of art now and then, each at
+its own pace so they drift out of step. **The kodama** (`kodama.js`) are small pale tree spirits,
+one among the leaves of each tree: a glow in three steps, a lift of a pixel, and a hop and flare
+when clicked. It is pixel art, so they are not animated smoothly: `sprites.js` is a view of its own
+that steps them every 550 ms (`TICK_MS` in `motion.js`, the same as the sleeping animals' step), and
+only it is redrawn, not the scene. A test holds the two equal, so the forest never redraws faster
+than its sleepers already do. Raise `TICK_MS` to spend less. The animals keep clear of the kodama
+(`habitats.js`).
 
 **The animals** (`animals.js`) are the nine creatures of the agent states below, in their own coats
 and asleep. Click one and it stirs a step: awake, lively, excited (pacing and turning about) and
