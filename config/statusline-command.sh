@@ -86,6 +86,14 @@ case $session in
     mkdir -p "${snapshot%/*}" && printf '%s' "$input" > "$snapshot.tmp" && mv "$snapshot.tmp" "$snapshot"
     ;;
 esac
+
+# Inside a Herdr terminal the session panel shows all of this, so the line stays empty there.
+# CLAUDE_STATUSLINE=on shows it anyway, =off hides it everywhere.
+case ${CLAUDE_STATUSLINE:-} in
+  off) exit 0 ;;
+  on) ;;
+  *) [ -n "${HC_TERMINAL_ID:-}" ] && exit 0 ;;
+esac
 cwd=$(echo "$input" | jq -r '.workspace.current_dir')
 
 # dir: collapse $HOME to ~, prefixed with p10k's home/home-sub/folder icon, and — when the
