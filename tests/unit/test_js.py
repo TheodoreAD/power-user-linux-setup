@@ -10,6 +10,7 @@ from typing import cast
 
 import pytest
 from invoke import Context, Exit, Task
+from repo_tasks import javascript, projects
 
 import tasks
 from tasks import cli, js
@@ -22,28 +23,28 @@ def _run(task: object) -> None:
 
 def test_the_quality_gate_runs_the_javascript_tasks_too():
     """`quality.check` is what CI runs and `quality.precommit` what a commit is gated on, so the
-    JavaScript steps have to be in both, and `quality.fix` has to format it."""
+    JavaScript steps have to be in both, and `quality.fix` has to format it. They are repo-tasks'
+    (`js_check`, `js_apply`); this pins that the namespace built here still carries them."""
     quality = tasks.namespace.collections["quality"]
 
-    assert js.fix in quality.tasks["fix"].pre
-    assert js.check in quality.tasks["check"].pre
-    assert js.check in quality.tasks["precommit"].pre
+    assert javascript.js_apply in quality.tasks["fix"].pre
+    assert javascript.js_check in quality.tasks["check"].pre
+    assert javascript.js_check in quality.tasks["precommit"].pre
 
 
-def test_the_javascript_tasks_belong_to_the_checkout_and_do_not_ship_in_the_shim():
-    """They act on config/herdr-app in this repo, so a machine with only `spowse` has no use for them."""
-    assert "js" in tasks.namespace.collections
+def test_this_repo_declares_its_javascript_root():
+    """Without the declaration both steps no-op, so the gate would pass on code it never looked at."""
+    assert projects.javascript_roots(js._REPO_ROOT) == ["config/herdr-app"]
+    assert (js.APP_DIR / "package-lock.json").is_file()
+
+
+def test_the_checkouts_javascript_tasks_do_not_ship_in_the_shim():
+    """They act on this checkout, so a machine with only `spowse` has no use for them: not Herdr's
+    type files, and not repo-tasks' `javascript.install`, which reads this checkout's declaration."""
+    assert list(tasks.namespace.collections["js"].tasks) == ["pull-types"]
+    assert "javascript" in tasks.namespace.collections
     assert "js" not in cli.production_namespace().collections
-
-
-@pytest.mark.parametrize("name", ["lint", "fix", "types"])
-def test_a_task_without_the_tools_installed_says_what_to_run(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, name: str
-):
-    monkeypatch.setattr(js, "APP_DIR", tmp_path)
-
-    with pytest.raises(Exit, match=r"inv js\.install"):
-        _run({"lint": js.lint, "fix": js.fix, "types": js.types}[name])
+    assert "javascript" not in cli.production_namespace().collections
 
 
 def test_pull_types_copies_the_apps_two_files_and_leaves_our_own(monkeypatch, tmp_path):
@@ -100,8 +101,12 @@ def test_no_file_in_the_strict_list_opts_out_of_checking():
         assert "@ts-ignore" not in text, path
 
 
-@pytest.mark.skipif(shutil.which("node") is None or not js._installed(), reason="needs node and `inv js.install`")
-def test_the_whole_javascript_gate_passes_on_the_committed_code():
+@pytest.mark.skipif(
+    shutil.which("node") is None or not (js.APP_DIR / "node_modules" / ".bin").is_dir(),
+    reason="needs node and `inv javascript.install`",
+)
+def test_the_whole_javascript_gate_passes_on_the_committed_code(monkeypatch: pytest.MonkeyPatch):
     """The real thing, as the quality gate runs it: Biome and both type passes on config/herdr-app."""
-    _run(js.lint)
-    _run(js.types)
+    monkeypatch.chdir(js._REPO_ROOT)
+
+    _run(javascript.js_check)

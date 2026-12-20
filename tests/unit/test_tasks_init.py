@@ -67,15 +67,23 @@ def test_namespace_publishes_repo_tasks_ci_namespace():
     assert {"status", "check-actions"} <= set(ci_collection.task_names)
 
 
+def test_namespace_publishes_repo_tasks_javascript_install():
+    """`quality.js-check` stops with "run `inv javascript.install`" on a machine without the tools,
+    so the command it names has to exist here, and `dev-env.setup` calls the same task."""
+    javascript_collection = tasks.namespace.collections.get("javascript")
+    assert javascript_collection is not None
+    assert "install" in javascript_collection.task_names
+
+
 def test_import_repo_tasks_modules_returns_real_modules_when_available():
     modules = tasks._import_repo_tasks_modules()
-    assert len(modules) == 9
+    assert len(modules) == 10
     assert all(module is not None for module in modules)
 
 
 def test_import_repo_tasks_modules_degrades_to_all_none_when_missing():
     result = tasks._import_repo_tasks_modules(simulate_missing=True)
-    assert result == (None,) * 9
+    assert result == (None,) * 10
 
 
 def test_report_mode_configures_the_namespace_when_the_env_var_is_set(monkeypatch: pytest.MonkeyPatch):

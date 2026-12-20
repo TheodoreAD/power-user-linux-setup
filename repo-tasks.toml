@@ -15,3 +15,10 @@ trunk = "master"
 # reports it as unchecked by declaration instead of failing.
 [pyright]
 unchecked = ["plans*"]
+
+# The JavaScript this repo keeps: the Herdr mods and their shared code. repo-tasks' `quality.js-check`
+# and `quality.js-apply` (Biome, then `tsc --checkJs` once per tsconfig*.json) act on each root listed
+# here, and `inv javascript.install` runs `npm ci` in it. Declared, not found, so a vendored upstream
+# tree's own package.json can never join the gate.
+[javascript]
+roots = ["config/herdr-app"]

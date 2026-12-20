@@ -5,11 +5,9 @@
 # one file that structurally trips it, so `failOnWarnings` can stay on and the rule stays live for
 # every other file. See repo-tasks' contributing/type-checking.md.
 
-from collections.abc import Callable
 from types import ModuleType
-from typing import cast
 
-from invoke import Collection, Task
+from invoke import Collection
 
 from . import (
     ai,
@@ -60,15 +58,26 @@ def _import_repo_tasks_modules(simulate_missing: bool = False):
     directly and testably instead, with no need to fake an import failure via sys.modules
     patching."""
     if simulate_missing:
-        return None, None, None, None, None, None, None, None, None
+        return None, None, None, None, None, None, None, None, None, None
     try:
-        from repo_tasks import agents, ci, configs, deps, dev_env, docs, quality, testing, typecheck  # noqa: PLC0415
+        from repo_tasks import (  # noqa: PLC0415
+            agents,
+            ci,
+            configs,
+            deps,
+            dev_env,
+            docs,
+            javascript,
+            quality,
+            testing,
+            typecheck,
+        )
     except ImportError:
-        return None, None, None, None, None, None, None, None, None
-    return agents, ci, configs, deps, dev_env, docs, quality, testing, typecheck
+        return None, None, None, None, None, None, None, None, None, None
+    return agents, ci, configs, deps, dev_env, docs, javascript, quality, testing, typecheck
 
 
-agents, ci, configs, deps, dev_env, docs, quality, testing, typecheck = _import_repo_tasks_modules()
+agents, ci, configs, deps, dev_env, docs, javascript, quality, testing, typecheck = _import_repo_tasks_modules()
 
 
 def _configure_report_mode(ns: Collection, simulate_missing: bool = False) -> bool:
@@ -153,28 +162,9 @@ def _add_borrowed(module: ModuleType, name: str | None = None) -> None:
     BORROWED_COLLECTIONS.add(name or str(collection.name))
 
 
-def _extend_quality_gate(quality_module: ModuleType) -> None:
-    """Make `quality.fix`, `quality.check` and `quality.precommit` cover the JavaScript too.
-
-    repo_tasks' gate is Python, shell, workflows and Dockerfiles; the JavaScript under
-    config/herdr-app has its own tasks (tasks/js.py). They join the existing tasks' `pre` lists here
-    rather than becoming a second command to remember, because the gate is what CI runs and what
-    "About to commit" says to run: a step outside it is a step that gets skipped.
-
-    This belongs in repo-tasks, where a gate that no-ops on a repo with no JavaScript would serve
-    the whole family (its `shell_check` does that for `*.sh`). Until it is there, this is the one
-    place that knows. `precommit` holds its own copy of the check list, so it is extended too, after
-    the formatters have run.
-    """
-    for name, extra in (("fix", js.fix), ("check", js.check), ("precommit", js.check)):
-        gate = cast(Task[Callable[..., object]], getattr(quality_module, name))
-        gate.pre.append(extra)
-
-
 if quality is not None:
-    # Before _add_borrowed: the collection it builds holds its own copies of the tasks, so an
-    # extension made after it never reaches inv quality.*.
-    _extend_quality_gate(quality)
+    # Carries `js-check` and `js-apply` (Biome and tsc over `repo-tasks.toml`'s `[javascript] roots`)
+    # in `check`, `precommit` and `fix`, so the one gate covers the Herdr JavaScript too.
     _add_borrowed(quality)
 if testing is not None:
     # repo_tasks keeps the module named `testing` (a `test.py` inside an installed package would
@@ -207,6 +197,10 @@ if deps is not None:
     # to see what it objected to. The rest of the namespace (`lock`, `audit`, `list`, `tree`,
     # `export`) comes with it, the same way every other repo_tasks collection is published whole.
     _add_borrowed(deps)
+if javascript is not None:
+    # inv javascript.install is what the gate's own error message tells a machine without the tools
+    # to run, and dev-env.setup calls it, so it has to be runnable here as well.
+    _add_borrowed(javascript)
 if configs is not None:
     # Not repo_tasks' bare top-level `configure` — this repo already has its own top-level
     # entrypoints (`inv setup` for full machine bootstrap, `inv dev-env.setup` for the dev loop);
