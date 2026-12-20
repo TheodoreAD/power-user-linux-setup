@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: landed
 updated: 2026-12-20
 source_repo: personal/nexus
 source_session: 23bacece-ee05-4b40-a693-ce9b000ae38e.jsonl
@@ -316,6 +316,19 @@ its panel after a reboot. Keying by folder needs a patch to an upstream mod pinn
 commit. Worth it? Answered 2026-12-19: do it together with
 `plans/2026-12-19-herdr-group-spaces-into-projects.md`, on one folder-keyed store, not on its own
 now.
+
+## Migrated to
+
+- `config/herdr-app/mods/session-panel/` and `docs/herdr.md`: what was built and what it does.
+- `contributing/session-panel.md`: its constraints, the herdr-over9k review's verdict, how the data
+  reaches the mod, the traps and the user's choices.
+- `plans/2026-12-20-herdr-session-panel-remote-and-later.md`: remote machines (deferred), later
+  ideas and what has not been seen yet.
+- Panel memory across a reboot stays with `plans/2026-12-19-herdr-group-spaces-into-projects.md`.
+
+Not migrated: the progress log and its verification notes, the data sources (the helper's docstring
+states them), the 2026-12-19 survey of the gallery beyond the two projects named, and the first
+design under "Recommended direction", which the code replaced.
 
 ## Recommended direction
 
