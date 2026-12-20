@@ -2789,13 +2789,24 @@ written (↓). Under them, the <strong>activity strip</strong> has one segment f
 kind (yellow commands, green edits, blue lookups, purple subagents, red failures), wider for longer
 runs; click a segment to open that call. The thin bar at the foot of the card is its share of tokens
 beside the heaviest turn shown: cache read, cache write, new input, output.</p>
-<p><strong>An open card</strong> is a tree: Commands, Files (grouped by folder), Explored (reads, searches, web),
-Subagents, Other and the Reply. The lists start open; a long one shows its first and last rows (six
-for files), and <code>⋯ N more</code> shows the rest. Every row opens. A command shows what was run and the
-start of its output, with buttons to copy either and to open the whole output in a window with
-selection; a file shows the lines each edit changed. The two arrows in the header open or close
-every turn, and the palette also has <strong>open the latest command and edit</strong> and <strong>the latest command&rsquo;s
-output in a window</strong> (bind <code>session-panel.latest</code> or <code>.output</code> in <code>keys.json</code> for a key).</p>
+<p><strong>An open card</strong> is a tree: the Reply first, as the account of the turn, then Subagents, Commands,
+Files (grouped by folder), Explored (reads, searches, web) and Other. The lists start open; a long
+one shows its first and last rows (six for files), and <code>⋯ N more</code> shows the rest. Every row opens. A
+file shows the lines each edit changed. The two arrows in the header open or close every turn, and
+the palette also has <strong>open the latest command and edit</strong>, <strong>open the latest subagent</strong> and <strong>the
+latest command&rsquo;s output in a window</strong> (bind <code>session-panel.latest</code>, <code>.subagent</code> or <code>.output</code> in
+<code>keys.json</code> for a key).</p>
+<p><strong>A command is drawn as its steps</strong>, one chip a line, with the <code>|</code>, <code>&amp;&amp;</code> or <code>||</code> that joins it in
+the margin (hover it for what it means). Blocks and <code>case</code> arms are indented, and redirects stand on
+their own ground. A here-string, a heredoc or a program given to <code>python -c</code> or <code>bash -lc</code> is a
+block under the step that takes it, highlighted as Python, PowerShell or Bash; a commit message is
+shown as prose. A block shows its first six lines and <code>⋯ N more lines</code> opens all of it in place, as
+<code>⋯ N more steps</code> does for a long chain. A row that runs a script says so with a <code>py</code>, <code>ps</code> or <code>sh</code>
+tag. Under the steps is the start of the output, with buttons to copy either and to open the whole
+in a window.</p>
+<p><strong>A subagent opens</strong> to its kind, model, time and tokens, what it was asked, every call it made
+(each opening like the session&rsquo;s own) and the report it came back with. It reads as running until
+its own transcript says it has ended, not merely been launched.</p>
 <p>&ldquo;In&rdquo; is everything the model read, most of it usually from the cache. The counts are what the API
 reported to Claude Code, so a call it does not record, such as writing a compaction summary, is
 missing. The panel draws the newest 15 prompts; the row at the bottom shows 15 more.</p>
