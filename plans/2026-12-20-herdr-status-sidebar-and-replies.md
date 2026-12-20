@@ -53,6 +53,20 @@ leave it behind an env var or some other easy to flip switch." On naming: "it co
 effort to see what went on not just the last turn if the last turn was very short ... with a stretch
 goal of not being harness dependent."
 
+After seeing that round:
+
+> there should be a little space between the glyphs and the text ... the windows shouldn't say left,
+> and the time could come right after without a separator. the input and output token groups could
+> have their own pills ... the context window doesn't need a percentage while it has the glyph ...
+> the git changes could have a pill like the model ... the cache and token windows don't need a
+> progress bar ... the explored items look weirdly squashed now. they could overflow their line. the
+> reply should be under the very slim progress bar, which i still don't know what shows. the event
+> ribbon (what do we even call it?) should sit below that line, the visual separation would help.
+
+Done as: a pie for the context and a battery for each limit, the ribbon under the bar on a closed
+turn and under a line below the reply on an open one, and the name "activity ribbon". Open: whether
+the slim bar, asked about twice, is worth keeping or becomes a plain line.
+
 ## Recommended direction
 
 - [x] Earlier replies folded under the last one
@@ -70,6 +84,7 @@ goal of not being harness dependent."
 - [x] Explored rows with path chips and regex colouring
 - [x] Status line hidden inside Herdr, with a switch
 - [x] No Plans tab without the plan-conveyor skill
+- [x] Glyph spacing, pills, level glyphs, wrapping patterns, the ribbon under a line
 - [ ] Close out: ask the user what to change, then retire this plan
 
 The turn's share of the 5 hour window is stood in for by its cost at list prices. A closer measure
