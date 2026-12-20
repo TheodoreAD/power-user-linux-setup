@@ -202,3 +202,21 @@ def test_the_seed_spirit_is_shaken_by_its_command_too(panel):
     screen = panel({"command": "shake"}, mod="mononoke-forest")
 
     assert screen["shared"]["mononoke.spirit-salt"]
+
+
+_AGENTS = [
+    _prompt("delegate", 1),
+    _record("assistant", 2, _tool("PowerShell", "sh", command="python build.py | Out-Null", description="Build")),
+    _record("assistant", 3, _tool("Agent", "ag", description="Find callers", prompt="Find every caller")),
+]
+
+
+@pytest.mark.parametrize("panel", [_AGENTS], indirect=True)
+def test_a_command_opens_to_its_steps_and_says_it_runs_python(panel):
+    closed, opened = panel(_SHOW, {"click": "call-row-sh"}, _SHOW)["outlines"]
+
+    assert "py" in closed.split("Build", 1)[1].split("\n", 1)[0]
+    assert "Out-Null" not in closed
+    steps = [line for line in opened.split("\n") if "build.py" in line or "Out-Null" in line]
+    assert len(steps) == 2
+    assert "|" in opened

@@ -578,3 +578,12 @@ def test_history_lists_a_folders_sessions_newest_first_with_titles_prompts_and_w
     assert listed[1]["title"] == "Old work"
     assert (listed[0]["first"], listed[0]["last"]) == ("later ask", "the last thing")
     assert sd.history("/no/such/folder", 0, set()) == []
+
+
+def test_a_shell_command_comes_laid_out_and_says_what_it_runs(tmp_path):
+    records = [_prompt("go", 1), _assistant(2, _tool("PowerShell", "c1", command="cd x; python run.py | head"))]
+    (call,) = _timeline(tmp_path, records)["turns"][0]["calls"]
+    (detail,) = sd.call_details(tmp_path / "s1.jsonl", ["c1"], full=False)
+
+    assert call["runs"] == ["python"]
+    assert [line["op"] for line in detail["script"]] == ["", "", "|"]

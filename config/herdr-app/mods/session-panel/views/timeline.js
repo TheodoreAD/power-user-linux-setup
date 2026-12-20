@@ -5,6 +5,7 @@ import { div } from "gpui-kit";
 import { h_flex, TextView, v_flex } from "gpui-base";
 import { agents, theme } from "herdr";
 import { creature } from "./creature.js";
+import { languageTag, scriptView } from "./script.js";
 import { sprig } from "./sprigs.js";
 import { clock, codeFont, compact, day, duration, hash, icon, iconButton, input, KIND_ICON, kindColor, stat, tint, total } from "./ui.js";
 
@@ -476,6 +477,7 @@ function callNode(panel, t, call) {
   }
   main.child(div().flex_1().min_w(0).truncate().text_color(failed ? t.ansi1 : t.muted).child(call.desc || call.label));
   const trailing = [];
+  for (const lang of call.runs ?? []) trailing.push(languageTag(t, lang));
   if (!call.done) trailing.push(icon("running", t.working, 11));
   if (failed) trailing.push(icon("cross", t.ansi1, 11));
   const node = v_flex()
@@ -538,7 +540,8 @@ function detail(panel, t, call) {
   if (d.input) {
     const buttons = [copyButton(panel, t, `in-${call.id}`, "Copy", d.input)];
     if (!d.output) buttons.push(open()); // else the output's block has it
-    box.child(codeBlock(t, `ask-${call.id}`, excerpted(d.input), t.foreground, buttons));
+    // A shell command is drawn as its steps; anything else, as the text it is.
+    box.child(d.script?.length ? scriptView(t, `ask-${call.id}`, d.script, buttons, () => panel.view_call(call)) : codeBlock(t, `ask-${call.id}`, excerpted(d.input), t.foreground, buttons));
   }
   if (d.output) {
     const shown = lines.slice(0, INLINE_LINES).join("\n");

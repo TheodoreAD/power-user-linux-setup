@@ -72,7 +72,7 @@ CLAUDE_PROJECTS = HOME / ".claude" / "projects"
 PLAN_CONVEYOR = HOME / ".agents" / "skills" / "plan-conveyor" / "scripts" / "plans.py"
 # Run from the Herdr mod, a child console program would otherwise flash a window on Windows.
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-CACHE_VERSION = 4
+CACHE_VERSION = 5
 # Our name for each token count, and Claude Code's.
 TOKENS = {
     "in": "input_tokens",
@@ -350,6 +350,21 @@ def call_label(tool: str, args: Json) -> str:
     return first_line(f"{name}  {detail}".strip(), LABEL_CHARS)
 
 
+def beside(name: str) -> Any:
+    """A module next to this file: a mod's helper is run as a script, or loaded by path."""
+    if name not in sys.modules:
+        spec = importlib.util.spec_from_file_location(name, Path(__file__).resolve().parent / f"{name}.py")
+        if spec is None or spec.loader is None:
+            sys.exit(f"cannot load {name}.py")
+        sys.modules[name] = module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+def command_layout(tool: str, command: str) -> list[Json]:
+    return beside("shell_layout").layout(command, tool != "Bash")
+
+
 def new_call(tool: str, call_id: str, args: Json) -> Json:
     kind = KIND_OF.get(tool, "other")
     call: Json = {"id": call_id, "tool": tool, "kind": kind, "label": call_label(tool, args)}
@@ -358,6 +373,7 @@ def new_call(tool: str, call_id: str, args: Json) -> Json:
         command = str(args.get("command", ""))
         call["desc"] = first_line(str(args.get("description") or ""), LABEL_CHARS)
         call["program"] = found.group(1) if (found := PROGRAM.match(command_label(command))) else ""
+        call["runs"] = beside("shell_layout").runs(command_layout(tool, command))
     elif kind == "edit" and (change := file_change(tool, args)):
         _, call["added"], call["removed"] = change
     return call
@@ -648,6 +664,8 @@ def call_details(transcript: Path, wanted: list[str], full: bool) -> list[Json]:
                     entry: Json = {"id": call_id, "tool": tool, "kind": KIND_OF.get(tool, "other")}
                     entry["input"] = capped(input_text(tool, args), *FULL_OUTPUT_CAP)["text"]
                     entry |= {"output": "", "lines": 0, "failed": False, "done": False}
+                    if entry["kind"] == "shell":
+                        entry["script"] = command_layout(tool, str(args.get("command", "")))
                     if entry["kind"] == "edit":
                         entry["diff"] = diff_lines(tool, args)[:lines]
                     found[call_id] = entry
