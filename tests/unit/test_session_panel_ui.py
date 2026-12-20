@@ -10,6 +10,7 @@ app's type file, so a method Herdr doesn't have fails here rather than in the wi
 # pyrefly: ignore-errors[explicit-any]
 # Structural: the records are JSON shaped like Claude Code's.
 
+import itertools
 import json
 import re
 import shutil
@@ -340,6 +341,9 @@ def test_each_creature_is_a_rectangle_of_pixels():
     assert len(drawn) == 7
     for name, rows in drawn:
         assert len({len(row) for row in re.findall(r'"([.a-z]+)"', rows)}) == 1, name
+    # A dearer turn's creature is taller, by a few pixels at a step, so none towers over its neighbour.
+    heights = [len(re.findall(r'"([.a-z]+)"', rows)) for _, rows in drawn]
+    assert all(0 < higher - lower <= 3 for lower, higher in itertools.pairwise(heights)), heights
 
 
 def test_the_header_shows_what_the_status_line_does(panel, tmp_path):
