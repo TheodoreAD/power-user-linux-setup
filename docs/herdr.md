@@ -138,36 +138,52 @@ with.
 ## Session panel
 
 The **Session** button in the Estro tab bar opens a panel in the right-hand stack that follows the
-focused terminal. Its **Timeline** tab shows the terminal's Claude Code session as a prompt
-timeline: for each prompt, when it was sent, how long the work took, the tokens it used, the files
-it changed with lines added and removed, the commands it ran, the subagents it started and the start
-of the final reply. "In" is everything the model read, most of it usually from the cache; open a
-prompt for the uncached, cache-write, cache-read and output counts, and its subagents' share. The
-line under the title totals the session. The counts are what the API reported to Claude Code, so a
-call it does not record, such as writing a compaction summary, is missing. The newest prompt is
-open; click another to open it. Its **Plans** tab lists the open plans of the repo the terminal is
-in, from the repo and the plans store: what is in progress, planned or blocked first, then the eight
-most recently updated ideas, each with when it was created (its file name's date), when it was last
-updated and its open questions. Under them are the eight plans finished last, retired ones included.
-Times of day come from git, the first and last commit of the plan's file, and show only where they
-fall on the plan's own dates: a plan written before it was committed here shows its date alone. It
-asks plan-conveyor's `plans.py`, so that skill has to be installed. Click a plan that has open
-questions to read them. An in-progress plan's dot is solid green when no question is open, so it is
-ready to be worked on, and a hollow amber ring while it waits for your answers. Each plan has a
-**Start** button: it types one line into the focused agent, else the agent pane selected last,
-unless that agent is working or blocked. The line sends it to the skill's `clarify` guide
-(`plans.py guide clarify`), so the agent asks you the plan's open questions one at a time and
-records each answer as you give it. **Session timeline** in the command palette opens the panel as a
-dialog, which works in any layout.
+focused terminal. Its **Timeline** tab shows the terminal's Claude Code session, one card per
+prompt, newest first and the newest open. Turns are separated by a pixel sprig, the time, and a moon
+with how long nothing happened before.
+
+**A closed card** has the prompt and its numbers as icons (hover one for its name): how long, the
+commands, the files with lines added and removed, subagents, failed calls, tokens read (↑) and
+written (↓). Under them, the **activity strip** has one segment for each run of tool calls of one
+kind (yellow commands, green edits, blue lookups, purple subagents, red failures), wider for longer
+runs; click a segment to open that call. The thin bar at the foot of the card is its share of tokens
+beside the heaviest turn shown: cache read, cache write, new input, output.
+
+**An open card** is a tree: Commands, Files (grouped by folder), Explored (reads, searches, web),
+Subagents, Other and the Reply. Every row opens. A command shows what was run and the start of its
+output, with buttons to copy either and to open the whole output in a window with selection; a file
+shows the lines each edit changed. The two arrows in the header open or close every turn, and the
+palette also has **open the latest command and edit** and **the latest command's output in a
+window** (bind `session-panel.latest` or `.output` in `keys.json` for a key).
+
+"In" is everything the model read, most of it usually from the cache. The counts are what the API
+reported to Claude Code, so a call it does not record, such as writing a compaction summary, is
+missing. The panel draws the newest 15 prompts; the row at the bottom shows 15 more.
+
+Its **Plans** tab lists the open plans of the repo the terminal is in, from the repo and the plans
+store: what is in progress, planned or blocked first, then the eight most recently updated ideas,
+each with when it was created (its file name's date), when it was last updated and its open
+questions. Under them are the eight plans finished last, retired ones included. Times of day come
+from git, the first and last commit of the plan's file, and show only where they fall on the plan's
+own dates: a plan written before it was committed here shows its date alone. It asks plan-conveyor's
+`plans.py`, so that skill has to be installed. Click a plan that has open questions to read them. An
+in-progress plan's dot is solid green when no question is open, so it is ready to be worked on, and
+a hollow amber ring while it waits for your answers. Each plan has a **Start** button: it types one
+line into the focused agent, else the agent pane selected last, unless that agent is working or
+blocked. The line sends it to the skill's `clarify` guide (`plans.py guide clarify`), so the agent
+asks you the plan's open questions one at a time and records each answer as you give it. **Session
+timeline** in the command palette opens the panel as a dialog, which works in any layout.
 
 It needs no hook and nothing installed in Claude Code. `session_data.py` in the mod's folder reads
 `~/.claude/projects/<folder>/<session>.jsonl`, finds the terminal's session the way `herdr-sessions`
 does (so that mod must be installed beside it), and keeps its parse in
 `$XDG_CACHE_HOME/herdr-session-panel/` (default `~/.cache`), so a refresh reads only what was added.
-It also runs from a terminal, and `history` lists a folder's saved sessions:
+A call's full command and output are read from the transcript only when its row is opened. The
+helper also runs from a terminal, and `history` lists a folder's saved sessions:
 
 ```shell
 python3 ~/.config/herdr-app/mods/session-panel/session_data.py session --pid <shell pid>
+python3 ~/.config/herdr-app/mods/session-panel/session_data.py call --id <session> --call <tool use id>
 python3 ~/.config/herdr-app/mods/session-panel/session_data.py history --cwd <folder>
 python3 ~/.config/herdr-app/mods/session-panel/session_data.py plans --cwd <folder>
 ```
@@ -201,8 +217,12 @@ after a reboot (`config/herdr-app/patches/better-tabs-panel-memory.patch`, added
 A small pixel-art forest at the foot of the Estro sidebar: trees, moss, pools of a stream and
 fireflies, on whatever colour the theme gives the sidebar, with a second, paler set for light mode.
 It is this repo's own `mononoke-forest` mod (`config/herdr-app/mods/mononoke-forest/`): `scene.js`
-places the pixels and `main.js` draws them as rectangles. Nothing moves, runs or polls. A wider
-sidebar shows more forest.
+places the pixels and `main.js` draws them as rectangles. Nothing moves, runs or polls on its own. A
+wider sidebar shows more forest.
+
+The puffball near its right edge is the **seed spirit** (`seed.js`). Click it, or run **Shake the
+seed spirit** from the palette, and its seeds blow away, it hops, and every agent gets a new forest
+spirit (below). The choice is shared by every mod and stays across restarts.
 
 As with the Session button, a machine that already has `layouts/estro.json` keeps its copy without
 the strip: delete the copy and run `inv herdr.install-mods`. To remove it, delete the `forest` block
@@ -211,9 +231,10 @@ from that file.
 ## Agent states as forest spirits
 
 An agent's state mark is a small animated creature instead of a spinner, ring or dot: in the
-sidebar, on tabs and in pane headers. There are eight (owl, sprout, mushroom, frog, snail, hedgehog,
-fox, moth), and each agent gets one from its address, so it is the same one everywhere it shows. The
-colour is still the state's, and so is the pose:
+sidebar, on tabs, in pane headers and in the session panel's header. There are eight (owl, sprout,
+mushroom, frog, snail, hedgehog, fox, moth), and each agent gets one from its address and the seed
+spirit's last shake, so it is the same one everywhere it shows. The colour is still the state's, and
+so is the pose:
 
 - **Working** — busy, bobbing.
 - **Needs you** — wide-eyed and restless, in the colour for it. It replaces the "Needs you" label
@@ -233,6 +254,23 @@ letters, and one patch each swaps it into Better Sidebar, Better Tabs and Better
 - **Without the `mononoke-forest` mod** there is no font, and the marks show as missing letters.
 - **To go back to the plain marks**, delete the three patched mods' folders, drop their `-creatures`
   lines from `tasks/herdr.py`, and run `inv herdr.install-mods`.
+
+## Working on this repo's mods
+
+Three tasks make a loop that needs no clicking and no full-size screenshots:
+
+```shell
+inv herdr.outline                                  # the session panel as text, on this session
+inv herdr.outline --click call-row- --ids          # …after clicking, with what else can be clicked
+inv herdr.reload-mod --mod session-panel           # put one mod into the running app, print errors
+inv herdr.shot --region panel                      # a cropped, scaled picture of the window
+```
+
+`outline` runs the mod's own code under node with stand-ins for Herdr's modules
+(`tests/herdr_panel/`) and its real Python helper, and checks every builder method against the
+running app's `gpui-kit.d.ts`. `tests/unit/test_session_panel_ui.py` drives the same harness. To act
+in the real window, a mod listens with `nextCommand()`, so `herdr-app do session-panel.unfold` or
+`mononoke-forest.shake` does what a click would.
 
 ## Themes
 

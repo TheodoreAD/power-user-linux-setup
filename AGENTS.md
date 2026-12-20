@@ -320,6 +320,13 @@ nothing renders for any other harness. **After a Claude Code upgrade, or any cha
 in `tools.toml`, run `inv allowlist.check-claude`** — the installed binary's matching has changed
 silently before, and only this live check sees it.
 
+## Herdr mods
+
+Before changing a mod under `config/herdr-app/mods/` or `shared/`, use the loop in
+[`docs/herdr.md`](docs/herdr.md), "Working on this repo's mods": `inv herdr.outline` shows the
+session panel as text, `herdr.reload-mod` loads one mod into the running app and `herdr.shot` takes
+a cropped picture. **What one mod tells another** (`setShared`) is checked only in the running app.
+
 ## Running the test suite
 
 `tests/README.md` has the exact commands. Short version: `inv dev-env.setup` once after cloning

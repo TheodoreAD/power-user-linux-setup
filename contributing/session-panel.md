@@ -44,6 +44,28 @@ shape and no code was copied.
 - **A terminal is mapped to its session through the process tree**, with the helper of the
   `herdr-sessions` mod beside it.
 
+## How the timeline is drawn
+
+The user, 2026-12-20: more glyphs, fewer words for the stats, visual elements, commands that expand
+and can be viewed, "an explorer feel", turns delimited in a pleasing way, and the mononoke elements
+only as a nice to have that leaves the theme's major colours alone.
+
+- **One entry per tool call, detail on demand.** The timeline carries each call's kind, label and
+  state; commands, outputs and diffs would be megabytes every four seconds, so `call` reads one from
+  the transcript when its row opens. An answer for a session that has not grown is its stamp alone.
+- **A command is labelled by its description**, which Claude Code's shell tools send and which reads
+  better than the first line of a script.
+- **Rows are drawn only for what is open**, and 15 turns at a time: Herdr interrupts a slow render.
+- **The mod's own icons** (`icons/`), not a Nerd Font: the panel then needs no particular font.
+- **The mononoke share is small**: the sprig between turns and the agent's spirit in the header.
+
+## Testing
+
+`tests/herdr_panel/` renders a mod under node; see "Working on this repo's mods" in
+[docs/herdr.md](../docs/herdr.md). `herdr-app check` alone sees only the first render, before any
+data. The harness cannot tell how something looks, or what two mods do together: a shake of the seed
+spirit passed there while the sidebar's creatures never changed.
+
 ## Traps
 
 - **`hc send --if idle` refuses a finished agent.** `hc` keeps calling it `done` after it has been
@@ -53,6 +75,9 @@ shape and no code was copied.
   takes its target from `agents()`.
 - **A theme's green and amber can be too pale to tell apart.** The ready dot is a fixed green, and a
   plan waiting for answers is a hollow ring, so shape says it too.
+- **The low bits of an FNV hash depend only on the low bits of its input.** `hash % 8` picked each
+  creature, so a salt could deal only 8 different casts, one of them the old one. `creature.js`
+  mixes the salted hash before taking it.
 - **One model call writes a transcript record per block of its answer**, each repeating its token
   usage. Counted per record, a session reads about three times too high.
 
