@@ -72,7 +72,7 @@ CLAUDE_PROJECTS = HOME / ".claude" / "projects"
 PLAN_CONVEYOR = HOME / ".agents" / "skills" / "plan-conveyor" / "scripts" / "plans.py"
 # Run from the Herdr mod, a child console program would otherwise flash a window on Windows.
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-CACHE_VERSION = 10
+CACHE_VERSION = 11
 # Our name for each token count, and Claude Code's.
 TOKENS = {
     "in": "input_tokens",
@@ -114,6 +114,24 @@ PROGRAM = re.compile(
 ANSI = re.compile(r"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)|[@-_])")
 # Text Claude Code puts in a user record that the user did not type.
 NOT_A_PROMPT = ("<local-command", "<system-reminder", "<task-notification", "<bash-", "Caveat:", "[Request interrupted")
+# USD per million tokens: input, cache read, output, from the API's pricing page on 2026-12-20. A
+# model is matched by the start of its id, so the longer names come first.
+PRICES = {
+    "claude-fable-5-2": (8, 0.2, 40),
+    "claude-fable-5-1": (10, 0.25, 50),
+    "claude-fable-5": (10, 1, 50),
+    "claude-mythos-5-2": (8, 0.2, 40),
+    "claude-mythos-5": (10, 1, 50),
+    "claude-opus-5-5": (4, 0.2, 20),
+    "claude-opus-5": (5, 0.5, 25),
+    "claude-opus-4": (5, 0.5, 25),
+    "claude-sonnet-5-5": (2, 0.1, 10),
+    "claude-sonnet-5": (2, 0.2, 10),
+    "claude-sonnet-4": (3, 0.3, 15),
+    "claude-haiku-5-5": (0.1, 0.01, 0.5),
+    "claude-haiku-4": (1, 0.1, 5),
+}
+HAIKU_LONG_PROMPT = 100_000  # tokens past which Haiku 5.5 costs five times as much
 HANDBACK = "SubagentHandback"  # the call by which a background subagent delivers its report
 AGENT_CALLS = 200  # the newest of one subagent's calls that the timeline is given
 # Slash commands that steer Claude Code itself and ask the agent for nothing.
@@ -245,13 +263,36 @@ def best_title(titles: Json) -> str | None:
 
 
 def no_tokens() -> Json:
-    return dict.fromkeys(TOKENS, 0)
+    return dict.fromkeys(TOKENS, 0) | {"usd": 0.0}
 
 
 def add_tokens(into: Json, more: Json) -> Json:
-    for name in TOKENS:
+    for name in (*TOKENS, "usd"):
         into[name] += more[name]
     return into
+
+
+def counts(tokens: Json) -> Json:
+    """The token counts alone, without the cost worked out from them."""
+    return {name: tokens[name] for name in TOKENS}
+
+
+def list_price(model: str, usage: Json) -> float:
+    """What a model call costs at the API's list prices, in USD. A subscription is not billed this
+    way; it is the best single measure of how much a call used, since output, cache writes, cache
+    reads and the model all weigh differently."""
+    name = next((known for known in PRICES if model.startswith(known)), None)
+    if name is None:
+        family = next((f for f in ("fable", "mythos", "opus", "haiku") if f in model), "sonnet")
+        name = next(known for known in PRICES if family in known)
+    uncached, cached, out = PRICES[name]
+    fresh, wrote, read = (usage.get(TOKENS[key]) or 0 for key in ("in", "write", "read"))
+    if name == "claude-haiku-5-5" and fresh + wrote + read > HAIKU_LONG_PROMPT:
+        uncached, cached, out = uncached * 5, cached * 5, out * 5
+    hour = (usage.get("cache_creation") or {}).get("ephemeral_1h_input_tokens") or 0
+    # A cache write costs 1.25 times the input price when it lasts 5 minutes and twice when an hour.
+    written = (wrote - hour) * 1.25 + hour * 2
+    return ((fresh + written) * uncached + read * cached + (usage.get(TOKENS["out"]) or 0) * out) / 1_000_000
 
 
 def count_usage(counted: Json, into: Json, record: Json) -> None:
@@ -265,6 +306,7 @@ def count_usage(counted: Json, into: Json, record: Json) -> None:
     for name, field in TOKENS.items():
         if isinstance(usage.get(field), int):
             into[name] += usage[field]
+    into["usd"] += list_price(str(message.get("model") or ""), usage)
 
 
 def new_turn(text: str, stamp: float | None, key: Any) -> Json:
@@ -609,7 +651,7 @@ def with_agent(call: Json, agents: Json, folder: Any) -> Json:
         "type": agent["type"],
         "model": re.sub(r"^claude-|-\d{8}$", "", agent["model"]),
         "seconds": round(end - start, 1) if start is not None and end is not None else None,
-        "tokens": agent["tokens"],
+        "tokens": counts(agent["tokens"]),
         "calls": [shown_call(c, folder) for c in calls[-AGENT_CALLS:]],
         "earlier": max(0, len(calls) - AGENT_CALLS),
     }
@@ -635,8 +677,9 @@ def present(state: Json, limit: int) -> Json:
                 "files": changed_files(turn["calls"], state["cwd"]),
                 "reply": turn["reply"],
                 "earlier": turn["earlier"][::-1],
-                "tokens": used,
-                "agent_tokens": by_agents,
+                "tokens": counts(used),
+                "agent_tokens": counts(by_agents),
+                "usd": round(used["usd"], 4),
             }
         )
     calls = [c for t in state["turns"] for c in t["calls"]]
@@ -644,7 +687,8 @@ def present(state: Json, limit: int) -> Json:
         "cwd": state["cwd"],
         "title": best_title(state["titles"]),
         "prompts": len(state["turns"]),
-        "tokens": total,
+        "tokens": counts(total),
+        "usd": round(total["usd"], 4),
         "totals": {
             "commands": sum(c["kind"] == "shell" for c in calls),
             "subagents": sum(c["kind"] == "agent" for c in calls),

@@ -86,6 +86,9 @@ export function compact(n) {
   return `${(n / 1e6).toFixed(n < 9_995_000 ? 2 : 1)}M`;
 }
 
+// A cost at list prices: cents while they matter, whole dollars after.
+export const money = (usd) => (usd < 0.01 ? "<$0.01" : usd < 10 ? `$${usd.toFixed(2)}` : `$${Math.round(usd)}`);
+
 // Everything the model read, cached or not.
 export const input = (tokens) => tokens.in + tokens.write + tokens.read;
 export const total = (tokens) => input(tokens) + tokens.out;

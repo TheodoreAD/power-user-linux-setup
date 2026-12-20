@@ -149,6 +149,13 @@ kind (yellow commands, green edits, blue lookups, purple subagents, red failures
 runs; click a segment to open that call. The thin bar at the foot of the card is its share of tokens
 beside the heaviest turn shown: cache read, cache write, new input, output.
 
+**Between turns stands a creature**, chosen by what the turn cost at the API's list prices: a sprout
+under $0.25, then a mushroom, a moth, a fox, a boar and, from $7, a horned beast. The cost is beside
+the time, and hovering the creature says how many tokens were read and how much of that from the
+cache. A subscription is not billed this way, and Anthropic does not publish how tokens count
+against the 5 hour and weekly limits; list price is the closest measure of one turn's share, since
+it weighs output, cache writes, cache reads and the model as they cost.
+
 **An open card** is a tree: the Reply first, as the account of the turn, then Subagents, Commands,
 Files (grouped by folder), Explored (reads, searches, web) and Other. The lists start open; a long
 one shows its first and last rows (six for files), and `⋯ N more` shows the rest. Every row opens. A

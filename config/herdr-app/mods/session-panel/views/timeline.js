@@ -6,8 +6,8 @@ import { h_flex, TextView, v_flex } from "gpui-base";
 import { agents, theme } from "herdr";
 import { creature } from "./creature.js";
 import { languageTag, scriptView, toggle } from "./script.js";
-import { sprig } from "./sprigs.js";
-import { clock, codeFont, compact, day, duration, hash, icon, iconButton, input, KIND_ICON, kindColor, stat, tint, total } from "./ui.js";
+import { creatureFor, sprig } from "./sprigs.js";
+import { clock, codeFont, compact, day, duration, icon, iconButton, input, KIND_ICON, kindColor, money, stat, tint, total } from "./ui.js";
 
 // A long list shows its first and last rows, and an open one wherever it is, with `⋯` for the rest.
 const HEAD_ROWS = 3;
@@ -113,8 +113,16 @@ function header(panel, t, d, status) {
     .child(iconButton("fold-all", "fold", "Close every turn", t, (cx) => panel.all(false, cx)));
 }
 
-// What separates a turn from the one before it: a sprig, when it began, and how long nothing
-// happened.
+// The creature a turn's cost picks, saying on hover what it stands for.
+function spentCreature(turn) {
+  const k = turn.tokens;
+  const cached = input(k) ? Math.round((100 * k.read) / input(k)) : 0;
+  const tip = `≈${money(turn.usd)} at list prices: ${creatureFor(turn.usd).name}. ${compact(input(k))} tokens read, ${cached}% of them from the cache, ${compact(k.out)} written`;
+  return h_flex().id(`creature-${turn.id}`).flex_none().tooltip(tip).child(sprig(turn.usd));
+}
+
+// What separates a turn from the one before it: its creature, when it began, what it cost and how
+// long nothing happened.
 function delimiter(panel, t, turn, older) {
   const idle = older?.start != null && turn.start != null ? turn.start - (older.start + (older.seconds ?? 0)) : 0;
   const newDay = older && day(older.start) !== day(turn.start);
@@ -126,8 +134,9 @@ function delimiter(panel, t, turn, older) {
     .items_center()
     .text_size(11)
     .text_color(t.dim)
-    .child(sprig(hash(turn.id)))
+    .child(spentCreature(turn))
     .child(div().flex_none().child(newDay ? `${day(turn.start)}  ${clock(turn.start)}` : clock(turn.start)))
+    .when(turn.usd > 0, (el) => el.child(div().flex_none().child(`≈${money(turn.usd)}`)))
     .child(div().flex_1().h(1).bg(t.border))
     .when(idle >= IDLE_GAP, (el) => el.child(stat(`idle-${turn.id}`, "moon", duration(idle), "Quiet since the turn before", t.dim)));
 }

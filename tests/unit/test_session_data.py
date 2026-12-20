@@ -652,3 +652,26 @@ def test_a_turn_keeps_what_it_said_before_its_last_reply(tmp_path):
     assert first["reply"] == "Fixed."
     assert [said["text"] for said in first["earlier"]] == ["Found it.", "Looking."]
     assert later["earlier"] == []
+
+
+def test_a_turns_cost_weighs_each_kind_of_token_and_the_model(tmp_path):
+    usage = {"input_tokens": 1_000_000, "cache_read_input_tokens": 1_000_000, "output_tokens": 1_000_000}
+    usage |= {"cache_creation_input_tokens": 2_000_000, "cache_creation": {"ephemeral_1h_input_tokens": 1_000_000}}
+    record = _assistant(2, _text("done"))
+    record["message"] |= {"id": "m1", "model": "claude-sonnet-5-5", "usage": usage}
+    timeline = _timeline(tmp_path, [_prompt("go", 1), record])
+
+    # $2 fresh, $2.50 written for 5 minutes, $4 for an hour, $0.10 read, $10 out.
+    assert timeline["turns"][0]["usd"] == timeline["usd"] == 18.6
+    assert "usd" not in timeline["turns"][0]["tokens"]
+
+
+@pytest.mark.parametrize(
+    ("model", "same_as"),
+    [("claude-opus-5-5-20261101", "claude-opus-5-5"), ("claude-opus-9", "claude-opus-5-5"), ("", "claude-sonnet-5-5")],
+    ids=["a-dated-id", "a-newer-opus", "no-model"],
+)
+def test_an_unlisted_model_is_priced_as_its_family(model, same_as):
+    usage = {"input_tokens": 1000, "output_tokens": 1000}
+
+    assert sd.list_price(model, usage) == sd.list_price(same_as, usage)

@@ -11,6 +11,7 @@ app's type file, so a method Herdr doesn't have fails here rather than in the wi
 # Structural: the records are JSON shaped like Claude Code's.
 
 import json
+import re
 import shutil
 from typing import Any
 
@@ -314,3 +315,25 @@ def test_earlier_replies_are_folded_under_the_last_one(panel):
     assert "Looking first." not in folded
     assert "⋯ 1 earlier reply" in folded
     assert opened.index("Now it is done.") < opened.index("Looking first.")
+
+
+def _spent(out: int) -> list[dict[str, Any]]:
+    record = _record("assistant", 2, {"type": "text", "text": "done"})
+    record["message"] |= {"id": "m1", "model": "claude-sonnet-5-5", "usage": {"output_tokens": out}}
+    return [_prompt("spend", 1), record]
+
+
+@pytest.mark.parametrize("panel", [_spent(120_000)], indirect=True)
+def test_a_turn_says_what_it_cost_beside_its_time(panel):
+    (shown,) = panel(_SHOW)["outlines"]
+
+    assert "≈$1.20" in shown
+
+
+def test_each_creature_is_a_rectangle_of_pixels():
+    source = (herdr_preview._MODS / "session-panel" / "views" / "sprigs.js").read_text(encoding="utf-8")
+    drawn = re.findall(r'name: "([^"]+)",\s*rows: \[(.*?)\]', source, re.DOTALL)
+
+    assert len(drawn) == 6
+    for name, rows in drawn:
+        assert len({len(row) for row in re.findall(r'"([.a-z]+)"', rows)}) == 1, name
