@@ -99,6 +99,7 @@ user's choice.
 - [x] No Plans tab without the plan-conveyor skill
 - [x] Glyph spacing, pills, level glyphs, wrapping patterns, the ribbon under a line
 - [x] Reply with its prompt, ribbon band, half-character glyph gap, seven creatures, durations
+- [x] Long replies cut short; header pills, one number colour, whole token counts
 - [ ] Close out: ask the user what to change, then retire this plan
 
 The turn's share of the 5 hour window is stood in for by its cost at list prices. A closer measure
