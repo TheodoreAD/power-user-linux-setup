@@ -11,7 +11,7 @@ and frame. `config/herdr-app/shared/creature.js` computes the same code points.
 
 from io import BytesIO
 
-FAMILY = "Mononoke Spirits"
+FAMILY = "Tsukimori Spirits"
 STATES = ("working", "blocked", "done", "idle")
 APPEARANCES = ("dark", "light")
 # Each creature's own colour, dark and light, for where it shows as itself and not as a state: the

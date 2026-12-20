@@ -1,5 +1,5 @@
 """The pixel forest at the foot of Herdr's sidebar is drawn from
-config/herdr-app/mods/mononoke-forest/scene.js, which runs under node here. Skipped where node is
+config/herdr-app/mods/tsukimori-forest/scene.js, which runs under node here. Skipped where node is
 absent.
 """
 
@@ -14,7 +14,7 @@ import pytest
 
 from tasks import herdr
 
-_MOD = herdr._REPO_ROOT / "config" / "herdr-app" / "mods" / "mononoke-forest"
+_MOD = herdr._REPO_ROOT / "config" / "herdr-app" / "mods" / "tsukimori-forest"
 
 pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
 

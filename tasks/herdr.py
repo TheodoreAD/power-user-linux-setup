@@ -88,7 +88,7 @@ _OWN_CREATURE_MODS = ("session-panel",)
 # The spirits' pixel maps, and the font `render-creatures` builds from them for the mods.
 _CREATURE_MAPS = "config/herdr-app/creatures.txt"
 # Herdr loads a font file once: a changed font shows after it restarts.
-_CREATURE_FONT = "config/herdr-app/mods/mononoke-forest/fonts/mononoke-spirits.ttf"
+_CREATURE_FONT = "config/herdr-app/mods/tsukimori-forest/fonts/tsukimori-spirits.ttf"
 # Better Changes draws every changed file at once and Herdr interrupts a slow render, so a repo
 # with a few hundred changes hangs the panel; 100 is the README's value.
 _CHANGES_FILE_LIMIT = 100

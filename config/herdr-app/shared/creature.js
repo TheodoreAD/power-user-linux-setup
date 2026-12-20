@@ -1,13 +1,13 @@
 // An agent's state as a forest spirit, in place of Herdr's spinner, ring and dot. One source,
 // deployed into each mod that draws agent states (tasks/herdr.py).
 //
-// The pictures are letters of the "Mononoke Spirits" colour font (tasks/creature_font.py), one per
+// The pictures are letters of the "Tsukimori Spirits" colour font (tasks/creature_font.py), one per
 // appearance, creature, state and frame, and `.frames` cycles them natively: no timer, no
 // re-render. The code points here and there have to agree (tests/unit/test_herdr_creatures.py).
 import { div } from "gpui-kit";
 import { settings, shared } from "herdr";
 
-const FAMILY = "Mononoke Spirits";
+const FAMILY = "Tsukimori Spirits";
 const CREATURES = 9;
 const STATES = ["working", "blocked", "done", "idle"];
 // The glyph is 15 art pixels square, 13 of creature and one of room all round. 30 px on an unscaled
@@ -46,7 +46,7 @@ function mix(n) {
 export function creature(who, status) {
   const state = STATES.indexOf(status);
   if (state < 0) return null;
-  const salt = shared("mononoke.spirit-salt");
+  const salt = shared("tsukimori.spirit-salt");
   const seed = salt ? mix(hash(`${salt}:${who}`)) : hash(who);
   const appearance = settings().dark ? 0 : 0x100;
   const first = 0xe000 + appearance + ((seed % CREATURES) * STATES.length + state) * FRAMES;

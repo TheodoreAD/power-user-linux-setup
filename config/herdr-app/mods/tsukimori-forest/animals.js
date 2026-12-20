@@ -38,7 +38,7 @@ export function animal(index, level, dark) {
   return div()
     .id(`pose-${NAMES[index]}-${level}`)
     .size(size)
-    .font_family("Mononoke Spirits")
+    .font_family("Tsukimori Spirits")
     .text_size(size)
     .line_height(`${size}px`)
     .frames(

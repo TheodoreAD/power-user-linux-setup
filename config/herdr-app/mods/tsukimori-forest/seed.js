@@ -5,7 +5,7 @@
 // sits still: rest, then `burst` (seeds out), then `drift` (seeds fading) and rest again.
 import { div } from "gpui-kit";
 
-export const SALT_KEY = "mononoke.spirit-salt";
+export const SALT_KEY = "tsukimori.spirit-salt";
 export const BURST_MS = 550;
 export const DRIFT_MS = 500;
 

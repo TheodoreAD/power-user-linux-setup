@@ -49,7 +49,7 @@ shape and no code was copied.
 ## How the timeline is drawn
 
 The user, 2026-12-20: more glyphs, fewer words for the stats, visual elements, commands that expand
-and can be viewed, "an explorer feel", turns delimited in a pleasing way, and the mononoke elements
+and can be viewed, "an explorer feel", turns delimited in a pleasing way, and the tsukimori elements
 only as a nice to have that leaves the theme's major colours alone.
 
 - **One entry per tool call, detail on demand.** The timeline carries each call's kind, label and
@@ -74,7 +74,7 @@ only as a nice to have that leaves the theme's major colours alone.
   like subagents and commands and files, since that's the record of what's actually going on").
 - **Glyphs come from CaskaydiaCove Nerd Font, as in the status line** (the user, 2026-12-20), with
   the mod's own icons (`icons/`) where the font is missing, so it needs no particular font.
-- **The mononoke share is small**: a creature at each turn and the agent's spirit in the header.
+- **The tsukimori share is small**: a creature at each turn and the agent's spirit in the header.
 
 ## How it looks
 

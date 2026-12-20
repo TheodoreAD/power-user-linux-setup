@@ -188,11 +188,11 @@ def test_the_seed_spirit_gives_every_agent_new_spirits_and_shows_the_click(panel
         {"timers": True},
         {"timers": True},
         _SHOW,
-        mod="mononoke-forest",
+        mod="tsukimori-forest",
     )
     rest, burst, after = screen["views"]
 
-    assert screen["shared"]["mononoke.spirit-salt"]
+    assert screen["shared"]["tsukimori.spirit-salt"]
     assert [rest[s]["opacity"] for s in seeds] == [[0]] * 8
     assert [burst[s]["opacity"] for s in seeds] == [[1]] * 8
     assert [burst[s]["left"] for s in seeds] != [rest[s]["left"] for s in seeds]
@@ -206,7 +206,7 @@ def test_an_animal_wakes_by_steps_as_it_is_clicked_and_settles_when_left(panel):
     stirred = [fox, _SHOW]
     wild = [fox, fox, fox, fox, _SHOW]  # one more than it takes to be beside itself
     settled = [wait, _SHOW, wait, wait, wait, wait, _SHOW]
-    screen = panel(_SHOW, *stirred, *wild, *settled, mod="mononoke-forest")
+    screen = panel(_SHOW, *stirred, *wild, *settled, mod="tsukimori-forest")
     asleep, woken, wild, calmer, after = screen["views"]
 
     assert "animal-owl" in asleep  # all nine are there
@@ -220,9 +220,9 @@ def test_an_animal_wakes_by_steps_as_it_is_clicked_and_settles_when_left(panel):
 
 
 def test_the_seed_spirit_is_shaken_by_its_command_too(panel):
-    screen = panel({"command": "shake"}, mod="mononoke-forest")
+    screen = panel({"command": "shake"}, mod="tsukimori-forest")
 
-    assert screen["shared"]["mononoke.spirit-salt"]
+    assert screen["shared"]["tsukimori.spirit-salt"]
 
 
 _AGENTS = [

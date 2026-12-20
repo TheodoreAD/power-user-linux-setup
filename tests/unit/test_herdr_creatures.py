@@ -76,7 +76,7 @@ def test_no_two_creatures_have_nearly_the_same_outline():
 
 def _letters_the_forest_asks_for(tmp_path) -> set[int]:
     """The code points the forest's animals draw, at every mood, for every animal, in both looks."""
-    source = (herdr._REPO_ROOT / "config/herdr-app/mods/mononoke-forest/animals.js").read_text(encoding="utf-8")
+    source = (herdr._REPO_ROOT / "config/herdr-app/mods/tsukimori-forest/animals.js").read_text(encoding="utf-8")
     for module in ('"gpui-kit"', '"herdr"'):
         source = source.replace(f"from {module};", 'from "./stubs.mjs";')
     (tmp_path / "animals.mjs").write_text(source, encoding="utf-8")
@@ -158,7 +158,7 @@ def test_each_shake_of_the_seed_spirit_deals_the_creatures_anew(tmp_path):
       });
       const casts = [cast()];
       for (let n = 0; n < 200; n++) {
-        store.set("mononoke.spirit-salt", (1797767000000 + n * 997).toString(36));
+        store.set("tsukimori.spirit-salt", (1797767000000 + n * 997).toString(36));
         casts.push(cast());
       }
       console.log(JSON.stringify(casts));

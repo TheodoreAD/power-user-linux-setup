@@ -200,7 +200,7 @@ def test_a_patch_applies_to_a_crlf_mod_whatever_git_is_set_to(app_home, tmp_path
 def test_install_mods_puts_this_repos_themes_where_herdr_lists_them(app_home):
     herdr.install_mods(_Recorder(app_home / "mods"))
 
-    assert sorted(p.name for p in (app_home / "themes").iterdir()) == ["mononoke-mist.json", "mononoke.json"]
+    assert sorted(p.name for p in (app_home / "themes").iterdir()) == ["tsukimori-mist.json", "tsukimori.json"]
 
 
 def _contrast(a: str, b: str) -> float:

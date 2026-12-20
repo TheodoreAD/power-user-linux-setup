@@ -19,7 +19,7 @@ export default class Forest extends View {
     this.moods = NAMES.map(() => 0); // how stirred each animal is, an index into MOODS
     this.clicks = NAMES.map(() => 0); // counted, so an older wait to settle knows it is stale
     if (checking()) return;
-    // `mononoke-forest.shake`, from the palette or a key, is the same as a click.
+    // `tsukimori-forest.shake`, from the palette or a key, is the same as a click.
     cx.spawn(async (cx) => {
       for (;;) if ((await nextCommand()) === "shake") this.shake(cx);
     });

@@ -143,14 +143,17 @@ friend's machine, at the price of building and publishing binaries per OS.
   Herdr tools use them. Checked against the awesome-herdr catalog only, not against GitHub or the
   herdr.dev gallery: do that before the repo is created. The user would like more spirits among the
   animals, which the forest has none of; no plan item for it yet.]
-- [DECISION: `mononoke-forest` and the font "Mononoke Spirits" keep their names (the user,
-  2026-12-20: "isn't mononoke enough of a cultural icon that a non-commercial product should worry
-  about it? ... it's also not using any of the film characters or branding"). "Mononoke" is also an
-  ordinary Japanese word for a spirit, and nothing here uses the film's characters, art or logo.
-  Kept with two limits: the repo and product are not named after the film alone, and no film imagery
-  or logo ever goes in the art, the site or the preview. Revisit only if the product ever takes
-  money or a rights holder objects; the family name is one constant (`FAMILY`) in
-  `tasks/creature_font.py` and `shared/creature.js`, so a rename is a rebuilt font.]
+- [DECISION: everything that said "mononoke" is now **tsukimori** (the user, 2026-12-20: "we can
+  rename everything to tsukimori now"), done the same day: the mod `tsukimori-forest` (its command
+  `tsukimori-forest.shake`), the font "Tsukimori Spirits" and its file, the themes `tsukimori` and
+  `tsukimori-mist`, and the shared key `tsukimori.spirit-salt`. Before that the user had decided the
+  film's name was fine to keep ("isn't mononoke enough of a cultural icon that a non-commercial
+  product should worry about it?"; the word is also an ordinary Japanese one for a spirit), and the
+  limits stand under the new name: no film imagery, characters or logo in the art, the site or the
+  preview. What did not move: the user's own words quoted above, and
+  `plans/2026-12-02-herdr-mononoke-theme.md`, whose name is its history. A machine that had the old
+  names installed keeps them until they are deleted by hand; the salt key restarts, so each agent
+  gets one new forest.]
 
 ## How others name their repos (surveyed 2026-12-20)
 
