@@ -27,6 +27,10 @@ attached to show how large a turn has been in terms of tokens/cost used. we also
 cached tokens. i'm not sure what the best indication of "how much of the 5h/7d window this consumed"
 is, and use that to assign more and more fierce spirits/creatures/flora/fauna etc".
 
+Then, on the status strip: "the context, cache cost and time could all have glyphs", "and they could
+be in line with the rest with model and git and pythong", and "you can also drop the approximate
+sign, it doesn't add any value". All three are done.
+
 ## Open questions
 
 - [NEEDS CLARIFICATION: limits (5h, 7d), the exact cost, API time and context percentage reach only
