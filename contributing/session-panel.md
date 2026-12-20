@@ -56,6 +56,9 @@ only as a nice to have that leaves the theme's major colours alone.
 - **A command is labelled by its description**, which Claude Code's shell tools send and which reads
   better than the first line of a script.
 - **Rows are drawn only for what is open**, and 15 turns at a time: Herdr interrupts a slow render.
+- **Every section starts open and a long list is cut in the middle** (the user, 2026-12-20: "an
+  ellipsis, to expand when many are visible"): a turn's first commands say what it set out to do and
+  its last ones where it got.
 - **The mod's own icons** (`icons/`), not a Nerd Font: the panel then needs no particular font.
 - **The mononoke share is small**: the sprig between turns and the agent's spirit in the header.
 

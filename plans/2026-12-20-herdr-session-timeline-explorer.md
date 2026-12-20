@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: landed
 updated: 2026-12-20
 ---
 
@@ -50,13 +50,18 @@ stands: elements that leave the theme's major colours alone
 - [x] Lists open and shortened, `⋯ N more` for the rest; an opened row always shows
 - [x] Light appearance, chosen by the user as the next step: seen live and restored to dark. The
       creatures' cream and highlight and the seed spirit's halo are darker there
-- [ ] Close out: ask the user what to change, then retire this plan
+- [x] Close out: the user chose "Restart and close out". Herdr restarted, and the new light creature
+      colours seen in the app
 
-## Open questions
+## Migrated to
 
-[UNVERIFIED: a session with subagents; and the darker light creatures in the app, which loads the
-font at its next start (they were judged on an off-screen render).]
+- `docs/herdr.md`: what the timeline and the seed spirit do, and the `outline`, `reload-mod` and
+  `shot` loop.
+- `contributing/session-panel.md`: the user's asks, why the timeline is drawn this way, what the
+  headless harness can't tell, and the hash trap.
+- `plans/2026-12-02-herdr-mononoke-theme.md`: the seed spirit, its size verdicts and the light
+  colours.
+- `plans/2026-12-20-herdr-session-panel-remote-and-later.md`: what is still unseen (subagents, a
+  mouse click in the window, Linux).
 
-## Recommended direction
-
-Wait for the user's verdict on the look; the panel and the spirit are live on the Windows PC.
+Not migrated: the step list and the design summary, which the code and the docs above say better.

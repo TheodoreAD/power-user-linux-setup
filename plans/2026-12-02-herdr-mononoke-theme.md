@@ -66,8 +66,7 @@ layout on the Windows PC, the old copy in `$XDG_STATE_HOME/herdr-app/backups/`.
 
 - Seen in the live window on the dark appearance: it fills the sidebar's width and draws crisp at
   zoom 1.2.
-- [UNVERIFIED: the light palette in the app, and the narrow sidebar rail. The light one was seen
-  only in an off-screen render.]
+- [UNVERIFIED: the narrow sidebar rail. The light palette was seen in the app on 2026-12-20.]
 - [DECISION: static, with no animation or timer, so it costs nothing while the window is idle.]
 
 ## Creatures as agent states, asked 2026-12-20
@@ -104,8 +103,8 @@ draw crisp, and successive screenshots differ.
   eight rows low. Give pixels as `"22px"`.]
 - [PITFALL: a patch's added line must stay out of an earlier patch's context, or that one no longer
   reads as applied and `install-mods` reports the folder as differing.]
-- [UNVERIFIED: "needs you" and "done" in the live window, and the light colours. No agent was in
-  those states, and the appearance stayed dark.]
+- [UNVERIFIED: "needs you" and "done" in the live window. The light colours were seen there on
+  2026-12-20, after the cream and the highlight were darkened for them.]
 
 The first attempt's art, judged against the `ataraxia-pixel-craft` rules as the user asked: flat,
 several creatures read as blobs, moth spots read as eyes, and everything flipped at one pace. The
@@ -119,6 +118,16 @@ its tail, moth folded into a tent), judged on an off-screen render. Faces stay t
 - [DECISION: no "Needs you" label beside the creature. The user, 2026-12-20: "the needs you
   signalling is now looking weird, we already have the creature that changes color, could we drop
   that?" Dropped in the sidebar and the pane header; group headings keep their words.]
+
+## The seed spirit, 2026-12-20
+
+The user: "create an element/creature i can click to randomize the creature types each session has,
+and make that element i click somehow animate to confirm the click". Built as an original puffball
+in the sidebar strip (`docs/herdr.md`, "Mononoke forest"; `mononoke-forest/seed.js`).
+
+- [DECISION: 27 px tall. The user on 36 px: "it's too large compared to the trees and the
+  perpsective isn't working well"; on 21 px: "now it's too small". (decided 2026-12-20)]
+- It moves only when clicked, which keeps the strip's rule of costing nothing while idle.
 
 ## Recommended direction
 

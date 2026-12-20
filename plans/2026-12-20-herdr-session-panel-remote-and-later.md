@@ -29,8 +29,10 @@ there too.]
 
 - The panel in a Linux Herdr, or on macOS. The helper's tests and `history` ran under WSL on
   2026-12-19.
-- The notice Start gives for a busy agent, a light theme, and a narrow panel.
-- A live session with subagents, for their token counts.
+- The notice Start gives for a busy agent.
+- A live session with subagents: their token counts, and the rows the timeline gives them.
+- A mouse click on a timeline row in the real window: the clicks were run headless and through the
+  mod's commands.
 
 ## Recommended direction
 
