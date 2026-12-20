@@ -258,7 +258,7 @@ def test_a_call_carries_its_kind_a_telling_label_and_whether_it_finished_or_fail
     assert command["done"]
     assert command["failed"]
     assert (search["kind"], search["done"]) == ("search", False)
-    assert search["label"] == f"def main  in {CWD}/src"
+    assert search["label"] == "def main  in src"
     assert (other["kind"], other["label"]) == ("other", "docs · search  hooks")
 
 

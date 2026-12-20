@@ -540,6 +540,9 @@ def changed_files(calls: list[Json], folder: Any) -> list[Json]:
 
 def shown_call(call: Json, folder: Any) -> Json:
     label = shorten(call["label"], folder) if call["kind"] in ("edit", "read") else call["label"]
+    pattern, mark, where = label.partition("  in ")
+    if call["kind"] == "search" and mark:
+        label = f"{pattern}{mark}{shorten(where, folder)}"
     return {key: value for key, value in call.items() if key not in ("added", "removed")} | {"label": label}
 
 
