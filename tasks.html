@@ -2773,6 +2773,30 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 <td>Interactive wizard for ~/.config/power-user-linux-setup/identity.toml: pick simple (one name/email, one projects directory</td>
 </tr>
 <tr>
+<td><code>inv js.check</code></td>
+<td>Everything the JavaScript gate checks, without changing a file: <code>js.lint</code> and <code>js.types</code>.</td>
+</tr>
+<tr>
+<td><code>inv js.fix</code></td>
+<td>Format <code>config/herdr-app</code> with Biome and apply its safe lint fixes and import sorting.</td>
+</tr>
+<tr>
+<td><code>inv js.install</code></td>
+<td>Install Biome and TypeScript from <code>config/herdr-app/package-lock.json</code> into <code>node_modules/</code>.</td>
+</tr>
+<tr>
+<td><code>inv js.lint</code></td>
+<td>Biome&rsquo;s lint and format check over <code>config/herdr-app</code> (reads only).</td>
+</tr>
+<tr>
+<td><code>inv js.pull-types</code></td>
+<td>Copy Herdr&rsquo;s two type files from the installed app into <code>config/herdr-app/types/</code>.</td>
+</tr>
+<tr>
+<td><code>inv js.types</code></td>
+<td>Type-check the JavaScript with <code>tsc --checkJs</code>: the lenient pass, then the strict one.</td>
+</tr>
+<tr>
 <td><code>inv net.check</code></td>
 <td>Diagnose this machine&rsquo;s network against what a PULSE run actually needs.</td>
 </tr>

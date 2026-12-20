@@ -2964,10 +2964,11 @@ the strip: delete the copy and run <code>inv herdr.install-mods</code>. To remov
 from that file.</p>
 <h2 id="agent-states-as-forest-spirits">Agent states as forest spirits</h2>
 <p>An agent&rsquo;s state mark is a small animated creature instead of a spinner, ring or dot: in the
-sidebar, on tabs, in pane headers and in the session panel&rsquo;s header. There are nine (fox, fawn,
-bird, snail, hedgehog, mushroom, frog, sprout, owl), each with an outline of its own, and each agent
-gets one from its address and the seed spirit&rsquo;s last shake, so it is the same one everywhere it
-shows. The colour is still the state&rsquo;s, and so are the pose and the way it moves:</p>
+sidebar, on tabs and in pane headers. The session panel&rsquo;s header has none: the window&rsquo;s own title
+already shows it. There are nine (fox, fawn, bird, snail, hedgehog, mushroom, frog, sprout, owl),
+each with an outline of its own, and each agent gets one from its address and the seed spirit&rsquo;s last
+shake, so it is the same one everywhere it shows. The colour is still the state&rsquo;s, and so are the
+pose and the way it moves:</p>
 <ul>
 <li><strong>Working</strong> — circles by a pixel.</li>
 <li><strong>Needs you</strong> — wide-eyed, pacing to and fro and turning about, in the colour for it. It replaces
@@ -3003,6 +3004,14 @@ letters, and one patch each swaps it into Better Sidebar, Better Tabs and Better
 running app&rsquo;s <code>gpui-kit.d.ts</code>. <code>tests/unit/test_session_panel_ui.py</code> drives the same harness. To act
 in the real window, a mod listens with <code>nextCommand()</code>, so <code>herdr-app do session-panel.unfold</code> or
 <code>tsukimori-forest.shake</code> does what a click would.</p>
+<p>The JavaScript is formatted, linted and type-checked by the repo&rsquo;s gate (<code>inv js.check</code>, run by
+<code>inv quality.check</code>): Biome, and <code>tsc --checkJs</code> against copies of Herdr&rsquo;s own type files. Types are
+JSDoc comments, so the files stay plain JavaScript that Herdr loads as they are, with no build step.
+The forest mod and <code>shared/</code> are fully annotated and held to <code>noImplicitAny</code>
+(<code>config/herdr-app/tsconfig.strict.json</code>); the other mods are checked more loosely until they are
+annotated. See
+<a href="https://github.com/TheodoreAD/power-user-linux-setup/blob/master/CONTRIBUTING.md">CONTRIBUTING.md</a>
+for the tasks.</p>
 <h2 id="themes">Themes</h2>
 <p>Built in: <code>graphite</code>, <code>ink</code>, <code>moss</code> (dark), <code>paper</code> (light). Switch in Settings → Look, or
 <code>herdr-app do app.theme '{"name":"&lt;name&gt;"}'</code>. More: drop a JSON file into
