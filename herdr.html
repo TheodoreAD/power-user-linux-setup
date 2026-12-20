@@ -2675,7 +2675,7 @@
   
 
 
-<h1 id="herdr">Herdr</h1>
+<h1 id="herdr">Herdr<a class="headerlink" href="#herdr" title="Permanent link">&para;</a></h1>
 <p><a href="https://herdr.dev/">Herdr</a> runs terminals and coding agents that keep running when its window
 closes. This repo installs the desktop app on Linux, gives it the Estro layout and a reviewed set of
 mods on Linux and Windows, and adds one mod of its own,
@@ -2685,7 +2685,7 @@ distro) to Herdr over SSH is the <code>herdr-remote</code> skill&rsquo;s job, on
 <a href="https://github.com/TheodoreAD/agent-skills">agent-skills</a> that <code>[packages.agent-skills]</code> installs.</p>
 <p>Herdr keeps its whole configuration as plain files in <code>~/.config/herdr-app/</code> (on Windows too) and
 redraws itself within about a second of any change.</p>
-<h2 id="two-products-dont-mix-them-up">Two products, don&rsquo;t mix them up</h2>
+<h2 id="two-products-dont-mix-them-up">Two products, don&rsquo;t mix them up<a class="headerlink" href="#two-products-dont-mix-them-up" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Herdr desktop app</strong>: <code>herdr-app</code> (the window) plus <code>herdr-core</code> / <code>hc</code>, which run the terminals
   and agents and keep them running when the window closes. Extensions are <strong>mods</strong> (JavaScript, in
@@ -2694,7 +2694,7 @@ redraws itself within about a second of any change.</p>
   Its extensions are <strong>plugins</strong> (<code>herdr-plugin.toml</code>), which do <strong>not</strong> work in the desktop app.
   Not installed here.</li>
 </ul>
-<h2 id="install">Install</h2>
+<h2 id="install">Install<a class="headerlink" href="#install" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Linux:</strong> <code>inv tools.install</code> installs the app and herdr-core (<code>[packages.herdr-app]</code> in
   <code>setup.toml</code>), with telemetry off (<code>HERDR_TELEMETRY=0</code>, and a seeded <code>settings.json</code>). It installs
@@ -2729,7 +2729,7 @@ redraws itself within about a second of any change.</p>
 <li><strong><code>Ctrl+Alt+Shift+Esc</code></strong> in the app: emergency reset; sets the shown layout and <code>keys.json</code> aside
   and restores the default layout.</li>
 </ul>
-<h2 id="settings">Settings</h2>
+<h2 id="settings">Settings<a class="headerlink" href="#settings" title="Permanent link">&para;</a></h2>
 <p><code>config/herdr-app/settings.json</code> is seeded on Linux before the first start and is the app&rsquo;s own
 afterwards. On Windows, set the same values in Herdr&rsquo;s Settings or in
 <code>~/.config/herdr-app/settings.json</code> by hand.</p>
@@ -2748,7 +2748,7 @@ afterwards. On Windows, set the same values in Herdr&rsquo;s Settings or in
 <p>Every pane gets <code>TERM=xterm-256color</code>, <code>COLORTERM=truecolor</code> and <code>TERM_PROGRAM=ghostty</code>, so programs
 use 24-bit colour. New terminals open in the login shell on Linux, and in <code>pwsh</code> on Windows when
 PowerShell 7 is installed (Windows PowerShell 5.1 otherwise).</p>
-<h2 id="windows-notes">Windows notes</h2>
+<h2 id="windows-notes">Windows notes<a class="headerlink" href="#windows-notes" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Ctrl+Alt is AltGr</strong> on Windows, so avoid Ctrl+Alt key bindings if you type characters with
   AltGr.</li>
@@ -2767,7 +2767,7 @@ PowerShell 7 is installed (Windows PowerShell 5.1 otherwise).</p>
   a terminal outside Herdr, may also keep them (&ldquo;parks kept terminals; next core start gives them
   shells&rdquo;, <code>hc --help</code>); not tested across a real reboot.</li>
 </ul>
-<h2 id="getting-spaces-and-claude-sessions-back-after-a-reboot">Getting spaces and Claude sessions back after a reboot</h2>
+<h2 id="getting-spaces-and-claude-sessions-back-after-a-reboot">Getting spaces and Claude sessions back after a reboot<a class="headerlink" href="#getting-spaces-and-claude-sessions-back-after-a-reboot" title="Permanent link">&para;</a></h2>
 <p>Herdr never reruns a lost program, so after a reboot every agent is gone even where the space
 survived, and on Windows the spaces can go too (above). The <strong>herdr-sessions</strong> mod
 (<code>config/herdr-app/mods/herdr-sessions/</code>) keeps a copy:</p>
@@ -2800,7 +2800,7 @@ terminal:</p>
 from herdr-core&rsquo;s API (<code>doc.get</code> and <code>terminal.list</code> over <code>hc connect</code>). The mod runs the helper
 with <code>uv run --no-project --python '&gt;=3.11'</code>, so <code>uv</code> must be on the PATH Herdr&rsquo;s server started
 with.</p>
-<h2 id="tabs-named-after-what-their-session-is-doing">Tabs named after what their session is doing</h2>
+<h2 id="tabs-named-after-what-their-session-is-doing">Tabs named after what their session is doing<a class="headerlink" href="#tabs-named-after-what-their-session-is-doing" title="Permanent link">&para;</a></h2>
 <p>Claude Code titles a session once, from its first prompt. The herdr-sessions mod renames a tab when
 its session has moved on. A turn counts when something was really asked or done, not a short &ldquo;yes&rdquo;
 that ran nothing; a session is named again once two such turns have passed, or one and twenty
@@ -2817,7 +2817,7 @@ off</strong> from the palette; <strong>Name sessions now</strong> names them all
   name. It then names every session, so a local model works too.</li>
 <li><code>namer.py --dry-run</code>, beside the mod, says what would be named and why not the rest.</li>
 </ul>
-<h2 id="session-panel">Session panel</h2>
+<h2 id="session-panel">Session panel<a class="headerlink" href="#session-panel" title="Permanent link">&para;</a></h2>
 <p>The <strong>Session</strong> button in the Estro tab bar opens a panel in the right-hand stack that follows the
 focused terminal. Its <strong>Timeline</strong> tab shows the terminal&rsquo;s Claude Code session, one card per
 prompt, newest first and the newest open.</p>
@@ -2842,11 +2842,10 @@ puts on a machine. Without it the panel uses its own icons and short words, and 
 before that, the year too when it isn&rsquo;t this one; hover for the exact moment), its cost, how long it
 took, its subagents, commands, files with lines added and removed, failed calls, tokens read and
 written, and a moon with how long nothing happened before it.</p>
-<p><strong>A card</strong> holds the prompt, then a thin bar: the turn&rsquo;s tokens beside those of the heaviest turn
-shown, coloured as cache read, cache write, new input and output. The <strong>activity ribbon</strong> has one
-segment for each run of tool calls of one kind (yellow commands, green edits, blue lookups, purple
-subagents, red failures), wider for longer runs; click a segment to open that call. A closed card
-shows it under the bar, an open one under a line below the reply.</p>
+<p><strong>A card</strong> holds the prompt, then a line. The <strong>activity ribbon</strong> has one segment for each run of
+tool calls of one kind (yellow commands, green edits, blue lookups, purple subagents, red failures),
+wider for longer runs; click a segment to open that call. A closed card shows it under that line, an
+open one under a line below the reply.</p>
 <p><strong>The status line is empty inside Herdr</strong>, since the panel shows the same. Both status line scripts
 do this when <code>HC_TERMINAL_ID</code> is set; <code>CLAUDE_STATUSLINE=on</code> shows the line there anyway, and <code>off</code>
 hides it everywhere.</p>
@@ -2911,7 +2910,7 @@ helper also runs from a terminal, and <code>history</code> lists a folder&rsquo;
 <p>The layout is seeded, so a machine that already has <code>layouts/estro.json</code> keeps its copy without the
 button: delete the copy and run <code>inv herdr.install-mods</code> to take the new one, or use the palette
 entry. A terminal on another machine is not supported yet.</p>
-<h2 id="projects-in-the-sidebar">Projects in the sidebar</h2>
+<h2 id="projects-in-the-sidebar">Projects in the sidebar<a class="headerlink" href="#projects-in-the-sidebar" title="Permanent link">&para;</a></h2>
 <p>The sidebar&rsquo;s <strong>Projects</strong> tab groups spaces. Add a project there, and the <strong>Spaces</strong> tab shows a
 header per project with its spaces and agents under it: drag a space onto a header (or onto a space
 of another project) to move it, and click a header to fold it. <strong>Main</strong> holds every space that has
@@ -2929,7 +2928,7 @@ after a reboot (<code>config/herdr-app/patches/better-tabs-panel-memory.patch</c
 <p>A space is named by its folder, whole, on a muted chip in the space&rsquo;s colour, where Better Sidebar
 draws a square with the initial. A project&rsquo;s header is a divider: its name between two lines, with
 no fill.</p>
-<h2 id="mononoke-forest">Mononoke forest</h2>
+<h2 id="mononoke-forest">Mononoke forest<a class="headerlink" href="#mononoke-forest" title="Permanent link">&para;</a></h2>
 <p>A small pixel-art forest at the foot of the Estro sidebar: trees, moss, pools of a stream and
 fireflies, on whatever colour the theme gives the sidebar, with a second, paler set for light mode.
 It is this repo&rsquo;s own <code>mononoke-forest</code> mod (<code>config/herdr-app/mods/mononoke-forest/</code>): <code>scene.js</code>
@@ -2941,7 +2940,7 @@ spirit (below). The choice is shared by every mod and stays across restarts.</p>
 <p>As with the Session button, a machine that already has <code>layouts/estro.json</code> keeps its copy without
 the strip: delete the copy and run <code>inv herdr.install-mods</code>. To remove it, delete the <code>forest</code> block
 from that file.</p>
-<h2 id="agent-states-as-forest-spirits">Agent states as forest spirits</h2>
+<h2 id="agent-states-as-forest-spirits">Agent states as forest spirits<a class="headerlink" href="#agent-states-as-forest-spirits" title="Permanent link">&para;</a></h2>
 <p>An agent&rsquo;s state mark is a small animated creature instead of a spinner, ring or dot: in the
 sidebar, on tabs, in pane headers and in the session panel&rsquo;s header. There are eight (owl, sprout,
 mushroom, frog, snail, hedgehog, fox, moth), and each agent gets one from its address and the seed
@@ -2967,7 +2966,7 @@ letters, and one patch each swaps it into Better Sidebar, Better Tabs and Better
 <li><strong>To go back to the plain marks</strong>, delete the three patched mods&rsquo; folders, drop their <code>-creatures</code>
   lines from <code>tasks/herdr.py</code>, and run <code>inv herdr.install-mods</code>.</li>
 </ul>
-<h2 id="working-on-this-repos-mods">Working on this repo&rsquo;s mods</h2>
+<h2 id="working-on-this-repos-mods">Working on this repo&rsquo;s mods<a class="headerlink" href="#working-on-this-repos-mods" title="Permanent link">&para;</a></h2>
 <p>Three tasks make a loop that needs no clicking and no full-size screenshots:</p>
 <div class="language-shell highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>inv<span class="w"> </span>herdr.outline<span class="w">                                  </span><span class="c1"># the session panel as text, on this session</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>inv<span class="w"> </span>herdr.outline<span class="w"> </span>--click<span class="w"> </span>call-row-<span class="w"> </span>--ids<span class="w">          </span><span class="c1"># …after clicking, with what else can be clicked</span>
@@ -2979,7 +2978,7 @@ letters, and one patch each swaps it into Better Sidebar, Better Tabs and Better
 running app&rsquo;s <code>gpui-kit.d.ts</code>. <code>tests/unit/test_session_panel_ui.py</code> drives the same harness. To act
 in the real window, a mod listens with <code>nextCommand()</code>, so <code>herdr-app do session-panel.unfold</code> or
 <code>mononoke-forest.shake</code> does what a click would.</p>
-<h2 id="themes">Themes</h2>
+<h2 id="themes">Themes<a class="headerlink" href="#themes" title="Permanent link">&para;</a></h2>
 <p>Built in: <code>graphite</code>, <code>ink</code>, <code>moss</code> (dark), <code>paper</code> (light). Switch in Settings → Look, or
 <code>herdr-app do app.theme '{"name":"&lt;name&gt;"}'</code>. More: drop a JSON file into
 <code>~/.config/herdr-app/themes/</code> with <code>background</code>, <code>foreground</code>, <code>selection</code>, <code>cursor</code> and a 16-colour
@@ -2991,7 +2990,7 @@ none are installed.</p>
 layout&rsquo;s theme that matches the theme&rsquo;s lightness, so choosing both keeps light and dark following
 the system. <code>herdr-app do app.theme '{"name":"graphite"}'</code> and <code>'{"name":"paper"}'</code> go back to what
 Estro started with.</p>
-<h2 id="estro-layout-and-mods">Estro layout and mods</h2>
+<h2 id="estro-layout-and-mods">Estro layout and mods<a class="headerlink" href="#estro-layout-and-mods" title="Permanent link">&para;</a></h2>
 <p>Estro is <a href="https://github.com/munza/herdr-mods">munza/herdr-mods</a>&rsquo;s layout: sidebar on the left,
 session in the middle, a 368px right panel with Files, Changes, PRs and Issues, and a status bar
 with herdr-sessions at its right. It is installed <strong>without Branch Issue</strong> (Linear, not used) and
@@ -3068,13 +3067,13 @@ updated on every run. The layout is seeded: a machine that has it keeps its copy
 purpose: once <code>keys.json</code> is edited, Herdr treats the whole file as yours and stops adding new
 default shortcuts on updates. Everything works from the toolbar. <code>Ctrl+Shift+L</code> switches back to the
 <code>main</code> layout.</p>
-<h3 id="one-local-edit-made-on-a-fresh-copy-only">One local edit, made on a fresh copy only</h3>
+<h3 id="one-local-edit-made-on-a-fresh-copy-only">One local edit, made on a fresh copy only<a class="headerlink" href="#one-local-edit-made-on-a-fresh-copy-only" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Better Changes shows 100 files</strong>, not 1000. The panel draws every row at once and Herdr cuts off
   slow renders, so a repo with a few hundred changed files hangs it (&ldquo;This view could not be
   re-rendered&rdquo;). The header still counts all changes. Mod settings → Better Changes changes it.</li>
 </ul>
-<h3 id="known-issues-deliberately-left-alone">Known issues, deliberately left alone</h3>
+<h3 id="known-issues-deliberately-left-alone">Known issues, deliberately left alone<a class="headerlink" href="#known-issues-deliberately-left-alone" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Better Config quoting bug (Windows).</strong> It runs PowerShell with paths inside single quotes and
   only escapes <code>'</code> (<code>shell.js:10</code>), while PowerShell also treats typographic quotes as quotes. The
@@ -3090,7 +3089,7 @@ default shortcuts on updates. Everything works from the toolbar. <code>Ctrl+Shif
   <code>github.com</code> remotes, so <code>GH_HOST</code> doesn&rsquo;t help.</li>
 </ul>
 <p>The upstream reports and the fork-or-patch decision for these are a plan of their own.</p>
-<h3 id="uninstalling">Uninstalling</h3>
+<h3 id="uninstalling">Uninstalling<a class="headerlink" href="#uninstalling" title="Permanent link">&para;</a></h3>
 <p>Delete the mod folders and <code>layouts/estro*</code>. Leftovers (all harmless): issues&rsquo; cache in
 <code>data/issues/</code> and a few keys in <code>shared.json</code>; branch-pr&rsquo;s worktrees under <code>~/.herdr/worktrees/</code>
 and <code>branch.&lt;name&gt;.herdr-pr</code> entries in each repo&rsquo;s git config; better-config&rsquo;s backups in
