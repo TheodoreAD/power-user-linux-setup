@@ -7,12 +7,14 @@ updated: 2026-12-20
 
 ## Context
 
-Two asks, 2026-12-20, in the user's words.
+Three asks, 2026-12-20, in the user's words.
 
 - "evolve the session timeline pane to be more readable. more glyphs perhaps, less words for the
   stats, think of visual elements, the commands should be expandable, and viewable somehow, it
   should have an explorer feel. each turn should be delimited in a visually pleasing way.
   experiment. bring in the mononoke theme if you think that's possible, but only as a nice to have."
+- "the commands/files/explored lists could have a some element, like an ellipsis, to expand when
+  many are visible and should be expanded with truncation by default."
 - "also, for the mononoke theme, create an element/creature i can click to randomize the creature
   types each session has, and make that element i click somehow animate to confirm the click"
 
@@ -45,12 +47,15 @@ stands: elements that leave the theme's major colours alone
       as meta/test tooling when you hit situations where you spend a lot of tokens to get answers"
       (`inv herdr.outline`, `reload-mod`, `shot`)
 - [x] Docs, gate, commit, push
+- [x] Lists open and shortened, `⋯ N more` for the rest; an opened row always shows
+- [x] Light appearance, chosen by the user as the next step: seen live and restored to dark. The
+      creatures' cream and highlight and the seed spirit's halo are darker there
 - [ ] Close out: ask the user what to change, then retire this plan
 
 ## Open questions
 
-[UNVERIFIED: the light appearance, for the panel, the sprigs and the seed spirit; and a session with
-subagents.]
+[UNVERIFIED: a session with subagents; and the darker light creatures in the app, which loads the
+font at its next start (they were judged on an off-screen render).]
 
 ## Recommended direction
 
