@@ -64,8 +64,6 @@ export function projectRows(list, rows, draw, t, machine) {
 // Click folds; a dragged space dropped here moves into the project.
 function header(list, t, p, machine, folded) {
   const key = `${machine ?? ""}/${p.id}`;
-  // The theme's strongest hue at an alpha, so the lines read on a light theme and a dark one.
-  const tint = (alpha) => `${t.done}${alpha}`;
   return h_flex()
     .id(`project-${key}`)
     .h(24)
@@ -77,13 +75,13 @@ function header(list, t, p, machine, folded) {
     .items_center()
     .border_t(1)
     .border_b(1)
-    .border_color(tint("80"))
+    .border_color(t.border)
     .cursor_pointer()
     .text_size(TEXT.body + 1)
     .text_color(t.foreground)
     .font_semibold()
-    .when(list.overProject === key, (el) => el.bg(tint("55")))
-    .when(list.overProject !== key, (el) => el.hover((s) => s.bg(tint("22"))))
+    .when(list.overProject === key, (el) => el.bg(t.selected))
+    .when(list.overProject !== key, (el) => el.hover((s) => s.bg(t.hover)))
     .on_mouse_move((_e, cx) => {
       if (list.pressed === null || list.overProject === key) return;
       list.overProject = key;
