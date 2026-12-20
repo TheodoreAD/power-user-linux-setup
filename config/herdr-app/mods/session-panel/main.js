@@ -255,7 +255,7 @@ export default class SessionPanel extends View {
     for (const turn of this.data?.turns ?? []) {
       const call = turn.calls.findLast((c) => c.kind === "agent" && c.done) ?? turn.calls.findLast((c) => c.kind === "agent");
       if (!call) continue;
-      for (const section of ["shell", "files", "look", "other", "reply"]) this.open.set(`${turn.id}:${section}`, false);
+      for (const section of ["shell", "files", "look", "other"]) this.open.set(`${turn.id}:${section}`, false);
       this.reveal(turn, "agent", call, cx);
       return;
     }

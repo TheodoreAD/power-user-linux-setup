@@ -6,7 +6,7 @@ import { h_flex, TextView, v_flex } from "gpui-base";
 import { agents, theme } from "herdr";
 import { creature } from "./creature.js";
 import { codeChip, languageTag, scriptView, toggle } from "./script.js";
-import { fact, glyph, monoFont } from "./glyphs.js";
+import { AFTER_GLYPH, fact, glyph, monoFont } from "./glyphs.js";
 import { headerRows } from "./status.js";
 import { creatureFor, sprig } from "./sprigs.js";
 import { clock, codeFont, compact, dated, duration, exactly, icon, iconButton, input, KIND_ICON, kindColor, money, stat, tint, total } from "./ui.js";
@@ -127,9 +127,10 @@ function turnBlock(panel, t, turn, index, status) {
     .id(`turn-${turn.id}`)
     .gap(6)
     .px(10)
-    .py(8)
+    .pt(8)
+    .pb(open && turn.reply ? 4 : 8)
     .cursor_pointer()
-    .hover((s) => s.bg(t.hover))
+    .when(!open, (el) => el.hover((s) => s.bg(t.hover)))
     .on_click((_e, cx) => panel.toggle(turn.id, open, cx))
     .child(
       h_flex()
@@ -153,13 +154,28 @@ function turnBlock(panel, t, turn, index, status) {
     .border_color(running ? t.working : t.border)
     .bg(t.background)
     .overflow_hidden()
-    .child(head)
-    // Sets the prompt apart from what came of it, where anything follows.
-    .when(open || turn.calls.length > 0, (el) => el.child(div().w_full().h(1).bg(t.border)));
-  // The ribbon sits under a line: this one in a closed turn, the reply's in an open one.
-  if (open) card.child(tree(panel, t, turn));
-  else if (turn.calls.length) card.child(div().pl(27).pr(10).pt(2).pb(7).child(ribbon(panel, t, turn)));
+    .child(head);
+  // Prompt and reply read as one exchange; the line under them opens what was done.
+  if (open && turn.reply) card.child(replied(panel, t, turn));
+  if (turn.calls.length) {
+    card.child(div().w_full().h(1).bg(t.border));
+    // The ribbon has a band of its own, from edge to edge.
+    card.child(div().w_full().pl(27).pr(10).py(7).bg(t.raised).when(open, (el) => el.border_b(1).border_color(t.border)).child(ribbon(panel, t, turn)));
+    if (open) card.child(tree(panel, t, turn));
+  }
   return v_flex().id(`turn-box-${turn.id}`).flex_none().child(delimiter(panel, t, turn, older, running)).child(card);
+}
+
+// The last reply, set as the prompt is, with its own mark where the prompt has its chevron.
+function replied(panel, t, turn) {
+  return h_flex()
+    .id(`reply-box-${turn.id}`)
+    .px(10)
+    .pb(8)
+    .gap(6)
+    .items_start()
+    .child(h_flex().h(19).flex_none().items_center().child(icon("reply", t.dim, 11)))
+    .child(v_flex().flex_1().min_w(0).text_size(12.5).child(markdown(`reply-${turn.id}`, turn.reply)).children(earlier(panel, t, turn)));
 }
 
 function turnStats(t, turn, running) {
@@ -180,12 +196,12 @@ function turnStats(t, turn, running) {
     stats.push(
       h_flex()
         .id(`t-files-${turn.id}`)
-        .gap(4)
+        .gap(AFTER_GLYPH)
         .items_center()
         .tooltip("Files changed, lines added and removed")
         .child(glyph("edit", kindColor(t, "edit")))
         .child(div().text_color(t.muted).child(String(turn.files.length)))
-        .child(lineCounts(t, added, removed)),
+        .child(div().pl(3).child(lineCounts(t, added, removed))),
     );
   }
   if (failed) stats.push(fact(`t-fail-${turn.id}`, "failed", String(failed), "Calls that failed", t.muted, t.ansi1));
@@ -225,8 +241,8 @@ function ribbon(panel, t, turn) {
         div()
           .id(`run-${turn.id}-${i}`)
           .flex_none()
-          .h(7)
-          .w(Math.min(64, 7 + 5 * (run.calls.length - 1)))
+          .h(10)
+          .w(Math.min(64, 8 + 5 * (run.calls.length - 1)))
           .rounded(2)
           .bg(run.failed ? t.ansi1 : kindColor(t, run.kind))
           .cursor_pointer()
@@ -279,7 +295,7 @@ function earlier(panel, t, turn) {
   const key = `${turn.id}:earlier`;
   const open = panel.isOpen(key, false);
   const count = said.length === 1 ? "1 earlier reply" : `${said.length} earlier replies`;
-  const nodes = [ellipsis(t, `more-${key}`, open ? "⌃" : "⋯", count, (cx) => panel.toggle(key, open, cx))];
+  const nodes = [ellipsis(t, `more-${key}`, open ? "⌃" : "⋯", count, (cx) => panel.toggle(key, open, cx)).pl(0)];
   if (open) {
     said.forEach((reply, i) => {
       nodes.push(
@@ -300,28 +316,6 @@ function earlier(panel, t, turn) {
 
 function tree(panel, t, turn) {
   const body = v_flex().px(8).pt(2).pb(6).text_size(12).min_w(0);
-  // The reply first: it is the account of the turn, and the rest is its detail.
-  if (turn.reply) {
-    const key = `${turn.id}:reply`;
-    const open = panel.isOpen(key, true);
-    body.child(
-      row(`sec-${key}`, t, {
-        open,
-        name: "reply",
-        color: t.muted,
-        main: open ? div().font_medium().child("Reply") : div().flex_1().min_w(0).truncate().text_color(t.muted).child(turn.reply.split("\n")[0]),
-        onClick: (cx) => panel.toggle(key, open, cx),
-      }),
-    );
-    if (open) {
-      body.child(branch(t, [markdown(`reply-${turn.id}`, turn.reply), ...earlier(panel, t, turn)]));
-    }
-  }
-  // Under the reply: each segment opens one of the calls listed below.
-  if (turn.calls.length) {
-    const box = div().pl(19).py(5).child(ribbon(panel, t, turn));
-    body.child(turn.reply ? box.mt(5).border_t(1).border_color(t.border) : box);
-  }
   for (const section of SECTIONS) {
     let calls = turn.calls.filter((c) => section.kinds.includes(c.kind));
     // A file that was changed has its row from the turn's file list; only failed edits need one here.
