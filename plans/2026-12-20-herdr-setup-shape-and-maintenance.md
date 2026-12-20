@@ -96,10 +96,10 @@ friend's machine, at the price of building and publishing binaries per OS.
 - **JavaScript**: the interface. **No formatter, linter or type check at all.** Behaviour is tested
   by running the mods under node with stand-ins (`tasks/herdr_preview.py`), skipped without node.
 - **TypeScript**: none written, and none planned (the user, 2026-12-21: stay with the current
-  setup): JSDoc types in plain .js give the same checking with no build step (inv js.types). The app
-  drops type declarations and a strict `jsconfig.json` into every mod folder, so `tsc --checkJs`
-  works with nothing added. Measured 2026-12-20: session-panel 388 errors, 342 of them missing
-  parameter types; 17 with that rule off; Branch PR 185.
+  setup): JSDoc types in plain .js give the same checking with no build step (inv quality.js-check).
+  The app drops type declarations and a strict `jsconfig.json` into every mod folder, so
+  `tsc --checkJs` works with nothing added. Measured 2026-12-20: session-panel 388 errors, 342 of
+  them missing parameter types; 17 with that rule off; Branch PR 185.
 - **Go**: Branch PR's helper (upstream), built on install.
 - **JSON, patch, text art**: layout, themes, six patches, the creature maps.
 
@@ -137,9 +137,9 @@ friend's machine, at the price of building and publishing binaries per OS.
       checked loosely (26 real errors fixed, 654 missing parameter types remain)
 - [x] Annotated session-panel and herdr-sessions (2026-12-21): both strict. Left: `additions/`,
       which imports upstream-only files and needs the upstream mods vendored first
-- [ ] Move the JS gate into repo-tasks as a `quality` step that no-ops without JavaScript, then
-      delete `_extend_quality_gate` from `tasks/__init__.py`. Another repo: needs the user's
-      approval
+- [x] Moved the JS gate into repo-tasks (2026-12-21, v0.11.0): `quality.js-check`/`js-apply`,
+      `javascript.install`, the shipped `biome-base.json`. `_extend_quality_gate` is gone from
+      `tasks/__init__.py`. [UNVERIFIED: the Node steps in `quality.yml` on a Linux runner]
 - [x] The Herdr tab bar repeated the sidebar's tab list: the strip is gone and the bar keeps the +,
       the panel buttons and the window controls (etter-tabs-no-strip.patch, 	abs: false)
 - [ ] Skills lifecycle: `plans/2026-12-20-replace-npx-skills-with-apm.md`
@@ -249,3 +249,17 @@ shared workflow in repo-tasks would need that step made conditional.
 consumer. The gain is one more repo for free: the planned `herdr-tsukimori` repo has Python and
 JavaScript, so it is the second consumer. [DECISION: do the move when that repo is created rather
 than before; with one consumer it is a rename. Needs the user's approval to touch repo-tasks.]
+
+**Done 2026-12-21**, sooner than that decision said: the user, "you may work on the repo tasks repo
+from here, add the js quality stuff as proposed, including 4." repo-tasks `f792bc5` (module, tests,
+shipped config), `f706f38` (`contributing/javascript.md`), released as `v0.11.0` (`00d8cb8`; branch
+and tag pushed, no GitHub Release made). Here: the pin and lock are bumped, `[javascript] roots` is
+declared, `config/herdr-app/biome.json` extends the pulled `biome-base.json`, `tasks/js.py` keeps
+only `js.pull-types`, `javascript` is borrowed so `inv javascript.install` exists, and `quality.yml`
+calls it. Checked end to end before releasing: the new step run through the repo-tasks checkout
+against this repo's real JavaScript (exit 0), and against a deliberately bad file (exit 1).
+
+- [PITFALL: `configs.pull` now writes a `biome-base.json` into **every** consumer's root, JavaScript
+  or not, and `configs.diff` reports a consumer without it as behind. The other consumers need
+  `inv configs.pull` when they bump to v0.11.0 (`contributing/consumer-sweep.md` in repo-tasks).]
+- [DEFERRED: `npm audit` beside `deps.audit`, and a JS test runner: neither is in the gate.]
