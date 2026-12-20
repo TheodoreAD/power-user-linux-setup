@@ -80,7 +80,8 @@ market itself by the film's title.
 | **Ours**                        | about 3,000 JavaScript, 3,400 Python, 2,100 tests    | us                               | n/a                                        |
 | **Themes and layout**           | about 400 lines of JSON                              | us                               | trivial                                    |
 
-Apache-2.0 and MIT both allow copying the upstream mods into our repo with their notices.
+Apache-2.0 and MIT both allow copying the upstream mods into our repo with their notices. The sizes
+were counted on the afternoon of 2026-12-20; ours has grown since, so recount before quoting it.
 
 A mod's interface can only be JavaScript: the app runs mods in its own JavaScript shell, with no
 Node, DOM or WebView. Rust is possible only for helper programs (which `exec` runs) or by forking
