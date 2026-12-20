@@ -1343,6 +1343,12 @@ def cmd_plans(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_installed(_args: argparse.Namespace) -> int:
+    """Which of the skills the panel draws from are on this machine."""
+    print(json.dumps({"plans": PLAN_CONVEYOR.is_file()}))
+    return 0
+
+
 def cmd_session(args: argparse.Namespace) -> int:
     transcript: Path | None = None
     status = None
@@ -1404,6 +1410,7 @@ def main(argv: list[str] | None = None) -> int:
     past.add_argument("--cwd", required=True)
     past.add_argument("--limit", type=int, default=30, help="newest sessions to show, 0 for all (default 30)")
     past.set_defaults(run=cmd_history)
+    commands.add_parser("installed", help="which skills the panel can draw from").set_defaults(run=cmd_installed)
     plans = commands.add_parser("plans", help="the open plans of the repo a folder is in")
     plans.add_argument("--cwd", required=True)
     plans.add_argument("--limit", type=int, default=8, help="ideas to show besides plans that are moving; 0 for all")

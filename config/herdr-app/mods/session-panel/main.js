@@ -50,7 +50,9 @@ export default class SessionPanel extends View {
     // Opened from a call's row with that call to show, the mod is its window instead.
     this.window = props()?.call ? openCallWindow(props(), cx) : null;
     if (this.window) return;
-    this.view = localStorage.getItem("view") === "plans" ? "plans" : "timeline"; // kept across reloads
+    // The Plans tab is there for those with the skill it reads from; what was found last is kept.
+    this.hasPlans = localStorage.getItem("has-plans") === "yes";
+    this.view = this.hasPlans && localStorage.getItem("view") === "plans" ? "plans" : "timeline"; // kept across reloads
     this.data = null; // the timeline for the focused terminal
     this.message = "Focus a terminal that runs Claude Code.";
     this.terminal = null; // whose session this.data is
@@ -71,6 +73,28 @@ export default class SessionPanel extends View {
     cx.timer.every(CHECK_MS, (cx) => this.tick(cx));
     this.tick(cx);
     this.listen(cx);
+    this.lookForPlans(cx);
+  }
+
+  lookForPlans(cx) {
+    cx.spawn(async (cx) => {
+      let result;
+      try {
+        result = answer(await helper("installed"));
+      } catch (_e) {
+        return; // no uv, say: the timeline says so itself
+      }
+      if (!result.data) return;
+      this.hasPlans = !!result.data.plans;
+      localStorage.setItem("has-plans", this.hasPlans ? "yes" : "no");
+      if (!this.hasPlans) this.view = "timeline";
+      // Said once: a tab that isn't there can't say it itself.
+      if (!this.hasPlans && !localStorage.getItem("plans-suggested")) {
+        localStorage.setItem("plans-suggested", "yes");
+        notify({ title: "Plans tab hidden", body: "It lists plan-conveyor's plans. Install that skill, with `npx skills` or apm, to have it.", level: "info" });
+      }
+      cx.notify();
+    });
   }
 
   // `session-panel.unfold`, `.fold`, `.latest`, `.output` and `.subagent`, from the palette, a key or
@@ -345,7 +369,7 @@ export default class SessionPanel extends View {
       .border_b(1)
       .border_color(t.border)
       .child(button("timeline", "Timeline"))
-      .child(button("plans", "Plans"));
+      .when(this.hasPlans, (el) => el.child(button("plans", "Plans")));
   }
 
   plansView(t) {

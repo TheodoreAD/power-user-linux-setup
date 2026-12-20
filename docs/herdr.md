@@ -227,19 +227,20 @@ launched.
 reported to Claude Code, so a call it does not record, such as writing a compaction summary, is
 missing. The panel draws the newest 15 prompts; the row at the bottom shows 15 more.
 
-Its **Plans** tab lists the open plans of the repo the terminal is in, from the repo and the plans
-store: what is in progress, planned or blocked first, then the eight most recently updated ideas,
-each with when it was created (its file name's date), when it was last updated and its open
-questions. Under them are the eight plans finished last, retired ones included. Times of day come
-from git, the first and last commit of the plan's file, and show only where they fall on the plan's
-own dates: a plan written before it was committed here shows its date alone. It asks plan-conveyor's
-`plans.py`, so that skill has to be installed. Click a plan that has open questions to read them. An
-in-progress plan's dot is solid green when no question is open, so it is ready to be worked on, and
-a hollow amber ring while it waits for your answers. Each plan has a **Start** button: it types one
-line into the focused agent, else the agent pane selected last, unless that agent is working or
-blocked. The line sends it to the skill's `clarify` guide (`plans.py guide clarify`), so the agent
-asks you the plan's open questions one at a time and records each answer as you give it. **Session
-timeline** in the command palette opens the panel as a dialog, which works in any layout.
+Its **Plans** tab, there when the `plan-conveyor` skill is installed, lists the open plans of the
+repo the terminal is in, from the repo and the plans store: what is in progress, planned or blocked
+first, then the eight most recently updated ideas, each with when it was created (its file name's
+date), when it was last updated and its open questions. Under them are the eight plans finished
+last, retired ones included. Times of day come from git, the first and last commit of the plan's
+file, and show only where they fall on the plan's own dates: a plan written before it was committed
+here shows its date alone. It asks plan-conveyor's `plans.py`, so that skill has to be installed.
+Click a plan that has open questions to read them. An in-progress plan's dot is solid green when no
+question is open, so it is ready to be worked on, and a hollow amber ring while it waits for your
+answers. Each plan has a **Start** button: it types one line into the focused agent, else the agent
+pane selected last, unless that agent is working or blocked. The line sends it to the skill's
+`clarify` guide (`plans.py guide clarify`), so the agent asks you the plan's open questions one at a
+time and records each answer as you give it. **Session timeline** in the command palette opens the
+panel as a dialog, which works in any layout.
 
 It needs no hook and nothing installed in Claude Code. `session_data.py` in the mod's folder reads
 `~/.claude/projects/<folder>/<session>.jsonl`, finds the terminal's session the way `herdr-sessions`
