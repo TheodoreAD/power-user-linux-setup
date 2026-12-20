@@ -210,6 +210,10 @@ def test_an_animal_wakes_by_steps_as_it_is_clicked_and_settles_when_left(panel):
     asleep, woken, wild, calmer, after = screen["views"]
 
     assert "animal-owl" in asleep  # all nine are there
+    # Stirred, an animal is a new element, so nothing of its last animation can stay on screen.
+    assert "pose-fox-0" in asleep
+    assert "pose-fox-1" in woken
+    assert "pose-fox-0" not in woken
     tips = [view["animal-fox"]["tooltip"][0] for view in (asleep, woken, wild, calmer, after)]
     assert tips == [f"The fox is {word}" for word in ("asleep", "awake", "beside itself", "excited", "asleep")]
     assert after["animal-owl"] == asleep["animal-owl"]  # the others slept through it

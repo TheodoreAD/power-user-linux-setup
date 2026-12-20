@@ -20,7 +20,7 @@ export const PALETTE = {
   },
 };
 
-const GROUND = ROWS - 5;
+export const GROUND = ROWS - 5;
 
 // A number in [0, 1) that depends only on its two arguments.
 function chance(index, salt) {
@@ -40,6 +40,8 @@ function every(cols, spacing, salt, draw) {
 
 function paint(cols) {
   const grid = Array.from({ length: ROWS }, () => new Array(cols).fill(null));
+  // Where things stand, in columns and rows, for whatever lives among them (habitats.js).
+  const places = { trees: [], pools: [], stones: [], patches: [] };
   const dot = (x, y, key) => {
     if (x >= 0 && x < cols && y >= 0 && y < ROWS) grid[y][x] = key;
   };
@@ -84,6 +86,7 @@ function paint(cols) {
     const radius = between(i, 6, 5, 8);
     const cy = GROUND - radius - between(i, 7, 7, 10);
     const side = chance(i, 24) < 0.5 ? -1 : 1;
+    places.trees.push({ x, cy, radius, side });
     for (let y = cy + radius - 2; y < GROUND; y++) row(x - 1, y, 3, "trunk");
     row(x - 3, GROUND - 1, 7, "trunk");
     row(x + 2 * side, cy + radius, 2, "trunk");
@@ -103,6 +106,7 @@ function paint(cols) {
   every(cols, 34, 14, (i, x) => {
     if (chance(i, 26) < 0.4) return;
     const length = between(i, 15, 11, 24);
+    places.pools.push({ x, length });
     row(x + between(i, 27, 1, 4), ROWS - 4, length - between(i, 28, 4, 7), "water");
     row(x, ROWS - 3, length, "water");
     row(x + between(i, 29, 0, 3), ROWS - 2, length - 4, "water");
@@ -113,12 +117,14 @@ function paint(cols) {
   // Mossy stones, and now and then a pair of mushrooms.
   every(cols, 29, 18, (i, x) => {
     const width = between(i, 31, 3, 6);
+    places.stones.push({ x, width });
     row(x + 1, GROUND - 1, width - 2, "stone");
     row(x, GROUND, width, "stone");
     row(x + 1, GROUND - 2, between(i, 32, 1, 2), "moss");
   });
   every(cols, 47, 19, (i, x) => {
     const at = x + between(i, 33, 6, 18);
+    places.patches.push({ at });
     row(at + 1, GROUND - 2, 1, "cap");
     row(at, GROUND - 1, 3, "cap");
     dot(at + 1, GROUND, "stem");
@@ -133,14 +139,14 @@ function paint(cols) {
     const y = between(i, 21, 2, GROUND - 8);
     if (x < cols && !grid[y][x]) dot(x, y, "spark");
   });
-  return grid;
+  return { grid, places };
 }
 
 // The scene `cols` wide as `[x, y, width, palette key]` runs of one colour.
 export function scene(cols) {
   const runs = [];
   if (cols < 1) return runs;
-  paint(cols).forEach((line, y) => {
+  paint(cols).grid.forEach((line, y) => {
     let start = 0;
     for (let x = 1; x <= cols; x++) {
       if (line[x] === line[start]) continue;
@@ -150,3 +156,6 @@ export function scene(cols) {
   });
   return runs;
 }
+
+// Where its trees, pools, stones and mushroom patches are, whatever the width.
+export const places = (cols) => paint(cols).places;

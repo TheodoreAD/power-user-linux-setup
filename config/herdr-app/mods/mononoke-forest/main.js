@@ -3,13 +3,14 @@
 // something is clicked: only its width or the appearance changes it.
 import { View, div } from "gpui-kit";
 import { checking, nextCommand, setShared, settings } from "herdr";
-import { animal, CALM_MS, MOODS, NAMES, SIZE } from "./animals.js";
+import { animal, ART, CALM_MS, MOODS, NAMES, SIZE } from "./animals.js";
+import { homes } from "./habitats.js";
 import { PALETTE, scene } from "./scene.js";
 import { BURST_MS, DRIFT_MS, HEIGHT, SALT_KEY, seedSpirit, WIDTH } from "./seed.js";
 
 const PIXEL = 3; // px at zoom 1 for one pixel of the scene; the layout block is ROWS * PIXEL tall
 const MARGIN = 6; // px around the seed spirit that also take a click: it is small
-const STEP = 24; // px from one animal to the next
+const STEP = 24; // the width of an animal's box, which takes its clicks
 
 export default class Forest extends View {
   init(_props, cx) {
@@ -55,26 +56,35 @@ export default class Forest extends View {
     });
   }
 
-  // The animals along the floor, every other one a little further back, as many as fit before `end`.
+  // The animals where they live (habitats.js), the ones further back drawn first so the nearer take
+  // the click. `end` is how far right there is room.
   animals(end) {
-    const shown = Math.max(0, Math.min(NAMES.length, Math.floor((end - SIZE - 3) / STEP) + 1));
-    const all = NAMES.slice(0, shown).map((name, index) => {
-      const back = index % 2 === 1;
+    const where = homes(NAMES, Math.ceil(this.width / PIXEL), PIXEL, end + 8);
+    const size = SIZE / settings().zoom; // the box of one, in the same px as the scene's
+    const art = size / ART; // and one pixel of its pictures
+    return NAMES.flatMap((name, index) => {
+      const home = where[name];
+      if (!home) return [];
       const level = this.moods[index];
-      return div()
-        .id(`animal-${name}`)
-        .absolute()
-        .left(5 + index * STEP)
-        .top(back ? 48 : 58)
-        .w(STEP)
-        .h(SIZE)
-        .cursor_pointer()
-        .tooltip(level === 0 ? `The ${name} is asleep` : `The ${name} is ${MOODS[level].word}`)
-        .on_click((_e, cx) => this.excite(index, cx))
-        .child(div().absolute().left((STEP - SIZE) / 2).child(animal(index, level, settings().dark)));
-    });
-    // The back row first, so the front one is drawn over it and takes the click.
-    return [...all.filter((_, i) => i % 2 === 1), ...all.filter((_, i) => i % 2 === 0)];
+      return [
+        [
+          home.feet,
+          div()
+            .id(`animal-${name}`)
+            .absolute()
+            .left(home.x - STEP / 2)
+            .top(home.feet - (ART - 1) * art) // the map ends a pixel above the box's foot
+            .w(STEP)
+            .h(size)
+            .cursor_pointer()
+            .tooltip(level === 0 ? `The ${name} is asleep` : `The ${name} is ${MOODS[level].word}`)
+            .on_click((_e, cx) => this.excite(index, cx))
+            .child(div().absolute().left((STEP - size) / 2).child(animal(index, level, settings().dark))),
+        ],
+      ];
+    })
+      .sort((a, b) => a[0] - b[0])
+      .map(([, el]) => el);
   }
 
   render(cx) {

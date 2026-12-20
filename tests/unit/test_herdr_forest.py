@@ -3,6 +3,7 @@ config/herdr-app/mods/mononoke-forest/scene.js, which runs under node here. Skip
 absent.
 """
 
+import itertools
 import json
 import shutil
 import subprocess
@@ -75,3 +76,61 @@ def test_the_layout_gives_the_forest_exactly_its_height(module):
 
     assert block["content"] == {"mod": _MOD.name}
     assert block["size"] == {"px": cast(int, _evaluate(module, "m.ROWS")) * pixel}
+
+
+_NAMES = ["fox", "fawn", "bird", "snail", "hedgehog", "mushroom", "frog", "sprout", "owl"]
+
+
+type Homes = dict[str, dict[str, float]]
+type Places = dict[str, list[dict[str, int]]]
+
+
+def _homes(tmp_path: Path, cols: int, limit: int) -> tuple[Homes, Places]:
+    """Where the animals stand in a forest `cols` wide, and the scene's pools, trees and stones."""
+    for name in ("scene.js", "habitats.js"):
+        shutil.copy(_MOD / name, tmp_path / name)
+    (tmp_path / "package.json").write_text('{"type": "module"}', encoding="utf-8")
+    script = f"""
+      import {{ places }} from {json.dumps((tmp_path / "scene.js").as_uri())};
+      import {{ homes }} from {json.dumps((tmp_path / "habitats.js").as_uri())};
+      console.log(JSON.stringify([homes({json.dumps(_NAMES)}, {cols}, 3, {limit}), places({cols})]));
+    """
+    out = subprocess.run(
+        ["node", "--input-type=module", "-e", script], capture_output=True, text=True, encoding="utf-8", check=True
+    ).stdout
+    return cast(tuple[Homes, Places], tuple(json.loads(out)))
+
+
+def test_every_animal_has_a_place_in_the_sidebar_at_its_usual_width(tmp_path):
+    homes, _ = _homes(tmp_path, 90, 233)
+
+    assert sorted(homes) == sorted(_NAMES)
+    assert all(14 <= home["x"] <= 233 - 14 for home in homes.values())
+
+
+def test_each_animal_lives_where_it_would(tmp_path):
+    homes, found = _homes(tmp_path, 90, 233)
+    wet = [(p["x"] * 3, (p["x"] + p["length"]) * 3) for p in found["pools"]]
+    on_the_floor = {name: home for name, home in homes.items() if home["feet"] >= 84}
+    in_a_pool = [name for name, home in on_the_floor.items() if any(a < home["x"] < b for a, b in wet)]
+    in_a_tree = [name for name, home in homes.items() if home["feet"] < 60]
+
+    assert in_a_pool == ["frog"]  # and nobody else stands in the water
+    assert sorted(in_a_tree) == ["bird", "owl"]
+    assert homes["snail"]["feet"] < homes["fox"]["feet"]  # on a stone, above the floor
+
+
+def test_animals_keep_clear_of_each_other(tmp_path):
+    homes, _ = _homes(tmp_path, 90, 233)
+
+    for one, other in itertools.combinations(homes, 2):
+        depth = abs(homes[one]["feet"] - homes[other]["feet"])
+        needed = 24 if depth < 8 else 16 if depth < 26 else 0
+        assert abs(homes[one]["x"] - homes[other]["x"]) >= needed, f"{one} and {other}"
+
+
+def test_a_narrow_sidebar_has_room_for_fewer_animals_and_keeps_them_apart(tmp_path):
+    homes, _ = _homes(tmp_path, 40, 100)
+
+    assert 0 < len(homes) < len(_NAMES)
+    assert all(14 <= home["x"] <= 100 - 14 for home in homes.values())

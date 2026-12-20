@@ -4,6 +4,7 @@
 // They are letters of the same font as the state marks (tasks/creature_font.py), past the states'
 // colourings, so `.frames` moves them natively and nothing is redrawn between clicks.
 import { div } from "gpui-kit";
+import { settings } from "herdr";
 
 // In the order of config/herdr-app/creatures.txt, which is their order in the font.
 export const NAMES = ["fox", "fawn", "bird", "snail", "hedgehog", "mushroom", "frog", "sprout", "owl"];
@@ -19,7 +20,11 @@ export const MOODS = [
   { word: "beside itself", state: 2, ms: 75, steps: "0123" }, // hopping without a break
 ];
 
-export const SIZE = 30; // the glyph's box: 15 art pixels of 2 px, a map and one of room all round
+// The glyph's box: 15 art pixels of 2 px, a map and one of room all round. Divided by the zoom, as
+// the state marks are (shared/creature.js), so an art pixel is a whole number of screen pixels at 100,
+// 150 and 200%. At any other it is smeared, and every frame leaves a fringe of the last.
+export const SIZE = 30;
+export const ART = 15;
 const FRAMES = 4;
 
 export function animal(index, level, dark) {
@@ -27,11 +32,15 @@ export function animal(index, level, dark) {
   const first = 0xe000 + (dark ? 0x200 : 0x300) + (index * 4 + state) * FRAMES;
   // Each starts at its own step, so sleepers don't breathe as one.
   const start = (index * 3) % steps.length;
+  const size = SIZE / settings().zoom;
+  // The mood is in its identity: stirred, the animal is a new element and nothing of the old
+  // animation is kept.
   return div()
-    .size(SIZE)
+    .id(`pose-${NAMES[index]}-${level}`)
+    .size(size)
     .font_family("Mononoke Spirits")
-    .text_size(SIZE)
-    .line_height(`${SIZE}px`)
+    .text_size(size)
+    .line_height(`${size}px`)
     .frames(
       [...steps.slice(start), ...steps.slice(0, start)].map((frame) => String.fromCharCode(first + Number(frame))),
       ms,
