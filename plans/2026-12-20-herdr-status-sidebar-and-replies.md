@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: landed
 updated: 2026-12-20
 ---
 
@@ -141,3 +141,17 @@ More art work would want that render as an invoke task.
 The turn's share of the 5 hour window is stood in for by its cost at list prices. A closer measure
 would be how far the status line's `used_percentage` moved during the turn, which needs the saved
 input above, counts other sessions' use too, and moves in whole percents.
+
+## Migrated to
+
+The user, 2026-12-20: "the panel looks good enough now ... we can probably retire the initial plan
+now."
+
+- What the panel and the sidebar do: `docs/herdr.md`.
+- How it should look, why it is built this way, the cost measure and the long reply:
+  `contributing/session-panel.md`.
+- What was never seen working: `plans/2026-12-20-herdr-session-panel-remote-and-later.md`.
+- Product work: `plans/2026-12-20-herdr-setup-shape-and-maintenance.md`, which already had it.
+
+Not migrated: the step checklist and the quoted rounds of looks, which the code, the two documents
+and the commit messages cover.

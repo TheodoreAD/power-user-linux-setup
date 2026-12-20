@@ -37,6 +37,17 @@ there too.]
 - A bash command in the panel, and a command block of several hundred lines opened whole: this
   machine's sessions run PowerShell, and the longest opened so far was 60 lines.
 
+- [UNVERIFIED: regex colouring of a long command's patterns, and the stand-in icons without the Nerd
+  Font]
+- [UNVERIFIED: Rust and Go versions in a real project of either]
+- [UNVERIFIED: naming a live tab of another agent than Claude Code, or with a local model]
+- [UNVERIFIED: dragging a space onto a project header in the sidebar]
+- [UNVERIFIED: the four motions of the state creatures, and a real mouse click on a forest animal
+  and how it settles; their pictures and sizes were seen in the app after the restart of 2026-12-20,
+  as a still]
+- The creature pictures were judged on renders by throwaway scripts. More art work would want that
+  render as an invoke task.
+
 ## Recommended direction
 
 Do the Linux check first, in the same session as the remote-machine work, since both need that

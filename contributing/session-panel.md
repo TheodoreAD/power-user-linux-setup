@@ -131,6 +131,11 @@ spirit passed there while the sidebar's creatures never changed.
 
 ## Choices the user made
 
+- A turn's cost at list prices stands in for its share of the 5 hour window. Closer would be how far
+  the status line's `used_percentage` moved during the turn, which counts other sessions' use too
+  and moves in whole percents.
+- A long reply is cut short in place. A box of its own with a scrollbar was passed over: a scroller
+  inside the panel's scroller.
 - Only the focused terminal's repo, repo and store plans, unscoped ideas left out.
 - No inbox of blocked and done agents: the sidebar's Agents tab sorted by priority already is one.
 - Open panels stay per space, not per agent, so switching agents does not resize the reading area.
