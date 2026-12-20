@@ -13,6 +13,11 @@ _Princess Mononoke_ (requested 2026-12-02):
 - **Mood** — the film's lovely nature things and its quiet harmony. Not the conflict part.
 - **Pixel art** — like the pixel art in the `ataraxia` repo, but not as the main focus.
 
+**Renamed 2026-12-20:** the themes, the forest mod and its font are now called `tsukimori` (the
+product is herdr-tsukimori; see `plans/2026-12-20-herdr-setup-shape-and-maintenance.md`). The
+history below says "mononoke" where it describes what the user asked for then, and uses the new file
+and folder names for what is on disk now.
+
 The user's fuller statement of the theme, 2026-12-20, is quoted in
 `plans/2026-12-20-herdr-setup-shape-and-maintenance.md`, "The theme, in the user's words". Later
 theme work starts from that one.
@@ -23,14 +28,14 @@ art needs some other carrier.
 
 ## Colours, 2026-12-20
 
-`config/herdr-app/themes/mononoke.json` (dark, a forest floor) and `mononoke-mist.json` (light,
+`config/herdr-app/themes/tsukimori.json` (dark, a forest floor) and `tsukimori-mist.json` (light,
 morning mist), installed by `inv herdr.install-mods` and applied on the Windows PC to the two halves
 of the Estro layout's theme. Before that it was `graphite` and `paper`. Both palettes are this
 repo's own. Everforest (`sainnhe/everforest`, MIT) is the closest ready-made nature palette, and no
 web search turned up a Herdr theme with this mood.
 
 - Seen in screenshots of the live window: both draw, and the dark one reads well.
-- [PITFALL: a program that draws its own 24-bit colours ignores the theme. On `mononoke-mist`,
+- [PITFALL: a program that draws its own 24-bit colours ignores the theme. On `tsukimori-mist`,
   Claude Code on its dark theme shows pale bullets, washed-out dim text and a dark diff block.]
 
 ## What can carry the pixel art
@@ -64,8 +69,8 @@ small strip in the sidebar or status bar, or neither?
 
 ## The sidebar strip, 2026-12-20
 
-`config/herdr-app/mods/mononoke-forest/`, a 96 px block above the sidebar's footer in the Estro
-layout (`docs/herdr.md`, "Mononoke forest"; `tests/unit/test_herdr_forest.py`). Applied to the live
+`config/herdr-app/mods/tsukimori-forest/`, a 96 px block above the sidebar's footer in the Estro
+layout (`docs/herdr.md`, "Tsukimori forest"; `tests/unit/test_herdr_forest.py`). Applied to the live
 layout on the Windows PC, the old copy in `$XDG_STATE_HOME/herdr-app/backups/`.
 
 - Seen in the live window on the dark appearance: it fills the sidebar's width and draws crisp at
@@ -82,7 +87,7 @@ asleep or idle instead of the current circle icons?" It is, read from the instal
   (`views/tab-bar.js`) and the Estro pane header (`better-changes/views/pane-header.js`). Each needs
   a patch, as `better-sidebar-projects.patch` does.
 - A mod can show another mod's picture by its path, so the creatures can be SVG files in
-  `mononoke-forest` and each patch only swaps the mark.
+  `tsukimori-forest` and each patch only swaps the mark.
 - Herdr has four states: working, blocked, done and idle. Motion is native `.loop` on position or
   opacity, so a creature can bob or glow; there is no frame-by-frame animation of pictures.
 - The creatures are original forest spirits, none from the film.
@@ -127,7 +132,7 @@ its tail, moth folded into a tent), judged on an off-screen render. Faces stay t
 
 The user: "create an element/creature i can click to randomize the creature types each session has,
 and make that element i click somehow animate to confirm the click". Built as an original puffball
-in the sidebar strip (`docs/herdr.md`, "Mononoke forest"; `mononoke-forest/seed.js`).
+in the sidebar strip (`docs/herdr.md`, "Tsukimori forest"; `tsukimori-forest/seed.js`).
 
 - [DECISION: 27 px tall. The user on 36 px: "it's too large compared to the trees and the
   perpsective isn't working well"; on 21 px: "now it's too small". (decided 2026-12-20)]
