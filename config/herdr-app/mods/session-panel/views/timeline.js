@@ -255,9 +255,13 @@ function strip(panel, t, turn) {
 function weight(t, turn, heaviest) {
   const k = turn.tokens;
   const part = (n, color) => div().flex_1().flex_grow(n).h(2).min_w(n > 0 ? 2 : 0).bg(color);
+  // The only words for this bar: nothing about it says what it measures.
+  const tip = `Tokens of this turn beside the heaviest one shown: ${compact(k.read)} cache read, ${compact(k.write)} cache write, ${compact(k.in)} new input, ${compact(k.out)} output`;
   return h_flex()
+    .id(`weight-${turn.id}`)
+    .tooltip(tip)
     .w_full()
-    .h(2)
+    .h(3)
     .bg(t.border)
     .child(part(k.read, tint(t.ansi4, "70") ?? t.dim))
     .child(part(k.write, t.ansi5))
