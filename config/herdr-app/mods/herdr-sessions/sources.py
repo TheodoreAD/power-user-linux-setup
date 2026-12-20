@@ -116,7 +116,6 @@ def claude_transcript(session_id: str) -> Path | None:
 
 def screen_text(terminal: str) -> str:
     """The latest text on a terminal's screen, without the lines that only draw boxes."""
-    (screen,) = hs.hc_call(("terminal.read", {"address": terminal, "lines": SCREEN_LINES}))
-    text = screen.get("text") or "\n".join(str(row) for row in screen.get("lines", []))
-    lines = [line.strip() for line in text.splitlines()]
+    (screen,) = hs.hc_call(("terminal.read", {"terminal": terminal, "lines": SCREEN_LINES}))
+    lines = [line.strip() for line in str(screen.get("text") or "").splitlines()]
     return "\n".join(line for line in lines if any(c.isalnum() for c in line))[-SCREEN_CHARS:]

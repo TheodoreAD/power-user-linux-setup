@@ -150,3 +150,13 @@ def test_due_tabs_are_renamed_and_remembered(tmp_path, monkeypatch):
 )
 def test_a_reply_that_is_no_name_is_dropped(reply, name):
     assert namer.tidy(reply) == name
+
+
+def test_another_agents_screen_is_read_as_its_words(monkeypatch):
+    asked = []
+    drawn = "\u256d\u2500\u2500\u256e\n\u2502 adding a parser \u2502\n\n\u2570\u2500\u2500\u256f\n"
+    screen = {"text": drawn, "complete": True}
+    monkeypatch.setattr(sources.hs, "hc_call", lambda request: asked.append(request) or [screen])
+
+    assert sources.screen_text("t9") == "\u2502 adding a parser \u2502"
+    assert asked == [("terminal.read", {"terminal": "t9", "lines": sources.SCREEN_LINES})]
