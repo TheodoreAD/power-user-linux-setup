@@ -2822,11 +2822,13 @@ off</strong> from the palette; <strong>Name sessions now</strong> names them all
 focused terminal. Its <strong>Timeline</strong> tab shows the terminal&rsquo;s Claude Code session, one card per
 prompt, newest first and the newest open.</p>
 <p><strong>Every number in these lines has one colour</strong>, its unit or sign fainter, and token counts are whole
-(<code>2M</code>, <code>45k</code>); hover for the decimals. Colour is left to the glyphs, the model&rsquo;s name and git.</p>
+(<code>2M</code>, <code>45k</code>); hover for the decimals. Colour is left to the glyphs, the model&rsquo;s name, git and the
+green dollar sign. The glyphs that stand for time share one muted blue.</p>
 <p><strong>The header</strong> has the session&rsquo;s title, then two rows that hold what a status line would, less the
-folder, which the sidebar names. The first is what the session did and where it stands: its time,
-its cost, prompts, subagents, commands, files changed and tool calls, the branch in a pill with what
-is unpushed and uncommitted, and the version of each toolchain the project uses (Python from its
+folder, which the sidebar names. The first is what the session did and where it stands: wall clock
+time and agent time (the part spent waiting on the model, with a spark for its glyph), its cost,
+prompts, subagents, commands, files changed and tool calls, the branch in a pill with what is
+unpushed and uncommitted, and the version of each toolchain the project uses (Python from its
 <code>.venv</code>; Node, Rust and Go when it has their project file). The second is what it runs on and what
 is running out: model and effort; the context&rsquo;s tokens with a pie of the window filled; how long the
 prompt cache lasts; for the 5 hour and weekly limits a battery of what is left and the time until it
