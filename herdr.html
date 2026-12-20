@@ -2931,6 +2931,14 @@ two files of this repo&rsquo;s (<code>config/herdr-app/additions/better-sidebar/
 adds the patch to a sidebar that lacks it, installed earlier or not, and leaves one it does not fit.</p>
 <p>Which panel a space had open is remembered by folder as well as by space, so it also comes back
 after a reboot (<code>config/herdr-app/patches/better-tabs-panel-memory.patch</code>, added the same way).</p>
+<p><strong>The tab bar has no tabs.</strong> The sidebar already lists every tab of every space, so the strip above
+the terminal only repeated it. The Estro layout gives Better Tabs <code>"tabs": false</code>
+(<code>config/herdr-app/patches/better-tabs-no-strip.patch</code>, added the same way), and the bar keeps what
+only it carries: the <strong>+</strong> for a new tab, the panel buttons (Files, Changes, PRs, Issues, Session)
+and the window controls. Switch tabs from the sidebar, or with the keys and the mouse wheel over the
+bar. What goes with the strip is dragging a tab to reorder it, its close button and its right-click
+menu. To bring it back, delete <code>"tabs": false</code> from the <code>tabs</code> block of <code>layouts/estro.json</code>: the
+patch leaves Better Tabs as it was when the prop is absent.</p>
 <p>A space is named by its folder, whole, on a muted chip in the space&rsquo;s colour, where Better Sidebar
 draws a square with the initial. A project&rsquo;s header is a divider: its name between two lines, with
 no fill.</p>
