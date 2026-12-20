@@ -1,4 +1,11 @@
 {
   "place": "none",
-  "title": "Mononoke forest"
+  "title": "Mononoke forest",
+  "palette": [
+    {
+      "title": "Shake the seed spirit",
+      "command": "mononoke-forest.shake",
+      "words": "forest spirits creatures random shuffle"
+    }
+  ]
 }

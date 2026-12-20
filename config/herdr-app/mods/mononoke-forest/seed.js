@@ -1,0 +1,128 @@
+// The seed spirit: a small puffball that lives in the sidebar forest. Shake it and its seeds blow
+// away, it hops, and every agent gets a new forest spirit (the salt `shared/creature.js` reads).
+//
+// Everything moves through native transitions between three poses, so it costs nothing while it
+// sits still: rest, then `burst` (seeds out), then `drift` (seeds fading) and rest again.
+import { div } from "gpui-kit";
+
+export const SALT_KEY = "mononoke.spirit-salt";
+export const BURST_MS = 550;
+export const DRIFT_MS = 500;
+
+const PIXEL = 3;
+
+const COLOURS = {
+  dark: { h: "#8e9c8b", w: "#e6e4d0", e: "#1f2a23", s: "#7d9b68", l: "#678a58" },
+  light: { h: "#a3ad9e", w: "#f7f5e8", e: "#34443a", s: "#7d9b68", l: "#85a482" },
+};
+
+// `h` is the halo of fine hairs, `w` the head, `s` the stem and `l` the leaves it stands on.
+const HEAD = ["..h.h.h..", ".hwwwwwh.", "h.wwwww.h", ".wwwwwww.", "hwwwwwwwh", ".wwwwwww.", "h.wwwww.h", "..h.h.h.."];
+const BARE = ["....s....", "...sss..."]; // what is left when the seeds have gone
+const STEM = ["....s....", "....s....", ".ll.s.ll.", "..llsll.."];
+const EYES = [
+  [3, 3],
+  [5, 3],
+];
+export const WIDTH = 9 * PIXEL;
+export const HEIGHT = (HEAD.length + STEM.length) * PIXEL;
+
+// Where each seed ends up, in px from the middle of the head: a loose ring, leaning downwind.
+const FLIGHT = [
+  [-20, -14],
+  [-9, -24],
+  [5, -27],
+  [18, -20],
+  [25, -7],
+  [-24, 0],
+  [14, -34],
+  [-4, -38],
+];
+
+function pixels(rows, top, colours, key) {
+  return rows.flatMap((row, y) =>
+    [...row].flatMap((mark, x) =>
+      mark === "."
+        ? []
+        : [
+            div()
+              .id(`${key}-${x}-${y}`)
+              .absolute()
+              .left(x * PIXEL)
+              .top((top + y) * PIXEL)
+              .w(PIXEL + 0.4)
+              .h(PIXEL + 0.4)
+              .bg(colours[mark]),
+          ],
+    ),
+  );
+}
+
+// `pose` is null at rest, else "burst" or "drift".
+export function seedSpirit(pose, dark) {
+  const colours = COLOURS[dark ? "dark" : "light"];
+  const out = pose !== null;
+  const hop = pose === "burst" ? -9 : 0;
+  const head = div()
+    .id("seed-head")
+    .absolute()
+    .left(0)
+    .top(hop)
+    .w(WIDTH)
+    .h(HEAD.length * PIXEL)
+    // The full head goes at once and grows back softly.
+    .opacity(out ? 0 : 1)
+    .transition("opacity", out ? 60 : 420)
+    .transition("top", { duration: 260, easing: "ease-out" })
+    .children(pixels(HEAD, 0, colours, "head"))
+    .children(
+      EYES.map(([x, y]) =>
+        div()
+          .id(`eye-${x}`)
+          .absolute()
+          .left(x * PIXEL)
+          .top(y * PIXEL)
+          .w(PIXEL)
+          .h(PIXEL * 2)
+          .bg(colours.e),
+      ),
+    );
+  const bare = div()
+    .id("seed-bare")
+    .absolute()
+    .left(0)
+    .top(6 * PIXEL + hop)
+    .w(WIDTH)
+    .h(2 * PIXEL)
+    .opacity(out ? 1 : 0)
+    .transition("opacity", 120)
+    .transition("top", { duration: 260, easing: "ease-out" })
+    .children(pixels(BARE, 0, colours, "bare"));
+  const seeds = FLIGHT.map(([dx, dy], i) => {
+    const drift = pose === "drift" ? 1.35 : 1;
+    const x = WIDTH / 2 - 2 + (out ? dx * drift : 0);
+    const y = 4 * PIXEL + (out ? dy * drift : 0);
+    const flight = { duration: pose === "drift" ? DRIFT_MS : BURST_MS - 90, easing: "ease-out" };
+    return div()
+      .id(`seed-${i}`)
+      .absolute()
+      .left(x)
+      .top(y)
+      .w(PIXEL + 1)
+      .h(PIXEL + 1)
+      .rounded(2)
+      .bg(i % 3 === 0 ? colours.h : colours.w)
+      .opacity(pose === "burst" ? 1 : 0)
+      .transition("left", flight)
+      .transition("top", flight)
+      .transition("opacity", pose === "drift" ? DRIFT_MS : 80);
+  });
+  return div()
+    .relative()
+    .w(WIDTH)
+    .h(HEIGHT)
+    .children(pixels(STEM, HEAD.length, colours, "stem"))
+    .child(bare)
+    .child(head)
+    .children(seeds);
+}

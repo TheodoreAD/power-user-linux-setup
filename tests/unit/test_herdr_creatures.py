@@ -29,6 +29,8 @@ export function div() {
 export let dark = true;
 export const settings = () => ({ zoom: 1.2, dark });
 export const appearance = (value) => { dark = value; };
+export const store = new Map();
+export const shared = (key) => store.get(key);
 """
 
 
@@ -81,6 +83,42 @@ def test_the_mods_ask_for_exactly_the_letters_the_font_has(tmp_path):
     assert set(cast(list[int], asked["letters"])) == set(font.getBestCmap() or {})
     assert asked["families"] == [font["name"].getDebugName(1)]
     assert asked["none"] is None
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
+def test_each_shake_of_the_seed_spirit_deals_the_creatures_anew(tmp_path):
+    source = (herdr._REPO_ROOT / herdr._CREATURE_JS).read_text(encoding="utf-8")
+    for module in ('"gpui-kit"', '"herdr"'):
+        source = source.replace(f"from {module};", 'from "./stubs.mjs";')
+    (tmp_path / "creature.mjs").write_text(source, encoding="utf-8")
+    (tmp_path / "stubs.mjs").write_text(_STUBS, encoding="utf-8")
+    script = """
+      import { creature } from "./creature.mjs";
+      import { store } from "./stubs.mjs";
+      // Each agent's creature, as the run of letters its animation starts from.
+      const cast = () => Array.from({ length: 12 }, (_, i) => {
+        const first = Math.min(...creature(`t${i}`, "idle").calls.frames[0].map((c) => c.codePointAt(0)));
+        return Math.floor((first - 0xe000) / 8);
+      });
+      const casts = [cast()];
+      for (let n = 0; n < 200; n++) {
+        store.set("mononoke.spirit-salt", (1797767000000 + n * 997).toString(36));
+        casts.push(cast());
+      }
+      console.log(JSON.stringify(casts));
+    """
+    out = subprocess.run(
+        ["node", "--input-type=module", "-e", script],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+    ).stdout
+    casts = cast(list[list[int]], json.loads(out))
+
+    assert len({tuple(each) for each in casts}) == len(casts)
+    assert {creature for each in casts for creature in each} == set(range(8))
 
 
 def test_every_mod_that_imports_the_spirits_gets_the_module():

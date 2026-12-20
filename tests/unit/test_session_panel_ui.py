@@ -134,3 +134,30 @@ def test_every_turn_opens_and_closes_at_once_by_button_or_command(panel):
     assert "List the folder" in opened
     assert "Commands" not in closed
     assert "first thing" in closed
+
+
+def test_the_seed_spirit_gives_every_agent_new_spirits_and_shows_the_click(panel):
+    seeds = [f"seed-{i}" for i in range(8)]
+    screen = panel(
+        _SHOW,
+        {"click": "seed-spirit"},
+        _SHOW,
+        {"timers": True},
+        {"timers": True},
+        _SHOW,
+        mod="mononoke-forest",
+    )
+    rest, burst, after = screen["views"]
+
+    assert screen["shared"]["mononoke.spirit-salt"]
+    assert [rest[s]["opacity"] for s in seeds] == [[0]] * 8
+    assert [burst[s]["opacity"] for s in seeds] == [[1]] * 8
+    assert [burst[s]["left"] for s in seeds] != [rest[s]["left"] for s in seeds]
+    assert burst["seed-head"]["opacity"] == [0]
+    assert after == rest
+
+
+def test_the_seed_spirit_is_shaken_by_its_command_too(panel):
+    screen = panel({"command": "shake"}, mod="mononoke-forest")
+
+    assert screen["shared"]["mononoke.spirit-salt"]

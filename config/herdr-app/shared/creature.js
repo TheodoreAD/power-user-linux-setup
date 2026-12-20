@@ -5,7 +5,7 @@
 // appearance, creature, state and frame, and `.frames` cycles them natively: no timer, no
 // re-render. The code points here and there have to agree (tests/unit/test_herdr_creatures.py).
 import { div } from "gpui-kit";
-import { settings } from "herdr";
+import { settings, shared } from "herdr";
 
 const FAMILY = "Mononoke Spirits";
 const CREATURES = 8;
@@ -28,12 +28,23 @@ function hash(text) {
   return n >>> 0;
 }
 
+// Spreads every input bit over the result. Without it the low bits, which pick the creature, depend
+// only on the low bits of what went in, so a salt could give no more than 8 different casts and
+// every eighth one would change nothing.
+function mix(n) {
+  n = Math.imul(n ^ (n >>> 16), 0x85ebca6b);
+  n = Math.imul(n ^ (n >>> 13), 0xc2b2ae35);
+  return (n ^ (n >>> 16)) >>> 0;
+}
+
 // The spirit for `who` (an agent's address, so it keeps the same one everywhere it shows) in
-// `status`, or null for a status that has none.
+// `status`, or null for a status that has none. Shaking the seed spirit in the sidebar forest
+// changes the salt, and with it everyone's creature.
 export function creature(who, status) {
   const state = STATES.indexOf(status);
   if (state < 0) return null;
-  const seed = hash(who);
+  const salt = shared("mononoke.spirit-salt");
+  const seed = salt ? mix(hash(`${salt}:${who}`)) : hash(who);
   const appearance = settings().dark ? 0 : 0x100;
   const first = 0xe000 + appearance + (seed % CREATURES) * STATES.length * 2 + state * 2;
   // Each starts at its own step, so a list of them doesn't move as one.
