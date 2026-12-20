@@ -78,7 +78,7 @@ export function battery(share, color) {
   return glyph("battery", color, 12, step);
 }
 
-// A glyph with its number. The words are in the tooltip.
+// A glyph with its number, or with what draws one. The words are in the tooltip.
 export function fact(key, name, text, tooltip, color, glyphColor = color) {
-  return h_flex().id(key).flex_none().gap(AFTER_GLYPH).items_center().tooltip(tooltip).child(glyph(name, glyphColor)).child(div().text_color(color).child(text));
+  return h_flex().id(key).flex_none().gap(AFTER_GLYPH).items_center().tooltip(tooltip).child(glyph(name, glyphColor)).child(typeof text === "string" ? div().text_color(color).child(text) : text);
 }

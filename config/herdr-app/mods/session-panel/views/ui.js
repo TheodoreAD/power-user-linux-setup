@@ -66,9 +66,16 @@ export function duration(seconds) {
   if (seconds == null) return "";
   const s = Math.round(seconds);
   if (s < 60) return `${s}s`;
-  if (s < 3600) return `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s`;
-  if (s < 86400) return `${Math.floor(s / 3600)}h ${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}m`;
-  return `${Math.floor(s / 86400)}d ${Math.floor((s % 86400) / 3600)}h`;
+  if (s < 3600) return `${Math.floor(s / 60)}m${String(s % 60).padStart(2, "0")}s`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}m`;
+  return `${Math.floor(s / 86400)}d${Math.floor((s % 86400) / 3600)}h`;
+}
+
+// A `duration` as drawn: its units fainter than its numbers, which sets them apart without a space.
+export function timed(text, color) {
+  const faint = tint(color, "88") ?? color;
+  const parts = [...text.matchAll(/(\d+)([a-z])/g)].flatMap(([, n, unit]) => [div().text_color(color).child(n), div().text_color(faint).child(unit)]);
+  return h_flex().flex_none().children(parts);
 }
 
 export function clock(epoch) {

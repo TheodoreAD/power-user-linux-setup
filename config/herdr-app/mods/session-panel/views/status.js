@@ -4,7 +4,7 @@
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { AFTER_GLYPH, battery, fact, glyph, monoFont, pie } from "./glyphs.js";
-import { compact, duration, input, kindColor, money, tint, total } from "./ui.js";
+import { compact, duration, input, kindColor, money, timed, tint, total } from "./ui.js";
 
 // Heavier models in warmer colours.
 const modelColor = (t, model) => ({ haiku: t.dim, sonnet: t.ansi2, opus: t.ansi3, fable: t.ansi1, mythos: t.ansi1 })[model.split("-")[0]] ?? t.muted;
@@ -12,7 +12,7 @@ const modelColor = (t, model) => ({ haiku: t.dim, sonnet: t.ansi2, opus: t.ansi3
 const heat = (t, used) => (used >= 80 ? t.ansi1 : used >= 50 ? t.ansi3 : t.ansi2);
 // A context costs more as it grows, whatever share of the window it is.
 const contextColor = (t, tokens) => (tokens >= 300_000 ? t.ansi1 : tokens >= 150_000 ? t.ansi3 : tokens >= 75_000 ? t.ansi2 : t.muted);
-const left = (epoch) => duration(Math.max(0, epoch - Date.now() / 1000)).replace(/ \d\ds$/, "");
+const left = (epoch) => duration(Math.max(0, epoch - Date.now() / 1000)).replace(/(?<=[a-z])\d\ds$/, "");
 
 const line = (key) => h_flex().id(key).flex_wrap().items_center().gap_x(13).gap_y(4);
 const group = (key, tooltip) => h_flex().id(key).flex_none().gap(AFTER_GLYPH).items_center().tooltip(tooltip);
@@ -28,9 +28,10 @@ const pair = (mark, color, text) => h_flex().flex_none().gap(AFTER_GLYPH).items_
 
 function counts(row, t, d, f) {
   if (f.seconds) {
-    const api = f.api_seconds ? ` / ${duration(f.api_seconds)}` : "";
     const tip = f.api_seconds ? "Time: the session, and the part of it spent waiting on the model" : "Time: from the first prompt to the latest work";
-    row.child(fact("st-time", "time", `${duration(f.seconds)}${api}`, tip, t.muted, t.dim));
+    const times = h_flex().gap(5).items_center().child(timed(duration(f.seconds), t.muted));
+    if (f.api_seconds) times.child(div().text_color(t.dim).child("/")).child(timed(duration(f.api_seconds), t.muted));
+    row.child(fact("st-time", "time", times, tip, t.muted, t.dim));
   }
   if (f.usd > 0) {
     const tip = f.usd_estimated ? "Cost: the session at the API's list prices, worked out from the transcript" : "Cost: the session's, as Claude Code reckons it";
@@ -98,7 +99,7 @@ function running(row, t, f) {
     row.child(
       group("st-cache", "Prompt cache: how long it lasts without another call")
         .child(glyph(warm ? "cache" : "cold", warm ? t.ansi3 : t.ansi6))
-        .child(div().text_color(t.foreground).child(warm ? left(f.cache_expires) : "cold")),
+        .child(warm ? timed(left(f.cache_expires), t.foreground) : div().text_color(t.foreground).child("cold")),
     );
   }
   for (const [name, what] of [["five_hour", "5 hour"], ["seven_day", "weekly"]]) {
@@ -109,7 +110,7 @@ function running(row, t, f) {
       group(`st-${name}`, `${rest}% of the ${what} limit is left; it resets in ${left(window.resets)}`)
         .child(glyph(name, t.dim))
         .child(battery(rest / 100, heat(t, window.used)))
-        .child(div().text_color(t.foreground).child(left(window.resets))),
+        .child(timed(left(window.resets), t.foreground)),
     );
   }
 }
