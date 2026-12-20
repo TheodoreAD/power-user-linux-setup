@@ -66,8 +66,9 @@ that is better instead of js".
 > with pixels, because that's wholesome and heart warming. none of the conflict from mononoke, just
 > the nature with its creatures, not the humans.
 
-The art stays original: our own stag spirit, not the film's character, and a public product does not
-market itself by the film's title.
+The art stays original: our own stag spirit, not the film's character. The mod and font keep the
+name "mononoke" as the theme's name (see the decision under Open questions); the product is not
+marketed by the film's title.
 
 ## How large the base is
 
