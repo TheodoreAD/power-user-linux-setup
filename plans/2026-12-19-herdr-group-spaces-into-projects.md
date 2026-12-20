@@ -139,13 +139,13 @@ matters first on the Linux controller.]
 
 ## Related
 
-- `plans/2026-11-25-herdr-session-panel.md`: another panel mod; the right-hand panel and this
-  left-hand grouping share the layout work.
+- The session panel (`contributing/session-panel.md`): another panel mod; the right-hand panel and
+  this left-hand grouping share the layout work.
 - `plans/2026-11-28-herdr-moves-here-from-win-configs.md`, "Restore and spaces that survive a
   reboot": why space ids change.
-- Better Tabs' per-space panel memory is keyed by space id too, so it is lost the same way (see the
-  open question at the end of `plans/2026-11-25-herdr-session-panel.md`). One folder-keyed store
-  could serve both.
+- Better Tabs' per-space panel memory was keyed by space id too, so it was lost the same way. It is
+  now found by folder as well (`config/herdr-app/patches/better-tabs-panel-memory.patch`), which the
+  reboot check above covers.
 
 [DECISION: the user chose, 2026-12-19, to fix the panel memory together with this plan, with one
 folder-keyed store, rather than patching Better Tabs on its own now. Until then the open panel is
