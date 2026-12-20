@@ -23,7 +23,7 @@ const SEGMENTS = 20; // of a file's change bar
 const FULL_CHANGE = 1000; // lines that fill it
 const PATH_CHARS = 46; // of a path in a row, keeping its end
 const IDLE_GAP = 120; // seconds between two turns worth saying
-const STRIP_RUNS = 60; // the newest runs of tool calls drawn in one strip
+const RIBBON_RUNS = 60; // the newest runs of tool calls drawn in one ribbon
 
 // In the order a turn shows them: what was handed off first, as it is the most of a turn's work.
 const SECTIONS = [
@@ -145,9 +145,7 @@ function turnBlock(panel, t, turn, index, status, heaviest) {
             .when(!open, (el) => el.truncate())
             .child(open ? turn.full : turn.prompt),
         ),
-    )
-    // An open turn shows its events under the reply they belong to.
-    .when(!open && turn.calls.length > 0, (el) => el.child(strip(panel, t, turn)));
+    );
   const card = v_flex()
     .id(`card-${turn.id}`)
     .mx(10)
@@ -158,7 +156,9 @@ function turnBlock(panel, t, turn, index, status, heaviest) {
     .overflow_hidden()
     .child(head)
     .child(weight(t, turn, heaviest));
+  // The ribbon sits under a line: the bar's in a closed turn, the reply's in an open one.
   if (open) card.child(tree(panel, t, turn));
+  else if (turn.calls.length) card.child(div().pl(27).pr(10).pt(2).pb(7).child(ribbon(panel, t, turn)));
   return v_flex().id(`turn-box-${turn.id}`).flex_none().child(delimiter(panel, t, turn, older, running)).child(card);
 }
 
@@ -200,6 +200,7 @@ function turnStats(t, turn, running) {
         .tooltip(tip + by)
         .child(glyph("up", t.dim, 10))
         .child(div().text_color(t.muted).child(compact(input(k))))
+        .child(div().w(4))
         .child(glyph("down", t.dim, 10))
         .child(div().text_color(t.muted).child(compact(k.out))),
     );
@@ -209,7 +210,7 @@ function turnStats(t, turn, running) {
 
 // The shape of a turn's work: one segment per run of calls of the same kind, wider for longer
 // runs. A click opens the run's first call.
-function strip(panel, t, turn) {
+function ribbon(panel, t, turn) {
   const runs = [];
   for (const call of turn.calls) {
     const last = runs[runs.length - 1];
@@ -219,9 +220,8 @@ function strip(panel, t, turn) {
   return h_flex()
     .flex_wrap()
     .gap(2)
-    .pl(17)
     .children(
-      runs.slice(-STRIP_RUNS).map((run, i) =>
+      runs.slice(-RIBBON_RUNS).map((run, i) =>
         div()
           .id(`run-${turn.id}-${i}`)
           .flex_none()
@@ -251,23 +251,29 @@ function weight(t, turn, heaviest) {
     .id(`weight-${turn.id}`)
     .tooltip(tip)
     .w_full()
-    .h(3)
-    .bg(t.border)
-    .child(part(k.read, tint(t.ansi4, "70") ?? t.dim))
-    .child(part(k.write, t.ansi5))
-    .child(part(k.in, t.ansi3))
-    .child(part(k.out, t.ansi2))
-    .child(div().flex_1().flex_grow(heaviest - total(k)).h(2));
+    .py(3)
+    .child(
+      h_flex()
+        .w_full()
+        .h(3)
+        .bg(t.border)
+        .child(part(k.read, tint(t.ansi4, "70") ?? t.dim))
+        .child(part(k.write, t.ansi5))
+        .child(part(k.in, t.ansi3))
+        .child(part(k.out, t.ansi2))
+        .child(div().flex_1().flex_grow(heaviest - total(k)).h(2)),
+    );
 }
 
 // A line of the explorer: a chevron when it opens, an icon, what it is, and what trails it.
 function row(key, t, { open = null, name, color, main, trailing = [], onClick }) {
   return h_flex()
     .id(key)
-    .h(23)
+    .min_h(23)
     .px(4)
+    .py(1)
     .gap(6)
-    .items_center()
+    .items_start()
     .min_w(0)
     .rounded(5)
     .when(!!onClick, (el) =>
@@ -276,10 +282,10 @@ function row(key, t, { open = null, name, color, main, trailing = [], onClick })
         .hover((s) => s.bg(t.hover))
         .on_click((_e, cx) => onClick(cx)),
     )
-    .child(h_flex().w(10).flex_none().when(open !== null, (el) => el.child(icon(open ? "down-chevron" : "right", t.dim, 10))))
-    .child(icon(name, color, 12))
-    .child(h_flex().flex_1().min_w(0).gap(6).items_center().child(main))
-    .children(trailing);
+    .child(h_flex().w(10).h(21).flex_none().items_center().when(open !== null, (el) => el.child(icon(open ? "down-chevron" : "right", t.dim, 10))))
+    .child(h_flex().h(21).flex_none().items_center().child(icon(name, color, 12)))
+    .child(h_flex().flex_1().min_w(0).min_h(21).gap(6).items_center().child(main))
+    .children(trailing.map((each) => h_flex().h(21).flex_none().items_center().child(each)));
 }
 
 // Indented under a guide line, the way a file tree draws depth.
@@ -316,7 +322,7 @@ function earlier(panel, t, turn) {
 }
 
 function tree(panel, t, turn) {
-  const body = v_flex().px(8).py(6).text_size(12).border_t(1).border_color(t.border).min_w(0);
+  const body = v_flex().px(8).pt(2).pb(6).text_size(12).min_w(0);
   // The reply first: it is the account of the turn, and the rest is its detail.
   if (turn.reply) {
     const key = `${turn.id}:reply`;
@@ -335,7 +341,10 @@ function tree(panel, t, turn) {
     }
   }
   // Under the reply: each segment opens one of the calls listed below.
-  if (turn.calls.length) body.child(div().py(3).child(strip(panel, t, turn)));
+  if (turn.calls.length) {
+    const box = div().pl(19).py(5).child(ribbon(panel, t, turn));
+    body.child(turn.reply ? box.mt(5).border_t(1).border_color(t.border) : box);
+  }
   for (const section of SECTIONS) {
     let calls = turn.calls.filter((c) => section.kinds.includes(c.kind));
     // A file that was changed has its row from the turn's file list; only failed edits need one here.
@@ -524,10 +533,11 @@ function looked(t, call, failed) {
   if (call.kind === "search") {
     const pieces = call.spans ?? [["rx", pattern]];
     nodes.push(codeChip(t, pieces));
-    if (where) nodes.push(div().flex_none().text_color(t.dim).child("in"), pathChip(t, where));
+    if (where) nodes.push(h_flex().flex_none().gap(6).items_center().child(div().text_color(t.dim).child("in")).child(pathChip(t, where)));
   } else if (call.kind === "read" || /^https?:/.test(call.label)) nodes.push(pathChip(t, call.label));
   else nodes.push(div().min_w(0).truncate().text_color(t.muted).child(call.label));
-  return h_flex().flex_1().min_w(0).gap(6).items_center().overflow_hidden().when(failed, (el) => el.text_color(t.ansi1)).children(nodes);
+  // A long pattern takes more lines, and pushes where it looked onto the next.
+  return h_flex().flex_1().min_w(0).flex_wrap().gap(6).items_center().when(failed, (el) => el.text_color(t.ansi1)).children(nodes);
 }
 
 function callNode(panel, t, call) {

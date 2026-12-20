@@ -78,12 +78,17 @@ function token(t, [role, text]) {
 // A space at the edge of a piece would be dropped: spaces are part of a pattern.
 const solid = ([role, text]) => [role, text.replaceAll(" ", "\u00a0")];
 const isPattern = (word) => word.some(([role]) => role.startsWith("rx"));
+// A pattern wraps between its pieces, none of which gives way, so a long run of letters is
+// cut into pieces of its own.
+const PIECE = 32;
+const cut = ([role, text]) => (text.length <= PIECE ? [[role, text]] : text.match(/.{1,32}/g).map((part) => [role, part]));
+const patternPieces = (t, pieces) => pieces.flatMap(cut).map((piece) => token(t, solid(piece)).flex_none());
 
 // A pattern as inline code: its pieces in their colours, in a box of its own.
 export const codeChip = (t, pieces) =>
   h_flex()
+    .flex_wrap()
     .min_w(0)
-    .overflow_hidden()
     .px(4)
     .rounded(4)
     .border_1()
@@ -91,7 +96,7 @@ export const codeChip = (t, pieces) =>
     .bg(t.raised)
     .font_family(monoFont())
     .text_size(10.5)
-    .children(pieces.map((piece) => token(t, solid(piece))));
+    .children(patternPieces(t, pieces));
 
 // The words of a step, wrapping between words like the text they are.
 const words = (t, list) =>
@@ -106,7 +111,7 @@ const words = (t, list) =>
           .flex_wrap()
           .min_w(0)
           .when(isPattern(word), (el) => el.px(3).rounded(3).bg(tint(t.ansi3, "18") ?? t.raised))
-          .children(word.map((piece) => token(t, isPattern(word) ? solid(piece) : piece))),
+          .children(isPattern(word) ? patternPieces(t, word) : word.map((piece) => token(t, piece))),
       ),
     );
 
