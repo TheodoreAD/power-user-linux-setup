@@ -194,11 +194,12 @@ do this when `HC_TERMINAL_ID` is set; `CLAUDE_STATUSLINE=on` shows the line ther
 hides it everywhere.
 
 **A turn's creature** is chosen by what the turn cost at the API's list prices: a sprout under
-$0.25, then a mushroom, a moth, a fox, a boar and, from $7, a horned beast. The cost is beside the
-time, and hovering the creature says how many tokens were read and how much of that from the cache.
-A subscription is not billed this way, and Anthropic does not publish how tokens count against the 5
-hour and weekly limits; list price is the closest measure of one turn's share, since it weighs
-output, cache writes, cache reads and the model as they cost.
+$0.25, a mushroom from there, a moth from $0.75, a fox from $2, a boar from $5, a bear from $12 and,
+from $30, a stag spirit with light in its antlers. The cost is beside the time, and hovering the
+creature says how many tokens were read and how much of that from the cache. A subscription is not
+billed this way, and Anthropic does not publish how tokens count against the 5 hour and weekly
+limits; list price is the closest measure of one turn's share, since it weighs output, cache writes,
+cache reads and the model as they cost.
 
 **Under the ribbon an open card** is a tree: Subagents, Commands, Files (grouped by folder),
 Explored (reads, searches, web) and Other. The lists start open; a long one shows its first and last

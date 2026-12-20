@@ -337,7 +337,7 @@ def test_each_creature_is_a_rectangle_of_pixels():
     source = (herdr_preview._MODS / "session-panel" / "views" / "sprigs.js").read_text(encoding="utf-8")
     drawn = re.findall(r'name: "([^"]+)",\s*rows: \[(.*?)\]', source, re.DOTALL)
 
-    assert len(drawn) == 6
+    assert len(drawn) == 7
     for name, rows in drawn:
         assert len({len(row) for row in re.findall(r'"([.a-z]+)"', rows)}) == 1, name
 
