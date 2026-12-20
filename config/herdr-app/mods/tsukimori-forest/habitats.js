@@ -11,9 +11,23 @@ const PARTLY = 16; // px apart that animals at different depths keep, so one doe
 const BACK = 9; // px a second row stands behind the first, up in the undergrowth
 const EDGE = 14; // px from either end that an animal's middle keeps to
 
+// Where the kodama sit, one among the leaves of each tree (the middle of each, in px from the forest's
+// top left), inside `limit`. In the first tree, on the side away from its owl's branch; in the others,
+// in the smaller crown, away from the bird on the top, so neither covers an animal.
+export function kodamaSpots(cols, pixel, limit) {
+  return places(cols)
+    .trees.map((tree, i) =>
+      i === 0
+        ? { x: (tree.x - tree.side * 5) * pixel, y: (tree.cy - 1) * pixel }
+        : { x: (tree.x + tree.side * tree.radius) * pixel, y: (tree.cy + 3) * pixel },
+    )
+    .filter(({ x }) => x >= EDGE && x <= limit - EDGE);
+}
+
 // Each animal's middle (`x`) and feet (`feet`), in px from the forest's top left, for the names that
-// have a place. `limit` is how far right there is room, the seed spirit's side.
-export function homes(names, cols, pixel, limit) {
+// have a place. `limit` is how far right there is room, the seed spirit's side. `kodama` are the
+// spots from `kodamaSpots`, which the animals that choose their own place keep clear of.
+export function homes(names, cols, pixel, limit, kodama = []) {
   const found = places(cols);
   const inside = (list, x) => list.filter((place) => x(place) * pixel < limit - EDGE);
   const trees = inside(found.trees, (t) => t.x);
@@ -40,7 +54,8 @@ export function homes(names, cols, pixel, limit) {
 
   // Open water, with a little bank, is no place to stand but the frog's.
   const wet = (x) => found.pools.some((p) => x > p.x * pixel - 6 && x < (p.x + p.length) * pixel + 6);
-  const taken = Object.values(spots);
+  // A kodama's feet are the bottom of its 18 px, nine below its middle.
+  const taken = [...Object.values(spots), ...kodama.map((k) => ({ x: k.x, feet: k.y + 9 }))];
   const apart = (depth) => (depth < SAME_DEPTH ? GAP : depth < REACH ? PARTLY : 0);
   const free = (x, feet) =>
     x >= EDGE &&

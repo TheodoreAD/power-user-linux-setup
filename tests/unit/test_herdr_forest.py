@@ -85,20 +85,29 @@ type Homes = dict[str, dict[str, float]]
 type Places = dict[str, list[dict[str, int]]]
 
 
-def _homes(tmp_path: Path, cols: int, limit: int) -> tuple[Homes, Places]:
-    """Where the animals stand in a forest `cols` wide, and the scene's pools, trees and stones."""
+type Spots = list[dict[str, float]]
+
+
+def _forest(tmp_path: Path, cols: int, limit: int) -> tuple[Homes, Places, Spots]:
+    """Where the animals stand in a forest `cols` wide, its pools, trees and stones, and its kodama."""
     for name in ("scene.js", "habitats.js"):
         shutil.copy(_MOD / name, tmp_path / name)
     (tmp_path / "package.json").write_text('{"type": "module"}', encoding="utf-8")
     script = f"""
       import {{ places }} from {json.dumps((tmp_path / "scene.js").as_uri())};
-      import {{ homes }} from {json.dumps((tmp_path / "habitats.js").as_uri())};
-      console.log(JSON.stringify([homes({json.dumps(_NAMES)}, {cols}, 3, {limit}), places({cols})]));
+      import {{ homes, kodamaSpots }} from {json.dumps((tmp_path / "habitats.js").as_uri())};
+      const kodama = kodamaSpots({cols}, 3, {limit});
+      console.log(JSON.stringify([homes({json.dumps(_NAMES)}, {cols}, 3, {limit}, kodama), places({cols}), kodama]));
     """
     out = subprocess.run(
         ["node", "--input-type=module", "-e", script], capture_output=True, text=True, encoding="utf-8", check=True
     ).stdout
-    return cast(tuple[Homes, Places], tuple(json.loads(out)))
+    return cast(tuple[Homes, Places, Spots], tuple(cast(list[object], json.loads(out))))
+
+
+def _homes(tmp_path: Path, cols: int, limit: int) -> tuple[Homes, Places]:
+    homes, found, _ = _forest(tmp_path, cols, limit)
+    return homes, found
 
 
 def test_every_animal_has_a_place_in_the_sidebar_at_its_usual_width(tmp_path):
@@ -127,6 +136,28 @@ def test_animals_keep_clear_of_each_other(tmp_path):
         depth = abs(homes[one]["feet"] - homes[other]["feet"])
         needed = 24 if depth < 8 else 16 if depth < 26 else 0
         assert abs(homes[one]["x"] - homes[other]["x"]) >= needed, f"{one} and {other}"
+
+
+def test_a_kodama_sits_among_the_leaves_of_each_tree_clear_of_every_animal(tmp_path):
+    homes, _, spots = _forest(tmp_path, 90, 233)
+
+    assert spots
+    for spot in spots:
+        assert 14 <= spot["x"] <= 233 - 14
+        for name, home in homes.items():
+            # An animal's box reaches 30 px up from its feet; a kodama is 15 px wide and 18 tall.
+            overlaps_in_height = home["feet"] - 30 < spot["y"] + 9 and spot["y"] - 9 < home["feet"]
+            assert not overlaps_in_height or abs(home["x"] - spot["x"]) >= 16, f"kodama {spot} covers the {name}"
+
+
+def test_fireflies_are_in_the_open_air_and_no_longer_painted_into_the_scene(module):
+    found = cast(list[dict[str, int]], _evaluate(module, "m.places(90).fireflies"))
+    painted = _pixels(cast(list[Run], _evaluate(module, "m.scene(90)")))
+
+    assert found
+    assert "spark" not in painted.values()
+    assert len({(f["x"], f["y"]) for f in found}) == len(found)
+    assert all((f["x"], f["y"]) not in painted for f in found)
 
 
 def test_a_narrow_sidebar_has_room_for_fewer_animals_and_keeps_them_apart(tmp_path):

@@ -23,7 +23,7 @@ export const PALETTE = {
 export const GROUND = ROWS - 5;
 
 // A number in [0, 1) that depends only on its two arguments.
-function chance(index, salt) {
+export function chance(index, salt) {
   let n = Math.imul(index + 1, 374761393) ^ Math.imul(salt + 1, 668265263);
   n = Math.imul(n ^ (n >>> 13), 1274126177);
   return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
@@ -41,7 +41,7 @@ function every(cols, spacing, salt, draw) {
 function paint(cols) {
   const grid = Array.from({ length: ROWS }, () => new Array(cols).fill(null));
   // Where things stand, in columns and rows, for whatever lives among them (habitats.js).
-  const places = { trees: [], pools: [], stones: [], patches: [] };
+  const places = { trees: [], pools: [], stones: [], patches: [], fireflies: [] };
   const dot = (x, y, key) => {
     if (x >= 0 && x < cols && y >= 0 && y < ROWS) grid[y][x] = key;
   };
@@ -145,10 +145,11 @@ function paint(cols) {
     }
   });
 
-  // Fireflies, in the open air only.
+  // Fireflies, in the open air only. Not painted here: they glow and drift, so main.js draws each as
+  // an element of its own (fireflies.js) at the place recorded.
   every(cols, 9, 20, (i, x) => {
     const y = between(i, 21, 2, GROUND - 8);
-    if (x < cols && !grid[y][x]) dot(x, y, "spark");
+    if (x < cols && !grid[y][x]) places.fireflies.push({ x, y, index: i });
   });
   return { grid, places };
 }
@@ -168,5 +169,5 @@ export function scene(cols) {
   return runs;
 }
 
-// Where its trees, pools, stones and mushroom patches are, whatever the width.
+// Where its trees, pools, stones, mushroom patches and fireflies are, whatever the width.
 export const places = (cols) => paint(cols).places;
