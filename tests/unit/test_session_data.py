@@ -580,6 +580,61 @@ def test_history_lists_a_folders_sessions_newest_first_with_titles_prompts_and_w
     assert sd.history("/no/such/folder", 0, set()) == []
 
 
+def _said(second: int, model: str, *blocks: dict[str, Any]) -> dict[str, Any]:
+    record = _assistant(second, *blocks)
+    record["message"]["model"] = model
+    return record
+
+
+def test_a_subagents_call_carries_what_the_subagent_did(tmp_path):
+    records = [_prompt("go", 10), _assistant(11, _tool("Agent", "a1", description="Find callers"))]
+    records.append(_result(12, "a1"))  # a background subagent's result comes at its launch
+    agent = _subagent(
+        tmp_path,
+        "one",
+        [
+            # Copied from the session when the subagent started, with the time it had there.
+            {"type": "attachment", "timestamp": _stamp(1)},
+            _prompt("Find the callers", 20),
+            _said(21, "claude-haiku-5-5", _tool("Grep", "g1", pattern="f(", path=f"{CWD}/src")),
+            _result(22, "g1"),
+            _said(26, "claude-haiku-5-5", _tool("SubagentHandback", "h1", message="Two callers.")),
+        ],
+    )
+    meta = {"toolUseId": "a1", "agentType": "Explore", "requestShape": "background", "finished": True}
+    agent.with_suffix(".meta.json").write_text(json.dumps(meta), encoding="utf-8")
+
+    (call,) = _timeline(tmp_path, records)["turns"][0]["calls"]
+
+    assert call["done"]
+    assert (call["agent"]["type"], call["agent"]["model"], call["agent"]["seconds"]) == ("Explore", "haiku-5-5", 6.0)
+    assert [(c["tool"], c["label"], c["done"]) for c in call["agent"]["calls"]] == [("Grep", "f(  in src", True)]
+
+    report, search = sd.call_details(tmp_path / "s1.jsonl", ["a1", "g1"], full=False)
+    assert (report["output"], report["report"], report["done"]) == ("Two callers.", True, True)
+    assert search["tool"] == "Grep"
+
+
+def test_a_background_subagent_is_running_until_its_own_transcript_says_otherwise(tmp_path):
+    records = [_prompt("go", 1), _assistant(2, _tool("Agent", "a1")), _result(3, "a1")]
+    agent = _subagent(tmp_path, "one", [_said(4, "m", _tool("Bash", "b1", command="ls"))])
+    meta = {"toolUseId": "a1", "requestShape": "background"}
+    agent.with_suffix(".meta.json").write_text(json.dumps(meta), encoding="utf-8")
+    transcript = _write(tmp_path / "s1.jsonl", records)
+
+    before = sd.load(transcript)
+    (call,) = sd.present(before, 0)["turns"][0]["calls"]
+    stamp = sd.stamp_of(before, "s1", 0)
+    (detail,) = sd.call_details(transcript, ["a1"], full=False)
+
+    assert (call["done"], detail["done"], detail["output"]) == (False, False, "")
+
+    agent.with_suffix(".meta.json").write_text(json.dumps(meta | {"finished": True}), encoding="utf-8")
+    after = sd.load(transcript)
+    assert sd.present(after, 0)["turns"][0]["calls"][0]["done"]
+    assert sd.stamp_of(after, "s1", 0) != stamp
+
+
 def test_a_shell_command_comes_laid_out_and_says_what_it_runs(tmp_path):
     records = [_prompt("go", 1), _assistant(2, _tool("PowerShell", "c1", command="cd x; python run.py | head"))]
     (call,) = _timeline(tmp_path, records)["turns"][0]["calls"]

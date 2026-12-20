@@ -20,6 +20,11 @@
       "words": "log terminal last"
     },
     {
+      "title": "Session timeline: open the latest subagent",
+      "command": "session-panel.subagent",
+      "words": "agent report calls"
+    },
+    {
       "title": "Session timeline: open every turn",
       "command": "session-panel.unfold",
       "words": "expand all"

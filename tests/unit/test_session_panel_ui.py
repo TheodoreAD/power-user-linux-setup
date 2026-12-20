@@ -211,6 +211,19 @@ _AGENTS = [
 ]
 
 
+def _with_subagent(tmp_path) -> None:
+    folder = tmp_path / "home" / ".claude" / "projects" / "w" / "s1" / "subagents"
+    folder.mkdir(parents=True)
+    records = [
+        _prompt("Find every caller", 4),
+        _record("assistant", 5, _tool("Grep", "g1", pattern="callers_of")),
+        _record("assistant", 6, _tool("SubagentHandback", "h1", message="There are **two** callers.")),
+    ]
+    _ = (folder / "agent-one.jsonl").write_text("".join(json.dumps(r) + "\n" for r in records), encoding="utf-8")
+    meta = {"toolUseId": "ag", "agentType": "Explore"}
+    _ = (folder / "agent-one.meta.json").write_text(json.dumps(meta), encoding="utf-8")
+
+
 @pytest.mark.parametrize("panel", [_AGENTS], indirect=True)
 def test_a_command_opens_to_its_steps_and_says_it_runs_python(panel):
     closed, opened = panel(_SHOW, {"click": "call-row-sh"}, _SHOW)["outlines"]
@@ -220,3 +233,25 @@ def test_a_command_opens_to_its_steps_and_says_it_runs_python(panel):
     steps = [line for line in opened.split("\n") if "build.py" in line or "Out-Null" in line]
     assert len(steps) == 2
     assert "|" in opened
+
+
+@pytest.mark.parametrize("panel", [_AGENTS], indirect=True)
+@pytest.mark.parametrize(
+    "step", [{"click": "call-row-ag"}, {"command": "subagent"}], ids=["its-row", "the-palette-command"]
+)
+def test_a_subagent_opens_to_what_it_was_asked_what_it_did_and_its_report(panel, tmp_path, step):
+    _with_subagent(tmp_path)
+
+    (shown,) = panel(step, _SHOW)["outlines"]
+
+    assert "Explore" in shown
+    assert "Find every caller" in shown
+    assert "callers_of" in shown
+    assert "There are **two** callers." in shown
+
+
+@pytest.mark.parametrize("panel", [_AGENTS], indirect=True)
+def test_a_turns_subagents_come_before_its_commands(panel):
+    (shown,) = panel(_SHOW)["outlines"]
+
+    assert shown.index("Subagents 1") < shown.index("Commands 1")

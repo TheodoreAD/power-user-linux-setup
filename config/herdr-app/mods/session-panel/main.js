@@ -73,7 +73,7 @@ export default class SessionPanel extends View {
     this.listen(cx);
   }
 
-  // `session-panel.unfold`, `.fold`, `.latest` and `.output`, from the palette, a key or
+  // `session-panel.unfold`, `.fold`, `.latest`, `.output` and `.subagent`, from the palette, a key or
   // `herdr-app do`.
   listen(cx) {
     cx.spawn(async (cx) => {
@@ -87,6 +87,7 @@ export default class SessionPanel extends View {
       const last = (this.data?.turns ?? []).flatMap((turn) => [...turn.calls].reverse()).find((c) => c.kind === "shell" && c.done);
       if (last) this.view_call(last);
     }
+    if (name === "subagent") this.open_subagent(cx);
     if (name !== "latest") return;
     // The newest command and the newest changed file, opened.
     for (const kind of ["edit", "shell"]) {
@@ -225,6 +226,17 @@ export default class SessionPanel extends View {
     if (!open) this.read(calls, cx);
   }
 
+  // The newest subagent, opened, with the rest of its turn's tree closed around it.
+  open_subagent(cx) {
+    for (const turn of this.data?.turns ?? []) {
+      const call = turn.calls.findLast((c) => c.kind === "agent" && c.done) ?? turn.calls.findLast((c) => c.kind === "agent");
+      if (!call) continue;
+      for (const section of ["shell", "files", "look", "other", "reply"]) this.open.set(`${turn.id}:${section}`, false);
+      this.reveal(turn, "agent", call, cx);
+      return;
+    }
+  }
+
   // Open the tree down to one call, from its segment in the strip.
   reveal(turn, section, call, cx) {
     this.open.set(turn.id, true);
@@ -247,6 +259,7 @@ export default class SessionPanel extends View {
   stale() {
     return (this.data?.turns ?? [])
       .flatMap((turn) => turn.calls)
+      .flatMap((call) => [call, ...(call.agent?.calls ?? [])])
       .filter((call) => call.done && this.details.get(call.id)?.data?.done === false);
   }
 

@@ -20,11 +20,12 @@ const INLINE_DIFF = 40;
 const IDLE_GAP = 120; // seconds between two turns worth saying
 const STRIP_RUNS = 60; // the newest runs of tool calls drawn in one strip
 
+// In the order a turn shows them: what was handed off first, as it is the most of a turn's work.
 const SECTIONS = [
+  { key: "agent", title: "Subagents", icon: "agent", kinds: ["agent"] },
   { key: "shell", title: "Commands", icon: "terminal", kinds: ["shell"] },
   { key: "files", title: "Files", icon: "folder", kinds: ["edit"] },
   { key: "look", title: "Explored", icon: "search", kinds: ["read", "search", "web"] },
-  { key: "agent", title: "Subagents", icon: "agent", kinds: ["agent"] },
   { key: "other", title: "Other", icon: "other", kinds: ["ask", "other"] },
 ];
 const sectionOf = (kind) => SECTIONS.find((s) => s.kinds.includes(kind));
@@ -478,6 +479,7 @@ function callNode(panel, t, call) {
   main.child(div().flex_1().min_w(0).truncate().text_color(failed ? t.ansi1 : t.muted).child(call.desc || call.label));
   const trailing = [];
   for (const lang of call.runs ?? []) trailing.push(languageTag(t, lang));
+  if (call.agent?.model) trailing.push(badge(t, call.agent.model));
   if (!call.done) trailing.push(icon("running", t.working, 11));
   if (failed) trailing.push(icon("cross", t.ansi1, 11));
   const node = v_flex()
@@ -493,7 +495,7 @@ function callNode(panel, t, call) {
         onClick: (cx) => panel.openCalls(call.id, open, [call], cx),
       }),
     );
-  if (open) node.child(detail(panel, t, call));
+  if (open) node.child(call.agent ? subagent(panel, t, call) : detail(panel, t, call));
   return node;
 }
 
@@ -558,6 +560,43 @@ function detail(panel, t, call) {
     );
   }
   return box;
+}
+
+// A subagent opened: how long it took and what it used, what it was asked, its own calls, each
+// opening like any other, and what it reported.
+function subagent(panel, t, call) {
+  const a = call.agent;
+  const found = panel.details.get(call.id);
+  const d = found?.data;
+  const box = v_flex().gap(4).pl(16).pt(2).pb(6).min_w(0);
+  const facts = h_flex().flex_wrap().gap(10).text_size(11);
+  if (a.type) facts.child(stat(`a-type-${call.id}`, "agent", a.type, "Kind of subagent", t.muted, kindColor(t, "agent")));
+  if (a.seconds != null) facts.child(stat(`a-time-${call.id}`, call.done ? "clock" : "running", duration(a.seconds), call.done ? "How long it took" : "Working", t.muted, call.done ? t.dim : t.working));
+  facts.child(stat(`a-calls-${call.id}`, "terminal", String(a.calls.length + a.earlier), "Calls it made", t.muted, t.dim));
+  if (total(a.tokens) > 0) {
+    facts.child(stat(`a-in-${call.id}`, "up", compact(input(a.tokens)), "Tokens read", t.muted, t.dim));
+    facts.child(stat(`a-out-${call.id}`, "down", compact(a.tokens.out), "Tokens written", t.muted, t.dim));
+  }
+  box.child(facts);
+  if (!d) return box.child(div().text_color(t.dim).child(found?.message ?? "Reading…"));
+  box.child(codeBlock(t, `ask-${call.id}`, excerpted(d.input), t.muted, [copyButton(panel, t, `in-${call.id}`, "Copy what it was asked", d.input)]));
+  if (a.calls.length) {
+    if (a.earlier) box.child(div().text_color(t.dim).text_size(11).child(`${a.earlier} earlier calls not shown`));
+    box.child(branch(t, truncated(panel, t, `${call.id}:calls`, a.calls, (c) => callNode(panel, t, c))));
+  }
+  if (!d.output) return box.child(div().text_color(t.dim).text_size(11).child(call.done ? "No report" : "Still working"));
+  return box.child(
+    v_flex()
+      .id(`report-${call.id}`)
+      .min_w(0)
+      .px(8)
+      .py(4)
+      .border_l(2)
+      .border_color(kindColor(t, "agent"))
+      .bg(tint(kindColor(t, "agent"), "0d") ?? t.surface)
+      .child(h_flex().gap(4).items_center().text_size(10).text_color(t.dim).child(icon("reply", t.dim, 11)).child("report").child(div().flex_1()).child(copyButton(panel, t, `out-${call.id}`, "Copy the report", d.output)))
+      .child(TextView.markdown(`md-${call.id}`, d.output).w_full().min_w(0).scrollable(false).selectable(true)),
+  );
 }
 
 function copyButton(panel, t, key, tooltip, text) {

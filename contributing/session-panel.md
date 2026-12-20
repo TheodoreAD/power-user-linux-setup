@@ -67,6 +67,7 @@ only as a nice to have that leaves the theme's major colours alone.
   taken from the commands this repo's sessions really ran.
 - **A script tag means the command runs one**: an interpreter or a script file in command position,
   or given to a launcher or `&`. `git add x.py` and `rg python` have none.
+- **Subagents come first in a turn** (the user, 2026-12-20: "the subagents should be at the top").
 - **The mod's own icons** (`icons/`), not a Nerd Font: the panel then needs no particular font.
 - **The mononoke share is small**: the sprig between turns and the agent's spirit in the header.
 
@@ -89,6 +90,11 @@ spirit passed there while the sidebar's creatures never changed.
 - **The low bits of an FNV hash depend only on the low bits of its input.** `hash % 8` picked each
   creature, so a salt could deal only 8 different casts, one of them the old one. `creature.js`
   mixes the salted hash before taking it.
+- **A background subagent's tool result arrives at its launch** and says only that it was launched.
+  Its report is in its own transcript under `<session>/subagents/`, and whether it still runs is in
+  the `.meta.json` beside it.
+- **A subagent's transcript opens with attachments copied from the session**, keeping their times.
+  Its clock starts at its first `user` or `assistant` record.
 - **One model call writes a transcript record per block of its answer**, each repeating its token
   usage. Counted per record, a session reads about three times too high.
 

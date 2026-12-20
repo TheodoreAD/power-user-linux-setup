@@ -72,7 +72,7 @@ CLAUDE_PROJECTS = HOME / ".claude" / "projects"
 PLAN_CONVEYOR = HOME / ".agents" / "skills" / "plan-conveyor" / "scripts" / "plans.py"
 # Run from the Herdr mod, a child console program would otherwise flash a window on Windows.
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-CACHE_VERSION = 5
+CACHE_VERSION = 7
 # Our name for each token count, and Claude Code's.
 TOKENS = {
     "in": "input_tokens",
@@ -112,6 +112,8 @@ PROGRAM = re.compile(
 ANSI = re.compile(r"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)|[@-_])")
 # Text Claude Code puts in a user record that the user did not type.
 NOT_A_PROMPT = ("<local-command", "<system-reminder", "<task-notification", "<bash-", "Caveat:", "[Request interrupted")
+HANDBACK = "SubagentHandback"  # the call by which a background subagent delivers its report
+AGENT_CALLS = 200  # the newest of one subagent's calls that the timeline is given
 # Slash commands that steer Claude Code itself and ask the agent for nothing.
 HOUSEKEEPING = {
     "/clear",
@@ -436,31 +438,73 @@ def read_appended(path: Path, offset: int) -> tuple[list[str], int]:
     return chunk[:complete].decode("utf-8", "replace").split("\n"), offset + complete
 
 
-def agent_call(transcript: Path) -> str | None:
-    """The tool use that started a subagent, from the file Claude Code writes beside its transcript."""
+def agent_meta(transcript: Path) -> Json:
+    """What Claude Code writes beside a subagent's transcript: the tool use that started it, its type,
+    and for one that runs in the background whether it has finished."""
     try:
         meta = json.loads(transcript.with_suffix(".meta.json").read_text(encoding="utf-8"))
-        return str(meta["toolUseId"])
-    except (OSError, ValueError, KeyError, TypeError):  # fmt: skip
-        return None
+    except (OSError, ValueError):  # fmt: skip
+        return {}
+    return meta if isinstance(meta, dict) else {}
+
+
+def subagent_files(transcript: Path) -> list[Path]:
+    return sorted((transcript.with_suffix("") / "subagents").rglob("*.jsonl"))
+
+
+def add_agent_record(state: Json, seen: Json, record: Json) -> None:
+    """One record of a subagent's own transcript: its tokens, its calls and whether it has ended."""
+    if record.get("type") == "user":
+        # The same result marking as for a turn: the subagent is one turn of its own.
+        mark_results({"tool_index": seen["tool_index"], "turns": [seen]}, record)
+    if record.get("type") != "assistant":
+        return
+    count_usage(state["counted"], seen["tokens"], record)
+    seen["end"] = epoch(record.get("timestamp")) or seen["end"]
+    message = record.get("message") or {}
+    seen["model"] = str(message.get("model") or seen["model"])
+    seen["ended"] = message.get("stop_reason") == "end_turn"
+    content = message.get("content")
+    for block in content if isinstance(content, list) else []:
+        if not (isinstance(block, dict) and block.get("type") == "tool_use"):
+            continue
+        tool, args, call_id = str(block.get("name")), block.get("input") or {}, str(block.get("id"))
+        if tool == HANDBACK:  # its report, not a piece of its work
+            seen["ended"] = True
+            continue
+        seen["tool_index"][call_id] = [0, len(seen["calls"])]
+        seen["calls"].append(new_call(tool, call_id, args))
+
+
+def new_agent() -> Json:
+    used = {"offset": 0, "tokens": no_tokens(), "start": None, "end": None}
+    known = {"call": None, "type": "", "model": ""}
+    return used | known | {"ended": False, "running": False, "calls": [], "tool_index": {}}
 
 
 def read_agents(state: Json, transcript: Path) -> bool:
     """Count what the session's subagents have used since the last run. True when one had more."""
     folder = transcript.with_suffix("") / "subagents"
     grew = False
-    for path in folder.rglob("*.jsonl"):
+    for path in subagent_files(transcript):
         name = path.relative_to(folder).as_posix()
-        seen = state["agents"].setdefault(name, {"offset": 0, "tokens": no_tokens(), "start": None, "call": None})
-        seen["call"] = seen["call"] or agent_call(path)
+        seen = state["agents"].setdefault(name, new_agent())
+        meta = agent_meta(path)
+        seen["call"] = seen["call"] or meta.get("toolUseId")
+        seen["type"] = str(meta.get("agentType") or "")
         lines, offset = read_appended(path, seen["offset"])
         grew = grew or offset != seen["offset"]
         seen["offset"] = offset
         for record in filter(None, map(parse, lines)):
-            if seen["start"] is None:
+            # Not the first record: the transcript opens with attachments copied from the session,
+            # which keep the times they had there.
+            if seen["start"] is None and record.get("type") in ("user", "assistant"):
                 seen["start"] = epoch(record.get("timestamp"))
-            if record.get("type") == "assistant":
-                count_usage(state["counted"], seen["tokens"], record)
+            add_agent_record(state, seen, record)
+        # A background subagent's call gets its result at launch, so only this says it still runs.
+        running = meta.get("requestShape") == "background" and not meta.get("finished") and not seen["ended"]
+        grew = grew or running != seen["running"]
+        seen["running"] = running
     return grew
 
 
@@ -546,10 +590,29 @@ def shown_call(call: Json, folder: Any) -> Json:
     return {key: value for key, value in call.items() if key not in ("added", "removed")} | {"label": label}
 
 
+def with_agent(call: Json, agents: Json, folder: Any) -> Json:
+    """A subagent's call with what that subagent did: its own calls, how long, with which model."""
+    shown = shown_call(call, folder)
+    if (agent := agents.get(call["id"])) is None:
+        return shown
+    start, end, calls = agent["start"], agent["end"], agent["calls"]
+    shown["done"] = call["done"] and not agent["running"]
+    shown["agent"] = {
+        "type": agent["type"],
+        "model": re.sub(r"^claude-|-\d{8}$", "", agent["model"]),
+        "seconds": round(end - start, 1) if start is not None and end is not None else None,
+        "tokens": agent["tokens"],
+        "calls": [shown_call(c, folder) for c in calls[-AGENT_CALLS:]],
+        "earlier": max(0, len(calls) - AGENT_CALLS),
+    }
+    return shown
+
+
 def present(state: Json, limit: int) -> Json:
     """The turns newest first."""
     turns: list[Json] = []
     tokens, total = token_counts(state)
+    agents = {a["call"]: a for a in state["agents"].values() if a["call"]}
     shown = list(zip(state["turns"], tokens, strict=True))
     for turn, (used, by_agents) in reversed(shown[-limit:] if limit else shown):
         start, end = turn["start"], turn["end"]
@@ -560,7 +623,7 @@ def present(state: Json, limit: int) -> Json:
                 "seconds": round(end - start, 1) if start is not None and end is not None else None,
                 "prompt": turn["prompt"],
                 "full": turn["full"],
-                "calls": [shown_call(c, state["cwd"]) for c in turn["calls"]],
+                "calls": [with_agent(c, agents, state["cwd"]) for c in turn["calls"]],
                 "files": changed_files(turn["calls"], state["cwd"]),
                 "reply": turn["reply"],
                 "tokens": used,
@@ -585,7 +648,8 @@ def present(state: Json, limit: int) -> Json:
 def stamp_of(state: Json, session: str, limit: int) -> str:
     """Changes whenever `present` would answer differently."""
     agents = sum(a["offset"] for a in state["agents"].values())
-    return f"{CACHE_VERSION}:{session}:{limit}:{state['offset']}:{agents}"
+    running = sum(a["running"] for a in state["agents"].values())
+    return f"{CACHE_VERSION}:{session}:{limit}:{state['offset']}:{agents}:{running}"
 
 
 # --- one call in full -----------------------------------------------------------------------
@@ -652,6 +716,48 @@ def result_text(content: Any) -> str:
 def call_details(transcript: Path, wanted: list[str], full: bool) -> list[Json]:
     """The calls named in `wanted`, each with its arguments and output, in the order asked."""
     found: dict[str, Json] = {}
+    for path in [transcript, *subagent_files(transcript)]:
+        if all(call_id in found for call_id in wanted):
+            break
+        read_calls(path, wanted, full, found)
+    add_reports(transcript, found, full)
+    return [found[call_id] for call_id in wanted if call_id in found]
+
+
+def report_of(path: Path) -> str:
+    """What a subagent reported: what it handed back, else the last thing it wrote."""
+    report = ""
+    with path.open(encoding="utf-8", errors="replace", newline="\n") as f:
+        for record in filter(None, map(parse, f)):
+            content = (record.get("message") or {}).get("content")
+            if record.get("type") != "assistant" or not isinstance(content, list):
+                continue
+            for block in content:
+                if block.get("type") == "tool_use" and block.get("name") == HANDBACK:
+                    return str((block.get("input") or {}).get("message", ""))
+                if block.get("type") == "text" and str(block.get("text", "")).strip():
+                    report = str(block["text"])
+    return report
+
+
+def add_reports(transcript: Path, found: dict[str, Json], full: bool) -> None:
+    """A background subagent's result in the main transcript only says that it was launched."""
+    asked = {call_id for call_id, entry in found.items() if entry["kind"] == "agent"}
+    if not asked:
+        return
+    lines, chars = FULL_OUTPUT_CAP if full else OUTPUT_CAP
+    for path in subagent_files(transcript):
+        meta = agent_meta(path)
+        if (call_id := str(meta.get("toolUseId"))) not in asked:
+            continue
+        output = capped(report_of(path), lines, chars)
+        found[call_id] |= {"output": output["text"], "lines": output["lines"], "report": True}
+        running = meta.get("requestShape") == "background" and not meta.get("finished")
+        found[call_id]["done"] = bool(output["text"]) or not running
+
+
+def read_calls(transcript: Path, wanted: list[str], full: bool, found: dict[str, Json]) -> None:
+    """Add to `found` each wanted call this transcript holds."""
     lines, chars = FULL_OUTPUT_CAP if full else OUTPUT_CAP
     with transcript.open(encoding="utf-8", errors="replace", newline="\n") as f:
         for line in f:
@@ -676,7 +782,6 @@ def call_details(transcript: Path, wanted: list[str], full: bool) -> list[Json]:
                     output = capped(plain(result_text(block.get("content"))), lines, chars)
                     found[call_id] |= {"output": output["text"], "lines": output["lines"], "done": True}
                     found[call_id]["failed"] = bool(block.get("is_error"))
-    return [found[call_id] for call_id in wanted if call_id in found]
 
 
 # --- finding the session --------------------------------------------------------------------
