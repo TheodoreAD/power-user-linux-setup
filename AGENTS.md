@@ -327,6 +327,10 @@ Before changing a mod under `config/herdr-app/mods/` or `shared/`, use the loop 
 session panel as text, `herdr.reload-mod` loads one mod into the running app and `herdr.shot` takes
 a cropped picture. **What one mod tells another** (`setShared`) is checked only in the running app.
 
+**The panel and a picture of it show the focused terminal's session**, which may be another of the
+user's, a private one included. Don't switch their tabs to get a picture, and put nothing seen there
+into a file or a commit.
+
 ## Running the test suite
 
 `tests/README.md` has the exact commands. Short version: `inv dev-env.setup` once after cloning
