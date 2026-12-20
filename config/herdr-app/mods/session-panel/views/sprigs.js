@@ -1,8 +1,9 @@
 // Tiny original pixel creatures that mark where one turn ends and the next begins. What a turn
 // cost picks which one, so a costly turn stands out by size and temper: a sprout, a mushroom, a
 // moth, a fox, a boar, a bear and, rarely, a stag spirit of our own. Their colours come from the
-// sidebar forest and leave the theme's own alone. The steps widen as turns get rarer: in a week
-// of sessions (2026-12-20) half cost under $0.44, nine in ten under $6, and the dearest $57.
+// sidebar forest and leave the theme's own alone. The steps are fixed dollar amounts, chosen so
+// each creature is about half as common as the one below it. Over 1,875 turns in 135 days
+// (2026-12-20) they came up 41, 23, 17, 10, 5, 2.6 and 1.3 times in a hundred.
 import { div } from "gpui-kit";
 import { settings } from "herdr";
 

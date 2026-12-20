@@ -93,8 +93,9 @@ What the user settled over the looks of 2026-12-20. A new element follows these 
 - **A turn reads as one thing**: the reply flows from its prompt, a long one cut short, then the
   activity ribbon in a band across the card.
 - **Creatures are original art, read at a glance** as a silhouette, in profile where it can be.
-  Their cost ladder (`views/sprigs.js`) was set on 270 turns of one week: half cost under $0.44,
-  nine in ten under $6, the most $57.
+  Their cost ladder (`views/sprigs.js`) is fixed dollar steps, $0, 0.25, 0.75, 2, 5, 12 and 30, each
+  creature about half as common as the one below. Checked on 2026-12-20 against 1,875 turns over 135
+  days: half cost under $0.39, nine in ten under $4.63, 99 in 100 under $34, the most $140.
 
 Judge a change on a picture of the running app (`inv herdr.shot`), not on the headless outline.
 

@@ -95,6 +95,12 @@ Everything asked is built, pushed, loaded in the running app and green in CI. **
 and says what to change.** What the look has settled is in `contributing/session-panel.md`, "How it
 looks"; parked product work is in `plans/2026-12-20-herdr-setup-shape-and-maintenance.md`.
 
+Open: the user, 2026-12-20, "was the intention for the turn creatures to be larger and larger based
+on the cost? some of them are very large compared to others." Growth with cost is meant, the
+unevenness is not. On screen, width by height in pixels: sprout 18×12, mushroom 18×14, moth 18×16,
+fox 24×20, boar 54×36, bear 34×38, stag spirit 46×42, so the step from fox to boar is a jump and the
+boar is wider than the stag. The dollar steps held up against the full history.
+
 Built but never seen for real, so check it when the chance comes:
 
 - [UNVERIFIED: a long reply cut short, in the running app; only the headless test has shown it]
