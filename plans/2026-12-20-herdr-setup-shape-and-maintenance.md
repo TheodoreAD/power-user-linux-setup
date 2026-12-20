@@ -33,11 +33,41 @@ that is better instead of js".
 ## Settled
 
 - It becomes its own repo and a product: friends first, later a site and issues from others.
-- We build our own thing. Nothing is offered upstream.
-- The PRs tab stays and grows.
-- The munza pin is at `35425e6` (done: `59eed66`).
-- The move out of win-configs was already done on 2026-11-28 (`cea15ca` there).
-- The status line scripts save their input for the panel (done, both OSes), as an interim.
+- We build our own thing. Upstream contributions maybe later, after the task tracking work in nexus.
+- One setup for now, kept decoupled inside: "the point is for people to get the same experience as
+  my for the time being and adjust via feedback". Without the forest theme it keeps a stock look:
+  "we could keep a stock font, even if custom, with all the normal symbols if we don't load the
+  mononoke theme".
+- First friends run vanilla Herdr on Windows, WSL and Ubuntu; Mac maybe later. Cross-platform, or
+  branches by detected OS.
+- Every tab stays: Files, Changes, PRs, Issues, Session, Plans. PRs work is an open item.
+- Plans is per folder, not per session, so it becomes its own panel; the timeline is the only
+  session view and needs no tabs. Its name may stay "Timeline", though "Session" reads clearer
+  beside PRs and Issues.
+- A tab whose skill is missing is not shown (Plans without plan-conveyor), with a hint to install
+  it.
+- Not to look like the Herdr team's: an enhancement on top of Herdr, made for the community.
+- The repo can be public, with nothing personal or specific to this machine in it, history included.
+- Auto-naming is on by default and makes no churn: "it should be designed in a way that doesn't
+  create churn unless the sessions have actually moved since the last time it was computed". A local
+  model maybe later, as an option.
+- As harness-agnostic as is not too hard: "soon we will onboard github cli and antiravity cli and
+  others maybe".
+- The munza pin is at `35425e6` (done: `59eed66`). The move out of win-configs was done on
+  2026-11-28. The status line scripts save their input for the panel, as an interim.
+
+## The theme, in the user's words
+
+> the mononoke theme should be woven into the whole ide in the end, but we are keeping it light for
+> now as we define the major features to avoid churn. the theme is suppposed to have enchanting
+> quiet elegance, like walking into the mononoke forest, where there is wonder and quiet and
+> harmony, and the stag god may be seen with its luminous horns leaving flora growing from every
+> hoof mark on the ground. it should suggest creativity that sparks from harmony and inner peace.
+> with pixels, because that's wholesome and heart warming. none of the conflict from mononoke, just
+> the nature with its creatures, not the humans.
+
+The art stays original: our own stag spirit, not the film's character, and a public product does not
+market itself by the film's title.
 
 ## How large the base is
 
@@ -89,26 +119,21 @@ friend's machine, at the price of building and publishing binaries per OS.
 
 ## Next steps
 
-- [ ] Answer the open questions
 - [x] Session auto-naming, default on (`namer.py` in herdr-sessions)
-- [ ] Create the repo and move the history
+- [ ] Split the session panel's helper into a harness adapter (Claude Code) and a neutral model, so
+      Copilot CLI, Antigravity CLI and others slot in beside it
+- [ ] Plans as its own panel; the timeline without tabs
+- [ ] Create the repo and move the history, scanned for personal and machine details
 - [ ] Vendor the upstream mods and drop the patches
-- [ ] Installer and collector, tried on a clean Windows user and in WSL
+- [ ] Installer and collector, tried on a clean Windows user, WSL and Ubuntu
 - [ ] JavaScript gate
-- [ ] PR traffic sandbox (its own plan): a throwaway repo driven with `gh`; GitHub does not let an
-      author approve their own PR, so review states need a second account or a bot
+- [ ] Skills lifecycle: `plans/2026-12-20-replace-npx-skills-with-apm.md`
+- [ ] PR traffic sandbox (its own plan), parked: a throwaway repo driven with `gh`; GitHub does not
+      let an author approve their own PR, so review states need a second account or a bot
 
 ## Open questions
 
 - [NEEDS CLARIFICATION: name of the product and repo?]
-- [NEEDS CLARIFICATION: public from the start, or private until friends have tried it?]
-- [NEEDS CLARIFICATION: what do the friends run: Windows, Linux, macOS? Claude Code only, or Codex
-  and others too? Subscription or API?]
-- [NEEDS CLARIFICATION: may the product assume your skills (plan-conveyor for the Plans tab), or
-  must every tab work without them?]
-- [NEEDS CLARIFICATION: how much of the forest theme is the product's identity, and may friends turn
-  it off?]
-- [NEEDS CLARIFICATION: how often are you prepared to take an app update breaking it?]
 
 ## Unknown
 

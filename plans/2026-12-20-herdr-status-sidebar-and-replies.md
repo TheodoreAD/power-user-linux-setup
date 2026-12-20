@@ -31,12 +31,27 @@ Then, on the status strip: "the context, cache cost and time could all have glyp
 be in line with the rest with model and git and pythong", and "you can also drop the approximate
 sign, it doesn't add any value". All three are done.
 
-## Open questions
+The next round, the same day:
 
-- [NEEDS CLARIFICATION: limits (5h, 7d), the exact cost, API time and context percentage reach only
-  the status line script. `config/statusline-command.sh` (Linux) saves its input for the panel; on
-  Windows the script is `win-configs/claude/status-line-max.ps1`, another repo. May a session add
-  the same few lines there, saving to `~/.cache/claude-status/<session>.json`?]
+> in the timeline: the top row should have: durations, dollar amount, prompts, subagents, terminals,
+> file changes, tool calls, git info, python/node/rust/go/etc env info; the bottom row should have:
+> model, context window, cache, token windows, token stats. all of them should be using cascadia
+> cove nerd font with the proper glyphs as in the status line. if you think this is a bad idea, push
+> back. the pixel graphics go well with the monospace font i think. the turn headers should have the
+> date if not today, human readable, yyyy/mm/dd if not this year, mm/dd if this year, time in hh:mm,
+> with a tooltip for the exact date and time, then the dolalr amount, and then the rest of the stats
+> that are below the prompt now following. the event bar should be below the reply, since it refers
+> to the rest of the elements. the git added/removed counters should use the monospace font and the
+> bars should use thin vertical segments instead of a contigous line. the explored part should use
+> monospace font for the search patterns and the paths with slack-style code highlighting.
+> everything that is a regex should get regex highlighting. paths should have their own background
+> color to stand out easily.
+
+And: "would it be possible to disable the status line in claude when we launch it from herdr? it
+will already be in the timeline. the alternative is to disable it completely, but not delete it,
+leave it behind an env var or some other easy to flip switch." On naming: "it could do a bit of
+effort to see what went on not just the last turn if the last turn was very short ... with a stretch
+goal of not being harness dependent."
 
 ## Recommended direction
 
@@ -48,6 +63,12 @@ sign, it doesn't add any value". All three are done.
 - [x] Sidebar: project headers as slim dividers with top and bottom lines
 - [x] Turn creatures that grow with what the turn cost
 - [x] Status line facts in the timeline; limits on Windows wait for the open question
+- [ ] Naming looks past short turns, and takes other harnesses
+- [ ] Header in two rows with Nerd Font glyphs
+- [ ] Turn header: date, time, cost, then the turn's stats
+- [ ] Event bar under the reply; file bars in segments
+- [ ] Explored rows with path chips and regex colouring
+- [ ] Status line hidden inside Herdr, with a switch
 - [ ] Close out: ask the user what to change, then retire this plan
 
 The turn's share of the 5 hour window is stood in for by its cost at list prices. A closer measure
