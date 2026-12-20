@@ -2630,7 +2630,7 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 </tr>
 <tr>
 <td><code>inv dev-env.setup</code></td>
-<td>Run once after cloning: create/refresh .venv, let direnv auto-activate it, and install the repo&rsquo;s own skills from skills/ for every agent.</td>
+<td>Run once after cloning: create/refresh .venv, let direnv auto-activate it, install the repo&rsquo;s own skills from skills/ for every agent, and the tools of each declared JavaScript root (a no-op where…</td>
 </tr>
 <tr>
 <td><code>inv devcontainer.check</code></td>
@@ -2773,28 +2773,12 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 <td>Interactive wizard for ~/.config/power-user-linux-setup/identity.toml: pick simple (one name/email, one projects directory</td>
 </tr>
 <tr>
-<td><code>inv js.check</code></td>
-<td>Everything the JavaScript gate checks, without changing a file: <code>js.lint</code> and <code>js.types</code>.</td>
-</tr>
-<tr>
-<td><code>inv js.fix</code></td>
-<td>Format <code>config/herdr-app</code> with Biome and apply its safe lint fixes and import sorting.</td>
-</tr>
-<tr>
-<td><code>inv js.install</code></td>
-<td>Install Biome and TypeScript from <code>config/herdr-app/package-lock.json</code> into <code>node_modules/</code>.</td>
-</tr>
-<tr>
-<td><code>inv js.lint</code></td>
-<td>Biome&rsquo;s lint and format check over <code>config/herdr-app</code> (reads only).</td>
+<td><code>inv javascript.install</code></td>
+<td>Install each declared root&rsquo;s tools from its <code>package-lock.json</code> into its own <code>node_modules/</code>.</td>
 </tr>
 <tr>
 <td><code>inv js.pull-types</code></td>
 <td>Copy Herdr&rsquo;s two type files from the installed app into <code>config/herdr-app/types/</code>.</td>
-</tr>
-<tr>
-<td><code>inv js.types</code></td>
-<td>Type-check the JavaScript with <code>tsc --checkJs</code>: the lenient pass, then the strict one.</td>
 </tr>
 <tr>
 <td><code>inv net.check</code></td>
@@ -2858,7 +2842,7 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 </tr>
 <tr>
 <td><code>inv quality.fix</code></td>
-<td>Fix everything auto-fixable: generate the docs blocks, then ruff &ndash;fix, ruff format, dprint fmt, shfmt -w.</td>
+<td>Fix everything auto-fixable: generate the docs blocks, then ruff &ndash;fix, ruff format, dprint fmt, shfmt -w, and Biome&rsquo;s fixes for each declared JavaScript root.</td>
 </tr>
 <tr>
 <td><code>inv quality.format-apply</code></td>
@@ -2867,6 +2851,14 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 <tr>
 <td><code>inv quality.format-check</code></td>
 <td>Check formatting (ruff format, dprint) without writing changes.</td>
+</tr>
+<tr>
+<td><code>inv quality.js-apply</code></td>
+<td>Format the JavaScript with Biome and apply its safe lint fixes and import sorting, in each declared root.</td>
+</tr>
+<tr>
+<td><code>inv quality.js-check</code></td>
+<td>Check the JavaScript without changing it: Biome&rsquo;s lint and format check, then <code>tsc --checkJs</code> once per <code>tsconfig*.json</code> in each root declared in <code>repo-tasks.toml</code>&rsquo;s <code>\[javascript\] roots</code>.</td>
 </tr>
 <tr>
 <td><code>inv quality.lint-apply</code></td>

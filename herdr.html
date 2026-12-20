@@ -3014,10 +3014,10 @@ letters, and one patch each swaps it into Better Sidebar, Better Tabs and Better
 running app&rsquo;s <code>gpui-kit.d.ts</code>. <code>tests/unit/test_session_panel_ui.py</code> drives the same harness. To act
 in the real window, a mod listens with <code>nextCommand()</code>, so <code>herdr-app do session-panel.unfold</code> or
 <code>tsukimori-forest.shake</code> does what a click would.</p>
-<p>The JavaScript is formatted, linted and type-checked by the repo&rsquo;s gate (<code>inv js.check</code>, run by
-<code>inv quality.check</code>): Biome, and <code>tsc --checkJs</code> against copies of Herdr&rsquo;s own type files. Types are
-JSDoc comments, so the files stay plain JavaScript that Herdr loads as they are, with no build step.
-Every mod of this repo&rsquo;s and <code>shared/</code> are fully annotated and held to <code>noImplicitAny</code>
+<p>The JavaScript is formatted, linted and type-checked by the repo&rsquo;s gate (<code>inv quality.js-check</code>, run
+by <code>inv quality.check</code>): Biome, and <code>tsc --checkJs</code> against copies of Herdr&rsquo;s own type files. Types
+are JSDoc comments, so the files stay plain JavaScript that Herdr loads as they are, with no build
+step. Every mod of this repo&rsquo;s and <code>shared/</code> are fully annotated and held to <code>noImplicitAny</code>
 (<code>config/herdr-app/tsconfig.strict.json</code>). <code>additions/</code> is checked by Biome only: it imports files
 that exist only inside the upstream mods, so it needs them vendored first. See
 <a href="https://github.com/TheodoreAD/power-user-linux-setup/blob/master/CONTRIBUTING.md">CONTRIBUTING.md</a>
