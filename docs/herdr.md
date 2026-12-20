@@ -138,15 +138,19 @@ with.
 ## Tabs named after what their session is doing
 
 Claude Code titles a session once, from its first prompt. The herdr-sessions mod renames a tab when
-its session has moved on: after each two-minute save, a session with three new requests, or one and
-twenty minutes, is named again by Claude's small model from its last requests, at most three a run.
-It is on unless you run **Turn session auto-naming on or off** from the palette; **Name sessions
-now** names them all at once.
+its session has moved on. A turn counts when something was really asked or done, not a short "yes"
+that ran nothing; a session is named again once two such turns have passed, or one and twenty
+minutes, at most three tabs a run. The model sees the turns back to the last few that counted and
+keeps the current name when it still fits. It is on unless you run **Turn session auto-naming on or
+off** from the palette; **Name sessions now** names them all at once.
 
 - **A name you typed is left alone**, and so is a session you named with `/rename`. Rename a tab to
   nothing to hand it back.
-- **It spends from your plan.** A call is about 1,100 tokens of Haiku, $0.0003 at list prices, run
-  as `claude -p` with no tools, settings or saved session.
+- **It spends from your plan.** A call is one or two thousand tokens of Haiku, well under a tenth of
+  a cent at list prices, run as `claude -p` with no tools, settings or saved session.
+- **Other agents** are read off their terminal's screen, and only named when `HERDR_NAMER_COMMAND`
+  says which model may see it: a command that takes the question on standard input and prints the
+  name. It then names every session, so a local model works too.
 - `namer.py --dry-run`, beside the mod, says what would be named and why not the rest.
 
 ## Session panel
@@ -172,6 +176,10 @@ how long the prompt cache lasts, what is left of the 5 hour and weekly limits, t
 and its time. The limits, the exact cost and the context's share are only told to a status line, so
 they show once a status line script saves its input to
 `$XDG_CACHE_HOME/claude-status/<session>.json`, as `config/statusline-command.sh` does.
+
+**The status line is empty inside Herdr**, since the panel shows the same. Both status line scripts
+do this when `HC_TERMINAL_ID` is set; `CLAUDE_STATUSLINE=on` shows the line there anyway, and `off`
+hides it everywhere.
 
 **Between turns stands a creature**, chosen by what the turn cost at the API's list prices: a sprout
 under $0.25, then a mushroom, a moth, a fox, a boar and, from $7, a horned beast. The cost is beside

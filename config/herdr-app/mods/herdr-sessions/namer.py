@@ -1,16 +1,22 @@
-"""Rename Herdr tabs after what their Claude Code session has been doing lately.
+"""Rename Herdr tabs after what their agent session has been doing lately.
 
 Claude Code titles a session once, from its first prompt, so a long session keeps that name. This
-asks a small model for a name from the latest requests, and renames the tab.
+asks a small model for a name from the latest turns, and renames the tab.
 
-A session is looked at when it has new requests since last time: three of them, or one and twenty
-minutes. Only a name nobody typed is replaced: an unnamed tab, one still showing the terminal's
-title or the agent's name, or the one set here before. A session renamed with `/rename` is left
-alone, and renaming a tab to nothing hands it back.
+A turn counts when something was really asked or done: a short "yes" that ran nothing does not. A
+session is looked at again once two such turns have passed, or one and twenty minutes, so a name only
+changes when the session has moved. The model sees the turns back to the last few that counted, with
+what came of each, and keeps the current name when it still fits.
 
-The model is Claude Code's small one, run as `claude -p` with no tools, no settings and no saved
-session, on the same account as the sessions. It is sent the current name, the last few requests
-and the last recap. A call is about 1,100 tokens in.
+Only a name nobody typed is replaced: an unnamed tab, one still showing the terminal's title or the
+agent's name, or the one set here before. A session renamed with `/rename` is left alone, and
+renaming a tab to nothing hands it back.
+
+Claude Code sessions are read from their transcripts, and named by Claude Code's small model run as
+`claude -p` with no tools, settings or saved session, on the same account. Any other agent is read off
+its terminal's screen, and only named when HERDR_NAMER_COMMAND says which model may see it: a command
+that takes the question on standard input and prints the name. It replaces `claude -p` for every
+session, so a local model works too.
 
 Usage:
   python namer.py             name what is due
@@ -25,32 +31,35 @@ if sys.version_info < (3, 11):  # noqa: UP036 -- runs on whatever python3 it mee
 
 import argparse
 import json
+import os
 import re
+import shlex
 import shutil
 import subprocess
 import time
-from datetime import datetime
-from pathlib import Path
 from typing import Any
 
 import herdr_sessions as hs
+import sources
 
 Json = dict[str, Any]
 
 STATE_FILE = hs.STATE / "names.json"
 MODEL = "haiku"
-NEW_PROMPTS = 3  # this many new requests are looked at straight away
-QUIET_SECONDS = 20 * 60  # fewer wait this long after the last look
-FIRST_PROMPTS = 2  # a session with fewer is still about what it opened with
+MOVED_TURNS = 2  # turns that counted, to look at a session again straight away
+QUIET_SECONDS = 20 * 60  # one waits this long after the last look
+FIRST_TURNS = 2  # a session with fewer is still about what it opened with
 PER_RUN = 3
-SHOWN_PROMPTS = 6
-PROMPT_CHARS = 300
-TAIL_BYTES = 2_000_000
+SHOWN_TURNS = 6  # that counted
+MOST_TURNS = 14  # shown in all, short ones included
+ASKED_CHARS = 40  # a prompt this long counts
+BUSY_CALLS = 3  # as does a short one that set off this many tool calls
 MAX_NAME = 48
-AGENT_NAMES = {"claude", "claude code"}
+CLAUDE = "claude-code"
+AGENT_NAMES = {"claude", "claude code", "codex", "copilot", "gemini", "antigravity", "opencode"}
 INSTRUCTION = (
     "You name a coding session for a narrow sidebar. Reply with the name only: at most five words, "
-    "no quotes, no full stop. Say what the recent requests are about, the latest counting most. If the "
+    "no quotes, no full stop. Say what the recent work is about, the latest counting most. If the "
     "current name still says that, reply with it unchanged."
 )
 
@@ -60,76 +69,34 @@ def clean_title(title: str) -> str:
     return re.sub(r"^[^\w(\[~/]+", "", title or "").strip()
 
 
-def text_of(record: Json) -> str | None:
-    """What the person typed in a transcript record, or None."""
-    if record.get("type") == "attachment":
-        attached = record.get("attachment") or {}
-        if attached.get("type") != "queued_command" or attached.get("commandMode") != "prompt":
-            return None
-        content = attached.get("prompt")
-    elif record.get("type") == "user":
-        if any(record.get(flag) for flag in ("isSidechain", "isMeta", "isCompactSummary", "isVisibleInTranscriptOnly")):
-            return None
-        content = (record.get("message") or {}).get("content")
-    else:
-        return None
-    if isinstance(content, list):
-        blocks = [b for b in content if isinstance(b, dict)]
-        if any(b.get("type") == "tool_result" for b in blocks):
-            return None
-        content = " ".join(str(b.get("text", "")) for b in blocks if b.get("type") == "text")
-    text = " ".join(str(content or "").split())
-    return None if not text or text.startswith(("<", "[Request interrupted")) else text
-
-
-def moment(record: Json) -> float:
-    try:
-        return datetime.fromisoformat(str(record.get("timestamp"))).timestamp()
-    except ValueError:
-        return 0.0
-
-
-def parse_lines(lines: list[bytes]) -> tuple[list[tuple[float, str]], str]:
-    """The requests in these transcript lines, and the latest recap."""
-    prompts: list[tuple[float, str]] = []
-    recap = ""
-    for line in lines:
-        # Most lines are answers and tool output: only these can matter.
-        if not any(mark in line for mark in (b'"type":"user"', b'"queued_command"', b'"away_summary"')):
-            continue
-        try:
-            record = json.loads(line)
-        except ValueError:
-            continue
-        if not isinstance(record, dict):
-            continue
-        if record.get("subtype") == "away_summary":
-            recap = str(record.get("content") or "")
-        elif said := text_of(record):
-            prompts.append((moment(record), said[:PROMPT_CHARS]))
-    return prompts, recap[:600]
-
-
-def read_session(transcript: Path) -> Json:
-    """The latest requests of a session, its latest recap, and whether its person named it."""
-    with transcript.open("rb") as f:
-        named = any(b'"custom-title"' in line for line in f)
-        size = transcript.stat().st_size
-        f.seek(max(0, size - TAIL_BYTES))
-        prompts, recap = parse_lines(f.read().splitlines())
-        # A long turn can fill the tail with tool output and hold no requests at all.
-        if len(prompts) < SHOWN_PROMPTS and size > TAIL_BYTES:
-            f.seek(0)
-            prompts, recap = parse_lines(f.read().splitlines())
-    return {"prompts": prompts, "recap": recap, "renamed": named}
+def counted(turn: Json) -> bool:
+    """Whether a turn says something about the work."""
+    return len(turn["prompt"]) >= ASKED_CHARS or turn["calls"] >= BUSY_CALLS
 
 
 def due(session: Json, kept: Json, now: float) -> bool:
-    """Whether the session has said enough since it was last looked at."""
+    """Whether the session has moved enough since it was last looked at."""
     if not kept:
-        return len(session["prompts"]) >= FIRST_PROMPTS
-    new = sum(at > kept.get("seen", 0) for at, _ in session["prompts"])
-    return new >= NEW_PROMPTS or (new > 0 and now - kept.get("checked", 0) >= QUIET_SECONDS)
+        return len(session["turns"]) >= FIRST_TURNS and any(map(counted, session["turns"]))
+    moved = sum(counted(t) for t in session["turns"] if t["at"] > kept.get("seen", 0))
+    return moved >= MOVED_TURNS or (moved > 0 and now - kept.get("checked", 0) >= QUIET_SECONDS)
+
+
+def screen_due(turn: int, kept: Json, now: float) -> bool:
+    """The same for a session known only by Herdr's count of its turns."""
+    if not kept:
+        return turn >= FIRST_TURNS
+    moved = turn - kept.get("turn", 0)
+    return moved >= MOVED_TURNS or (moved > 0 and now - kept.get("checked", 0) >= QUIET_SECONDS)
+
+
+def recent(turns: list[Json]) -> list[Json]:
+    """The latest turns, reaching back until enough of them counted."""
+    start, found = len(turns), 0
+    while start and found < SHOWN_TURNS and len(turns) - start < MOST_TURNS:
+        start -= 1
+        found += counted(turns[start])
+    return turns[start:]
 
 
 def replaceable(name: str, title: str, kept: Json) -> bool:
@@ -138,37 +105,45 @@ def replaceable(name: str, title: str, kept: Json) -> bool:
 
 
 def candidates(doc: Json, terminals: list[Json], claude: list[Json], parents: dict[int, int]) -> list[Json]:
-    """Each tab with a Claude session in it, with the session that was active last."""
+    """Each tab with an agent in it, with the session that was active last."""
     found: list[Json] = []
     live = {t["address"]: t for t in terminals if t.get("state") == "live"}
     for space in (doc.get("value") or {}).get("spaces", []):
         for tab in space.get("tabs", []):
             panes = [live.get(p["content"].get("terminal")) for p in hs.pane_entries(tab.get("root", {}))]
-            mine = [
-                (session, terminal)
-                for terminal in panes
-                if terminal and terminal.get("pid")
-                for session in claude
-                if hs.descends_from(int(session["pid"]), int(terminal["pid"]), parents)
-            ]
-            if not mine:
+            agents = [t for t in panes if t and (t.get("status") or {}).get("app")]
+            if not agents:
                 continue
-            session, terminal = max(mine, key=lambda pair: pair[0].get("updatedAt") or 0)
-            found.append(
-                {
-                    "tab": tab.get("id"),
-                    "name": tab.get("name") or "",
-                    "title": terminal.get("title") or "",
-                    "session": session["sessionId"],
-                }
-            )
+            terminal = max(agents, key=lambda t: t.get("status_ms") or 0)
+            row = {
+                "tab": tab.get("id"),
+                "name": tab.get("name") or "",
+                "title": terminal.get("title") or "",
+                "app": terminal["status"]["app"],
+                "terminal": terminal["address"],
+                "turn": int(terminal.get("turn") or 0),
+                "session": f"terminal:{terminal['address']}",
+            }
+            if row["app"] == CLAUDE:
+                pid = terminal.get("pid")
+                mine = [s for s in claude if pid and hs.descends_from(int(s["pid"]), int(pid), parents)]
+                if not mine:
+                    continue
+                row["session"] = max(mine, key=lambda s: s.get("updatedAt") or 0)["sessionId"]
+            found.append(row)
     return found
 
 
 def question(current: str, session: Json) -> str:
-    lines = [f"Current name: {current or '(none)'}", "Recent requests, oldest first:"]
-    lines += [f"- {said}" for _, said in session["prompts"][-SHOWN_PROMPTS:]]
-    if session["recap"]:
+    lines = [f"Current name: {current or '(none)'}"]
+    if screen := session.get("screen"):
+        lines += ["What is on the agent's screen now:", screen]
+    else:
+        lines.append("Recent turns, oldest first:")
+        for turn in recent(session["turns"]):
+            outcome = f" | came of it: {turn['reply']}" if turn["reply"] else ""
+            lines.append(f"- asked: {turn['prompt']}{outcome}")
+    if session.get("recap"):
         lines.append(f"Latest recap: {session['recap']}")
     return "\n".join(lines)
 
@@ -179,15 +154,23 @@ def tidy(reply: str) -> str | None:
     return name if name and len(name) <= MAX_NAME and len(name.split()) <= 8 else None
 
 
-def ask(current: str, session: Json) -> str | None:
+def model_command() -> tuple[list[str], str]:
+    """The command that names, and the text to put before the question on its standard input."""
+    if custom := os.environ.get("HERDR_NAMER_COMMAND"):
+        return shlex.split(custom, posix=os.name != "nt"), f"{INSTRUCTION}\n\n"
     claude = shutil.which("claude")
     if claude is None:
         sys.exit("claude is not on the PATH")
+    flags = ["-p", "--model", MODEL, "--safe-mode", "--tools", "", "--no-session-persistence"]
+    return [claude, *flags, "--system-prompt", INSTRUCTION], ""
+
+
+def ask(current: str, session: Json) -> str | None:
+    command, preface = model_command()
     hs.STATE.mkdir(parents=True, exist_ok=True)
-    command = [claude, "-p", "--model", MODEL, "--safe-mode", "--tools", "", "--no-session-persistence"]
     done = subprocess.run(
-        [*command, "--system-prompt", INSTRUCTION],
-        input=question(current, session),
+        command,
+        input=preface + question(current, session),
         cwd=hs.STATE,
         capture_output=True,
         text=True,
@@ -197,7 +180,7 @@ def ask(current: str, session: Json) -> str | None:
         check=False,
     )
     if done.returncode:
-        sys.exit(f"claude -p failed: {(done.stderr or done.stdout).strip()[:200]}")
+        sys.exit(f"the naming model failed: {(done.stderr or done.stdout).strip()[:200]}")
     return tidy(done.stdout)
 
 
@@ -214,19 +197,28 @@ def save_state(state: Json) -> None:
     STATE_FILE.write_text(json.dumps(state), encoding="utf-8")
 
 
-def why_not(tab: Json, session: Json | None, kept: Json, now: float, force: bool) -> str | None:
-    """Why a tab is left as it is, or None when it is to be named."""
-    if session is None:
-        return "no transcript"
+def look(tab: Json, kept: Json, now: float, *, force: bool) -> tuple[Json | None, Json, str | None]:
+    """A tab's session, what to remember it by, and why it is left as it is (None: name it)."""
+    if tab["app"] != CLAUDE:
+        if not os.environ.get("HERDR_NAMER_COMMAND"):
+            return None, {}, f"{tab['app']}: set HERDR_NAMER_COMMAND to name it"
+        if not (force or screen_due(tab["turn"], kept, now)):
+            return None, {}, "nothing new enough"
+        return {"turns": [], "screen": sources.screen_text(tab["terminal"])}, {"turn": tab["turn"]}, None
+    transcript = sources.claude_transcript(tab["session"])
+    if transcript is None:
+        return None, {}, "no transcript"
+    mtime = transcript.stat().st_mtime
+    if kept and kept.get("mtime") == mtime and not force:
+        return None, {}, "unchanged"
+    session = sources.claude_session(transcript)
     if session["renamed"]:
-        return "renamed with /rename"
-    if not replaceable(tab["name"], tab["title"], kept):
-        return "its name was typed"
-    if not session["prompts"]:
-        return "no requests yet"
-    if not force and not due(session, kept, now):
-        return "nothing new enough"
-    return None
+        return None, {}, "renamed with /rename"
+    if not session["turns"]:
+        return None, {}, "no requests yet"
+    if not (force or due(session, kept, now)):
+        return None, {}, "nothing new enough"
+    return session, {"seen": session["turns"][-1]["at"], "mtime": mtime}, None
 
 
 def name_tabs(tabs: list[Json], state: Json, *, force: bool, dry_run: bool, now: float) -> list[str]:
@@ -235,14 +227,12 @@ def name_tabs(tabs: list[Json], state: Json, *, force: bool, dry_run: bool, now:
     asked = 0
     for tab in tabs:
         kept = state.get(tab["session"]) or {}
-        transcript = next(hs.CLAUDE_PROJECTS.glob(f"*/{tab['session']}.jsonl"), None)
         shown = tab["name"] or "(unnamed)"
-        grown = transcript.stat().st_mtime if transcript else 0.0
-        if kept and kept.get("mtime") == grown and not force:
-            said.append(f"{shown}: left, unchanged")
+        if not replaceable(tab["name"], tab["title"], kept):
+            said.append(f"{shown}: left, its name was typed")
             continue
-        session = read_session(transcript) if transcript else None
-        if reason := why_not(tab, session, kept, now, force):
+        session, mark, reason = look(tab, kept, now, force=force)
+        if reason:
             said.append(f"{shown}: left, {reason}")
             continue
         assert session is not None
@@ -256,8 +246,7 @@ def name_tabs(tabs: list[Json], state: Json, *, force: bool, dry_run: bool, now:
             said.append(f"{shown} -> {name}")
         else:
             said.append(f"{shown}: kept")
-        seen = session["prompts"][-1][0]
-        state[tab["session"]] = {"name": name or tab["name"], "seen": seen, "checked": now, "mtime": grown}
+        state[tab["session"]] = {"name": name or tab["name"], "checked": now, **mark}
         save_state(state)
     return said
 

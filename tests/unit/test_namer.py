@@ -17,12 +17,13 @@ def _load(name: str) -> ModuleType:
     assert spec
     assert spec.loader
     module = importlib.util.module_from_spec(spec)
-    sys.modules[name] = module  # namer imports herdr_sessions as the script beside it
+    sys.modules[name] = module  # namer imports its neighbours as the scripts beside it
     spec.loader.exec_module(module)
     return module
 
 
 _ = _load("herdr_sessions")
+sources = _load("sources")
 namer = _load("namer")
 
 
@@ -30,33 +31,55 @@ def _said(text: str, minute: int, **extra: object) -> dict[str, object]:
     return {"type": "user", "timestamp": f"2026-12-20T10:{minute:02d}:00+00:00", "message": {"content": text}, **extra}
 
 
+def _answer(text: str, tools: int = 0) -> dict[str, object]:
+    blocks = [{"type": "text", "text": text}, *[{"type": "tool_use", "name": "Read"}] * tools]
+    return {"type": "assistant", "message": {"content": blocks}}
+
+
+def _turn(at: float, prompt: str = "x", calls: int = 0) -> dict[str, object]:
+    return {"at": at, "prompt": prompt, "reply": "", "calls": calls}
+
+
 def _transcript(path: Path, records: Sequence[object]) -> Path:
     _ = path.write_text("".join(json.dumps(r, separators=(",", ":")) + "\n" for r in records), encoding="utf-8")
     return path
 
 
-def test_a_session_is_read_as_what_its_person_typed(tmp_path):
+def test_a_session_is_read_as_turns_of_what_was_asked_and_done(tmp_path):
     attached = {"type": "queued_command", "commandMode": "prompt", "prompt": "and this"}
-    queued = {"type": "attachment", "attachment": attached}
     records = [
         _said("fix the login", 1),
+        _answer("Looking.", tools=2),
         _said("<command-name>/clear</command-name>", 2),
         _said("a note", 3, isMeta=True),
         {"type": "user", "message": {"content": [{"type": "tool_result", "content": "output"}]}},
-        queued,
+        _answer("Fixed it.", tools=1),
+        {"type": "attachment", "attachment": attached},
         {"type": "system", "subtype": "away_summary", "content": "Fixing the login."},
     ]
 
-    session = namer.read_session(_transcript(tmp_path / "s.jsonl", records))
+    session = sources.claude_session(_transcript(tmp_path / "s.jsonl", records))
 
-    assert [said for _, said in session["prompts"]] == ["fix the login", "and this"]
+    first, second = session["turns"]
+    assert (first["prompt"], first["reply"], first["calls"]) == ("fix the login", "Fixed it.", 3)
+    assert (second["prompt"], second["calls"]) == ("and this", 0)
     assert (session["recap"], session["renamed"]) == ("Fixing the login.", False)
 
 
 def test_a_session_named_with_rename_is_known(tmp_path):
     records = [{"type": "custom-title", "customTitle": "mine"}, _said("go", 1)]
 
-    assert namer.read_session(_transcript(tmp_path / "s.jsonl", records))["renamed"]
+    assert sources.claude_session(_transcript(tmp_path / "s.jsonl", records))["renamed"]
+
+
+def test_the_question_reaches_back_past_short_turns_to_the_ones_that_counted():
+    long = "move the upstream pin and re-port every one of our patches"
+    turns = [_turn(0, long), *[_turn(i, "yes") for i in range(1, 4)]]
+
+    asked = namer.question("Old", {"turns": turns, "recap": ""})
+
+    assert long in asked
+    assert asked.count("asked: yes") == 3
 
 
 @pytest.mark.parametrize(
@@ -69,29 +92,46 @@ def test_only_a_name_nobody_typed_is_replaced(name, ours):
 
 
 @pytest.mark.parametrize(
-    ("new", "waited", "due"),
-    [(0, 9999, False), (1, 60, False), (1, 1500, True), (3, 0, True)],
-    ids=["nothing new", "one, just looked", "one, a while ago", "three at once"],
+    ("turns", "waited", "due"),
+    [
+        ([], 9999, False),
+        ([_turn(1, "yes"), _turn(2, "go on"), _turn(3, "ok")], 9999, False),
+        ([_turn(1, "yes", calls=5)], 60, False),
+        ([_turn(1, "yes", calls=5)], 1500, True),
+        ([_turn(1, calls=5), _turn(2, calls=3)], 0, True),
+    ],
+    ids=["nothing new", "only short replies", "one, just looked", "one, a while ago", "two that counted"],
 )
-def test_a_session_is_looked_at_once_it_has_said_enough(new, waited, due):
-    session = {"prompts": [(float(i), "x") for i in range(new)]}
+def test_a_session_is_looked_at_once_it_has_moved(turns, waited, due):
+    assert namer.due({"turns": turns}, {"seen": 0.0, "checked": 1000.0}, 1000.0 + waited) is due
 
-    assert namer.due(session, {"seen": -1.0, "checked": 1000.0}, 1000.0 + waited) is due
+
+def test_another_agent_is_only_read_when_a_model_was_chosen_for_it(monkeypatch):
+    monkeypatch.setattr(namer.sources, "screen_text", lambda _terminal: "adding a parser")
+    tab = {"app": "copilot", "terminal": "t9", "turn": 4}
+    monkeypatch.delenv("HERDR_NAMER_COMMAND", raising=False)
+
+    assert namer.look(tab, {}, 100.0, force=False)[2] == "copilot: set HERDR_NAMER_COMMAND to name it"
+    monkeypatch.setenv("HERDR_NAMER_COMMAND", "ollama run small")
+    session, mark, reason = namer.look(tab, {}, 100.0, force=False)
+    assert (session["screen"], mark, reason) == ("adding a parser", {"turn": 4}, None)
+    assert namer.model_command()[0] == ["ollama", "run", "small"]
 
 
 def test_due_tabs_are_renamed_and_remembered(tmp_path, monkeypatch):
     projects = tmp_path / "projects" / "p"
     projects.mkdir(parents=True)
-    _ = _transcript(projects / "s1.jsonl", [_said("start", 1), _said("now the release", 2)])
-    _ = _transcript(projects / "s2.jsonl", [_said("start", 1), _said("more", 2)])
+    release = "now cut the release and tag it for everyone to install"
+    _ = _transcript(projects / "s1.jsonl", [_said("start", 1), _said(release, 2)])
+    _ = _transcript(projects / "s2.jsonl", [_said("start", 1), _said(release, 2)])
     monkeypatch.setattr(namer.hs, "CLAUDE_PROJECTS", tmp_path / "projects")
     monkeypatch.setattr(namer, "STATE_FILE", tmp_path / "names.json")
     monkeypatch.setattr(namer, "ask", lambda _current, _session: "Cut the release")
     renames = []
     monkeypatch.setattr(namer.hs, "app_do", lambda command, args: renames.append((command, args)))
     tabs = [
-        {"tab": "a", "name": "Old title", "title": "Old title", "session": "s1"},
-        {"tab": "b", "name": "typed by me", "title": "Old title", "session": "s2"},
+        {"tab": "a", "name": "Old title", "title": "Old title", "session": "s1", "app": "claude-code"},
+        {"tab": "b", "name": "typed by me", "title": "Old title", "session": "s2", "app": "claude-code"},
     ]
     state: dict[str, object] = {}
 
