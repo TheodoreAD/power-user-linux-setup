@@ -2938,8 +2938,14 @@ no fill.</p>
 <p>A small pixel-art forest at the foot of the Estro sidebar: trees, moss, pools of a stream and
 fireflies, on whatever colour the theme gives the sidebar, with a second, paler set for light mode.
 It is this repo&rsquo;s own <code>tsukimori-forest</code> mod (<code>config/herdr-app/mods/tsukimori-forest/</code>): <code>scene.js</code>
-places the pixels and <code>main.js</code> draws them as rectangles. Nothing moves, runs or polls on its own. A
+places the pixels and <code>main.js</code> draws them as rectangles. No script runs or polls on its own. A
 wider sidebar shows more forest.</p>
+<p><strong>The fireflies</strong> (<code>fireflies.js</code>) swell and fade over three to six seconds and wander a few pixels
+over nine to sixteen, each at its own pace so they drift out of step. <strong>The kodama</strong> (<code>kodama.js</code>)
+are small pale tree spirits, one among the leaves of each tree: a soft glow that swells and fades, a
+slow bob and sway, and a hop and flare when clicked. Both move by native loops (<code>.loop</code>), which keep
+the window redrawing at about 30 frames a second while the forest is on screen; the script itself is
+idle between clicks. The animals keep clear of the kodama (<code>habitats.js</code>).</p>
 <p><strong>The animals</strong> (<code>animals.js</code>) are the nine creatures of the agent states below, in their own coats
 and asleep. Click one and it stirs a step: awake, lively, excited (pacing and turning about) and
 beside itself (hopping without a break). Each click that follows takes it a step further, and left
