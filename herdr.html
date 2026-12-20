@@ -2823,25 +2823,30 @@ focused terminal. Its <strong>Timeline</strong> tab shows the terminal&rsquo;s C
 prompt, newest first and the newest open.</p>
 <p><strong>The header</strong> has the session&rsquo;s title, then two rows that hold what a status line would, less the
 folder, which the sidebar names. The first is what the session did and where it stands: its time,
-its cost, prompts, subagents, commands, files changed and tool calls, the branch with what is
-unpushed and uncommitted, and the version of each toolchain the project uses (Python from its
+its cost, prompts, subagents, commands, files changed and tool calls, the branch in a pill with what
+is unpushed and uncommitted, and the version of each toolchain the project uses (Python from its
 <code>.venv</code>; Node, Rust and Go when it has their project file). The second is what it runs on and what
-is running out: model and effort, how full the context is, how long the prompt cache lasts, what is
-left of the 5 hour and weekly limits, then tokens read, from the cache, stored into it, new, and
+is running out: model and effort; the context&rsquo;s tokens with a pie of the window filled; how long the
+prompt cache lasts; for the 5 hour and weekly limits a battery of what is left and the time until it
+resets (hover any of these for the percentage); then a pill of tokens read and one of tokens
 written. The limits, the exact cost and the context&rsquo;s share are only told to a status line, so they
 show once a status line script saves its input to <code>$XDG_CACHE_HOME/claude-status/&lt;session&gt;.json</code>, as
 <code>config/statusline-command.sh</code> does.</p>
+<p><strong>Tokens read come three ways.</strong> <em>Cached</em> was read back from the prompt cache, at a small fraction
+of the input price. <em>Stored</em> was read and saved to the cache for later calls, at 1.25 times the
+input price for five minutes or twice for an hour. <em>New</em> is the rest, at the input price and not
+cached.</p>
 <p><strong>The glyphs are the status line&rsquo;s</strong>, drawn with CaskaydiaCove Nerd Font, which <code>inv fonts.install</code>
 puts on a machine. Without it the panel uses its own icons and short words, and the code font.</p>
 <p><strong>Between turns is a turn&rsquo;s heading</strong>: its creature, when it began (the time today, <code>MM/DD HH:MM</code>
 before that, the year too when it isn&rsquo;t this one; hover for the exact moment), its cost, how long it
 took, its subagents, commands, files with lines added and removed, failed calls, tokens read and
 written, and a moon with how long nothing happened before it.</p>
-<p><strong>A card</strong> holds the prompt, and the thin bar under it is the turn&rsquo;s share of tokens beside the
-heaviest turn shown: cache read, cache write, new input, output. The <strong>activity strip</strong> has one
+<p><strong>A card</strong> holds the prompt, then a thin bar: the turn&rsquo;s tokens beside those of the heaviest turn
+shown, coloured as cache read, cache write, new input and output. The <strong>activity ribbon</strong> has one
 segment for each run of tool calls of one kind (yellow commands, green edits, blue lookups, purple
 subagents, red failures), wider for longer runs; click a segment to open that call. A closed card
-shows it under the prompt, an open one under the reply.</p>
+shows it under the bar, an open one under a line below the reply.</p>
 <p><strong>The status line is empty inside Herdr</strong>, since the panel shows the same. Both status line scripts
 do this when <code>HC_TERMINAL_ID</code> is set; <code>CLAUDE_STATUSLINE=on</code> shows the line there anyway, and <code>off</code>
 hides it everywhere.</p>
