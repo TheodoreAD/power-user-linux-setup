@@ -251,6 +251,10 @@ exactly three commands (`build`, `new`, `serve`) and `build` takes exactly `-f/-
 therefore not provisional pending a version bump — re-probe it at the next one, but do not assume it
 has changed.
 
+[PITFALL: a local `build --strict` can fail on a stale cache alone, reporting pages as not existing
+when they do (19 such warnings, 2026-12-20). `zensical build --clean --strict` settles it: a clean
+build passing means the docs are fine.]
+
 [PITFALL: **run that probe through the ephemeral environment's own entry point, not by typing
 `zensical`.** `uv run --with zensical==<v> -- zensical …` runs whatever `zensical` PATH finds first,
 which in this repo is `.venv/bin/zensical` at the pinned version — so the probe reports the pin's
