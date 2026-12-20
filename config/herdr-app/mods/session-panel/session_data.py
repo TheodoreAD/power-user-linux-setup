@@ -72,7 +72,7 @@ CLAUDE_PROJECTS = HOME / ".claude" / "projects"
 PLAN_CONVEYOR = HOME / ".agents" / "skills" / "plan-conveyor" / "scripts" / "plans.py"
 # Run from the Herdr mod, a child console program would otherwise flash a window on Windows.
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-CACHE_VERSION = 8
+CACHE_VERSION = 9
 # Our name for each token count, and Claude Code's.
 TOKENS = {
     "in": "input_tokens",
@@ -84,6 +84,8 @@ PROMPT_CHARS = 200
 PROMPT_EXCERPT_CHARS = 1200
 LABEL_CHARS = 160
 REPLY_CHARS = 2000
+EARLIER_REPLIES = 20  # of a turn, newest kept, each cut shorter than the last reply
+EARLIER_CHARS = 1200
 # How much of a call's output `call` gives: lines and characters, without and with --full.
 OUTPUT_CAP = (200, 20_000)
 FULL_OUTPUT_CAP = (4000, 400_000)
@@ -274,6 +276,8 @@ def new_turn(text: str, stamp: float | None, key: Any) -> Json:
         "full": excerpt(text, PROMPT_EXCERPT_CHARS),
         "calls": [],
         "reply": "",
+        "replied": None,  # when
+        "earlier": [],  # the replies before it, oldest first
         "tokens": no_tokens(),
         "agent_tokens": no_tokens(),  # from a transcript that keeps its subagents' records inline
     }
@@ -387,7 +391,11 @@ def add_assistant(state: Json, turn: Json, record: Json) -> None:
         if not isinstance(block, dict):
             continue
         if block.get("type") == "text" and str(block.get("text", "")).strip():
+            if turn["reply"]:
+                before = {"at": turn["replied"], "text": excerpt(turn["reply"], EARLIER_CHARS)}
+                turn["earlier"] = [*turn["earlier"], before][-EARLIER_REPLIES:]
             turn["reply"] = excerpt(str(block["text"]), REPLY_CHARS)
+            turn["replied"] = epoch(record.get("timestamp"))
         if block.get("type") != "tool_use":
             continue
         tool, args, call_id = str(block.get("name")), block.get("input") or {}, str(block.get("id"))
@@ -626,6 +634,7 @@ def present(state: Json, limit: int) -> Json:
                 "calls": [with_agent(c, agents, state["cwd"]) for c in turn["calls"]],
                 "files": changed_files(turn["calls"], state["cwd"]),
                 "reply": turn["reply"],
+                "earlier": turn["earlier"][::-1],
                 "tokens": used,
                 "agent_tokens": by_agents,
             }

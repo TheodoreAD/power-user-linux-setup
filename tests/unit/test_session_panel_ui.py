@@ -296,3 +296,21 @@ def test_a_long_request_to_a_subagent_opens_whole_and_folds_again(panel):
     assert "⋯ 12 more lines" in short
     assert "Point 19." in whole
     assert again == short
+
+
+_TALKED = [
+    _prompt("talk", 1),
+    _record("assistant", 2, {"type": "text", "text": "Looking first."}),
+    _record("assistant", 3, {"type": "text", "text": "Now it is done."}),
+]
+
+
+@pytest.mark.parametrize("panel", [_TALKED], indirect=True)
+def test_earlier_replies_are_folded_under_the_last_one(panel):
+    screen = panel(_SHOW, {"click": "more-"}, _SHOW)
+    folded, opened = screen["outlines"]
+
+    assert "Now it is done." in folded
+    assert "Looking first." not in folded
+    assert "⋯ 1 earlier reply" in folded
+    assert opened.index("Now it is done.") < opened.index("Looking first.")

@@ -642,3 +642,13 @@ def test_a_shell_command_comes_laid_out_and_says_what_it_runs(tmp_path):
 
     assert call["runs"] == ["python"]
     assert [line["op"] for line in detail["script"]] == ["", "", "|"]
+
+
+def test_a_turn_keeps_what_it_said_before_its_last_reply(tmp_path):
+    records = [_prompt("go", 1), _assistant(2, _text("Looking.")), _assistant(3, _text("Found it."))]
+    records += [_assistant(4, _text("Fixed.")), _prompt("more", 5)]
+    later, first = _timeline(tmp_path, records)["turns"]
+
+    assert first["reply"] == "Fixed."
+    assert [said["text"] for said in first["earlier"]] == ["Found it.", "Looking."]
+    assert later["earlier"] == []

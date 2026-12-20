@@ -297,6 +297,34 @@ const branch = (t, children) => v_flex().ml(9).pl(7).border_l(1).border_color(t.
 
 const badge = (t, text) => div().flex_none().px(5).rounded(7).bg(t.raised).text_size(10.5).text_color(t.muted).child(String(text));
 
+const markdown = (key, text) => div().id(key).py(2).min_w(0).child(TextView.markdown(`md-${key}`, text).w_full().min_w(0).scrollable(false).selectable(true));
+
+// What was said in the turn before its last reply, folded under it, newest first.
+function earlier(panel, t, turn) {
+  const said = turn.earlier ?? [];
+  if (!said.length) return [];
+  const key = `${turn.id}:earlier`;
+  const open = panel.isOpen(key, false);
+  const count = said.length === 1 ? "1 earlier reply" : `${said.length} earlier replies`;
+  const nodes = [ellipsis(t, `more-${key}`, open ? "⌃" : "⋯", count, (cx) => panel.toggle(key, open, cx))];
+  if (open) {
+    said.forEach((reply, i) => {
+      nodes.push(
+        v_flex()
+          .id(`said-${turn.id}-${i}`)
+          .min_w(0)
+          .pl(8)
+          .border_l(1)
+          .border_color(t.border)
+          .text_color(t.muted)
+          .child(div().text_size(10.5).text_color(t.dim).child(clock(reply.at)))
+          .child(markdown(`said-${turn.id}-${i}-text`, reply.text)),
+      );
+    });
+  }
+  return nodes;
+}
+
 function tree(panel, t, turn) {
   const body = v_flex().px(8).py(6).text_size(12).border_t(1).border_color(t.border).min_w(0);
   // The reply first: it is the account of the turn, and the rest is its detail.
@@ -313,7 +341,7 @@ function tree(panel, t, turn) {
       }),
     );
     if (open) {
-      body.child(branch(t, [div().id(`reply-${turn.id}`).py(2).min_w(0).child(TextView.markdown(`md-${turn.id}`, turn.reply).w_full().min_w(0).scrollable(false).selectable(true))]));
+      body.child(branch(t, [markdown(`reply-${turn.id}`, turn.reply), ...earlier(panel, t, turn)]));
     }
   }
   for (const section of SECTIONS) {
