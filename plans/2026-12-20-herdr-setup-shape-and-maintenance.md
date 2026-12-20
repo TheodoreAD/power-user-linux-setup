@@ -95,9 +95,11 @@ friend's machine, at the price of building and publishing binaries per OS.
   pyrefly, pytest, C901.
 - **JavaScript**: the interface. **No formatter, linter or type check at all.** Behaviour is tested
   by running the mods under node with stand-ins (`tasks/herdr_preview.py`), skipped without node.
-- **TypeScript**: none written. The app drops type declarations and a strict `jsconfig.json` into
-  every mod folder, so `tsc --checkJs` works with nothing added. Measured 2026-12-20: session-panel
-  388 errors, 342 of them missing parameter types; 17 with that rule off; Branch PR 185.
+- **TypeScript**: none written, and none planned: JSDoc types in plain .js give the same checking
+  with no build step (inv js.types). The app drops type declarations and a strict `jsconfig.json`
+  into every mod folder, so `tsc --checkJs` works with nothing added. Measured 2026-12-20:
+  session-panel 388 errors, 342 of them missing parameter types; 17 with that rule off; Branch
+  PR 185.
 - **Go**: Branch PR's helper (upstream), built on install.
 - **JSON, patch, text art**: layout, themes, six patches, the creature maps.
 
@@ -129,7 +131,18 @@ friend's machine, at the price of building and publishing binaries per OS.
 - [ ] Create the repo and move the history, scanned for personal and machine details
 - [ ] Vendor the upstream mods and drop the patches
 - [ ] Installer and collector, tried on a clean Windows user, WSL and Ubuntu
-- [ ] JavaScript gate
+- [x] JavaScript gate: `inv js.*` (`tasks/js.py`), in `quality.fix`/`check`/`precommit`. Biome and
+      `tsc --checkJs`, pinned by `config/herdr-app/package-lock.json`. The forest mod and `shared/`
+      are annotated (JSDoc) and held to `noImplicitAny` by `tsconfig.strict.json`; the rest is
+      checked loosely (26 real errors fixed, 654 missing parameter types remain)
+- [ ] Annotate the other mods file by file and add each to `tsconfig.strict.json`: session-panel
+      (`views/timeline.js` is 168 of the errors), herdr-sessions, then `additions/` (needs the
+      upstream mods vendored first, as it imports files only they have)
+- [ ] Move the JS gate into repo-tasks as a `quality` step that no-ops without JavaScript, then
+      delete `_extend_quality_gate` from `tasks/__init__.py`. Another repo: needs the user's
+      approval
+- [ ] The Herdr tab bar repeats the sidebar's tab list: decide whether to drop the tabs and keep the
+      panel buttons (asked 2026-12-20, see below)
 - [ ] Skills lifecycle: `plans/2026-12-20-replace-npx-skills-with-apm.md`
 - [ ] PR traffic sandbox (its own plan), parked: a throwaway repo driven with `gh`; GitHub does not
       let an author approve their own PR, so review states need a second account or a bot
@@ -187,3 +200,15 @@ convention rather than a risk beyond the open item under Unknown.
 - Whether Herdr's maintainers mind a redistributed set of mods under the Herdr name; the gallery
   invites sharing, the product name should not imply it is theirs.
 - macOS: nothing here has ever run there.
+
+## The tab bar and the sidebar, asked 2026-12-20
+
+The user: "do we need tabs if we have the left hand side outline? they seem redundant." Read from a
+screenshot of the running window: the sidebar lists every space's tabs under it, with name, creature
+and age, and the tab bar above the terminal repeats the active space's tabs. The bar's row also
+carries the panel buttons (Files, Changes, PRs, Issues, Session), because Better Tabs draws both.
+
+- Tabs are redundant while the sidebar is open. They are not when it is collapsed to the rail (`min`
+  44 px), where the bar is the only list.
+- Dropping them means keeping the row for the buttons, or the panel loses its switcher.
+- [UNVERIFIED: whether Better Tabs can draw the toolbar without the tabs; read its props first.]
