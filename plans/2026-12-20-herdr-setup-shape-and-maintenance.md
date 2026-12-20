@@ -138,10 +138,14 @@ friend's machine, at the price of building and publishing binaries per OS.
 
 - [NEEDS CLARIFICATION: name of the product and repo? The survey below narrows it to a shape; the
   word itself is the user's.]
-- [NEEDS CLARIFICATION: `mononoke-forest` and the font "Mononoke Spirits" carry a film's title,
-  which the art rule above says a public product should not trade on. Rename both before the repo is
-  published; the code point layout and the `Mononoke Spirits` family name are in
-  `tasks/creature_font.py` and `config/herdr-app/mods/mononoke-forest/`.]
+- [DECISION: `mononoke-forest` and the font "Mononoke Spirits" keep their names (the user,
+  2026-12-20: "isn't mononoke enough of a cultural icon that a non-commercial product should worry
+  about it? ... it's also not using any of the film characters or branding"). "Mononoke" is also an
+  ordinary Japanese word for a spirit, and nothing here uses the film's characters, art or logo.
+  Kept with two limits: the repo and product are not named after the film alone, and no film imagery
+  or logo ever goes in the art, the site or the preview. Revisit only if the product ever takes
+  money or a rights holder objects; the family name is one constant (`FAMILY`) in
+  `tasks/creature_font.py` and `shared/creature.js`, so a rename is a rebuilt font.]
 
 ## How others name their repos (surveyed 2026-12-20)
 
