@@ -13,6 +13,7 @@ shape Claude Code writes them; nothing reads ~/.claude and the cache goes under 
 import importlib.util
 import json
 import os
+import subprocess
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -402,6 +403,77 @@ def test_plans_are_read_from_plans_py_output(tmp_path, monkeypatch, capsys):
     assert sd.main(["plans", "--cwd", str(tmp_path)]) == 0
     shown = json.loads(capsys.readouterr().out)
     assert [p["title"] for p in shown["plans"]] == ["Thing"]
+
+
+def _commit(repo: Path, when: str, message: str) -> None:
+    """Commit everything in `repo` as if at `when`, local time."""
+    env = os.environ | {"GIT_AUTHOR_DATE": when, "GIT_COMMITTER_DATE": when}
+    identity = ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false"]
+    subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
+    subprocess.run(["git", "-C", str(repo), *identity, "commit", "-qm", message], check=True, env=env)
+
+
+@pytest.fixture
+def plans_repo(tmp_path, monkeypatch) -> Path:
+    """A repo with a plans/ folder, under git settings of its own."""
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    repo = tmp_path / "repo"
+    (repo / "plans").mkdir(parents=True)
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    return repo
+
+
+def test_a_plan_takes_its_times_from_git_where_they_fall_on_its_own_dates(plans_repo):
+    plans = plans_repo / "plans"
+    same_day = _plan(plans, "2026-12-01-same-day.md", "idea", "2026-12-03", heading="Same day")
+    _commit(plans_repo, "2026-12-01T09:15:00", "one")
+    Path(same_day["path"]).write_text("# Same day\n\nmore\n", encoding="utf-8")
+    later = _plan(plans, "2026-11-20-written-earlier.md", "idea", "2026-12-09", heading="Earlier")
+    _commit(plans_repo, "2026-12-03T17:40:00", "two")
+    unsaved = _plan(plans, "2026-12-05-not-committed.md", "idea", "2026-12-05", heading="New")
+
+    shown = {p["title"]: (p["created"], p["updated"]) for p in sd.plan_rows([same_day, later, unsaved], 0)["plans"]}
+
+    assert shown["Same day"] == ("2026-12-01 09:15", "2026-12-03 17:40")
+    # Committed days after its name's date, and edited since its last commit.
+    assert shown["Earlier"] == ("2026-11-20", "2026-12-09")
+    assert shown["New"] == ("2026-12-05", "2026-12-05")
+
+
+def test_a_renamed_plan_keeps_the_time_it_was_first_committed():
+    log = "\x01300\n\nM\tnew.md\n\x01200\n\nR100\told.md\tnew.md\n\x01100\n\nA\told.md\n"
+    assert sd.commit_times(log) == {"new.md": (100.0, 300.0)}
+
+
+def test_the_plans_finished_last_are_listed_whether_retired_or_still_there(plans_repo, monkeypatch, capsys):
+    plans = plans_repo / "plans"
+    retired = _plan(plans, "2026-12-01-gone.md", "in-progress", "2026-12-01", heading="Gone")
+    still = _plan(plans, "2026-12-02-done.md", "landed", "2026-12-02", heading="Done")
+    _commit(plans_repo, "2026-12-02T10:00:00", "add")
+    Path(retired["path"]).unlink()
+    _commit(plans_repo, "2026-12-04T11:30:00", "retire")
+    sha = subprocess.run(
+        ["git", "-C", str(plans_repo), "rev-parse", "HEAD"], capture_output=True, text=True, check=True
+    ).stdout.strip()
+    entry = {"root": str(plans_repo), "path": "plans/2026-12-01-gone.md", "sha": sha, "status": "in-progress"}
+    moved = entry | {"path": "plans/moved.md", "live": "elsewhere"}
+    script = plans_repo.parent / "plans.py"
+    script.write_text(
+        f"import json, sys\nprint(json.dumps({[entry, moved]!r} if 'archive' in sys.argv else {[still]!r}))\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(sd, "PLAN_CONVEYOR", script)
+
+    assert sd.main(["plans", "--cwd", str(plans_repo)]) == 0
+    shown = json.loads(capsys.readouterr().out)
+
+    assert shown["plans"] == []
+    assert shown["counts"] == {}
+    assert [(p["title"], p["status"], p["finished"]) for p in shown["finished"]] == [
+        ("Gone", "retired", "2026-12-04 11:30"),
+        ("Done", "landed", "2026-12-02 10:00"),
+    ]
 
 
 def test_history_lists_a_folders_sessions_newest_first_with_titles_prompts_and_what_runs(tmp_path, monkeypatch):

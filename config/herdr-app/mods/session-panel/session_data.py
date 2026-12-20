@@ -13,8 +13,10 @@ The panel mod only draws. This reads Claude Code's own files and prints compact 
             and last prompt, and whether one is running now.
   plans     the open plans of the repo a folder is in, from the repo and the plans store: what is
             in progress, planned or blocked first, then the most recently updated ideas, each with
-            its title, status, the date it was created (from its file name) and last updated.
-            Asked of plan-conveyor's plans.py, so that skill has to be installed.
+            its title, status, when it was created (its file name's date) and last updated; and the
+            plans finished most recently, retired ones included. Asked of plan-conveyor's plans.py,
+            so that skill has to be installed. The times of day come from git: the first and last
+            commit of the plan's file, shown where they fall on the plan's own dates.
 
 Where the data comes from: ~/.claude/projects/<folder>/<session id>.jsonl, one JSON record per
 line, the subagents' transcripts under <session id>/subagents/ beside it, and
@@ -45,12 +47,14 @@ if sys.version_info < (3, 11):  # noqa: UP036 -- runs on whatever python3 it mee
 
 import argparse
 import difflib
+import hashlib
 import importlib.util
 import json
 import os
 import re
 import subprocess
-from datetime import datetime
+import time
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -559,19 +563,101 @@ def plan_group(status: str) -> str:
 
 
 GROUP_ORDER = {"in-progress": 0, "planned": 1, "blocked": 2, "idea": 3}
+DONE = ("landed", "abandoned", "superseded")
+FINISHED_SHOWN = 8
+RETIRED_SECONDS = 60  # how long the retired plans are kept: reading them out of history takes a second
+
+
+def heading(text: str, path: str) -> str:
+    """A plan's first heading, or its file name without the date when it has none."""
+    for line in text.splitlines():
+        if line.startswith("# "):
+            return line[2:].strip()
+    return PLAN_DATE.sub("", Path(path).stem).replace("-", " ")
 
 
 def plan_title(path: str) -> str:
-    """The plan's first heading, or its file name without the date when it has none."""
     try:
         with Path(path).open("rb") as f:
             head = f.read(4096).decode("utf-8", "replace")
     except OSError:
         head = ""
-    for line in head.splitlines():
-        if line.startswith("# "):
-            return line[2:].strip()
-    return PLAN_DATE.sub("", Path(path).stem).replace("-", " ")
+    return heading(head, path)
+
+
+# --- what git knows about plan files --------------------------------------------------------
+
+
+def git(folder: Path, *args: str) -> str:
+    """Git's answer about `folder`, or nothing when it is in no repo or git is missing."""
+    command = ["git", "-c", "core.quotepath=false", "-C", str(folder), *args]
+    try:
+        done = subprocess.run(
+            command,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=30,
+            creationflags=NO_WINDOW,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):  # fmt: skip
+        return ""
+    return done.stdout if done.returncode == 0 else ""
+
+
+def commit_times(log: str) -> dict[str, tuple[float, float]]:
+    """From `git log --name-status --format=%x01%at`, newest first: when each file was first and
+    last committed, under the name it has now."""
+    names: dict[str, str] = {}
+    times: dict[str, tuple[float, float]] = {}
+    stamp = 0.0
+    for line in log.split("\n"):
+        if line.startswith("\x01"):
+            stamp = float(line[1:])
+            continue
+        kind, *paths = line.split("\t")
+        if not paths:
+            continue
+        now = names.get(paths[-1], paths[-1])
+        if kind.startswith("R"):
+            names[paths[0]] = now
+        times[now] = (stamp, times.get(now, (stamp, stamp))[1])
+    return times
+
+
+def folder_times(folder: Path) -> dict[str, tuple[float, float]]:
+    return commit_times(git(folder, "log", "-M", "--relative", "--name-status", "--format=%x01%at", "--", "."))
+
+
+def clock_time(stamp: float) -> str:
+    return datetime.fromtimestamp(stamp, tz=UTC).astimezone().strftime("%Y-%m-%d %H:%M")  # this machine's time
+
+
+def created_at(day: str | None, times: tuple[float, float] | None) -> str | None:
+    """`day` with the time of day, when the first commit was made that day. A plan committed here
+    later than it was written keeps its date alone."""
+    if not times:
+        return day
+    first = clock_time(times[0])
+    return first if day is None or first.startswith(day) else day
+
+
+def updated_at(day: str | None, times: tuple[float, float] | None) -> str | None:
+    """The last commit, unless the plan says it was updated after that: an edit not committed yet."""
+    if not times:
+        return day
+    last = clock_time(times[1])
+    return last if day is None or last[:10] >= day else day
+
+
+def times_of(path: str, known: dict[Path, dict[str, tuple[float, float]]]) -> tuple[float, float] | None:
+    """One file's commit times, asking git once for each folder."""
+    folder = Path(path).parent
+    if folder not in known:
+        known[folder] = folder_times(folder)
+    return known[folder].get(Path(path).name)
 
 
 def question_starts(text: str) -> list[int]:
@@ -622,11 +708,14 @@ def plan_rows(rows: list[Json], limit: int) -> Json:
     Unscoped plans belong to no repo, so they are left out. Within a group the most recently
     updated comes first."""
     mine = [r for r in rows if r.get("where") != "unscoped" and r.get("status")]
+    mine = [r for r in mine if not r["status"].startswith(DONE)]
     counts: dict[str, int] = {}
     for row in mine:
         group = plan_group(row["status"])
         counts[group] = counts.get(group, 0) + 1
-    by_recent = sorted(mine, key=lambda r: str(r.get("updated") or ""), reverse=True)
+    known: dict[Path, dict[str, tuple[float, float]]] = {}
+    updated = {r["path"]: updated_at(r.get("updated") or None, times_of(r["path"], known)) for r in mine}
+    by_recent = sorted(mine, key=lambda r: str(updated[r["path"]] or ""), reverse=True)
     ordered = sorted(by_recent, key=lambda r: GROUP_ORDER.get(plan_group(r["status"]), len(GROUP_ORDER)))
     shown: list[Json] = []
     ideas = 0
@@ -644,8 +733,8 @@ def plan_rows(rows: list[Json], limit: int) -> Json:
                 "file": name,
                 "title": row.get("title") or plan_title(row["path"]),
                 "status": row["status"],
-                "created": created.group(1) if created else None,
-                "updated": row.get("updated"),
+                "created": created_at(created.group(1) if created else None, times_of(row["path"], known)),
+                "updated": updated[row["path"]],
                 "where": row.get("where"),
                 "questions": len(questions),
                 "open_questions": questions,
@@ -654,11 +743,11 @@ def plan_rows(rows: list[Json], limit: int) -> Json:
     return {"counts": counts, "plans": shown}
 
 
-def list_plans(cwd: str) -> list[Json]:
-    """Every open plan of the repo `cwd` is in, as plan-conveyor's plans.py lists them."""
+def ask_plans_py(*args: str) -> list[Json]:
+    """A plan-conveyor listing as rows."""
     if not PLAN_CONVEYOR.is_file():
         raise PlansError("plan-conveyor is not installed")
-    command = [sys.executable, str(PLAN_CONVEYOR), "list", "--json", "--limit", "0", "--scope", "repo", "--path", cwd]
+    command = [sys.executable, str(PLAN_CONVEYOR), *args, "--json"]
     try:
         done = subprocess.run(
             command, capture_output=True, text=True, encoding="utf-8", timeout=30, creationflags=NO_WINDOW, check=False
@@ -674,12 +763,75 @@ def list_plans(cwd: str) -> list[Json]:
     return [r for r in rows if isinstance(r, dict)]
 
 
+def list_plans(cwd: str) -> list[Json]:
+    """Every plan file of the repo `cwd` is in, the finished ones still there included."""
+    return ask_plans_py("list", "--all", "--limit", "0", "--scope", "repo", "--path", cwd)
+
+
+def retired_plan(entry: Json, known: dict[Path, dict[str, tuple[float, float]]]) -> Json:
+    """One of `plans.py archive`'s entries, with its title and when it was retired."""
+    root, path = Path(entry["root"]), str(entry["path"])
+    times = times_of(str(root / path), known)  # the last commit of a deleted file is its deletion
+    status = str(entry.get("status") or "")
+    return {
+        "file": Path(path).name,
+        "title": heading(git(root, "show", f"{entry['sha']}^:{path}"), path),
+        # A plan can be retired with its status never moved on.
+        "status": status.split(maxsplit=1)[0] if status.startswith(DONE) else "retired",
+        "finished": clock_time(times[1]) if times else entry.get("deleted"),
+    }
+
+
+def retired_plans(cwd: str) -> list[Json]:
+    """The plans this repo retired last, read out of git history and remembered for a minute."""
+    cache = CACHE / f"retired-{hashlib.sha256(cwd.encode()).hexdigest()[:12]}.json"
+    try:
+        kept = json.loads(cache.read_text(encoding="utf-8"))
+        if time.time() - kept["at"] < RETIRED_SECONDS:
+            return kept["plans"]
+    except (OSError, ValueError, KeyError, TypeError):  # fmt: skip
+        pass
+    try:
+        entries = ask_plans_py("archive", "--path", cwd, "--limit", str(FINISHED_SHOWN))
+    except PlansError:
+        return []
+    known: dict[Path, dict[str, tuple[float, float]]] = {}
+    # `live` names where a file that left one folder is now: that plan moved, it did not finish.
+    gone = [e for e in entries if e.get("sha") and e.get("root") and e.get("path") and not e.get("live")]
+    plans = [retired_plan(e, known) for e in gone]
+    try:
+        CACHE.mkdir(parents=True, exist_ok=True)
+        cache.write_text(json.dumps({"at": time.time(), "plans": plans}), encoding="utf-8")
+    except OSError:
+        pass
+    return plans
+
+
+def finished_plans(rows: list[Json], retired: list[Json]) -> list[Json]:
+    """The plans finished last: those marked done and still there, and those already retired."""
+    known: dict[Path, dict[str, tuple[float, float]]] = {}
+    present = [
+        {
+            "file": Path(r["path"]).name,
+            "title": r.get("title") or plan_title(r["path"]),
+            "status": r["status"].split()[0],
+            "finished": updated_at(r.get("updated") or None, times_of(r["path"], known)),
+        }
+        for r in rows
+        if r.get("where") != "unscoped" and str(r.get("status") or "").startswith(DONE)
+    ]
+    newest = sorted([*present, *retired], key=lambda p: str(p["finished"] or ""), reverse=True)
+    return newest[:FINISHED_SHOWN]
+
+
 # --- command line ---------------------------------------------------------------------------
 
 
 def cmd_plans(args: argparse.Namespace) -> int:
     try:
-        print(json.dumps({"cwd": args.cwd, **plan_rows(list_plans(args.cwd), args.limit)}))
+        rows = list_plans(args.cwd)
+        finished = finished_plans(rows, retired_plans(args.cwd))
+        print(json.dumps({"cwd": args.cwd, **plan_rows(rows, args.limit), "finished": finished}))
     except PlansError as e:
         print(json.dumps({"error": str(e)}))
         return 1

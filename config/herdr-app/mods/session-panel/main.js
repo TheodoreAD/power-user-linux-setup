@@ -5,8 +5,8 @@
 // lines added and removed, the commands it ran, the subagents it started and the start of the
 // final reply. Newest prompt first, and the newest one open.
 // Plans: the open plans of the repo the terminal is in, from the repo and the plans store: what
-// is in progress, planned or blocked first, then the most recently updated ideas, with the date
-// each was created and last updated.
+// is in progress, planned or blocked first, then the most recently updated ideas, with when each
+// was created and last updated, and under them the plans finished last.
 //
 // This mod only draws. session_data.py beside this file reads Claude Code's transcripts and
 // plan-conveyor's listing and prints the JSON; its docstring says what is read, what is cached and
@@ -390,7 +390,28 @@ export default class SessionPanel extends View {
       .min_h(0)
       .overflow_y_scrollbar()
       .children(this.plans.plans.map((p) => this.plan(t, p)));
+    const finished = this.plans.finished ?? [];
+    if (finished.length) {
+      list.child(
+        div().px(14).pt(14).pb(4).text_size(11.5).font_semibold().text_color(t.dim).child("Recently finished"),
+      );
+      for (const p of finished) list.child(this.finished(t, p));
+    }
     return v_flex().flex_1().min_h(0).child(header).child(list);
+  }
+
+  // A plan that is done, often already retired from the tree: nothing to open or start.
+  finished(t, p) {
+    return v_flex()
+      .id(`done-${p.file}`)
+      .gap(3)
+      .pl(30)
+      .pr(14)
+      .py(7)
+      .border_b(1)
+      .border_color(t.border)
+      .child(div().h(18).truncate().text_color(t.muted).child(p.title))
+      .child(div().text_size(11.5).text_color(t.dim).child([p.status, p.finished].filter(Boolean).join(" · ")));
   }
 
   // The agent Start types into: the focused one, else the agent pane selected last, else the one an
