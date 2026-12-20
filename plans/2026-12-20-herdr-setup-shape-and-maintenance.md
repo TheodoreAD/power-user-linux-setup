@@ -136,8 +136,13 @@ friend's machine, at the price of building and publishing binaries per OS.
 
 ## Open questions
 
-- [NEEDS CLARIFICATION: name of the product and repo? The survey below narrows it to a shape; the
-  word itself is the user's.]
+- [DECISION: the working name of the product and repo is **herdr-tsukimori** (the user, 2026-12-20,
+  from "tsuki no mori", moon forest: "i would have loved moon glade, it's exactly the theme and mood
+  i had in mind"). `herdr-forest` was set aside as generic (and "The Forest" is a horror game),
+  `herdr-glade` because `Moonglade` is already a Herdr project, `grove` and `copse` because several
+  Herdr tools use them. Checked against the awesome-herdr catalog only, not against GitHub or the
+  herdr.dev gallery: do that before the repo is created. The user would like more spirits among the
+  animals, which the forest has none of; no plan item for it yet.]
 - [DECISION: `mononoke-forest` and the font "Mononoke Spirits" keep their names (the user,
   2026-12-20: "isn't mononoke enough of a cultural icon that a non-commercial product should worry
   about it? ... it's also not using any of the film characters or branding"). "Mononoke" is also an
