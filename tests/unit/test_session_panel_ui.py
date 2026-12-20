@@ -328,6 +328,9 @@ def test_a_turn_says_what_it_cost_beside_its_time(panel):
     (shown,) = panel(_SHOW)["outlines"]
 
     assert "$1.20" in shown
+    assert "sonnet-5-5" in shown
+    assert "cached" in shown
+    assert "stored" in shown
 
 
 def test_each_creature_is_a_rectangle_of_pixels():
@@ -352,5 +355,6 @@ def test_the_header_shows_what_the_status_line_does(panel, tmp_path):
     (shown,) = panel(_SHOW)["outlines"]
 
     assert "312k 31%" in shown
+    assert "sonnet" not in shown  # no model call recorded yet
     assert "62% left" in shown
     assert "$4.20" in shown

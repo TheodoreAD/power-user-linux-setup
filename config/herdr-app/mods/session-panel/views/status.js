@@ -42,16 +42,16 @@ function meter(t, key, mark, text, share, color, tooltip) {
     );
 }
 
+// What the session runs on, shown in the header beside its tokens.
+export function modelChip(t, f) {
+  const color = modelColor(t, f.model);
+  return chip(t, "st-model", `Model${f.effort ? ` and effort` : ""}${f.fast ? ", fast mode" : ""}`, color)
+    .child(div().font_semibold().child(f.model))
+    .when(!!f.effort, (el) => el.child(div().text_color(t.muted).child(f.effort)))
+    .when(f.fast, (el) => el.child(div().text_color(t.ansi3).child("fast")));
+}
+
 function standing(row, t, f) {
-  if (f.model) {
-    const color = modelColor(t, f.model);
-    row.child(
-      chip(t, "st-model", `Model${f.effort ? ` and effort` : ""}${f.fast ? ", fast mode" : ""}`, color)
-        .child(div().font_semibold().child(f.model))
-        .when(!!f.effort, (el) => el.child(div().text_color(t.muted).child(f.effort)))
-        .when(f.fast, (el) => el.child(div().text_color(t.ansi3).child("fast"))),
-    );
-  }
   if (f.branch) {
     const color = f.dirty ? t.ansi3 : t.ansi2;
     row.child(

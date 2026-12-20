@@ -6,7 +6,7 @@ import { h_flex, TextView, v_flex } from "gpui-base";
 import { agents, theme } from "herdr";
 import { creature } from "./creature.js";
 import { languageTag, scriptView, toggle } from "./script.js";
-import { statusStrip } from "./status.js";
+import { modelChip, statusStrip } from "./status.js";
 import { creatureFor, sprig } from "./sprigs.js";
 import { clock, codeFont, compact, day, duration, icon, iconButton, input, KIND_ICON, kindColor, money, stat, tint, total } from "./ui.js";
 
@@ -73,6 +73,32 @@ export function timelineView(panel, t) {
   return v_flex().flex_1().min_h(0).child(header(panel, t, d, status)).child(statusStrip(t, d.facts)).child(list);
 }
 
+// The model and what it has read and written. Each kind of token has its colour from the slim bar
+// under a turn.
+function tokenLine(t, k, facts) {
+  const kind = (key, color, n, word, tooltip) =>
+    h_flex()
+      .id(key)
+      .flex_none()
+      .gap(3)
+      .items_center()
+      .tooltip(tooltip)
+      .child(div().w(6).h(6).rounded(3).bg(color))
+      .child(div().text_color(t.muted).child(compact(n)))
+      .child(div().text_color(t.dim).child(word));
+  const line = h_flex().flex_wrap().gap(8).items_center();
+  if (facts?.model) line.child(modelChip(t, facts).text_size(10.5).font_family(codeFont()));
+  if (total(k) > 0) {
+    line
+      .child(stat("s-in", "up", compact(input(k)), "Tokens read, cached or not", t.foreground, t.dim))
+      .child(kind("s-cached", tint(t.ansi4, "70") ?? t.dim, k.read, "cached", "Read from the prompt cache"))
+      .child(kind("s-stored", t.ansi5, k.write, "stored", "Written to the prompt cache"))
+      .child(kind("s-new", t.ansi3, k.in, "new", "Read without the cache"))
+      .child(stat("s-out", "down", compact(k.out), "Tokens written by the model", t.foreground, t.ansi2));
+  }
+  return line;
+}
+
 function header(panel, t, d, status) {
   const k = d.tokens;
   const stats = h_flex()
@@ -83,16 +109,7 @@ function header(panel, t, d, status) {
     .when(d.totals.commands > 0, (el) => el.child(stat("s-commands", "terminal", String(d.totals.commands), "Commands run", t.muted, kindColor(t, "shell"))))
     .when(d.totals.files > 0, (el) => el.child(stat("s-files", "edit", String(d.totals.files), "Files changed", t.muted, kindColor(t, "edit"))))
     .when(d.totals.subagents > 0, (el) => el.child(stat("s-agents", "agent", String(d.totals.subagents), "Subagents", t.muted, kindColor(t, "agent"))))
-    .when(total(k) > 0, (el) =>
-      el.child(
-        // One item, so the pair wraps together.
-        h_flex()
-          .flex_none()
-          .gap(6)
-          .child(stat("s-in", "up", compact(input(k)), `Tokens read: ${compact(k.read)} from the cache, ${compact(k.write)} written to it, ${compact(k.in)} new`, t.muted, t.dim))
-          .child(stat("s-out", "down", compact(k.out), "Tokens written", t.muted, t.dim)),
-      ),
-    );
+    .when(total(k) > 0 || !!d.facts?.model, (el) => el.child(tokenLine(t, k, d.facts)));
   const spirit = creature(panel.terminal, status);
   return h_flex()
     .px(12)
