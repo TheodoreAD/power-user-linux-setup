@@ -135,17 +135,11 @@ def test_install_mods_leaves_an_existing_mod_and_its_edits_alone(app_home):
         assert files == ["mine", *(["views/creature.js"] if name in herdr._CREATURE_MODS else [])]
         assert (folder / "mine").read_text(encoding="utf-8") == "kept\n"
     assert not any(c.startswith("go -C") for c in context.commands)
-    assert not context.applied(herdr._PATCH)
 
 
-def test_install_mods_patches_and_limits_only_a_fresh_copy(app_home):
-    context = _Recorder(app_home / "mods")
+def test_install_mods_limits_only_a_fresh_copy(app_home):
+    herdr.install_mods(_Recorder(app_home / "mods"))
 
-    herdr.install_mods(context)
-
-    applies = context.applied(herdr._PATCH)
-    assert len(applies) == 1
-    assert context.envs[applies[0]] == {"GIT_CEILING_DIRECTORIES": str(app_home / "mods")}
     manifest = cast(object, json.loads((app_home / "mods" / "better-changes" / "mod.json").read_text(encoding="utf-8")))
     assert manifest == {"title": "upstream", "settings": {"limits": {"files": 100}}}
 
@@ -242,7 +236,7 @@ def test_theme_text_is_readable_on_its_background(path):
 
 
 def test_the_patch_and_layout_sources_are_in_the_repo():
-    for patch in (herdr._PATCH, *(patch for _mod, patch in herdr._ADDED_PATCHES)):
+    for _mod, patch in herdr._ADDED_PATCHES:
         assert (herdr._REPO_ROOT / patch).is_file()
     for managed in herdr.managed_files():
         assert managed.src.is_file()

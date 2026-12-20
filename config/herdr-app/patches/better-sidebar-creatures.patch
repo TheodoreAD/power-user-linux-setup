@@ -1,8 +1,8 @@
 diff --git a/views/agents.js b/views/agents.js
-index 9ed6164..d1f2f69 100644
+index bfce75b..5b12d47 100644
 --- a/views/agents.js
 +++ b/views/agents.js
-@@ -19,6 +19,7 @@ import {
+@@ -18,6 +18,7 @@ import {
    layout,
  } from "herdr";
  import { findNode } from "./find-node.js";
@@ -10,7 +10,7 @@ index 9ed6164..d1f2f69 100644
  import { loadSettings } from "../settings.js";
  import { DEFAULT_SETTINGS } from "../defaults.js";
  import { TEXT, Icon, IconButton, GroupHeader, Menu, MenuLabel, MenuOption } from "./ui.js";
-@@ -312,55 +313,12 @@ export class Agents {
+@@ -352,55 +353,12 @@ export class Agents {
            .text_color(on ? t.foreground : t.muted)
            .child(k.name || k.template || k.program?.name || k.address),
        )
@@ -72,7 +72,7 @@ index 9ed6164..d1f2f69 100644
    }
  
    // opts, from the lists view: `view` already read, `heading: false` under its tabs.
-@@ -530,7 +488,7 @@ export class Agents {
+@@ -602,7 +560,7 @@ export class Agents {
        labelColor: t[group.status],
        folded,
        divided: index > 0,
@@ -82,7 +82,7 @@ index 9ed6164..d1f2f69 100644
      });
    }
 diff --git a/views/spaces.js b/views/spaces.js
-index be3906e..1659a55 100644
+index 6586e53..8d45bbe 100644
 --- a/views/spaces.js
 +++ b/views/spaces.js
 @@ -1,6 +1,7 @@
@@ -93,7 +93,7 @@ index be3906e..1659a55 100644
  import { v_flex, h_flex, ScrollHandle } from "gpui-base";
  import {
    spaces,
-@@ -829,7 +830,12 @@ export class Spaces {
+@@ -1099,7 +1100,12 @@ export class Spaces {
            .child(String(i + 1)),
        )
        .when(Boolean(badge), (el) => el.child(badge))

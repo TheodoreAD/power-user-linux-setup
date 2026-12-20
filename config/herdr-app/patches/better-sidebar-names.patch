@@ -1,16 +1,16 @@
 diff --git a/views/spaces.js b/views/spaces.js
-index 1659a55..b6cba0d 100644
+index 8d45bbe..b8493c9 100644
 --- a/views/spaces.js
 +++ b/views/spaces.js
-@@ -789,28 +789,31 @@ export class Spaces {
+@@ -1059,28 +1059,31 @@ export class Spaces {
        .gap(9)
        .items_center()
        .when(Boolean(tree), (el) => el.when(!this.under, (e) => e.pl(22)).child(Icon("branch", 13).text_color(t.dim)))
 -      .when(!tree, (el) => el.child(this.avatar(w, t)))
        .child(
--        div().min_w(0).max_w(150).truncate().tooltip(w.name).text_color(t.foreground).child(w.name),
+-        div().flex_initial().min_w(48).truncate().tooltip(w.name).text_color(t.foreground).child(w.name),
 +        tree
-+          ? div().min_w(0).max_w(150).truncate().tooltip(w.name).text_color(t.foreground).child(w.name)
++          ? div().flex_initial().min_w(48).truncate().tooltip(w.name).text_color(t.foreground).child(w.name)
 +          : this.avatar(w, t),
        )
        .child(this.branchName(g, w.name, t))
@@ -19,7 +19,7 @@ index 1659a55..b6cba0d 100644
  
 +  // The space's name on a faint wash of its colour, so the chips don't outshout the rows below.
    avatar(w, t) {
-     const color = (shared("space.colors") ?? {})[w.id] ?? "ansi6";
+     const color = (this.renderFrame?.colors ?? shared("space.colors") ?? {})[w.id] ?? "ansi6";
      const fill = color.startsWith("#") ? color : (AVATAR_COLORS[color] ?? t[color]);
 -    return h_flex()
 -      .size(18)

@@ -1,5 +1,5 @@
 diff --git a/views/tab-bar.js b/views/tab-bar.js
-index b4348eb..71a1efb 100644
+index 819be98..3150370 100644
 --- a/views/tab-bar.js
 +++ b/views/tab-bar.js
 @@ -1,7 +1,8 @@
@@ -12,7 +12,7 @@ index b4348eb..71a1efb 100644
  import { find } from "../actions/engine.js";
  import { TEXT, Icon, IconButton, DropLine } from "./ui.js";
  
-@@ -89,12 +90,11 @@ export const tabBarMethods = {
+@@ -114,12 +115,11 @@ export const tabBarMethods = {
            .tooltip(tab.name)
            .child(tab.zoomed ? `${tab.name} Z` : tab.name),
        )

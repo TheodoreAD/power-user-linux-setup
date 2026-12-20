@@ -1,8 +1,8 @@
 diff --git a/views/lists.js b/views/lists.js
-index d89d9fb..75c21fd 100644
+index 8635c3b..cc82fdc 100644
 --- a/views/lists.js
 +++ b/views/lists.js
-@@ -6,8 +6,9 @@ import { agents, focused, theme, setAgentOrder } from "herdr";
+@@ -6,8 +6,9 @@ import { focused, theme, setAgentOrder } from "herdr";
  import { Spaces } from "./spaces.js";
  import { Agents } from "./agents.js";
  import { TEXT, Badge, Rail } from "./ui.js";
@@ -30,7 +30,7 @@ index d89d9fb..75c21fd 100644
      if (this.tab !== "spaces") return root.child(this.agents.render({ view, heading: false }));
  
      // Spaces, each with its tabs and agents beneath in tab order, so rows don't move as
-@@ -130,8 +134,9 @@ export class Lists {
+@@ -142,8 +146,9 @@ export class Lists {
            .flex_1()
            .gap(2)
            .child(tab("spaces", "Spaces", null))
@@ -43,10 +43,10 @@ index d89d9fb..75c21fd 100644
    }
  }
 diff --git a/views/spaces.js b/views/spaces.js
-index 0a57bf4..be3906e 100644
+index b443b96..6586e53 100644
 --- a/views/spaces.js
 +++ b/views/spaces.js
-@@ -22,6 +22,7 @@ import { loadSettings, duration } from "../settings.js";
+@@ -23,6 +23,7 @@ import { loadSettings, duration } from "../settings.js";
  import { DEFAULT_SETTINGS } from "../defaults.js";
  import { findNode } from "./find-node.js";
  import { TEXT, Icon, IconButton, Badge, Rail, Menu, MenuLabel, MenuOption } from "./ui.js";
@@ -54,17 +54,17 @@ index 0a57bf4..be3906e 100644
  
  // How the spaces list is ordered, picked from the menu beside New space and kept in shared
  // state like the agents' sort. Manual is Herdr's own order, the one dragging changes.
-@@ -86,6 +87,9 @@ export class Spaces {
-     this.born = {};
+@@ -94,6 +95,9 @@ export class Spaces {
      this.pressed = null;
      this.over = null;
+     this.renderFrame = null;
 +    this.overProject = null; // the project header a dragged space is over
 +    this.rowProject = {}; // space id -> the project its row was last drawn under
 +    this.rowHead = {}; // space id -> the main space a worktree row is drawn under
      // Brings the shown space and its rows into view when the shown space changes, as from a key.
      this.listScroll = ScrollHandle.new();
      this.lastShown = undefined;
-@@ -131,6 +135,7 @@ export class Spaces {
+@@ -153,6 +157,7 @@ export class Spaces {
      for (const s of sp) if (!this.shown.has(s.id)) this.born[s.id] ??= now;
      const ps = panes();
      this.publishParents(sp, ps);
@@ -72,8 +72,8 @@ index 0a57bf4..be3906e 100644
      const places = sp.map((s) => {
        const tabs = new Set((s.tabs ?? []).map((tab) => tab.id));
        const folder = spaceFolder(s, ps);
-@@ -451,16 +456,18 @@ export class Spaces {
-         ...this.machines.map((m) => m.name),
+@@ -545,10 +550,12 @@ export class Spaces {
+         ...Object.keys(this.reconnecting),
        ]),
      ].sort();
 +    // The narrow rail has no room for project headers.
@@ -86,26 +86,31 @@ index 0a57bf4..be3906e 100644
      }
      return [null, ...remote].flatMap((m) => {
        const head = this.machineHeader(m, t, collapsed);
-       if (this.folded.has(m)) return [head];
+@@ -556,7 +563,7 @@ export class Spaces {
+       const items = login ? [head, login] : [head];
+       if (this.folded.has(m)) return items;
        const mine = rows.filter((r) => (r.w.machine ?? null) === m);
--      if (mine.length) return [head, ...mine.flatMap(draw)];
-+      if (mine.length) return [head, ...under(mine, m)];
+-      if (mine.length) return [...items, ...mine.flatMap(draw)];
++      if (mine.length) return [...items, ...under(mine, m)];
        const placeholder = this.machineLoading(m)
          ? this.loadingRow(m, t, collapsed)
          : this.newSpaceRow(m, t, collapsed);
-@@ -715,7 +722,7 @@ export class Spaces {
+@@ -975,7 +982,10 @@ export class Spaces {
        .rounded(8)
        .when(lit, (el) => el.bg(t.selected))
        .when(!lit, (el) => el.hover((s) => s.bg(t.hover)))
--      .when(spaceSortOf().id === "manual" && this.pressed === i && this.over !== i, (el) =>
-+      .when(this.pressed === i && (this.overProject !== null || (spaceSortOf().id === "manual" && this.over !== i)), (el) =>
+-      .when((this.renderFrame?.sort ?? spaceSortOf()).id === "manual" && this.pressed === w.id && this.over !== w.id, (el) =>
++      .when(
++        this.pressed === w.id &&
++          (this.overProject !== null || ((this.renderFrame?.sort ?? spaceSortOf()).id === "manual" && this.over !== w.id)),
++        (el) =>
          el.opacity(0.5),
        )
        .on_mouse_down("right", () => this.menu(w))
-@@ -753,8 +760,9 @@ export class Spaces {
+@@ -1017,8 +1027,9 @@ export class Spaces {
          // Only Herdr's own order can be dragged; a sorted list would put it back.
          const manual = spaceSortOf().id === "manual";
-         const over = manual && source && (source.machine ?? null) === (w.machine ?? null) ? i : null;
+         const over = manual && source && (source.machine ?? null) === (w.machine ?? null) ? w.id : null;
 -        if (this.pressed !== null && this.over !== over) {
 +        if (this.pressed !== null && (this.over !== over || this.overProject !== null)) {
            this.over = over;
@@ -113,19 +118,19 @@ index 0a57bf4..be3906e 100644
            cx.notify();
          }
        })
-@@ -763,6 +771,11 @@ export class Spaces {
+@@ -1027,6 +1038,11 @@ export class Spaces {
          const over = this.over;
          this.pressed = null;
          this.over = null;
 +        this.overProject = null;
 +        // Dropped on a row of another project: it joins that project.
-+        const source = from !== null && from !== i ? spaces()[from] : null;
++        const source = from !== null && from !== w.id ? spaces().find((s) => s.id === from) : null;
 +        const target = this.rowProject[w.id];
 +        if (source && target && this.rowProject[source.id] !== target) moveToProject(this, source.id, target);
-         if (from !== null && over === i && from !== i)
-           run("space.move", { id: spaces()[from].id, index: i + 1 });
-         else if (from === i) run("space.select", { id: w.id });
-@@ -946,6 +959,7 @@ export class Spaces {
+         if (from !== null && over === w.id && from !== w.id) {
+           // Herdr's own place of the target, not the row's: a worktree hangs
+           // under its main space in the list, but keeps its own place in Herdr.
+@@ -1266,6 +1282,7 @@ export class Spaces {
        })
        .on_mouse_up("left", (_e, cx) => {
          this.pressed = null;

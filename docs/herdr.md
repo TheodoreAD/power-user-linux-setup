@@ -336,19 +336,20 @@ inv herdr.install-mods
 herdr-app do layout.switch '{"name":"estro"}'
 ```
 
-`tasks/herdr.py` clones each upstream source at the commit security-reviewed on 2026-11-23, never a
-branch: `munza/herdr-mods` at `1abf4870` (2026-11-19, Apache-2.0) and `jankeesvw/herdr-issues` at
-`15ffaad0` (2026-11-03). Bump a pin only after reviewing the diff. An upstream mod already installed
-is left alone (delete its folder to reinstall it), except that the patches in `tasks/herdr.py`'s
-`_ADDED_PATCHES` are added where missing; this repo's own mods are updated on every run. The layout
-is seeded: a machine that has it keeps its copy, so delete `layouts/estro.json` and re-run to take a
-newer one. Branch PR's Go helper is built with `GOTOOLCHAIN=local`.
+`tasks/herdr.py` clones each upstream source at a security-reviewed commit, never a branch:
+`munza/herdr-mods` at `35425e69` (2026-11-26, Apache-2.0, reviewed 2026-12-20) and
+`jankeesvw/herdr-issues` at `15ffaad0` (2026-11-03). Bump a pin only after reviewing the diff. An
+upstream mod already installed is left alone (delete its folder to reinstall it), except that the
+patches in `tasks/herdr.py`'s `_ADDED_PATCHES` are added where missing; this repo's own mods are
+updated on every run. The layout is seeded: a machine that has it keeps its copy, so delete
+`layouts/estro.json` and re-run to take a newer one. Branch PR's Go helper is built with
+`GOTOOLCHAIN=local`.
 
 | **Mod**                | **What it does**                                                            | **Review verdict**                                                                                                                                        |
 | ---------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **better-sidebar**     | Spaces with branch, PR status icon and number, nested worktrees             | Safe. Runs `git`/`gh` read-only, at most once a minute per checkout. github.com remotes only                                                              |
 | **better-tabs**        | Draggable, wrapping tabs plus the panel toolbar                             | Safe. Only Herdr's own commands                                                                                                                           |
-| **better-files**       | File browser, Markdown preview, hand a file to an agent                     | **Quoting bug on Windows, unpatched** (below). Markdown previews load remote images                                                                       |
+| **better-files**       | File browser, Markdown preview, hand a file to an agent                     | Safe, minor: Markdown previews load remote pictures (below)                                                                                               |
 | **better-changes**     | Git panel: stage, unstage, commit, amend, history, diffs                    | Safe. No discard/reset/push. "Stage all" doesn't confirm                                                                                                  |
 | **better-config**      | One settings dialog for every mod                                           | Safe, minor: the same quoting bug on mod folder names; writes backups to `~/.config/herdr-mods/`                                                          |
 | **better-icons**       | VS Code Material icons for the other mods, shipped, nothing downloaded      | Safe                                                                                                                                                      |
@@ -361,32 +362,21 @@ purpose: once `keys.json` is edited, Herdr treats the whole file as yours and st
 default shortcuts on updates. Everything works from the toolbar. `Ctrl+Shift+L` switches back to the
 `main` layout.
 
-### Two local edits, made on a fresh copy only
+### One local edit, made on a fresh copy only
 
-- **Better Tabs follows the session's title**
-  (`config/herdr-app/patches/better-tabs-launch-names.patch`). Better Tabs names a tab after what
-  runs in it: for Claude Code, the terminal title, which is the session's topic or its `/rename`
-  name. Tabs started from the **+** menu never got it: the menu names the tab "Claude Code", the
-  pane still reports the shell on Better Tabs' first look, and the name then matched nothing the
-  pane could give, so Better Tabs took it for one you typed. The patch treats a tab name equal to a
-  startable agent's name as Herdr's own. A name you type is still kept. A tab already stuck on a
-  name: rename it to nothing (`F2`, clear, Enter).
 - **Better Changes shows 100 files**, not 1000. The panel draws every row at once and Herdr cuts off
   slow renders, so a repo with a few hundred changed files hangs it ("This view could not be
   re-rendered"). The header still counts all changes. Mod settings → Better Changes changes it.
 
 ### Known issues, deliberately left alone
 
-- **Better Files quoting bug (Windows).** It runs PowerShell with file names inside single quotes
-  and only escapes `'` (`files/shell.js:6`). PowerShell also treats typographic quotes (`’`, `‘`) as
-  quotes, so a file named like `x’;Start-Process calc;’` runs code when you expand its folder or
-  open it in the Files panel. The same bug is in Better Config, on mod folder names only. Not
-  patched: only own repos are opened, and a local patch would be lost on every re-copy. Avoid
-  expanding dependency folders and downloaded archives in the Files panel. On Linux, file names
-  reach the shell as separate arguments, so it doesn't apply there, but Better Files' open, reveal
-  and editor-detection actions fail on Linux: `files/shell.js` has a branch for Windows only, and
-  everything else gets the macOS commands (`open`, `open -R`, `open -b`, `mdfind`). Read from the
-  code at the pinned commit; not yet tried in the Linux app.
+- **Better Config quoting bug (Windows).** It runs PowerShell with paths inside single quotes and
+  only escapes `'` (`shell.js:10`), while PowerShell also treats typographic quotes as quotes. The
+  paths are mod folders under your own profile, so it takes a profile path with such a quote. Better
+  Files had the same bug on file names; the current pin fixes it.
+- **Better Files fetches a Markdown file's remote pictures** when you preview it, which is the
+  default. A repository's README can so learn that you opened it. Its `markdown` setting set to
+  `code` opens files as text.
 - **jankeesvw issues: remote images don't load on Windows.** The mod expects
   `C:/Program Files/Git/bin/sh.exe`, which scoop's git doesn't have. Left as is: loading them would
   act as a tracking pixel.

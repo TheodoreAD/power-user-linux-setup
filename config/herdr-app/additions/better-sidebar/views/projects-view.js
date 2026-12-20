@@ -90,7 +90,7 @@ function header(list, t, p, machine, folded) {
     })
     .on_mouse_up("left", (_e, cx) => {
       if (list.pressed === null) return;
-      const source = spaces()[list.pressed];
+      const source = spaces().find((s) => s.id === list.pressed);
       list.pressed = null;
       list.over = null;
       list.overProject = null;

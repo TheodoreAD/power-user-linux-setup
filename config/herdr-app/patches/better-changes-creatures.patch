@@ -1,5 +1,5 @@
 diff --git a/views/pane-header.js b/views/pane-header.js
-index 62b0b12..3e3a0ec 100644
+index 99272cd..586d24f 100644
 --- a/views/pane-header.js
 +++ b/views/pane-header.js
 @@ -4,6 +4,7 @@
