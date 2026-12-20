@@ -99,9 +99,14 @@ The user, 2026-12-20, on the turn creatures: "some of them are very large compar
 of the options chose even steps. They now stand 16, 18, 22, 24, 28, 32 and 38 px tall, held there by
 a test. The dollar steps did not change: they fit 135 days of history.
 
+Then: "the dollar amounts should have a green dollar sign. the wall clock time and agent time should
+have different glyphs. all time glyphs should have the same color, but not the current dark gray
+that doesn't stand out at all, it hsould be muted but noticeable. the glyphs shouldn't have the same
+color as the text." Done: `timeColor` and `price` in `views/ui.js`. The cache's glyph keeps its own
+colour, which says whether it is warm.
+
 Built but never seen for real, so check it when the chance comes:
 
-- [UNVERIFIED: a long reply cut short, in the running app; only the headless test has shown it]
 - [UNVERIFIED: regex colouring of a long command's patterns, and the stand-in icons without the Nerd
   Font]
 - [UNVERIFIED: Rust and Go versions in a real project of either]

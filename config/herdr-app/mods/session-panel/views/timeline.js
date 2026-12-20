@@ -9,7 +9,7 @@ import { codeChip, languageTag, scriptView, toggle } from "./script.js";
 import { AFTER_GLYPH, fact, glyph, monoFont } from "./glyphs.js";
 import { headerRows } from "./status.js";
 import { creatureFor, sprig } from "./sprigs.js";
-import { clock, codeFont, compact, dated, duration, exactly, icon, iconButton, input, KIND_ICON, kindColor, money, stat, tint, total, valueColor, whole, figure } from "./ui.js";
+import { clock, codeFont, compact, dated, duration, exactly, icon, iconButton, input, KIND_ICON, kindColor, money, price, stat, timeColor, tint, total, valueColor, whole, figure } from "./ui.js";
 
 // A long list shows its first and last rows, and an open one wherever it is, with `⋯` for the rest.
 const HEAD_ROWS = 3;
@@ -115,10 +115,10 @@ function delimiter(panel, t, turn, older, running) {
     .text_color(valueColor(t))
     .child(spentCreature(turn))
     .when(turn.start != null, (el) => el.child(div().id(`when-${turn.id}`).flex_none().tooltip(exactly(turn.start)).child(dated(turn.start))))
-    .when(turn.usd > 0, (el) => el.child(figure(money(turn.usd), valueColor(t))))
+    .when(turn.usd > 0, (el) => el.child(price(t, turn.usd)))
     .children(turnStats(t, turn, running))
     .child(div().flex_1().min_w(12).h(1).bg(t.border))
-    .when(idle >= IDLE_GAP, (el) => el.child(fact(`idle-${turn.id}`, "idle", figure(duration(idle), valueColor(t)), "Quiet since the turn before", valueColor(t), t.dim)));
+    .when(idle >= IDLE_GAP, (el) => el.child(fact(`idle-${turn.id}`, "idle", figure(duration(idle), valueColor(t)), "Quiet since the turn before", valueColor(t), timeColor(t))));
 }
 
 function turnBlock(panel, t, turn, index, status) {
@@ -218,7 +218,7 @@ function turnStats(t, turn, running) {
   const value = valueColor(t);
   const stats = [];
   if (turn.seconds != null) {
-    stats.push(fact(`t-time-${turn.id}`, running ? "working" : "time", figure(duration(turn.seconds), value), running ? "Working" : "How long it took", value, running ? t.working : t.dim));
+    stats.push(fact(`t-time-${turn.id}`, running ? "working" : "time", figure(duration(turn.seconds), value), running ? "Working" : "How long it took", value, running ? t.working : timeColor(t)));
   }
   if (subagents) stats.push(fact(`t-agent-${turn.id}`, "agent", String(subagents), "Subagents", value, kindColor(t, "agent")));
   if (commands) stats.push(fact(`t-cmd-${turn.id}`, "terminal", String(commands), "Commands", value, kindColor(t, "shell")));
@@ -649,7 +649,7 @@ function subagent(panel, t, call) {
   const box = v_flex().gap(4).pl(16).pt(2).pb(6).min_w(0);
   const facts = h_flex().flex_wrap().gap(10).text_size(11);
   if (a.type) facts.child(stat(`a-type-${call.id}`, "agent", a.type, "Kind of subagent", t.muted, kindColor(t, "agent")));
-  if (a.seconds != null) facts.child(stat(`a-time-${call.id}`, call.done ? "clock" : "running", figure(duration(a.seconds), t.muted), call.done ? "How long it took" : "Working", t.muted, call.done ? t.dim : t.working));
+  if (a.seconds != null) facts.child(stat(`a-time-${call.id}`, call.done ? "clock" : "running", figure(duration(a.seconds), t.muted), call.done ? "How long it took" : "Working", t.muted, call.done ? timeColor(t) : t.working));
   facts.child(stat(`a-calls-${call.id}`, "terminal", String(a.calls.length + a.earlier), "Calls it made", t.muted, t.dim));
   if (total(a.tokens) > 0) {
     facts.child(stat(`a-in-${call.id}`, "up", compact(input(a.tokens)), "Tokens read", t.muted, t.dim));

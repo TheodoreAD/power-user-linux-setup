@@ -7,7 +7,7 @@
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { AFTER_GLYPH, battery, fact, glyph, monoFont, pie } from "./glyphs.js";
-import { duration, figure, input, kindColor, money, tint, total, valueColor, whole } from "./ui.js";
+import { duration, figure, input, kindColor, price, timeColor, tint, total, valueColor, whole } from "./ui.js";
 
 // Heavier models in warmer colours.
 const modelColor = (t, model) => ({ haiku: t.dim, sonnet: t.ansi2, opus: t.ansi3, fable: t.ansi1, mythos: t.ansi1 })[model.split("-")[0]] ?? t.muted;
@@ -27,15 +27,11 @@ function spent(row, t, f) {
   if (!f.seconds && !(f.usd > 0)) return;
   const box = pill(t, "p-spent");
   const value = valueColor(t);
-  if (f.seconds) {
-    const tip = f.api_seconds ? "Time: the session, and the part of it spent waiting on the model" : "Time: from the first prompt to the latest work";
-    const times = h_flex().gap(5).items_center().child(figure(duration(f.seconds), value));
-    if (f.api_seconds) times.child(div().text_color(t.dim).child("/")).child(figure(duration(f.api_seconds), value));
-    box.child(fact("st-time", "time", times, tip, value, t.dim));
-  }
+  if (f.seconds) box.child(fact("st-time", "time", figure(duration(f.seconds), value), "Wall clock: from the first prompt to the latest work", value, timeColor(t)));
+  if (f.api_seconds) box.child(fact("st-agent-time", "agent_time", figure(duration(f.api_seconds), value), "Agent time: the part spent waiting on the model", value, timeColor(t)));
   if (f.usd > 0) {
     const tip = f.usd_estimated ? "Cost: the session at the API's list prices, worked out from the transcript" : "Cost: the session's, as Claude Code reckons it";
-    box.child(group("st-cost", tip).child(figure(money(f.usd), value)));
+    box.child(group("st-cost", tip).child(price(t, f.usd)));
   }
   row.child(box);
 }
@@ -128,7 +124,7 @@ function running(row, t, f) {
     const rest = 100 - window.used;
     box.child(
       group(`st-${name}`, `${rest}% of the ${what} limit is left; it resets in ${left(window.resets)}`)
-        .child(glyph(name, t.dim))
+        .child(glyph(name, timeColor(t)))
         .child(battery(rest / 100, heat(t, window.used)))
         .child(figure(left(window.resets), value)),
     );

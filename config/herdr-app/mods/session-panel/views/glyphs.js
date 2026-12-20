@@ -16,6 +16,7 @@ const FAMILIES = ["CaskaydiaCove Nerd Font", "CaskaydiaCove NF", "CaskaydiaCove 
 const GLYPHS = {
   time: [0xf051b, 0.75, { icon: "clock" }],
   working: [0xf051b, 0.75, { icon: "running" }],
+  agent_time: [0xf0674, 0.92, { icon: "spark" }], // the model at work, as against the clock on the wall
   prompt: [0xf075, 0.92, { icon: "prompt" }],
   agent: [0xf06a9, 0.92, { icon: "agent" }],
   terminal: [0xf120, 1.04, { icon: "terminal" }],

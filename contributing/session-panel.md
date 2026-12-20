@@ -84,6 +84,9 @@ What the user settled over the looks of 2026-12-20. A new element follows these 
   status lines' token counts. A tooltip holds the detail.
 - **Everything in the header stands in a pill** with what it belongs to. Numbers have one colour and
   their units a fainter one; colour is left to glyphs, the model's name and git.
+- **A glyph is never the colour of its text.** Those that stand for time share one muted blue that
+  still shows (dim grey did not), wall clock and agent time have a glyph each, and a dollar sign is
+  green.
 - **No progress bars for the cache or the limits**: a pie for the context, a battery per limit. The
   bar under each turn was asked about twice and became a plain line.
 - **Muted over contrasting.** Filled chips and bright bold names made the rest hard to read, and

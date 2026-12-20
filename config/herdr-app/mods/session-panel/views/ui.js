@@ -76,11 +76,18 @@ export const valueColor = (t) => tint(t.foreground, "cc") ?? t.foreground;
 
 // A number as the status lines draw it: its units and signs fainter than its digits, which also sets
 // apart the parts of `1h09m` without a space.
-export function figure(text, color) {
+export function figure(text, color, dollar) {
   const faint = tint(color, "77") ?? color;
-  const parts = text.match(/[\d.]+|[^\d.]+/g) ?? [];
-  return h_flex().flex_none().children(parts.map((part) => div().text_color(/\d/.test(part) ? color : faint).child(part)));
+  const parts = text.match(/[\d.]+|\$|[^\d.$]+/g) ?? [];
+  const shade = (part) => (/\d/.test(part) ? color : part === "$" ? (dollar ?? faint) : faint);
+  return h_flex().flex_none().children(parts.map((part) => div().text_color(shade(part)).child(part)));
 }
+
+// An amount of money, its dollar sign in green.
+export const price = (t, usd) => figure(money(usd), valueColor(t), t.ansi2);
+
+// The one colour of the glyphs that stand for time: muted, but not lost on the ground.
+export const timeColor = (t) => tint(t.ansi4, "d9") ?? t.ansi4;
 
 // A token count for the status lines, where a decimal is more than anyone reads: 940, 1k, 45k, 2M.
 export function whole(n) {
