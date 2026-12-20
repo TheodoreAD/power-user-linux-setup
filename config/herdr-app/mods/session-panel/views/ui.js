@@ -71,11 +71,22 @@ export function duration(seconds) {
   return `${Math.floor(s / 86400)}d${Math.floor((s % 86400) / 3600)}h`;
 }
 
-// A `duration` as drawn: its units fainter than its numbers, which sets them apart without a space.
-export function timed(text, color) {
-  const faint = tint(color, "88") ?? color;
-  const parts = [...text.matchAll(/(\d+)([a-z])/g)].flatMap(([, n, unit]) => [div().text_color(color).child(n), div().text_color(faint).child(unit)]);
-  return h_flex().flex_none().children(parts);
+// The one colour of the status lines' numbers.
+export const valueColor = (t) => tint(t.foreground, "cc") ?? t.foreground;
+
+// A number as the status lines draw it: its units and signs fainter than its digits, which also sets
+// apart the parts of `1h09m` without a space.
+export function figure(text, color) {
+  const faint = tint(color, "77") ?? color;
+  const parts = text.match(/[\d.]+|[^\d.]+/g) ?? [];
+  return h_flex().flex_none().children(parts.map((part) => div().text_color(/\d/.test(part) ? color : faint).child(part)));
+}
+
+// A token count for the status lines, where a decimal is more than anyone reads: 940, 1k, 45k, 2M.
+export function whole(n) {
+  if (n < 1000) return String(n);
+  if (n < 999_500) return `${Math.round(n / 1000)}k`;
+  return `${Math.round(n / 1e6)}M`;
 }
 
 export function clock(epoch) {

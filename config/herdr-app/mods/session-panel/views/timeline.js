@@ -9,7 +9,7 @@ import { codeChip, languageTag, scriptView, toggle } from "./script.js";
 import { AFTER_GLYPH, fact, glyph, monoFont } from "./glyphs.js";
 import { headerRows } from "./status.js";
 import { creatureFor, sprig } from "./sprigs.js";
-import { clock, codeFont, compact, dated, duration, exactly, icon, iconButton, input, KIND_ICON, kindColor, money, stat, timed, tint, total } from "./ui.js";
+import { clock, codeFont, compact, dated, duration, exactly, icon, iconButton, input, KIND_ICON, kindColor, money, stat, tint, total, valueColor, whole, figure } from "./ui.js";
 
 // A long list shows its first and last rows, and an open one wherever it is, with `⋯` for the rest.
 const HEAD_ROWS = 3;
@@ -112,13 +112,13 @@ function delimiter(panel, t, turn, older, running) {
     .items_center()
     .font_family(monoFont())
     .text_size(10.5)
-    .text_color(t.dim)
+    .text_color(valueColor(t))
     .child(spentCreature(turn))
     .when(turn.start != null, (el) => el.child(div().id(`when-${turn.id}`).flex_none().tooltip(exactly(turn.start)).child(dated(turn.start))))
-    .when(turn.usd > 0, (el) => el.child(div().flex_none().text_color(t.ansi2).child(money(turn.usd))))
+    .when(turn.usd > 0, (el) => el.child(figure(money(turn.usd), valueColor(t))))
     .children(turnStats(t, turn, running))
     .child(div().flex_1().min_w(12).h(1).bg(t.border))
-    .when(idle >= IDLE_GAP, (el) => el.child(fact(`idle-${turn.id}`, "idle", timed(duration(idle), t.dim), "Quiet since the turn before", t.dim)));
+    .when(idle >= IDLE_GAP, (el) => el.child(fact(`idle-${turn.id}`, "idle", figure(duration(idle), valueColor(t)), "Quiet since the turn before", valueColor(t), t.dim)));
 }
 
 function turnBlock(panel, t, turn, index, status) {
@@ -215,12 +215,13 @@ function turnStats(t, turn, running) {
   const added = turn.files.reduce((n, f) => n + f.added, 0);
   const removed = turn.files.reduce((n, f) => n + f.removed, 0);
   const k = turn.tokens;
+  const value = valueColor(t);
   const stats = [];
   if (turn.seconds != null) {
-    stats.push(fact(`t-time-${turn.id}`, running ? "working" : "time", timed(duration(turn.seconds), t.muted), running ? "Working" : "How long it took", t.muted, running ? t.working : t.dim));
+    stats.push(fact(`t-time-${turn.id}`, running ? "working" : "time", figure(duration(turn.seconds), value), running ? "Working" : "How long it took", value, running ? t.working : t.dim));
   }
-  if (subagents) stats.push(fact(`t-agent-${turn.id}`, "agent", String(subagents), "Subagents", t.muted, kindColor(t, "agent")));
-  if (commands) stats.push(fact(`t-cmd-${turn.id}`, "terminal", String(commands), "Commands", t.muted, kindColor(t, "shell")));
+  if (subagents) stats.push(fact(`t-agent-${turn.id}`, "agent", String(subagents), "Subagents", value, kindColor(t, "agent")));
+  if (commands) stats.push(fact(`t-cmd-${turn.id}`, "terminal", String(commands), "Commands", value, kindColor(t, "shell")));
   if (turn.files.length) {
     stats.push(
       h_flex()
@@ -229,11 +230,11 @@ function turnStats(t, turn, running) {
         .items_center()
         .tooltip("Files changed, lines added and removed")
         .child(glyph("edit", kindColor(t, "edit")))
-        .child(div().text_color(t.muted).child(String(turn.files.length)))
+        .child(div().text_color(value).child(String(turn.files.length)))
         .child(div().pl(3).child(lineCounts(t, added, removed))),
     );
   }
-  if (failed) stats.push(fact(`t-fail-${turn.id}`, "failed", String(failed), "Calls that failed", t.muted, t.ansi1));
+  if (failed) stats.push(fact(`t-fail-${turn.id}`, "failed", String(failed), "Calls that failed", value, t.ansi1));
   if (total(k) > 0) {
     const tip = `Tokens: ${compact(k.read)} cache read, ${compact(k.write)} cache write, ${compact(k.in)} new, ${compact(k.out)} out`;
     const by = total(turn.agent_tokens) > 0 ? `; ${compact(total(turn.agent_tokens))} of them by subagents` : "";
@@ -244,10 +245,10 @@ function turnStats(t, turn, running) {
         .items_center()
         .tooltip(tip + by)
         .child(glyph("up", t.dim, 10))
-        .child(div().text_color(t.muted).child(compact(input(k))))
+        .child(figure(whole(input(k)), value))
         .child(div().w(4))
         .child(glyph("down", t.dim, 10))
-        .child(div().text_color(t.muted).child(compact(k.out))),
+        .child(figure(whole(k.out), value)),
     );
   }
   return stats;
@@ -648,7 +649,7 @@ function subagent(panel, t, call) {
   const box = v_flex().gap(4).pl(16).pt(2).pb(6).min_w(0);
   const facts = h_flex().flex_wrap().gap(10).text_size(11);
   if (a.type) facts.child(stat(`a-type-${call.id}`, "agent", a.type, "Kind of subagent", t.muted, kindColor(t, "agent")));
-  if (a.seconds != null) facts.child(stat(`a-time-${call.id}`, call.done ? "clock" : "running", timed(duration(a.seconds), t.muted), call.done ? "How long it took" : "Working", t.muted, call.done ? t.dim : t.working));
+  if (a.seconds != null) facts.child(stat(`a-time-${call.id}`, call.done ? "clock" : "running", figure(duration(a.seconds), t.muted), call.done ? "How long it took" : "Working", t.muted, call.done ? t.dim : t.working));
   facts.child(stat(`a-calls-${call.id}`, "terminal", String(a.calls.length + a.earlier), "Calls it made", t.muted, t.dim));
   if (total(a.tokens) > 0) {
     facts.child(stat(`a-in-${call.id}`, "up", compact(input(a.tokens)), "Tokens read", t.muted, t.dim));

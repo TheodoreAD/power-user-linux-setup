@@ -159,6 +159,9 @@ The **Session** button in the Estro tab bar opens a panel in the right-hand stac
 focused terminal. Its **Timeline** tab shows the terminal's Claude Code session, one card per
 prompt, newest first and the newest open.
 
+**Every number in these lines has one colour**, its unit or sign fainter, and token counts are whole
+(`2M`, `45k`); hover for the decimals. Colour is left to the glyphs, the model's name and git.
+
 **The header** has the session's title, then two rows that hold what a status line would, less the
 folder, which the sidebar names. The first is what the session did and where it stands: its time,
 its cost, prompts, subagents, commands, files changed and tool calls, the branch in a pill with what
