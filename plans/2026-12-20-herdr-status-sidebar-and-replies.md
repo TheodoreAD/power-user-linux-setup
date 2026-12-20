@@ -64,8 +64,8 @@ After seeing that round:
 > ribbon (what do we even call it?) should sit below that line, the visual separation would help.
 
 Done as: a pie for the context and a battery for each limit, the ribbon under the bar on a closed
-turn and under a line below the reply on an open one, and the name "activity ribbon". Open: whether
-the slim bar, asked about twice, is worth keeping or becomes a plain line.
+turn and under a line below the reply on an open one, and the name "activity ribbon". The slim bar,
+asked about twice, became a plain line, the user's choice.
 
 ## Recommended direction
 

@@ -41,14 +41,13 @@ export function timelineView(panel, t) {
   }
   const d = panel.data;
   const status = agents().find((a) => a.address === panel.terminal)?.status;
-  const heaviest = Math.max(1, ...d.turns.map((turn) => total(turn.tokens)));
   const list = v_flex()
     .id("session-turns")
     .flex_1()
     .min_h(0)
     .overflow_y_scrollbar()
     .pb(12)
-    .children(d.turns.map((turn, i) => turnBlock(panel, t, turn, i, status, heaviest)));
+    .children(d.turns.map((turn, i) => turnBlock(panel, t, turn, i, status)));
   if (d.prompts > d.turns.length) {
     list.child(
       h_flex()
@@ -120,7 +119,7 @@ function delimiter(panel, t, turn, older, running) {
     .when(idle >= IDLE_GAP, (el) => el.child(fact(`idle-${turn.id}`, "idle", duration(idle), "Quiet since the turn before", t.dim)));
 }
 
-function turnBlock(panel, t, turn, index, status, heaviest) {
+function turnBlock(panel, t, turn, index, status) {
   const open = panel.isOpen(turn.id, index === 0);
   const running = index === 0 && status === "working";
   const older = panel.data.turns[index + 1];
@@ -155,8 +154,9 @@ function turnBlock(panel, t, turn, index, status, heaviest) {
     .bg(t.background)
     .overflow_hidden()
     .child(head)
-    .child(weight(t, turn, heaviest));
-  // The ribbon sits under a line: the bar's in a closed turn, the reply's in an open one.
+    // Sets the prompt apart from what came of it, where anything follows.
+    .when(open || turn.calls.length > 0, (el) => el.child(div().w_full().h(1).bg(t.border)));
+  // The ribbon sits under a line: this one in a closed turn, the reply's in an open one.
   if (open) card.child(tree(panel, t, turn));
   else if (turn.calls.length) card.child(div().pl(27).pr(10).pt(2).pb(7).child(ribbon(panel, t, turn)));
   return v_flex().id(`turn-box-${turn.id}`).flex_none().child(delimiter(panel, t, turn, older, running)).child(card);
@@ -237,31 +237,6 @@ function ribbon(panel, t, turn) {
             panel.reveal(turn, sectionOf(call.kind).key, call, cx);
           }),
       ),
-    );
-}
-
-// How much of the heaviest shown turn's tokens this one used, split into cache read, cache write,
-// new input and output.
-function weight(t, turn, heaviest) {
-  const k = turn.tokens;
-  const part = (n, color) => div().flex_1().flex_grow(n).h(2).min_w(n > 0 ? 2 : 0).bg(color);
-  // The only words for this bar: nothing about it says what it measures.
-  const tip = `Tokens of this turn beside the heaviest one shown: ${compact(k.read)} cache read, ${compact(k.write)} cache write, ${compact(k.in)} new input, ${compact(k.out)} output`;
-  return h_flex()
-    .id(`weight-${turn.id}`)
-    .tooltip(tip)
-    .w_full()
-    .py(3)
-    .child(
-      h_flex()
-        .w_full()
-        .h(3)
-        .bg(t.border)
-        .child(part(k.read, tint(t.ansi4, "70") ?? t.dim))
-        .child(part(k.write, t.ansi5))
-        .child(part(k.in, t.ansi3))
-        .child(part(k.out, t.ansi2))
-        .child(div().flex_1().flex_grow(heaviest - total(k)).h(2)),
     );
 }
 

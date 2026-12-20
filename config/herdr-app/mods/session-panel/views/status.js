@@ -113,8 +113,7 @@ function running(row, t, f) {
   }
 }
 
-// What the model has read, and what it has written. Each kind of input has its colour from the slim
-// bar under a turn.
+// What the model has read, and what it has written. Each kind of input has a colour of its own.
 function tokens(row, t, k) {
   if (!total(k)) return;
   const kind = (key, color, n, word, tooltip) =>
