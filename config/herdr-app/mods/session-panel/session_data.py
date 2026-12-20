@@ -1,6 +1,7 @@
 """What a Claude Code session did, prompt by prompt, for the session panel to draw.
 
-The panel mod only draws. This reads Claude Code's own files and prints compact JSON:
+The panel mod only draws. This reads Claude Code's own files and prints compact JSON. Why the two
+are split this way is in power-user-linux-setup's contributing/session-panel.md.
 
   session   the prompt timeline of one session: for each prompt its time, how long the work took,
             the tokens it used, the files it changed with lines added and removed, the commands it
