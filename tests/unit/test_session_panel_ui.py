@@ -261,3 +261,22 @@ def test_a_turns_reply_comes_before_its_details(panel):
     (shown,) = panel(_SHOW)["outlines"]
 
     assert shown.index("All **done**.") < shown.index("Commands 1")
+
+
+_SCRIPT = "@'\n" + "\n".join(f"v{n:02d} = {n}" for n in range(20)) + "\n'@ | python -"
+_LONG = [_prompt("write it", 1), _record("assistant", 2, _tool("PowerShell", "long", command=_SCRIPT))]
+
+
+@pytest.mark.parametrize("panel", [_LONG], indirect=True)
+def test_a_long_script_inside_a_command_opens_whole_and_folds_again(panel):
+    screen = panel(
+        {"click": "call-row-long"}, _SHOW, {"click": "ask-long-1-more"}, _SHOW, {"click": "ask-long-1-more"}, _SHOW
+    )
+    short, whole, again = screen["outlines"]
+
+    assert "v05" in short
+    assert "v06" not in short.split("python", 1)[0]
+    assert "⋯ 14 more lines" in short
+    assert all(f"v{n:02d}" in whole for n in range(20))
+    assert "⌃ fewer" in whole
+    assert again == short

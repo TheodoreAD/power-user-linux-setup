@@ -28,7 +28,8 @@ Built: what it does is in `docs/herdr.md`, "Session panel", and why in
 - [x] Commands laid out as steps and blocks (`shell_layout.py`, `views/script.js`)
 - [x] Script tags on the rows and highlighting in the blocks
 - [x] A subagent opens to its calls and report; three were launched here to check it
-- [x] Subagents first in a turn
+- [x] The reply first in a turn, then subagents, then the rest
+- [x] Long scripts and chains open whole in place
 - [ ] Close out: ask the user what to change, then retire this plan
 
 - [UNVERIFIED: a mouse click on a row in the real window; Linux; a bash command in the panel, as

@@ -161,8 +161,10 @@ latest command's output in a window** (bind `session-panel.latest`, `.subagent` 
 the margin (hover it for what it means). Blocks and `case` arms are indented, and redirects stand on
 their own ground. A here-string, a heredoc or a program given to `python -c` or `bash -lc` is a
 block under the step that takes it, highlighted as Python, PowerShell or Bash; a commit message is
-shown as prose. A row that runs a script says so with a `py`, `ps` or `sh` tag. Under the steps is
-the start of the output, with buttons to copy either and to open the whole in a window.
+shown as prose. A block shows its first six lines and `⋯ N more lines` opens all of it in place, as
+`⋯ N more steps` does for a long chain. A row that runs a script says so with a `py`, `ps` or `sh`
+tag. Under the steps is the start of the output, with buttons to copy either and to open the whole
+in a window.
 
 **A subagent opens** to its kind, model, time and tokens, what it was asked, every call it made
 (each opening like the session's own) and the report it came back with. It reads as running until

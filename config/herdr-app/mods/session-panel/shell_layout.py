@@ -30,7 +30,8 @@ Token = tuple[str, str, bool]  # kind, text, whether space came before it
 Painted = list[list[list[str]]]  # words of [role, text] pieces
 
 MAX_LINES = 200
-BODY_LINES = 6
+BODY_LINES = 400  # of one block; the view shows its first few until asked for all
+ROW_CHARS = 1000
 BLOCK_CHARS = 70  # a `{ … }` longer than this is broken over lines
 PATH_CHARS = 56
 STRING_CHARS = 220
@@ -471,7 +472,7 @@ def spans(source: str, coloured: list[tuple[str, str]]) -> list[list[list[str]]]
 
 def body_block(depth: int, body: str, style: str, lang: str = "") -> Line:
     rows = body.strip("\n").split("\n")
-    shown = [row if len(row) <= STRING_CHARS else row[:STRING_CHARS] + "…" for row in rows[:BODY_LINES]]
+    shown = [row if len(row) <= ROW_CHARS else row[:ROW_CHARS] + "…" for row in rows[:BODY_LINES]]
     source = "\n".join(shown)
     coloured: list[tuple[str, str]] = []
     if lang == "python":

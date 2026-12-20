@@ -544,7 +544,7 @@ function detail(panel, t, call) {
     const buttons = [copyButton(panel, t, `in-${call.id}`, "Copy", d.input)];
     if (!d.output) buttons.push(open()); // else the output's block has it
     // A shell command is drawn as its steps; anything else, as the text it is.
-    box.child(d.script?.length ? scriptView(t, `ask-${call.id}`, d.script, buttons, () => panel.view_call(call)) : codeBlock(t, `ask-${call.id}`, excerpted(d.input), t.foreground, buttons));
+    box.child(d.script?.length ? scriptView(panel, t, `ask-${call.id}`, d.script, buttons) : codeBlock(t, `ask-${call.id}`, excerpted(d.input), t.foreground, buttons));
   }
   if (d.output) {
     const shown = lines.slice(0, INLINE_LINES).join("\n");

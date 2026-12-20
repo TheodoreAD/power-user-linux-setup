@@ -167,3 +167,10 @@ def test_only_a_string_that_is_printed_reads_as_a_label():
 
     assert label["words"][0][0][0] == "echo"
     assert holder["words"][0][0][0] == "str"
+
+
+def test_a_long_block_is_sent_whole_for_the_view_to_shorten():
+    command = "@'\n" + "\n".join(f"x{n} = {n}" for n in range(50)) + "\n'@ | python -"
+    (block,) = _blocks(command)
+
+    assert (len(block["spans"]), block["cut"]) == (50, 0)

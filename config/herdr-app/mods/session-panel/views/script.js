@@ -4,7 +4,8 @@ import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { codeFont, tint } from "./ui.js";
 
-const INLINE_STEPS = 24; // lines and blocks shown in place; the dialog has the whole command
+const INLINE_STEPS = 24; // steps and blocks shown until the rest is asked for
+const INLINE_ROWS = 6; // and rows of one block
 const INDENT = 12;
 
 export const LANGUAGES = {
@@ -114,8 +115,8 @@ function step(t, key, line) {
 }
 
 // A commit message is prose: its subject, then the rest.
-function message(t, block) {
-  const [subject, ...rest] = block.body.split("\n");
+function message(t, rows) {
+  const [subject, ...rest] = rows;
   return v_flex()
     .min_w(0)
     .gap(2)
@@ -123,12 +124,12 @@ function message(t, block) {
     .children(rest.filter((row) => row.trim()).map((row) => div().text_color(t.muted).child(row)));
 }
 
-function code(t, block) {
+function code(t, spans) {
   return v_flex()
     .min_w(0)
     .font_family(codeFont())
     .children(
-      block.spans.map((row) =>
+      spans.map((row) =>
         row.length
           ? h_flex()
               .flex_wrap()
@@ -140,7 +141,18 @@ function code(t, block) {
     );
 }
 
-function body(t, block) {
+// What opens the rest of something shortened, and closes it again.
+const toggle = (t, key, label, onClick) =>
+  div()
+    .id(key)
+    .cursor_pointer()
+    .text_size(10.5)
+    .text_color(t.dim)
+    .hover((s) => s.text_color(t.foreground))
+    .on_click((_e, cx) => onClick(cx))
+    .child(label);
+
+function body(panel, t, key, block) {
   const known = LANGUAGES[block.lang];
   const prose = block.style === "message";
   const color = prose ? t.ansi5 : (known?.color(t) ?? t.dim);
@@ -162,13 +174,21 @@ function body(t, block) {
       .when(!!known, (el) => el.child(languageTag(t, block.lang)))
       .child(prose ? "commit message" : known ? `${known.name} script` : "text"),
   );
-  box.child(prose ? message(t, block) : code(t, block));
-  if (block.cut > 0) box.child(div().text_size(10.5).text_color(t.dim).child(`⋯ ${block.cut} more lines`));
+  const rows = block.body.split("\n");
+  const open = panel.isOpen(key, false);
+  const shown = open ? rows.length : INLINE_ROWS;
+  box.child(prose ? message(t, rows.slice(0, shown)) : code(t, block.spans.slice(0, shown)));
+  if (rows.length > INLINE_ROWS) {
+    const label = open ? "⌃ fewer" : `⋯ ${rows.length - INLINE_ROWS + block.cut} more lines`;
+    box.child(toggle(t, `${key}-more`, label, (cx) => panel.toggle(key, open, cx)));
+  }
+  // Past what the helper sends, only a window has it.
+  if (open && block.cut > 0) box.child(div().text_size(10.5).text_color(t.dim).child(`${block.cut} lines past these: copy the command for all of it`));
   return box;
 }
 
 // The command as steps and blocks, with `buttons` in its top right corner.
-export function scriptView(t, key, lines, buttons, onRest) {
+export function scriptView(panel, t, key, lines, buttons) {
   const box = v_flex()
     .id(key)
     .relative()
@@ -183,19 +203,14 @@ export function scriptView(t, key, lines, buttons, onRest) {
     .border_color(t.border)
     .font_family(codeFont())
     .text_size(11);
-  lines.slice(0, INLINE_STEPS).forEach((line, i) => {
-    box.child(line.words ? step(t, `${key}-${i}`, line) : body(t, line));
+  const rest = `${key}-rest`;
+  const all = panel.isOpen(rest, false);
+  lines.slice(0, all ? lines.length : INLINE_STEPS).forEach((line, i) => {
+    box.child(line.words ? step(t, `${key}-${i}`, line) : body(panel, t, `${key}-${i}`, line));
   });
   if (lines.length > INLINE_STEPS) {
-    box.child(
-      div()
-        .id(`${key}-rest`)
-        .ml(22)
-        .cursor_pointer()
-        .text_color(t.dim)
-        .on_click((_e, cx) => onRest(cx))
-        .child(`⋯ ${lines.length - INLINE_STEPS} more steps`),
-    );
+    const label = all ? "⌃ fewer" : `⋯ ${lines.length - INLINE_STEPS} more steps`;
+    box.child(h_flex().pl(22).child(toggle(t, `${key}-steps`, label, (cx) => panel.toggle(rest, all, cx))));
   }
   return box.child(h_flex().absolute().top(4).right(4).children(buttons));
 }
