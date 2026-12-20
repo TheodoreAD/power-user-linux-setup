@@ -280,3 +280,19 @@ def test_a_long_script_inside_a_command_opens_whole_and_folds_again(panel):
     assert all(f"v{n:02d}" in whole for n in range(20))
     assert "⌃ fewer" in whole
     assert again == short
+
+
+_BRIEF = "\n".join(f"Point {n:02d}." for n in range(20))
+_DELEGATED = [_prompt("delegate", 1), _record("assistant", 2, _tool("Agent", "ag", description="Go", prompt=_BRIEF))]
+
+
+@pytest.mark.parametrize("panel", [_DELEGATED], indirect=True)
+def test_a_long_request_to_a_subagent_opens_whole_and_folds_again(panel):
+    screen = panel({"click": "call-row-ag"}, _SHOW, {"click": "ask-ag-more"}, _SHOW, {"click": "ask-ag-more"}, _SHOW)
+    short, whole, again = screen["outlines"]
+
+    assert "Point 07." in short
+    assert "Point 08." not in short
+    assert "⋯ 12 more lines" in short
+    assert "Point 19." in whole
+    assert again == short

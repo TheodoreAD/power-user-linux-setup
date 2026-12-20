@@ -142,7 +142,7 @@ function code(t, spans) {
 }
 
 // What opens the rest of something shortened, and closes it again.
-const toggle = (t, key, label, onClick) =>
+export const toggle = (t, key, label, onClick) =>
   div()
     .id(key)
     .cursor_pointer()

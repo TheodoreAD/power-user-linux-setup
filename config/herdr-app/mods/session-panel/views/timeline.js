@@ -5,7 +5,7 @@ import { div } from "gpui-kit";
 import { h_flex, TextView, v_flex } from "gpui-base";
 import { agents, theme } from "herdr";
 import { creature } from "./creature.js";
-import { languageTag, scriptView } from "./script.js";
+import { languageTag, scriptView, toggle } from "./script.js";
 import { sprig } from "./sprigs.js";
 import { clock, codeFont, compact, day, duration, hash, icon, iconButton, input, KIND_ICON, kindColor, stat, tint, total } from "./ui.js";
 
@@ -522,13 +522,18 @@ function codeBlock(t, key, text, color, buttons = []) {
     .when(buttons.length > 0, (el) => el.child(h_flex().absolute().top(4).right(4).children(buttons)));
 }
 
-// The start of what was asked, saying what is left out.
-function excerpted(text) {
+// What was asked, as text: its start, and all of it once asked for.
+function asked(panel, t, key, text, color, buttons) {
   const lines = text.split("\n");
-  let shown = lines.slice(0, INLINE_ASKED).join("\n");
-  if (shown.length > INLINE_CHARS) shown = `${shown.slice(0, INLINE_CHARS)}…`;
-  if (lines.length > INLINE_ASKED) return `${shown}\n⋯ ${lines.length - INLINE_ASKED} more lines`;
-  return shown;
+  let start = lines.slice(0, INLINE_ASKED).join("\n");
+  if (start.length > INLINE_CHARS) start = `${start.slice(0, INLINE_CHARS)}…`;
+  const open = panel.isOpen(`${key}:all`, false);
+  const box = v_flex().gap(2).min_w(0).child(codeBlock(t, key, open ? text : start, color, buttons));
+  if (start !== text) {
+    const more = lines.length > INLINE_ASKED ? `⋯ ${lines.length - INLINE_ASKED} more lines` : "⋯ all of it";
+    box.child(toggle(t, `${key}-more`, open ? "⌃ fewer" : more, (cx) => panel.toggle(`${key}:all`, open, cx)));
+  }
+  return box;
 }
 
 // A call opened in place: what was asked for and what came back.
@@ -544,7 +549,7 @@ function detail(panel, t, call) {
     const buttons = [copyButton(panel, t, `in-${call.id}`, "Copy", d.input)];
     if (!d.output) buttons.push(open()); // else the output's block has it
     // A shell command is drawn as its steps; anything else, as the text it is.
-    box.child(d.script?.length ? scriptView(panel, t, `ask-${call.id}`, d.script, buttons) : codeBlock(t, `ask-${call.id}`, excerpted(d.input), t.foreground, buttons));
+    box.child(d.script?.length ? scriptView(panel, t, `ask-${call.id}`, d.script, buttons) : asked(panel, t, `ask-${call.id}`, d.input, t.foreground, buttons));
   }
   if (d.output) {
     const shown = lines.slice(0, INLINE_LINES).join("\n");
@@ -580,7 +585,7 @@ function subagent(panel, t, call) {
   }
   box.child(facts);
   if (!d) return box.child(div().text_color(t.dim).child(found?.message ?? "Reading…"));
-  box.child(codeBlock(t, `ask-${call.id}`, excerpted(d.input), t.muted, [copyButton(panel, t, `in-${call.id}`, "Copy what it was asked", d.input)]));
+  box.child(asked(panel, t, `ask-${call.id}`, d.input, t.muted, [copyButton(panel, t, `in-${call.id}`, "Copy what it was asked", d.input)]));
   if (a.calls.length) {
     if (a.earlier) box.child(div().text_color(t.dim).text_size(11).child(`${a.earlier} earlier calls not shown`));
     box.child(branch(t, truncated(panel, t, `${call.id}:calls`, a.calls, (c) => callNode(panel, t, c))));

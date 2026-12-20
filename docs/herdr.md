@@ -166,9 +166,10 @@ shown as prose. A block shows its first six lines and `⋯ N more lines` opens a
 tag. Under the steps is the start of the output, with buttons to copy either and to open the whole
 in a window.
 
-**A subagent opens** to its kind, model, time and tokens, what it was asked, every call it made
-(each opening like the session's own) and the report it came back with. It reads as running until
-its own transcript says it has ended, not merely been launched.
+**A subagent opens** to its kind, model, time and tokens, what it was asked (`⋯ N more lines` shows
+all of a long request), every call it made (each opening like the session's own) and the report it
+came back with. It reads as running until its own transcript says it has ended, not merely been
+launched.
 
 "In" is everything the model read, most of it usually from the cache. The counts are what the API
 reported to Claude Code, so a call it does not record, such as writing a compaction summary, is
