@@ -77,8 +77,8 @@ Then, the same evening:
 > space between them is weird, maybe we can live without it, and use a slightly different color for
 > the numbers and the units
 
-All done. A consequence to watch: the reply no longer folds on its own, so a very long one pushes
-the ribbon and the sections far down.
+All done. The reply no longer folds on its own, so a long one is cut short until asked for, the
+user's choice.
 
 ## Recommended direction
 

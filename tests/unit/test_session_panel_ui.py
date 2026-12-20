@@ -402,3 +402,20 @@ def test_the_plans_tab_is_there_only_with_the_skill_it_reads(panel, tmp_path):
 
     assert "view-plans" not in without
     assert "view-plans" in installed
+
+
+_REPORT = "\n".join(f"- finding {n:02d}" for n in range(30))
+
+
+@pytest.mark.parametrize(
+    "panel", [[_prompt("report", 1), _record("assistant", 2, {"type": "text", "text": _REPORT})]], indirect=True
+)
+def test_a_long_reply_shows_its_start_until_the_rest_is_asked_for(panel):
+    screen = panel(_SHOW, {"click": "clip-"}, _SHOW, {"click": "clip-"}, _SHOW)
+    short, whole, again = screen["outlines"]
+
+    assert "finding 11" in short
+    assert "finding 12" not in short
+    assert "\u22ef 18 more lines" in short
+    assert "finding 29" in whole
+    assert again == short

@@ -184,10 +184,11 @@ before that, the year too when it isn't this one; hover for the exact moment), i
 took, its subagents, commands, files with lines added and removed, failed calls, tokens read and
 written, and a moon with how long nothing happened before it.
 
-**A card** holds the prompt and, when open, the reply under it, marked with an arrow, with the
-earlier replies folded below. The **activity ribbon** has a band of its own under a line across the
-card: one segment for each run of tool calls of one kind (yellow commands, green edits, blue
-lookups, purple subagents, red failures), wider for longer runs; click a segment to open that call.
+**A card** holds the prompt and, when open, the reply under it (a long one cut short until you ask
+for the rest), marked with an arrow, with the earlier replies folded below. The **activity ribbon**
+has a band of its own under a line across the card: one segment for each run of tool calls of one
+kind (yellow commands, green edits, blue lookups, purple subagents, red failures), wider for longer
+runs; click a segment to open that call.
 
 **The status line is empty inside Herdr**, since the panel shows the same. Both status line scripts
 do this when `HC_TERMINAL_ID` is set; `CLAUDE_STATUSLINE=on` shows the line there anyway, and `off`

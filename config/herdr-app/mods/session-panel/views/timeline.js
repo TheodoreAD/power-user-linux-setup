@@ -19,6 +19,8 @@ const INLINE_LINES = 14; // lines of an output shown in place; the dialog has th
 const INLINE_ASKED = 8; // and of what was asked: a script would otherwise bury what it printed
 const INLINE_CHARS = 420; // the same for one very long line, which wraps into many
 const INLINE_DIFF = 40;
+const REPLY_ROWS = 12; // of a reply shown until the rest is asked for
+const ROW_CHARS = 100; // about what one row of a reply holds
 const SEGMENTS = 20; // of a file's change bar
 const FULL_CHANGE = 1000; // lines that fill it
 const PATH_CHARS = 46; // of a path in a row, keeping its end
@@ -166,8 +168,35 @@ function turnBlock(panel, t, turn, index, status) {
   return v_flex().id(`turn-box-${turn.id}`).flex_none().child(delimiter(panel, t, turn, older, running)).child(card);
 }
 
+// The start of a long reply: its lines until they would fill REPLY_ROWS rows of the panel, or null
+// when all of it is hardly more than that.
+function clipped(text) {
+  const lines = text.split("\n");
+  const tall = (line) => Math.max(1, Math.ceil(line.length / ROW_CHARS));
+  if (lines.reduce((rows, line) => rows + tall(line), 0) <= REPLY_ROWS + 3) return null;
+  const kept = [];
+  let room = REPLY_ROWS;
+  for (const line of lines) {
+    if (room <= 0) break;
+    kept.push(tall(line) > room ? `${line.slice(0, room * ROW_CHARS)}…` : line);
+    room -= tall(line);
+  }
+  let start = kept.join("\n").trimEnd();
+  // A code block cut in two is closed, or it would swallow what follows.
+  if ((start.match(/^\s*```/gm) ?? []).length % 2) start += "\n```";
+  return { start, hidden: lines.length - kept.length };
+}
+
 // The last reply, set as the prompt is, with its own mark where the prompt has its chevron.
 function replied(panel, t, turn) {
+  const key = `${turn.id}:reply`;
+  const long = clipped(turn.reply);
+  const open = !long || panel.isOpen(key, false);
+  const said = [markdown(open ? `reply-${turn.id}` : `reply-start-${turn.id}`, open ? turn.reply : long.start)];
+  if (long) {
+    const label = open ? "fewer" : long.hidden ? `${long.hidden} more lines` : "the rest";
+    said.push(ellipsis(t, `clip-${turn.id}`, open ? "⌃" : "⋯", label, (cx) => panel.toggle(key, open, cx)).pl(0));
+  }
   return h_flex()
     .id(`reply-box-${turn.id}`)
     .px(10)
@@ -175,7 +204,7 @@ function replied(panel, t, turn) {
     .gap(6)
     .items_start()
     .child(h_flex().h(19).flex_none().items_center().child(icon("reply", t.dim, 11)))
-    .child(v_flex().flex_1().min_w(0).text_size(12.5).child(markdown(`reply-${turn.id}`, turn.reply)).children(earlier(panel, t, turn)));
+    .child(v_flex().flex_1().min_w(0).text_size(12.5).children(said).children(earlier(panel, t, turn)));
 }
 
 function turnStats(t, turn, running) {
