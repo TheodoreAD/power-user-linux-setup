@@ -78,7 +78,34 @@ Then, the same evening:
 > the numbers and the units
 
 All done. The reply no longer folds on its own, so a long one is cut short until asked for, the
-user's choice.
+user's choice. And last:
+
+> in the status lines, the tokens should drop the decimals, it's too much info, and the token window
+> info should be in its own pill, just like the context windows and the cache. the first line should
+> group by pill: times and money, turns and agents and commands and files and tool calls, git,
+> python, node, go, rust etc. this way everything is inside a pill, and we can standardize the text
+> colors. all the numerical values not related to git should have the same color. figure out how the
+> rest should be for the best experience.
+
+Done (`8d6ddbc` and `fd5995a`).
+
+## Where it stands
+
+Everything asked is built, pushed, loaded in the running app and green in CI. **Next: the user looks
+and says what to change.** What the look has settled is in `contributing/session-panel.md`, "How it
+looks"; parked product work is in `plans/2026-12-20-herdr-setup-shape-and-maintenance.md`.
+
+Built but never seen for real, so check it when the chance comes:
+
+- [UNVERIFIED: a long reply cut short, in the running app; only the headless test has shown it]
+- [UNVERIFIED: regex colouring of a long command's patterns, and the stand-in icons without the Nerd
+  Font]
+- [UNVERIFIED: Rust and Go versions in a real project of either]
+- [UNVERIFIED: naming a live session of another agent, or with a local model]
+- [UNVERIFIED: dragging a space onto a project header; the panel and sidebar on Linux]
+
+The creature pictures were judged on an off-screen render by a throwaway script that was not kept.
+More art work would want that render as an invoke task.
 
 ## Recommended direction
 

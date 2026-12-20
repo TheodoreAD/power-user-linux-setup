@@ -30,13 +30,8 @@ there too.]
 - The panel in a Linux Herdr, or on macOS. The helper's tests and `history` ran under WSL on
   2026-12-19.
 - The notice Start gives for a busy agent.
-- A live session with subagents: their token counts, and the rows the timeline gives them.
 - A mouse click on a timeline row in the real window: the clicks were run headless and through the
   mod's commands.
-
-- A turn's Reply is only its last piece of text, so a report followed by more work drops out of
-  view. The user, 2026-12-20, called the replies "the record of what's actually going on": showing a
-  turn's earlier ones, folded, is the candidate.
 - A report written just before a question to the user was not in Claude Code's transcript at all
   (seen once, 2026-12-20), so the panel had nothing to show for it.
 - A bash command in the panel, and a command block of several hundred lines opened whole: this

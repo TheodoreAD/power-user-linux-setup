@@ -13,6 +13,10 @@ _Princess Mononoke_ (requested 2026-12-02):
 - **Mood** — the film's lovely nature things and its quiet harmony. Not the conflict part.
 - **Pixel art** — like the pixel art in the `ataraxia` repo, but not as the main focus.
 
+The user's fuller statement of the theme, 2026-12-20, is quoted in
+`plans/2026-12-20-herdr-setup-shape-and-maintenance.md`, "The theme, in the user's words". Later
+theme work starts from that one.
+
 What a theme can hold today (`docs/herdr.md`, "Themes"): a JSON file with `background`,
 `foreground`, `selection`, `cursor` and a 16-colour `ansi` list. That covers colours only, so pixel
 art needs some other carrier.
