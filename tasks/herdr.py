@@ -15,7 +15,9 @@ cannot do for you, and a fresh install of the mods wants a person watching the f
 """
 
 import json
+import re
 import shutil
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -24,7 +26,7 @@ from typing import cast
 from invoke import Context, task
 from invoke.exceptions import Exit
 
-from . import creature_font, deploy, util
+from . import creature_font, deploy, herdr_preview, util
 
 _REPO_ROOT = Path(__file__).parent.parent
 APP_HOME = Path.home() / ".config" / "herdr-app"
@@ -215,6 +217,76 @@ def render_creatures(c: Context):
     font.parent.mkdir(parents=True, exist_ok=True)
     _ = font.write_bytes(creature_font.build((_REPO_ROOT / _CREATURE_MAPS).read_text(encoding="utf-8")))
     print(f"[herdr] wrote {_CREATURE_FONT}")
+
+
+# --- working on a mod of this repo's ----------------------------------------------------------
+
+
+@task(help={"mod": "a folder under config/herdr-app/mods"})
+@util.dev_only
+def reload_mod(c: Context, mod: str = "session-panel"):
+    """Put one mod of this repo's into the running Herdr and say whether it loads.
+
+    The quick half of `install-mods`: no upstream clones. Herdr reloads a mod as its files are
+    written. Prints the check's answer and the window's errors.
+    """
+    files = [m for m in managed_files() if m.path.is_relative_to(MODS_DIR / mod)]
+    if not files:
+        raise Exit(f"[herdr] no mod of this repo's is called {mod}")
+    for managed in files:
+        managed.path.parent.mkdir(parents=True, exist_ok=True)
+        deploy.deploy(managed)
+    checked = c.run(f"herdr-app check {MODS_DIR / mod}", hide=True, warn=True)
+    status = c.run("herdr-app status", hide=True, warn=True)
+    print(f"[herdr] check: {(checked.stdout + checked.stderr).strip() or checked.exited}")
+    print(f"[herdr] errors: {json.loads(status.stdout)['errors'] if status.ok else status.stderr.strip()}")
+
+
+@task(
+    iterable=["click"],
+    help={
+        "transcript": "a Claude Code transcript; the newest one of this checkout when left out",
+        "click": "the id of something to click, or its start; repeatable, in order",
+        "status": "the agent's state: working, blocked, done or idle",
+        "ids": "show what can be clicked, by id",
+    },
+)
+@util.dev_only
+def outline(_c: Context, transcript: str = "", click: list[str] | None = None, status: str = "idle", ids: bool = False):
+    """Print what the session panel shows for a real session, as text, without a Herdr window."""
+    if not transcript:
+        folder = Path.home() / ".claude" / "projects" / re.sub(r"[^A-Za-z0-9]", "-", str(_REPO_ROOT))
+        found = max(folder.glob("*.jsonl"), key=lambda p: p.stat().st_mtime, default=None)
+        if found is None:
+            raise Exit(f"[herdr] no transcript under {folder}; give --transcript")
+        transcript = str(found)
+    steps: list[herdr_preview.Step] = [{"click": each} for each in click or []]
+    with TemporaryDirectory(prefix="pulse-herdr-") as tmp:
+        screen = herdr_preview.render(
+            Path(tmp), Path(transcript), [*steps, {"outline": True}], status=status, hide_ids=not ids
+        )
+    sys.stdout.buffer.write((screen["outlines"][0] + "\n").encode("utf-8"))
+    print(f"[herdr] {screen['elements']} elements; unknown methods: {screen['unknown'] or 'none'}")
+    if screen["missing"]:
+        print(f"[herdr] nothing to click at: {', '.join(screen['missing'])}")
+
+
+@task(
+    help={
+        "region": "window, panel, sidebar, forest, or left,top,right,bottom as fractions",
+        "width": "scale down to this many pixels wide",
+        "out": "where to write the picture",
+    }
+)
+@util.dev_only
+def shot(c: Context, region: str = "panel", width: int = 900, out: str = "herdr-shot.png"):
+    """Picture one part of the running Herdr window, small enough to look at cheaply."""
+    target = Path(out).resolve()
+    with TemporaryDirectory(prefix="pulse-herdr-") as tmp:
+        whole = Path(tmp) / "window.png"
+        c.run(f'herdr-app shot "{whole}"', hide=True)
+        script = _REPO_ROOT / "tasks" / "herdr_crop.py"
+        c.run(f'uv run --no-project --with pillow python "{script}" "{whole}" "{target}" {region} {width}')
 
 
 @task
