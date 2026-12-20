@@ -31,19 +31,30 @@ _CREAM = {"dark": "#f1ede0", "light": "#b5a47a"}
 _LIT = {"dark": 0.5, "light": 0.22}  # how far the lit side goes toward the light
 _LEAF = {"dark": "#7fae5e", "light": "#5f8f45"}
 
-_SIZE = 11
+_SIZE = 13  # a map
+_CANVAS = _SIZE + 2  # the glyph: a pixel of room all round for the map to move in
 _UNIT = 100  # font units per pixel
 _BLEED = 3  # overlap, so neighbouring pixels leave no seam
-_ASCENT = 900
-_Z_LOW = ((1, 7, "BBB"), (2, 8, "B"), (3, 7, "BBB"))
-_Z_HIGH = ((0, 8, "BBB"), (1, 9, "B"), (2, 8, "BBB"))
-_Z_ROWS, _Z_LEFT = 4, 7  # the corner both take, which an idle pose leaves empty
+_ASCENT = 1300
+FRAMES = 4  # of each state
+# Where the map stands in each frame, (right, down) of the middle, and whether it faces the other way.
+# A state moves as no other does: working circles, blocked paces and turns, done hops, idle is still.
+_MOTION = {
+    "working": ((0, -1, False), (1, 0, False), (0, 1, False), (-1, 0, False)),
+    "blocked": ((-1, 0, False), (1, 0, False), (1, 0, True), (-1, 0, True)),
+    "done": ((0, 0, False), (0, -1, False), (0, 0, False), (0, -1, False)),
+    "idle": ((0, 0, False),) * FRAMES,
+}
+# The "z" of each idle frame, on the canvas: rising, then gone.
+_Z = ((3, 7), (2, 9), (0, 11), None)
+_Z_SHAPE = ("BBBB", "..B.", ".B..", "BBBB")
+_Z_ROWS, _Z_LEFT = 6, 7  # the corner of a map that the z's pass over, which an idle pose leaves empty
 
 type Pose = list[str]
 
 
 def parse(text: str) -> dict[str, Pose]:
-    """The maps by title, such as `owl done` or `owl working 2`."""
+    """The maps by title, such as `owl done`."""
     poses: dict[str, Pose] = {}
     title = ""
     for line in text.splitlines():
@@ -63,30 +74,39 @@ def creatures(poses: dict[str, Pose]) -> list[str]:
     return list(dict.fromkeys(title.split()[0] for title in poses))
 
 
-def _with(rows: Pose, marks: tuple[tuple[int, int, str], ...]) -> Pose:
-    out = list(rows)
-    for y, x, run in marks:
-        out[y] = out[y][:x] + run + out[y][x + len(run) :]
-    return out
+def _placed(rows: Pose, right: int, down: int, mirrored: bool) -> Pose:
+    """The map on the canvas, moved from the middle."""
+    canvas = [["."] * _CANVAS for _ in range(_CANVAS)]
+    for y, row in enumerate(rows):
+        for x, char in enumerate(row[::-1] if mirrored else row):
+            canvas[y + 1 + down][x + 1 + right] = char
+    return ["".join(row) for row in canvas]
 
 
-def frames(poses: dict[str, Pose], creature: str, state: str) -> tuple[Pose, Pose]:
-    """The two animation frames of one state."""
+def _with_z(canvas: Pose, at: tuple[int, int] | None) -> Pose:
+    if at is None:
+        return canvas
+    out = [list(row) for row in canvas]
+    for y, row in enumerate(_Z_SHAPE):
+        for x, char in enumerate(row):
+            if char != ".":
+                out[at[0] + y][at[1] + x] = char
+    return ["".join(row) for row in out]
+
+
+def frames(poses: dict[str, Pose], creature: str, state: str) -> list[Pose]:
+    """The animation frames of one state, each a canvas."""
     base = poses[f"{creature} {state}"]
-    drawn = poses.get(f"{creature} {state} 2")
-    if state == "idle":
-        if any(row[_Z_LEFT:].strip(".") for row in base[:_Z_ROWS]):
-            raise ValueError(f"{creature} idle: the top right is the z's, so leave it empty")
-        return _with(base, _Z_LOW), drawn or _with(base, _Z_HIGH)
-    if drawn:
-        return base, drawn
-    if base[0].strip("."):
-        raise ValueError(f"{creature} {state}: the top row must be empty, or draw its second frame")
-    return base, [*base[1:], "." * _SIZE]
+    if state == "idle" and any(row[_Z_LEFT:].strip(".") for row in base[:_Z_ROWS]):
+        raise ValueError(f"{creature} idle: the top right is the z's, so leave it empty")
+    if state == "blocked" and base == [row[::-1] for row in base]:
+        raise ValueError(f"{creature} blocked: the same mirrored, so turning about would not show")
+    moved = [_placed(base, *step) for step in _MOTION[state]]
+    return [_with_z(canvas, at) for canvas, at in zip(moved, _Z, strict=True)] if state == "idle" else moved
 
 
 def code_point(appearance: int, creature: int, state: int, frame: int) -> int:
-    return FIRST_CODE_POINT + appearance * APPEARANCE_STEP + creature * len(STATES) * 2 + state * 2 + frame
+    return FIRST_CODE_POINT + appearance * APPEARANCE_STEP + (creature * len(STATES) + state) * FRAMES + frame
 
 
 def _mix(colour: str, toward: str, amount: float) -> str:
@@ -153,7 +173,7 @@ def build(text: str) -> bytes:
     from fontTools.fontBuilder import FontBuilder  # noqa: PLC0415 - a dev dependency, see the docstring
 
     glyphs, cmap, stacks, palette = _letters(parse(text))
-    width = _SIZE * _UNIT
+    width = _CANVAS * _UNIT
     descent = _ASCENT - width
     builder = FontBuilder(width, isTTF=True)
     builder.setupGlyphOrder(list(glyphs))

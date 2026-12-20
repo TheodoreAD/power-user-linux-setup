@@ -315,18 +315,18 @@ from that file.
 ## Agent states as forest spirits
 
 An agent's state mark is a small animated creature instead of a spinner, ring or dot: in the
-sidebar, on tabs, in pane headers and in the session panel's header. There are eight (owl, sprout,
-mushroom, frog, snail, hedgehog, fox, moth), and each agent gets one from its address and the seed
-spirit's last shake, so it is the same one everywhere it shows. The colour is still the state's, and
-so is the pose:
+sidebar, on tabs, in pane headers and in the session panel's header. There are eight (fox, fawn,
+bird, snail, hedgehog, mushroom, frog, sprout), each with an outline of its own, and each agent gets
+one from its address and the seed spirit's last shake, so it is the same one everywhere it shows.
+The colour is still the state's, and so are the pose and the way it moves:
 
-- **Working** — busy, bobbing.
-- **Needs you** — wide-eyed and restless, in the colour for it. It replaces the "Needs you" label
-  too.
-- **Done** — content, with a hop now and then.
-- **Idle** — asleep, under a drifting "z".
+- **Working** — circles by a pixel.
+- **Needs you** — wide-eyed, pacing to and fro and turning about, in the colour for it. It replaces
+  the "Needs you" label too.
+- **Done** — content, with two hops and then a wait.
+- **Idle** — asleep, sending up a "z".
 
-The pictures are 11 × 11 maps in `config/herdr-app/creatures.txt`. `inv herdr.render-creatures`
+The pictures are 13 × 13 maps in `config/herdr-app/creatures.txt`. `inv herdr.render-creatures`
 turns them into a colour font, committed under the `mononoke-forest` mod, which Herdr animates
 natively: no timer and no script runs per frame. `config/herdr-app/shared/creature.js` picks the
 letters, and one patch each swaps it into Better Sidebar, Better Tabs and Better Changes

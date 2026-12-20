@@ -10,16 +10,19 @@ import { settings, shared } from "herdr";
 const FAMILY = "Mononoke Spirits";
 const CREATURES = 8;
 const STATES = ["working", "blocked", "done", "idle"];
-// 22 px on an unscaled screen: a whole number of screen pixels per art pixel at 100, 150 and 200%.
-const SIZE = 22;
+// The glyph is 15 art pixels square, 13 of creature and one of room all round. 30 px on an unscaled
+// screen is a whole number of screen pixels per art pixel at 100, 150 and 200%.
+const SIZE = 30;
+const FRAMES = 4;
 
-// Which frame shows at each step, and how long a step lasts. Only "needs you" is restless: a busy
-// spirit bobs, a finished one hops now and then, a sleeping one barely stirs.
+// Which frame shows at each step, and how long a step lasts. The frames are the motion
+// (tasks/creature_font.py): a busy spirit circles, one that needs you paces to and fro, a finished
+// one hops twice and waits, a sleeping one sends up a "z".
 const ANIMATION = {
-  working: { ms: 150, steps: "00011" },
-  blocked: { ms: 130, steps: "0101000000" },
-  done: { ms: 150, steps: "000000000000000000000011" },
-  idle: { ms: 290, steps: "0000000011111111" },
+  working: { ms: 160, steps: "0123" },
+  blocked: { ms: 130, steps: "00112233" },
+  done: { ms: 150, steps: "012300000000000000000000" },
+  idle: { ms: 550, steps: "0123" },
 };
 
 function hash(text) {
@@ -46,7 +49,7 @@ export function creature(who, status) {
   const salt = shared("mononoke.spirit-salt");
   const seed = salt ? mix(hash(`${salt}:${who}`)) : hash(who);
   const appearance = settings().dark ? 0 : 0x100;
-  const first = 0xe000 + appearance + (seed % CREATURES) * STATES.length * 2 + state * 2;
+  const first = 0xe000 + appearance + ((seed % CREATURES) * STATES.length + state) * FRAMES;
   // Each starts at its own step, so a list of them doesn't move as one.
   const { ms, steps } = ANIMATION[status];
   const start = (seed >>> 8) % steps.length;
@@ -55,9 +58,8 @@ export function creature(who, status) {
   return div()
     .flex_none()
     .size(size)
-    // Up one art pixel: the maps keep their top row free for the hop, so they sit below the text.
-    .relative()
-    .top(-size / 11)
+    // The room the glyph keeps to move in does not push its neighbours apart.
+    .my(-size / 15)
     .font_family(FAMILY)
     .text_size(size)
     .line_height(`${size}px`) // a bare number is taken as a multiple of the text size
