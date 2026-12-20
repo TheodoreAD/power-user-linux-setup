@@ -120,6 +120,7 @@ friend's machine, at the price of building and publishing binaries per OS.
 ## Next steps
 
 - [x] Session auto-naming, default on (`namer.py` in herdr-sessions)
+- [x] No Plans tab where plan-conveyor is missing, with a hint once
 - [ ] Split the session panel's helper into a harness adapter (Claude Code) and a neutral model, so
       Copilot CLI, Antigravity CLI and others slot in beside it
 - [ ] Plans as its own panel; the timeline without tabs
