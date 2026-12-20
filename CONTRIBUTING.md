@@ -52,6 +52,27 @@ in other namespaces and are invocable there: `inv docs.link-check`, `inv test.un
 `inv test.unit`, and `inv deps.check` — published here like every other `repo-tasks` namespace, so a
 gate failure on lock drift can be re-run on its own to see what it objected to.
 
+**The JavaScript is in the same gate.** `config/herdr-app/` holds the Herdr mods' JavaScript, and
+`quality.fix`, `quality.check` and `quality.precommit` each run a step for it (`tasks/js.py`, joined
+to the borrowed `quality` tasks in `tasks/__init__.py` until repo-tasks carries it). Biome formats
+and lints; `tsc --checkJs` type-checks, in two passes: `tsconfig.json` checks every file with
+`noImplicitAny` off, and `tsconfig.strict.json` lists the files whose parameters are all annotated
+(JSDoc, the JavaScript counterpart of Python's type hints) and checks those with it on. **Annotate a
+file, then add it to the strict list; nothing leaves it.** Both tools are npm packages pinned by
+`config/herdr-app/package-lock.json`, so one command installs them, and nothing is global:
+
+```shell
+inv js.install      # once after cloning (and when the lockfile changes): npm ci into node_modules/
+inv js.check        # biome check + both type passes, read-only (also part of quality.check)
+inv js.fix          # biome check --write: format, safe lint fixes, sorted imports
+inv js.pull-types   # a new copy of Herdr's two .d.ts files, when the app's API changed
+```
+
+The type files in `config/herdr-app/types/` are the running app's own, so the check runs where no
+Herdr is installed; `herdr-typed.d.ts` beside them is ours and tightens what Herdr leaves loose
+(`theme()` and `settings()`). Pulling new copies is a deliberate, committed change, never part of
+the gate. A machine without Node cannot run `quality.check` any more, and says so.
+
 > [!NOTE]
 > `dprint fmt`/`dprint check` need `--config-discovery=ignore-descendants` (already baked into the
 > `inv quality.*` tasks) — without it, dprint's config-discovery walks into

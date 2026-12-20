@@ -146,3 +146,6 @@ dmypy.json
 # docs/claude-code.md), so this only excludes the machine-local pieces alongside it.
 .claude/settings.local.json
 .claude/scheduled_tasks.lock
+
+# JavaScript tooling installed by `inv js.install`.
+node_modules/

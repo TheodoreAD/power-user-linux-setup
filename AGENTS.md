@@ -369,6 +369,15 @@ in this repo an `inv` task already exists for — prefer the task over the bare 
 (exception: the test suite, see below — `pytest`/`python` direct is the documented convention there,
 not something this rule overrides).
 
+**The JavaScript under `config/herdr-app/` is in that gate too** (`inv js.*`, `tasks/js.py`): Biome
+and `tsc --checkJs`, never run as bare `npx biome` or `tsc`. Their versions live in
+`config/herdr-app/package.json` and its lockfile, which `inv js.install` installs into an ignored
+`node_modules/` — the JavaScript counterpart of the dev dependency group, so the rule above about
+declaring installs applies to it as written: never `npm install -g`, and a new JS tool is a
+`package.json` entry plus a lockfile commit. **The rule that fires while you edit a mod:** type new
+code with JSDoc, and once a file's parameters are all annotated add it to
+`config/herdr-app/tsconfig.strict.json`. A file in that list must never leave it.
+
 Full details (rule selection, `dprint.json`, the individual `lint_check`/`lint_apply`/
 `format_check`/`format_apply`/`test`/`fix`/`check` tasks) are in [CONTRIBUTING.md](CONTRIBUTING.md)
 — read that rather than re-deriving the setup from scratch. The tasks themselves live in

@@ -1,0 +1,20 @@
+// What Herdr's own types leave loose, said more exactly here: `theme()` is `Record<string, string>`
+// but an element's colour methods take a `#rrggbb` string, and `settings()` is `Record<string,
+// unknown>` although `zoom` and `dark` are always there. Kept by hand, beside the two files that
+// `inv js.pull-types` copies from the app. These are overloads merged into the app's own, so they
+// win where they match.
+export {};
+
+declare module "herdr" {
+  export type HexColour = `#${string}`;
+  export function theme(): Record<string, HexColour>;
+  export function settings(): {
+    /** The window's zoom, 1 at 100%. */
+    zoom: number;
+    /** Whether the appearance is dark. */
+    dark: boolean;
+    /** The terminal font. */
+    font_family?: string;
+    [key: string]: unknown;
+  };
+}

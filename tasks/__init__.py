@@ -5,9 +5,11 @@
 # one file that structurally trips it, so `failOnWarnings` can stay on and the rule stays live for
 # every other file. See repo-tasks' contributing/type-checking.md.
 
+from collections.abc import Callable
 from types import ModuleType
+from typing import cast
 
-from invoke import Collection
+from invoke import Collection, Task
 
 from . import (
     ai,
@@ -27,6 +29,7 @@ from . import (
     home,
     ide,
     identity,
+    js,
     net,
     node,
     proxy,
@@ -116,6 +119,7 @@ namespace = Collection(
     Collection.from_module(home),
     Collection.from_module(identity),
     Collection.from_module(ide),
+    Collection.from_module(js),
     Collection.from_module(net),
     Collection.from_module(proxy),
     Collection.from_module(python),
@@ -149,7 +153,28 @@ def _add_borrowed(module: ModuleType, name: str | None = None) -> None:
     BORROWED_COLLECTIONS.add(name or str(collection.name))
 
 
+def _extend_quality_gate(quality_module: ModuleType) -> None:
+    """Make `quality.fix`, `quality.check` and `quality.precommit` cover the JavaScript too.
+
+    repo_tasks' gate is Python, shell, workflows and Dockerfiles; the JavaScript under
+    config/herdr-app has its own tasks (tasks/js.py). They join the existing tasks' `pre` lists here
+    rather than becoming a second command to remember, because the gate is what CI runs and what
+    "About to commit" says to run: a step outside it is a step that gets skipped.
+
+    This belongs in repo-tasks, where a gate that no-ops on a repo with no JavaScript would serve
+    the whole family (its `shell_check` does that for `*.sh`). Until it is there, this is the one
+    place that knows. `precommit` holds its own copy of the check list, so it is extended too, after
+    the formatters have run.
+    """
+    for name, extra in (("fix", js.fix), ("check", js.check), ("precommit", js.check)):
+        gate = cast(Task[Callable[..., object]], getattr(quality_module, name))  # pyright: ignore[reportAny]
+        gate.pre.append(extra)  # pyright: ignore[reportUnknownMemberType]
+
+
 if quality is not None:
+    # Before _add_borrowed: the collection it builds holds its own copies of the tasks, so an
+    # extension made after it never reaches inv quality.*.
+    _extend_quality_gate(quality)
     _add_borrowed(quality)
 if testing is not None:
     # repo_tasks keeps the module named `testing` (a `test.py` inside an installed package would
