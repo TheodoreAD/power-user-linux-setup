@@ -2842,10 +2842,10 @@ puts on a machine. Without it the panel uses its own icons and short words, and 
 before that, the year too when it isn&rsquo;t this one; hover for the exact moment), its cost, how long it
 took, its subagents, commands, files with lines added and removed, failed calls, tokens read and
 written, and a moon with how long nothing happened before it.</p>
-<p><strong>A card</strong> holds the prompt, then a line. The <strong>activity ribbon</strong> has one segment for each run of
-tool calls of one kind (yellow commands, green edits, blue lookups, purple subagents, red failures),
-wider for longer runs; click a segment to open that call. A closed card shows it under that line, an
-open one under a line below the reply.</p>
+<p><strong>A card</strong> holds the prompt and, when open, the reply under it, marked with an arrow, with the
+earlier replies folded below. The <strong>activity ribbon</strong> has a band of its own under a line across the
+card: one segment for each run of tool calls of one kind (yellow commands, green edits, blue
+lookups, purple subagents, red failures), wider for longer runs; click a segment to open that call.</p>
 <p><strong>The status line is empty inside Herdr</strong>, since the panel shows the same. Both status line scripts
 do this when <code>HC_TERMINAL_ID</code> is set; <code>CLAUDE_STATUSLINE=on</code> shows the line there anyway, and <code>off</code>
 hides it everywhere.</p>
@@ -2855,14 +2855,14 @@ time, and hovering the creature says how many tokens were read and how much of t
 A subscription is not billed this way, and Anthropic does not publish how tokens count against the 5
 hour and weekly limits; list price is the closest measure of one turn&rsquo;s share, since it weighs
 output, cache writes, cache reads and the model as they cost.</p>
-<p><strong>An open card</strong> is a tree: the Reply first, as the account of the turn, then Subagents, Commands,
-Files (grouped by folder), Explored (reads, searches, web) and Other. The lists start open; a long
-one shows its first and last rows (six for files), and <code>⋯ N more</code> shows the rest. Every row opens. A
-file shows the lines each edit changed, and its segments how large the change is, on one scale that
-fills at 1,000 lines, green for added and red for removed. The two arrows in the header open or
-close every turn, and the palette also has <strong>open the latest command and edit</strong>, <strong>open the latest
-subagent</strong> and <strong>the latest command&rsquo;s output in a window</strong> (bind <code>session-panel.latest</code>, <code>.subagent</code>
-or <code>.output</code> in <code>keys.json</code> for a key).</p>
+<p><strong>Under the ribbon an open card</strong> is a tree: Subagents, Commands, Files (grouped by folder),
+Explored (reads, searches, web) and Other. The lists start open; a long one shows its first and last
+rows (six for files), and <code>⋯ N more</code> shows the rest. Every row opens. A file shows the lines each
+edit changed, and its segments how large the change is, on one scale that fills at 1,000 lines,
+green for added and red for removed. The two arrows in the header open or close every turn, and the
+palette also has <strong>open the latest command and edit</strong>, <strong>open the latest subagent</strong> and <strong>the latest
+command&rsquo;s output in a window</strong> (bind <code>session-panel.latest</code>, <code>.subagent</code> or <code>.output</code> in <code>keys.json</code>
+for a key).</p>
 <p><strong>In Explored, a path is set off as code on its own ground</strong>, and a search as its pattern and where
 it looked. Regular expressions and globs are coloured by their parts, there and in commands: the
 pattern of <code>rg</code>, <code>grep</code>, <code>sed</code> and <code>Select-String</code>, and what follows <code>-match</code>, <code>-replace</code> or
