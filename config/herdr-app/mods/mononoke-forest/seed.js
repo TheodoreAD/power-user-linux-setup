@@ -13,7 +13,8 @@ const PIXEL = 3;
 
 const COLOURS = {
   dark: { h: "#8e9c8b", w: "#e6e4d0", e: "#1f2a23", s: "#7d9b68", l: "#678a58" },
-  light: { h: "#a3ad9e", w: "#f7f5e8", e: "#34443a", s: "#7d9b68", l: "#85a482" },
+  // Its hairs are darker than the pale trees behind it, or the head has no edge.
+  light: { h: "#66755f", w: "#fffdf2", e: "#2c3b31", s: "#5f7f4c", l: "#6c8f5f" },
 };
 
 // `h` is the halo of fine hairs, `w` the head, `s` the stem and `l` the leaves it stands on.

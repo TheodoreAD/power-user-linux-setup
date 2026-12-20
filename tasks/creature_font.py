@@ -25,7 +25,10 @@ _STATE_COLOURS = {
     "dark": ("#e5c07b", "#f0705f", "#76a8ff", "#80848c"),
     "light": ("#9a6700", "#c93c2c", "#2f6fe4", "#8a8d93"),
 }
-_CREAM = {"dark": "#f1ede0", "light": "#d6ccb0"}
+# On a pale sidebar the cream and a strong highlight vanish into the background, so both are
+# held back there.
+_CREAM = {"dark": "#f1ede0", "light": "#b5a47a"}
+_LIT = {"dark": 0.5, "light": 0.22}  # how far the lit side goes toward the light
 _LEAF = {"dark": "#7fae5e", "light": "#5f8f45"}
 
 _SIZE = 11
@@ -94,7 +97,7 @@ def _mix(colour: str, toward: str, amount: float) -> str:
 def colours(appearance: str, state: int) -> tuple[str, ...]:
     """One colour per layer: body, shade, lit side, cream, leaf. Shade leans cool, light warm."""
     body = _STATE_COLOURS[appearance][state]
-    shade, lit = _mix(body, "#151a38", 0.38), _mix(body, "#fff6d6", 0.5)
+    shade, lit = _mix(body, "#151a38", 0.38), _mix(body, "#fff6d6", _LIT[appearance])
     return body, shade, lit, _CREAM[appearance], _LEAF[appearance]
 
 
