@@ -4,7 +4,7 @@
 import { Editor, EditorState, h_flex, v_flex } from "gpui-base";
 import { div } from "gpui-kit";
 import { closeOverlay, theme } from "herdr";
-import { answer, codeFont, helper, icon, iconButton, KIND_ICON, kindColor } from "./ui.js";
+import { answer, codeFont, errorText, helper, icon, iconButton, KIND_ICON, kindColor } from "./ui.js";
 
 // What the dialog's one editor holds: the request, then what came back.
 function whole(d) {
@@ -21,7 +21,7 @@ export function openCallWindow(given, cx) {
     try {
       result = answer(await helper("call", "--id", given.session, "--call", given.call, "--full"));
     } catch (e) {
-      result = { message: String(e?.message ?? e) };
+      result = { message: errorText(e) };
     }
     const d = result.data?.calls?.[0];
     if (d) {

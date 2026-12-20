@@ -25,6 +25,7 @@ const ANIMATION = {
   idle: { ms: 550, steps: "0123" },
 };
 
+/** @param {string} text */
 function hash(text) {
   let n = 2166136261;
   for (const c of String(text)) n = Math.imul(n ^ c.charCodeAt(0), 16777619);
@@ -34,6 +35,7 @@ function hash(text) {
 // Spreads every input bit over the result. Without it the low bits, which pick the creature, depend
 // only on the low bits of what went in, so a salt could give no more than 8 different casts and
 // every eighth one would change nothing.
+/** @param {number} n */
 function mix(n) {
   n = Math.imul(n ^ (n >>> 16), 0x85ebca6b);
   n = Math.imul(n ^ (n >>> 13), 0xc2b2ae35);
@@ -43,6 +45,10 @@ function mix(n) {
 // The spirit for `who` (an agent's address, so it keeps the same one everywhere it shows) in
 // `status`, or null for a status that has none. Shaking the seed spirit in the sidebar forest
 // changes the salt, and with it everyone's creature.
+/**
+ * @param {string} who
+ * @param {string} status working, blocked, done or idle
+ */
 export function creature(who, status) {
   const state = STATES.indexOf(status);
   if (state < 0) return null;
@@ -51,7 +57,7 @@ export function creature(who, status) {
   const appearance = settings().dark ? 0 : 0x100;
   const first = 0xe000 + appearance + ((seed % CREATURES) * STATES.length + state) * FRAMES;
   // Each starts at its own step, so a list of them doesn't move as one.
-  const { ms, steps } = ANIMATION[status];
+  const { ms, steps } = ANIMATION[/** @type {keyof typeof ANIMATION} */ (status)];
   const start = (seed >>> 8) % steps.length;
   const sequence = [...steps.slice(start), ...steps.slice(0, start)].map(Number);
   const size = SIZE / settings().zoom;

@@ -4,6 +4,10 @@
 // No Herdr imports, so tests/unit/test_herdr_forest.py runs it under node.
 import { GROUND, places, ROWS } from "./scene.js";
 
+/** @typedef {import("./scene.js").Tree} Tree */
+/** @typedef {{ x: number, feet: number }} Spot An animal's middle and feet, in px from the forest's top left. */
+/** @typedef {{ x: number, y: number }} Centre The middle of a kodama, in the same px. */
+
 export const GAP = 24; // px between animals at about the same depth
 const SAME_DEPTH = 8; // feet no further apart than this are at the same depth
 const REACH = 26; // px a standing animal reaches up, so those this near in depth can hide each other
@@ -14,6 +18,12 @@ const EDGE = 14; // px from either end that an animal's middle keeps to
 // Where the kodama sit, one among the leaves of each tree (the middle of each, in px from the forest's
 // top left), inside `limit`. In the first tree, on the side away from its owl's branch; in the others,
 // in the smaller crown, away from the bird on the top, so neither covers an animal.
+/**
+ * @param {number} cols
+ * @param {number} pixel
+ * @param {number} limit
+ * @returns {Centre[]}
+ */
 export function kodamaSpots(cols, pixel, limit) {
   return places(cols)
     .trees.map((tree, i) =>
@@ -27,8 +37,21 @@ export function kodamaSpots(cols, pixel, limit) {
 // Each animal's middle (`x`) and feet (`feet`), in px from the forest's top left, for the names that
 // have a place. `limit` is how far right there is room, the seed spirit's side. `kodama` are the
 // spots from `kodamaSpots`, which the animals that choose their own place keep clear of.
+/**
+ * @param {string[]} names
+ * @param {number} cols
+ * @param {number} pixel
+ * @param {number} limit
+ * @param {Centre[]} [kodama]
+ * @returns {Record<string, Spot>}
+ */
 export function homes(names, cols, pixel, limit, kodama = []) {
   const found = places(cols);
+  /**
+   * @template T
+   * @param {T[]} list
+   * @param {(place: T) => number} x
+   */
   const inside = (list, x) => list.filter((place) => x(place) * pixel < limit - EDGE);
   const trees = inside(found.trees, (t) => t.x);
   const pools = inside(found.pools, (p) => p.x);
@@ -37,6 +60,7 @@ export function homes(names, cols, pixel, limit, kodama = []) {
   const floor = (GROUND + 1) * pixel; // feet on the moss, in front
   const rows = [floor, floor - BACK]; // and behind, where the pools do not reach
 
+  /** @type {Record<string, Spot>} */
   const spots = {};
   if (trees[0]) {
     const tree = trees[0];
@@ -53,17 +77,28 @@ export function homes(names, cols, pixel, limit, kodama = []) {
   if (stones[0]) spots.snail = { x: (stones[0].x + stones[0].width / 2) * pixel, feet: (GROUND - 1) * pixel + 2 };
 
   // Open water, with a little bank, is no place to stand but the frog's.
+  /** @param {number} x */
   const wet = (x) => found.pools.some((p) => x > p.x * pixel - 6 && x < (p.x + p.length) * pixel + 6);
   // A kodama's feet are the bottom of its 12 px (kodama.js), six below its middle.
   const taken = [...Object.values(spots), ...kodama.map((k) => ({ x: k.x, feet: k.y + 6 }))];
+  /** @param {number} depth */
   const apart = (depth) => (depth < SAME_DEPTH ? GAP : depth < REACH ? PARTLY : 0);
+  /**
+   * @param {number} x
+   * @param {number} feet
+   */
   const free = (x, feet) =>
     x >= EDGE &&
     x <= limit - EDGE &&
     (feet !== floor || !wet(x)) &&
     taken.every((o) => Math.abs(o.x - x) >= apart(Math.abs(o.feet - feet)));
+  /**
+   * @param {Tree | undefined} tree
+   * @param {number} aside
+   */
   const tx = (tree, aside) => (tree ? tree.x * pixel + aside : null);
   // What each of the rest would like to stand beside, in px, tried in this order.
+  /** @type {Record<string, number>} */
   const wanted = {
     fox: tx(trees[0], 30) ?? 40,
     mushroom: patches[0] ? (patches[0].at + 7) * pixel : 150,

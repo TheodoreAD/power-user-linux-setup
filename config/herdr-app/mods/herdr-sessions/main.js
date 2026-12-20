@@ -162,7 +162,7 @@ export default class HerdrSessions extends View {
     run("herdr-sessions.restore-now");
   }
 
-  render(cx) {
+  render(_cx) {
     const t = theme();
     const p = props() ?? {};
     if (p.dialog) return this.dialog(t, p);

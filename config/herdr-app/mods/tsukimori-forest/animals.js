@@ -27,6 +27,11 @@ export const SIZE = 30;
 export const ART = 15;
 const FRAMES = 4;
 
+/**
+ * @param {number} index which animal, in NAMES
+ * @param {number} level how stirred it is, an index into MOODS
+ * @param {boolean} dark
+ */
 export function animal(index, level, dark) {
   const { state, ms, steps } = MOODS[level];
   const first = 0xe000 + (dark ? 0x200 : 0x300) + (index * 4 + state) * FRAMES;

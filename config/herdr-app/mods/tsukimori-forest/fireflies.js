@@ -12,9 +12,20 @@ const PIXEL = 3;
 const HALO = 3 * PIXEL; // the halo's box, around the one pixel of light
 const FAINT = 0.15; // how dim a firefly gets, and the halo's strength at its brightest
 
+/**
+ * A number from low to high, fixed by index and salt.
+ * @param {number} index
+ * @param {number} salt
+ * @param {number} low
+ * @param {number} high
+ */
 const between = (index, salt, low, high) => low + chance(index, salt) * (high - low);
 
 // `list` is `places(cols).fireflies`: `{ x, y, index }` in scene pixels. `colour` is the palette's spark.
+/**
+ * @param {import("./scene.js").Firefly[]} list
+ * @param {import("herdr").HexColour} colour
+ */
 export function fireflies(list, colour) {
   return list.map(({ x, y, index }) => {
     const reach = between(index, 40, 5, 9); // px it wanders sideways, each way

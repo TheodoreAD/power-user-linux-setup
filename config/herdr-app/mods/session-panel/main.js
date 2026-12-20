@@ -33,7 +33,7 @@ import {
 } from "herdr";
 import { callWindowView, openCallWindow } from "./views/call-window.js";
 import { timelineView } from "./views/timeline.js";
-import { answer, helper } from "./views/ui.js";
+import { answer, errorText, helper } from "./views/ui.js";
 
 const CHECK_MS = 1500; // how often to look for a changed focus, which is cheap
 const REFRESH_MS = 4000; // how often to read the transcript again while the timeline is shown
@@ -199,7 +199,7 @@ export default class SessionPanel extends View {
       try {
         result = answer(await helper("session", "--pid", String(terminal.pid), "--limit", String(limit), ...known));
       } catch (e) {
-        result = { message: String(e?.message ?? e) };
+        result = { message: errorText(e) };
       }
       this.busy = false;
       if (this.terminal === address) {
@@ -234,7 +234,7 @@ export default class SessionPanel extends View {
       try {
         result = answer(await helper("plans", "--cwd", cwd));
       } catch (e) {
-        result = { message: String(e?.message ?? e) };
+        result = { message: errorText(e) };
       }
       this.plansBusy = false;
       if (this.plansFor === cwd) {
@@ -322,7 +322,7 @@ export default class SessionPanel extends View {
       try {
         result = answer(await helper("call", "--id", session, ...wanted.flatMap((call) => ["--call", call.id])));
       } catch (e) {
-        result = { message: String(e?.message ?? e) };
+        result = { message: errorText(e) };
       }
       const found = new Map((result.data?.calls ?? []).map((d) => [d.id, d]));
       for (const call of wanted) {
@@ -485,7 +485,7 @@ export default class SessionPanel extends View {
         const r = await exec("hc", ["send", address, text], { timeout: 30_000 });
         if (r.code !== 0) failed = failure(r);
       } catch (e) {
-        failed = String(e?.message ?? e);
+        failed = errorText(e);
       }
       if (failed) notify({ title: "Plan not started", body: failed, level: "warning" });
       else

@@ -11,11 +11,11 @@ export const DRIFT_MS = 500;
 
 const PIXEL = 3;
 
-const COLOURS = {
+const COLOURS = /** @satisfies {Record<"dark" | "light", Record<string, import("herdr").HexColour>>} */ ({
   dark: { h: "#8e9c8b", w: "#e6e4d0", e: "#1f2a23", s: "#7d9b68", l: "#678a58" },
   // Its hairs are darker than the pale trees behind it, or the head has no edge.
   light: { h: "#66755f", w: "#fffdf2", e: "#2c3b31", s: "#5f7f4c", l: "#6c8f5f" },
-};
+});
 
 // `h` is the halo of fine hairs, `w` the head, `s` the stem and `l` the leaves it stands on. Small on
 // purpose: a little nearer than the trees and about two fifths as tall.
@@ -41,6 +41,12 @@ const FLIGHT = [
   [-3, -30],
 ];
 
+/**
+ * @param {string[]} rows
+ * @param {number} top
+ * @param {Record<string, import("herdr").HexColour>} colours
+ * @param {string} key
+ */
 function pixels(rows, top, colours, key) {
   return rows.flatMap((row, y) =>
     [...row].flatMap((mark, x) =>
@@ -61,6 +67,10 @@ function pixels(rows, top, colours, key) {
 }
 
 // `pose` is null at rest, else "burst" or "drift".
+/**
+ * @param {"burst" | "drift" | null} pose
+ * @param {boolean} dark
+ */
 export function seedSpirit(pose, dark) {
   const colours = COLOURS[dark ? "dark" : "light"];
   const out = pose !== null;
@@ -104,6 +114,7 @@ export function seedSpirit(pose, dark) {
     const drift = pose === "drift" ? 1.35 : 1;
     const x = WIDTH / 2 - 1.5 + (out ? dx * drift : 0);
     const y = 3 * PIXEL + (out ? dy * drift : 0);
+    /** @type {import("gpui-shell").TransitionPolicy} */
     const flight = { duration: pose === "drift" ? DRIFT_MS : BURST_MS - 90, easing: "ease-out" };
     return div()
       .id(`seed-${i}`)

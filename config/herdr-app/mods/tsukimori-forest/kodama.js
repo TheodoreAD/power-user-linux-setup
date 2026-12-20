@@ -10,6 +10,8 @@ export const FLARE_MS = 800; // how long a clicked one stays lit
 const MARGIN = 4; // px around it that also take a click: it is small
 const PIXEL = 2; // smaller than the scene's 3: a kodama is 10 px wide and 12 tall (habitats.js knows)
 
+/** @typedef {Record<string, import("herdr").HexColour>} Look */
+/** @type {Record<"dark" | "light", Look>} */
 const COLOURS = {
   dark: { w: "#e4ecd6", e: "#1f2a23", halo: "#d6e6c0" },
   light: { w: "#fbfcef", e: "#2c3b31", halo: "#fff3b8" },
@@ -22,8 +24,19 @@ export const HEIGHT = BODY.length * PIXEL;
 const HALO = 2 * WIDTH; // the glow's outer ring, around the body
 const FLARE = 2.4 * WIDTH; // and the flare's, when clicked
 
+/**
+ * A number from low to high, fixed by index and salt.
+ * @param {number} index
+ * @param {number} salt
+ * @param {number} low
+ * @param {number} high
+ */
 const between = (index, salt, low, high) => low + chance(index, salt) * (high - low);
 
+/**
+ * @param {Look} colours
+ * @param {string} id
+ */
 function pixels(colours, id) {
   return BODY.flatMap((row, y) =>
     [...row].flatMap((mark, x) =>
@@ -43,6 +56,11 @@ function pixels(colours, id) {
   );
 }
 
+/**
+ * @param {string} id
+ * @param {number} size
+ * @param {Look} colours
+ */
 const ring = (id, size, colours) =>
   div()
     .id(id)
@@ -55,9 +73,17 @@ const ring = (id, size, colours) =>
     .bg(colours.halo);
 
 // An element the size of the body, in the same place, for the layers to move separately.
+/** @param {string} id */
 const layer = (id) => div().id(id).absolute().left(0).top(0).w(WIDTH).h(HEIGHT);
 
 // One kodama, its middle at `spot` (px in the forest). `lit` is whether it was just clicked.
+/**
+ * @param {number} index
+ * @param {import("./habitats.js").Centre} spot
+ * @param {boolean} lit
+ * @param {boolean} dark
+ * @param {Parameters<import("gpui-kit").Element["on_click"]>[0]} onClick
+ */
 export function kodama(index, spot, lit, dark, onClick) {
   const colours = COLOURS[dark ? "dark" : "light"];
   const id = `kodama-${index}`;

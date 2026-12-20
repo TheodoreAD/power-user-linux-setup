@@ -82,11 +82,14 @@ function token(t, [role, text]) {
 }
 
 // A space at the edge of a piece would be dropped: spaces are part of a pattern.
+/** @typedef {[role: string, text: string]} Piece */
+/** @param {Piece} piece @returns {Piece} */
 const solid = ([role, text]) => [role, text.replaceAll(" ", "\u00a0")];
 const isPattern = (word) => word.some(([role]) => role.startsWith("rx"));
 // A pattern wraps between its pieces, none of which gives way, so a long run of letters is
 // cut into pieces of its own.
 const PIECE = 32;
+/** @param {Piece} piece @returns {Piece[]} */
 const cut = ([role, text]) =>
   text.length <= PIECE ? [[role, text]] : text.match(/.{1,32}/g).map((part) => [role, part]);
 const patternPieces = (t, pieces) => pieces.flatMap(cut).map((piece) => token(t, solid(piece)).flex_none());

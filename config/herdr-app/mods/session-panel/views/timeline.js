@@ -4,7 +4,7 @@
 
 import { h_flex, TextView, v_flex } from "gpui-base";
 import { div } from "gpui-kit";
-import { agents, theme } from "herdr";
+import { agents } from "herdr";
 import { AFTER_GLYPH, fact, glyph, monoFont } from "./glyphs.js";
 import { codeChip, languageTag, scriptView, toggle } from "./script.js";
 import { creatureFor, sprig } from "./sprigs.js";
@@ -135,7 +135,7 @@ function spentCreature(turn) {
 
 // What separates a turn from the one before it, and says what it was: its creature, when it began,
 // what it cost, what it did, and how long nothing happened before it.
-function delimiter(panel, t, turn, older, running) {
+function delimiter(_panel, t, turn, older, running) {
   const idle = older?.start != null && turn.start != null ? turn.start - (older.start + (older.seconds ?? 0)) : 0;
   return h_flex()
     .px(14)
@@ -618,9 +618,9 @@ function lineCounts(t, added, removed) {
 // green and red segments are the shares of added and removed lines.
 function changeBar(t, key, added, removed) {
   const lines = added + removed;
-  const sides = (added > 0) + (removed > 0);
+  const sides = Number(added > 0) + Number(removed > 0);
   const filled = lines ? Math.max(sides, Math.round(SEGMENTS * Math.min(1, lines / FULL_CHANGE) ** 0.4)) : 0;
-  const red = removed ? Math.min(filled - (added > 0), Math.max(1, Math.round((filled * removed) / lines))) : 0;
+  const red = removed ? Math.min(filled - Number(added > 0), Math.max(1, Math.round((filled * removed) / lines))) : 0;
   const green = filled - red;
   return h_flex()
     .id(key)

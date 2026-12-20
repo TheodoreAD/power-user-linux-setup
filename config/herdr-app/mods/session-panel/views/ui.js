@@ -6,6 +6,10 @@ import { appHome, exec, settings } from "herdr";
 
 export const codeFont = () => settings().font_family ?? "JetBrains Mono";
 
+// What a caught value says: an Error's message, or whatever else was thrown, as text.
+/** @param {unknown} e */
+export const errorText = (e) => String(/** @type {{ message?: unknown } | null | undefined} */ (e)?.message ?? e);
+
 // uv picks a Python of at least the helper's floor on every OS. A bare `python` won't do: on
 // Windows it can be a PowerShell shim, which exec cannot start.
 export function helper(...args) {
