@@ -47,13 +47,25 @@ _SESSION = [
 ]
 
 
+# One turn with more of everything than a list shows at once.
+_BUSY = [
+    _prompt("busy", 1),
+    _record(
+        "assistant", 2, *(_tool("Bash", f"c{n}", command=f"echo {n}", description=f"Step {n:02d}") for n in range(12))
+    ),
+    _record("assistant", 3, *(_tool("Write", f"w{n}", file_path=f"/w/f{n:02d}.py", content="x") for n in range(10))),
+    _record("assistant", 4, *(_tool("Read", f"r{n}", file_path=f"/w/r{n:02d}.md") for n in range(9))),
+]
+
+
 @pytest.fixture
-def panel(tmp_path):
-    """Run steps on a mod showing the made-up session, with a home folder of its own."""
+def panel(tmp_path, request):
+    """Run steps on a mod showing a made-up session, with a home folder of its own."""
+    records = getattr(request, "param", _SESSION)
     home = tmp_path / "home"
     transcript = home / ".claude" / "projects" / "w" / "s1.jsonl"
     transcript.parent.mkdir(parents=True)
-    _ = transcript.write_text("".join(json.dumps(r) + "\n" for r in _SESSION), encoding="utf-8")
+    _ = transcript.write_text("".join(json.dumps(r) + "\n" for r in records), encoding="utf-8")
     env = {"HOME": str(home), "USERPROFILE": str(home), "XDG_CACHE_HOME": str(home / ".cache")}
     runs: list[int] = []
 
@@ -79,8 +91,37 @@ def test_the_newest_turn_is_open_as_a_tree_and_the_older_one_closed(panel):
     assert "Explored 1" in shown
     assert "All **done**." in shown
     assert "first thing" in shown
+    assert "README.md" in shown
     assert "List the folder" not in shown  # inside the closed turn
-    assert "README.md" not in shown  # inside the closed section
+    assert "⋯" not in shown  # nothing to shorten in lists this short
+
+
+@pytest.mark.parametrize("panel", [_BUSY], indirect=True)
+def test_a_long_list_is_open_but_shortened_until_its_ellipsis_is_clicked(panel):
+    screen = panel(_SHOW, {"click": "more-"}, _SHOW, {"click": "less-"}, _SHOW)
+    short, long, again = screen["outlines"]
+
+    assert [n for n in range(12) if f"Step {n:02d}" in short] == [0, 1, 2, 9, 10, 11]
+    assert [n for n in range(10) if f"f{n:02d}.py" in short] == [0, 1, 2, 3, 4, 5]
+    assert [n for n in range(9) if f"r{n:02d}.md" in short] == [0, 1, 2, 6, 7, 8]
+    assert "⋯ 6 more" in short  # the commands
+    assert "⋯ 4 more" in short  # the files
+    assert "⋯ 3 more" in short  # what was explored
+    assert all(f"Step {n:02d}" in long for n in range(12))
+    assert "fewer" in long
+    assert again == short
+
+
+@pytest.mark.parametrize("panel", [_BUSY], indirect=True)
+def test_a_call_opened_from_the_strip_shows_in_its_shortened_list(panel):
+    """Its neighbours stay behind the ellipses: opening one call doesn't unfold the whole list."""
+    ids = panel(_SHOW)["ids"]
+    first_command = next(i for i in ids if i.startswith("run-"))
+
+    (shown,) = panel({"click": first_command}, _SHOW)["outlines"]
+
+    assert "echo 0" in shown
+    assert "Step 05" not in shown
 
 
 def test_a_command_opens_to_its_text_and_the_start_of_its_output_and_offers_the_rest(panel):

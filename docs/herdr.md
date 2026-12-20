@@ -150,11 +150,12 @@ runs; click a segment to open that call. The thin bar at the foot of the card is
 beside the heaviest turn shown: cache read, cache write, new input, output.
 
 **An open card** is a tree: Commands, Files (grouped by folder), Explored (reads, searches, web),
-Subagents, Other and the Reply. Every row opens. A command shows what was run and the start of its
-output, with buttons to copy either and to open the whole output in a window with selection; a file
-shows the lines each edit changed. The two arrows in the header open or close every turn, and the
-palette also has **open the latest command and edit** and **the latest command's output in a
-window** (bind `session-panel.latest` or `.output` in `keys.json` for a key).
+Subagents, Other and the Reply. The lists start open; a long one shows its first and last rows (six
+for files), and `⋯ N more` shows the rest. Every row opens. A command shows what was run and the
+start of its output, with buttons to copy either and to open the whole output in a window with
+selection; a file shows the lines each edit changed. The two arrows in the header open or close
+every turn, and the palette also has **open the latest command and edit** and **the latest command's
+output in a window** (bind `session-panel.latest` or `.output` in `keys.json` for a key).
 
 "In" is everything the model read, most of it usually from the cache. The counts are what the API
 reported to Claude Code, so a call it does not record, such as writing a compaction summary, is

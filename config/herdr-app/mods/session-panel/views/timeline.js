@@ -8,7 +8,10 @@ import { creature } from "./creature.js";
 import { sprig } from "./sprigs.js";
 import { clock, codeFont, compact, day, duration, hash, icon, iconButton, input, KIND_ICON, kindColor, stat, tint, total } from "./ui.js";
 
-const SHOWN_ROWS = 8; // rows of one section before "+N more"
+// A long list shows its first and last rows, and an open one wherever it is, with `⋯` for the rest.
+const HEAD_ROWS = 3;
+const TAIL_ROWS = 3;
+const FILE_ROWS = 6; // files are in folder order, so there is no newest end to keep
 const INLINE_LINES = 14; // lines of an output shown in place; the dialog has the rest
 const INLINE_ASKED = 8; // and of what was asked: a script would otherwise bury what it printed
 const INLINE_CHARS = 420; // the same for one very long line, which wraps into many
@@ -17,11 +20,11 @@ const IDLE_GAP = 120; // seconds between two turns worth saying
 const STRIP_RUNS = 60; // the newest runs of tool calls drawn in one strip
 
 const SECTIONS = [
-  { key: "shell", title: "Commands", icon: "terminal", kinds: ["shell"], open: true },
-  { key: "files", title: "Files", icon: "folder", kinds: ["edit"], open: true },
-  { key: "look", title: "Explored", icon: "search", kinds: ["read", "search", "web"], open: false },
-  { key: "agent", title: "Subagents", icon: "agent", kinds: ["agent"], open: true },
-  { key: "other", title: "Other", icon: "other", kinds: ["ask", "other"], open: false },
+  { key: "shell", title: "Commands", icon: "terminal", kinds: ["shell"] },
+  { key: "files", title: "Files", icon: "folder", kinds: ["edit"] },
+  { key: "look", title: "Explored", icon: "search", kinds: ["read", "search", "web"] },
+  { key: "agent", title: "Subagents", icon: "agent", kinds: ["agent"] },
+  { key: "other", title: "Other", icon: "other", kinds: ["ask", "other"] },
 ];
 const sectionOf = (kind) => SECTIONS.find((s) => s.kinds.includes(kind));
 
@@ -297,7 +300,7 @@ function tree(panel, t, turn) {
     const count = section.key === "files" ? turn.files.length + calls.length : calls.length;
     if (!count) continue;
     const key = `${turn.id}:${section.key}`;
-    const open = panel.isOpen(key, section.open);
+    const open = panel.isOpen(key, true);
     body.child(
       row(`sec-${key}`, t, {
         open,
@@ -308,25 +311,18 @@ function tree(panel, t, turn) {
       }),
     );
     if (!open) continue;
+    const allKey = `${turn.id}:all-${section.key}`;
     if (section.key === "files") {
-      body.child(branch(t, [...folders(panel, t, turn), ...calls.map((c) => callNode(panel, t, c))]));
+      const files = [...turn.files].sort((a, b) => folderOf(a.path).localeCompare(folderOf(b.path)) || a.path.localeCompare(b.path));
+      const keep = visible(files, FILE_ROWS, 0, (f) => panel.isOpen(`${turn.id}:file:${f.path}`, false));
+      const all = panel.isOpen(allKey, false);
+      const nodes = [...folders(panel, t, turn, files.filter((_f, i) => all || keep[i])), ...calls.map((c) => callNode(panel, t, c))];
+      const hidden = keep.filter((k) => !k).length;
+      if (hidden) nodes.push(all ? fewer(panel, t, allKey) : more(panel, t, allKey, 0, hidden));
+      body.child(branch(t, nodes));
       continue;
     }
-    const allKey = `${turn.id}:all-${section.key}`;
-    const all = panel.isOpen(allKey, false);
-    const shown = all ? calls : calls.slice(0, SHOWN_ROWS);
-    const nodes = shown.map((c) => callNode(panel, t, c));
-    if (calls.length > shown.length) {
-      nodes.push(
-        row(`more-${allKey}`, t, {
-          name: "unfold",
-          color: t.dim,
-          main: div().text_color(t.dim).child(`${calls.length - shown.length} more`),
-          onClick: (cx) => panel.toggle(allKey, false, cx),
-        }),
-      );
-    }
-    body.child(branch(t, nodes));
+    body.child(branch(t, truncated(panel, t, allKey, calls, (c) => callNode(panel, t, c))));
   }
   if (turn.reply) {
     const key = `${turn.id}:reply`;
@@ -347,17 +343,67 @@ function tree(panel, t, turn) {
   return body;
 }
 
-// The changed files under their folders.
-function folders(panel, t, turn) {
+// Which rows a shortened list keeps. A gap of a single row is kept too: its `⋯` would take as much
+// room as the row.
+function visible(items, head, tail, isOpen) {
+  const keep = items.map((item, i) => i < head || i >= items.length - tail || isOpen(item));
+  return keep.map((kept, i) => kept || (keep[i - 1] !== false && keep[i + 1] !== false));
+}
+
+function ellipsis(t, key, mark, label, onClick) {
+  return h_flex()
+    .id(key)
+    .h(18)
+    .pl(20)
+    .gap(6)
+    .items_center()
+    .rounded(5)
+    .cursor_pointer()
+    .hover((s) => s.bg(t.hover))
+    .text_size(11)
+    .text_color(t.dim)
+    .on_click((_e, cx) => onClick(cx))
+    .child(mark)
+    .child(label);
+}
+
+const more = (panel, t, allKey, n, hidden) => ellipsis(t, `more-${allKey}-${n}`, "⋯", `${hidden} more`, (cx) => panel.toggle(allKey, false, cx));
+const fewer = (panel, t, allKey) => ellipsis(t, `less-${allKey}`, "⌃", "fewer", (cx) => panel.toggle(allKey, true, cx));
+
+// The rows of a list of calls: all of them once asked for, else its two ends and what is open.
+function truncated(panel, t, allKey, calls, draw) {
+  const keep = visible(calls, HEAD_ROWS, TAIL_ROWS, (call) => panel.isOpen(call.id, false));
+  const all = panel.isOpen(allKey, false);
+  const nodes = [];
+  let hidden = 0;
+  let gaps = 0;
+  const close = () => {
+    if (hidden) nodes.push(more(panel, t, allKey, gaps++, hidden));
+    hidden = 0;
+  };
+  calls.forEach((call, i) => {
+    if (all || keep[i]) {
+      close();
+      nodes.push(draw(call));
+    } else hidden += 1;
+  });
+  close();
+  if (all && keep.includes(false)) nodes.push(fewer(panel, t, allKey));
+  return nodes;
+}
+
+const folderOf = (path) => path.slice(0, Math.max(0, path.lastIndexOf("/")));
+
+// These changed files under their folders.
+function folders(panel, t, turn, shown) {
   const grouped = new Map();
-  for (const f of turn.files) {
-    const cut = f.path.lastIndexOf("/");
-    const folder = cut < 0 ? "" : f.path.slice(0, cut);
+  for (const f of shown) {
+    const folder = folderOf(f.path);
     if (!grouped.has(folder)) grouped.set(folder, []);
-    grouped.get(folder).push({ ...f, name: f.path.slice(cut + 1) });
+    grouped.get(folder).push({ ...f, name: f.path.slice(f.path.lastIndexOf("/") + 1) });
   }
   const nodes = [];
-  for (const [folder, files] of [...grouped].sort(([a], [b]) => a.localeCompare(b))) {
+  for (const [folder, files] of grouped) {
     const rows = files.map((f) => fileNode(panel, t, turn, f));
     if (!folder) {
       nodes.push(...rows);

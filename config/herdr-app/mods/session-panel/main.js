@@ -229,7 +229,6 @@ export default class SessionPanel extends View {
   reveal(turn, section, call, cx) {
     this.open.set(turn.id, true);
     this.open.set(`${turn.id}:${section}`, true);
-    this.open.set(`${turn.id}:all-${section}`, true);
     if (call.kind === "edit" && !call.failed) {
       const file = turn.files.find((f) => f.calls.includes(call.id));
       if (file) {
