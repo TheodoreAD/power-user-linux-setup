@@ -1058,10 +1058,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#two-local-edits-made-on-a-fresh-copy-only" class="md-nav__link">
+  <a href="#one-local-edit-made-on-a-fresh-copy-only" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Two local edits, made on a fresh copy only
+        One local edit, made on a fresh copy only
       </span>
     </span>
   </a>
@@ -2521,10 +2521,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#two-local-edits-made-on-a-fresh-copy-only" class="md-nav__link">
+  <a href="#one-local-edit-made-on-a-fresh-copy-only" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Two local edits, made on a fresh copy only
+        One local edit, made on a fresh copy only
       </span>
     </span>
   </a>
@@ -2941,13 +2941,14 @@ Issues slot. Better Alerts is skipped: not reviewed, and its notifications use L
 <div class="language-shell highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>inv<span class="w"> </span>herdr.install-mods
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>herdr-app<span class="w"> </span><span class="k">do</span><span class="w"> </span>layout.switch<span class="w"> </span><span class="s1">&#39;{&quot;name&quot;:&quot;estro&quot;}&#39;</span>
 </span></code></pre></div>
-<p><code>tasks/herdr.py</code> clones each upstream source at the commit security-reviewed on 2026-11-23, never a
-branch: <code>munza/herdr-mods</code> at <code>1abf4870</code> (2026-11-19, Apache-2.0) and <code>jankeesvw/herdr-issues</code> at
-<code>15ffaad0</code> (2026-11-03). Bump a pin only after reviewing the diff. An upstream mod already installed
-is left alone (delete its folder to reinstall it), except that the patches in <code>tasks/herdr.py</code>&rsquo;s
-<code>_ADDED_PATCHES</code> are added where missing; this repo&rsquo;s own mods are updated on every run. The layout
-is seeded: a machine that has it keeps its copy, so delete <code>layouts/estro.json</code> and re-run to take a
-newer one. Branch PR&rsquo;s Go helper is built with <code>GOTOOLCHAIN=local</code>.</p>
+<p><code>tasks/herdr.py</code> clones each upstream source at a security-reviewed commit, never a branch:
+<code>munza/herdr-mods</code> at <code>35425e69</code> (2026-11-26, Apache-2.0, reviewed 2026-12-20) and
+<code>jankeesvw/herdr-issues</code> at <code>15ffaad0</code> (2026-11-03). Bump a pin only after reviewing the diff. An
+upstream mod already installed is left alone (delete its folder to reinstall it), except that the
+patches in <code>tasks/herdr.py</code>&rsquo;s <code>_ADDED_PATCHES</code> are added where missing; this repo&rsquo;s own mods are
+updated on every run. The layout is seeded: a machine that has it keeps its copy, so delete
+<code>layouts/estro.json</code> and re-run to take a newer one. Branch PR&rsquo;s Go helper is built with
+<code>GOTOOLCHAIN=local</code>.</p>
 <table>
 <thead>
 <tr>
@@ -2970,7 +2971,7 @@ newer one. Branch PR&rsquo;s Go helper is built with <code>GOTOOLCHAIN=local</co
 <tr>
 <td><strong>better-files</strong></td>
 <td>File browser, Markdown preview, hand a file to an agent</td>
-<td><strong>Quoting bug on Windows, unpatched</strong> (below). Markdown previews load remote images</td>
+<td>Safe, minor: Markdown previews load remote pictures (below)</td>
 </tr>
 <tr>
 <td><strong>better-changes</strong></td>
@@ -3008,32 +3009,21 @@ newer one. Branch PR&rsquo;s Go helper is built with <code>GOTOOLCHAIN=local</co
 purpose: once <code>keys.json</code> is edited, Herdr treats the whole file as yours and stops adding new
 default shortcuts on updates. Everything works from the toolbar. <code>Ctrl+Shift+L</code> switches back to the
 <code>main</code> layout.</p>
-<h3 id="two-local-edits-made-on-a-fresh-copy-only">Two local edits, made on a fresh copy only</h3>
+<h3 id="one-local-edit-made-on-a-fresh-copy-only">One local edit, made on a fresh copy only</h3>
 <ul>
-<li><strong>Better Tabs follows the session&rsquo;s title</strong>
-  (<code>config/herdr-app/patches/better-tabs-launch-names.patch</code>). Better Tabs names a tab after what
-  runs in it: for Claude Code, the terminal title, which is the session&rsquo;s topic or its <code>/rename</code>
-  name. Tabs started from the <strong>+</strong> menu never got it: the menu names the tab &ldquo;Claude Code&rdquo;, the
-  pane still reports the shell on Better Tabs&rsquo; first look, and the name then matched nothing the
-  pane could give, so Better Tabs took it for one you typed. The patch treats a tab name equal to a
-  startable agent&rsquo;s name as Herdr&rsquo;s own. A name you type is still kept. A tab already stuck on a
-  name: rename it to nothing (<code>F2</code>, clear, Enter).</li>
 <li><strong>Better Changes shows 100 files</strong>, not 1000. The panel draws every row at once and Herdr cuts off
   slow renders, so a repo with a few hundred changed files hangs it (&ldquo;This view could not be
   re-rendered&rdquo;). The header still counts all changes. Mod settings → Better Changes changes it.</li>
 </ul>
 <h3 id="known-issues-deliberately-left-alone">Known issues, deliberately left alone</h3>
 <ul>
-<li><strong>Better Files quoting bug (Windows).</strong> It runs PowerShell with file names inside single quotes
-  and only escapes <code>'</code> (<code>files/shell.js:6</code>). PowerShell also treats typographic quotes (<code>’</code>, <code>‘</code>) as
-  quotes, so a file named like <code>x’;Start-Process calc;’</code> runs code when you expand its folder or
-  open it in the Files panel. The same bug is in Better Config, on mod folder names only. Not
-  patched: only own repos are opened, and a local patch would be lost on every re-copy. Avoid
-  expanding dependency folders and downloaded archives in the Files panel. On Linux, file names
-  reach the shell as separate arguments, so it doesn&rsquo;t apply there, but Better Files&rsquo; open, reveal
-  and editor-detection actions fail on Linux: <code>files/shell.js</code> has a branch for Windows only, and
-  everything else gets the macOS commands (<code>open</code>, <code>open -R</code>, <code>open -b</code>, <code>mdfind</code>). Read from the
-  code at the pinned commit; not yet tried in the Linux app.</li>
+<li><strong>Better Config quoting bug (Windows).</strong> It runs PowerShell with paths inside single quotes and
+  only escapes <code>'</code> (<code>shell.js:10</code>), while PowerShell also treats typographic quotes as quotes. The
+  paths are mod folders under your own profile, so it takes a profile path with such a quote. Better
+  Files had the same bug on file names; the current pin fixes it.</li>
+<li><strong>Better Files fetches a Markdown file&rsquo;s remote pictures</strong> when you preview it, which is the
+  default. A repository&rsquo;s README can so learn that you opened it. Its <code>markdown</code> setting set to
+  <code>code</code> opens files as text.</li>
 <li><strong>jankeesvw issues: remote images don&rsquo;t load on Windows.</strong> The mod expects
   <code>C:/Program Files/Git/bin/sh.exe</code>, which scoop&rsquo;s git doesn&rsquo;t have. Left as is: loading them would
   act as a tracking pixel.</li>
