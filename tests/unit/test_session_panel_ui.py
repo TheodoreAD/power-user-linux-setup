@@ -255,3 +255,9 @@ def test_a_turns_subagents_come_before_its_commands(panel):
     (shown,) = panel(_SHOW)["outlines"]
 
     assert shown.index("Subagents 1") < shown.index("Commands 1")
+
+
+def test_a_turns_reply_comes_before_its_details(panel):
+    (shown,) = panel(_SHOW)["outlines"]
+
+    assert shown.index("All **done**.") < shown.index("Commands 1")

@@ -295,6 +295,23 @@ const badge = (t, text) => div().flex_none().px(5).rounded(7).bg(t.raised).text_
 
 function tree(panel, t, turn) {
   const body = v_flex().px(8).py(6).text_size(12).border_t(1).border_color(t.border).min_w(0);
+  // The reply first: it is the account of the turn, and the rest is its detail.
+  if (turn.reply) {
+    const key = `${turn.id}:reply`;
+    const open = panel.isOpen(key, true);
+    body.child(
+      row(`sec-${key}`, t, {
+        open,
+        name: "reply",
+        color: t.muted,
+        main: open ? div().font_medium().child("Reply") : div().flex_1().min_w(0).truncate().text_color(t.muted).child(turn.reply.split("\n")[0]),
+        onClick: (cx) => panel.toggle(key, open, cx),
+      }),
+    );
+    if (open) {
+      body.child(branch(t, [div().id(`reply-${turn.id}`).py(2).min_w(0).child(TextView.markdown(`md-${turn.id}`, turn.reply).w_full().min_w(0).scrollable(false).selectable(true))]));
+    }
+  }
   for (const section of SECTIONS) {
     let calls = turn.calls.filter((c) => section.kinds.includes(c.kind));
     // A file that was changed has its row from the turn's file list; only failed edits need one here.
@@ -325,22 +342,6 @@ function tree(panel, t, turn) {
       continue;
     }
     body.child(branch(t, truncated(panel, t, allKey, calls, (c) => callNode(panel, t, c))));
-  }
-  if (turn.reply) {
-    const key = `${turn.id}:reply`;
-    const open = panel.isOpen(key, true);
-    body.child(
-      row(`sec-${key}`, t, {
-        open,
-        name: "reply",
-        color: t.muted,
-        main: open ? div().font_medium().child("Reply") : div().flex_1().min_w(0).truncate().text_color(t.muted).child(turn.reply.split("\n")[0]),
-        onClick: (cx) => panel.toggle(key, open, cx),
-      }),
-    );
-    if (open) {
-      body.child(branch(t, [div().id(`reply-${turn.id}`).py(2).min_w(0).child(TextView.markdown(`md-${turn.id}`, turn.reply).w_full().min_w(0).scrollable(false).selectable(true))]));
-    }
   }
   return body;
 }

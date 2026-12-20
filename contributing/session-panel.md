@@ -67,7 +67,9 @@ only as a nice to have that leaves the theme's major colours alone.
   taken from the commands this repo's sessions really ran.
 - **A script tag means the command runs one**: an interpreter or a script file in command position,
   or given to a launcher or `&`. `git add x.py` and `rg python` have none.
-- **Subagents come first in a turn** (the user, 2026-12-20: "the subagents should be at the top").
+- **A turn's order is the reply, then subagents, then the rest** (the user, 2026-12-20: "the
+  subagents should be at the top"; and the replies "should be the first thing before the details,
+  like subagents and commands and files, since that's the record of what's actually going on").
 - **The mod's own icons** (`icons/`), not a Nerd Font: the panel then needs no particular font.
 - **The mononoke share is small**: the sprig between turns and the agent's spirit in the header.
 
