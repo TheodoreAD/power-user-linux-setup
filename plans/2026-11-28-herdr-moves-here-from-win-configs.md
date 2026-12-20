@@ -30,9 +30,9 @@ stated: "in the end most things from win configs need to go to that project anyw
   `zoom: 1.2`, which `setup.toml` leaves out on purpose. This repo's Herdr commits (`e69d88a`,
   `d583d9f`, 2026-11-27) are already reflected in win-configs' `herdr/README.md` ("On Linux").
   Nothing here is newer than win-configs.
-- **Cross-platform is a requirement.** It is already recorded in
-  `plans/2026-11-25-herdr-session-panel.md` (refiled here from win-configs' store; "we want this to
-  be working cross-platform"). That plan reads the same data, and the two should share one helper.
+- **Cross-platform is a requirement.** It is recorded in `contributing/session-panel.md` ("we want
+  this to be working cross-platform"). The session panel reads the same data, and the two should
+  share one helper.
 - **This repo on Windows today.** `inv herdr.install-mods` and `inv deploy.*` load on Windows from
   `.venv\Scripts\inv.exe`. `tests/unit/test_herdr.py` already covers Windows paths (`30784a7`).
   `setup.toml`'s `windows-native` tag means "a Linux app duplicating a Windows one", not "installs
