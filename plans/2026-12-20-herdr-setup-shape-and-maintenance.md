@@ -148,6 +148,15 @@ friend's machine, at the price of building and publishing binaries per OS.
 
 ## Open questions
 
+- [DECISION: **repo-tasks evolves before the herdr-tsukimori repo is created** (the user,
+  2026-12-21: "we should solve the repo tasks evolutions before building this new repo"). The new
+  repo would be its second consumer for JavaScript and would need a per-repo override of the shipped
+  configs and a settled mode (pinned dependency or global tool), none of which is decided. The work
+  is repo-tasks' own `plans/2026-12-13-ux-pass-on-repo-tasks-the-backbone-of-the-python-repos.md`,
+  steps 3 (modes), 4 (overrides, including the unbuilt `.repo-tasks/` base directory) and 8 (prior
+  art). The JavaScript gate (v0.11.0, v0.11.1) is the part of it that already landed. Until then the
+  repo creation, the filter-repo, the personal-details scan and the upstream-mod vendoring wait; the
+  name check on GitHub and the herdr.dev gallery can be done any time.]
 - [DECISION: the working name of the product and repo is **herdr-tsukimori** (the user, 2026-12-20,
   from "tsuki no mori", moon forest: "i would have loved moon glade, it's exactly the theme and mood
   i had in mind"). `herdr-forest` was set aside as generic (and "The Forest" is a horror game),
