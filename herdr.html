@@ -2789,11 +2789,13 @@ written (↓). Under them, the <strong>activity strip</strong> has one segment f
 kind (yellow commands, green edits, blue lookups, purple subagents, red failures), wider for longer
 runs; click a segment to open that call. The thin bar at the foot of the card is its share of tokens
 beside the heaviest turn shown: cache read, cache write, new input, output.</p>
-<p><strong>Under the header are the status line&rsquo;s facts</strong>, less the folder, which the sidebar names: the
-model and effort, the branch with what is unpushed and uncommitted, the project&rsquo;s Python and Node,
-then how full the context is, how long the prompt cache lasts, what is left of the 5 hour and weekly
-limits, the session&rsquo;s cost and its time. The limits, the exact cost and the context&rsquo;s share are only
-told to a status line, so they show once a status line script saves its input to
+<p><strong>The header&rsquo;s last line</strong> names the model and effort beside what the session has read and written:
+from the cache, stored into it, new, and out, in the colours of the slim bar under each turn.</p>
+<p><strong>Under it are the status line&rsquo;s other facts</strong>, less the folder, which the sidebar names: the branch
+with what is unpushed and uncommitted, the project&rsquo;s Python and Node, then how full the context is,
+how long the prompt cache lasts, what is left of the 5 hour and weekly limits, the session&rsquo;s cost
+and its time. The limits, the exact cost and the context&rsquo;s share are only told to a status line, so
+they show once a status line script saves its input to
 <code>$XDG_CACHE_HOME/claude-status/&lt;session&gt;.json</code>, as <code>config/statusline-command.sh</code> does.</p>
 <p><strong>Between turns stands a creature</strong>, chosen by what the turn cost at the API&rsquo;s list prices: a sprout
 under $0.25, then a mushroom, a moth, a fox, a boar and, from $7, a horned beast. The cost is beside
