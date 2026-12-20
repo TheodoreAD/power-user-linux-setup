@@ -138,9 +138,22 @@ in the sidebar strip (`docs/herdr.md`, "Tsukimori forest"; `tsukimori-forest/see
   perpsective isn't working well"; on 21 px: "now it's too small". (decided 2026-12-20)]
 - It moves only when clicked, which keeps the strip's rule of costing nothing while idle.
 
+## Fireflies and kodama, 2026-12-20
+
+The user, after clicking the animals ("they all work, it's fun"): add the kodama and make the
+fireflies glow and move, "but slowly, not frantically". Built: `fireflies.js` (each firefly three
+nested `.loop`s: sideways, up and down, glow) and `kodama.js` (one per tree, a click hops and flares
+it). Seen in the live window: two shots four seconds apart differ, the glow fades softly.
+
+- [DECISION: the "static, no timer" rule above is lifted for these two. Native loops keep the window
+  redrawing at about 30 fps while the forest shows; the script itself stays idle.]
+- [PITFALL: one flat translucent disc for a glow reads as a grey ball. Two nested rings, the inner
+  brighter, fade towards the edge.]
+- [UNVERIFIED: the light appearance, a narrow sidebar, and the idle cost of the redraw (not
+  measured).]
+
 ## Recommended direction
 
-Elements that leave the theme's major colours alone (the user's words above). Next, only if asked:
-slowly glowing fireflies (`.loop("opacity")`, which keeps the window redrawing), a sky by the hour,
-or a second small element elsewhere. For how `ataraxia` makes its pixel art, read
+Elements that leave the theme's major colours alone (the user's words above). Next, only if asked: a
+sky by the hour, or a second small element elsewhere. For how `ataraxia` makes its pixel art, read
 `skills/ataraxia-art-pipeline/SKILL.md` in that repo.
