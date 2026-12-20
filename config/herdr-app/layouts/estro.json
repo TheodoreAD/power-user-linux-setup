@@ -81,6 +81,7 @@
               "content": {
                 "mod": "better-tabs",
                 "props": {
+                  "tabs": false,
                   "rememberPanels": {
                     "container": "panel",
                     "stack": "panel-body"

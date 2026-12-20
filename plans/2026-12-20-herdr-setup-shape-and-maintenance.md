@@ -141,8 +141,8 @@ friend's machine, at the price of building and publishing binaries per OS.
 - [ ] Move the JS gate into repo-tasks as a `quality` step that no-ops without JavaScript, then
       delete `_extend_quality_gate` from `tasks/__init__.py`. Another repo: needs the user's
       approval
-- [ ] The Herdr tab bar repeats the sidebar's tab list: decide whether to drop the tabs and keep the
-      panel buttons (asked 2026-12-20, see below)
+- [x] The Herdr tab bar repeated the sidebar's tab list: the strip is gone and the bar keeps the +,
+      the panel buttons and the window controls (etter-tabs-no-strip.patch, 	abs: false)
 - [ ] Skills lifecycle: `plans/2026-12-20-replace-npx-skills-with-apm.md`
 - [ ] PR traffic sandbox (its own plan), parked: a throwaway repo driven with `gh`; GitHub does not
       let an author approve their own PR, so review states need a second account or a bot
@@ -211,4 +211,7 @@ carries the panel buttons (Files, Changes, PRs, Issues, Session), because Better
 - Tabs are redundant while the sidebar is open. They are not when it is collapsed to the rail (`min`
   44 px), where the bar is the only list.
 - Dropping them means keeping the row for the buttons, or the panel loses its switcher.
-- [UNVERIFIED: whether Better Tabs can draw the toolbar without the tabs; read its props first.]
+- [DECISION: drop the tabs, keep the buttons. The user, 2026-12-20, picked it from the options.]
+- Better Tabs had no such setting, so a patch adds a 	abs: false prop and the layout sets it. Seen
+  in the running window. Lost with the strip: drag to reorder, the tab's close button and
+  right-click menu.

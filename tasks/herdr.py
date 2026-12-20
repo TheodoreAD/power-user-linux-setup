@@ -79,6 +79,8 @@ _ADDED_PATCHES = (
     # A space's name on its colour, where upstream draws a square with its initial.
     ("better-sidebar", "config/herdr-app/patches/better-sidebar-names.patch"),
     ("better-tabs", "config/herdr-app/patches/better-tabs-creatures.patch"),
+    # The sidebar lists every tab, so the Estro layout draws none in the bar (`tabs: false` in its props).
+    ("better-tabs", "config/herdr-app/patches/better-tabs-no-strip.patch"),
     ("better-changes", "config/herdr-app/patches/better-changes-creatures.patch"),
 )
 _CREATURE_JS = "config/herdr-app/shared/creature.js"
