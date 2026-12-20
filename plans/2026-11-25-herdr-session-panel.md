@@ -241,6 +241,13 @@ No cost in money: not asked, and prices change.
 - [PITFALL: one model call writes a transcript record per block of its answer, each repeating the
   same `usage`. Count once per `message.id`, or a session reads about three times too high.]
 
+**Times and finished plans, 2026-12-20**, both picked by the user and built the same day. A time of
+day shows only where git has a commit on the plan's own date: a plan written before it was committed
+in the repo (filed in the store, then absorbed) keeps its date alone. "Recently finished" lists the
+last eight under the open plans, from `plans.py archive` and the landed files still there, kept for
+a minute since reading history takes about a second. Seen in the live panel. In a repo with many
+open plans it sits far down the list.
+
 Smaller facts: a turn's duration is wall time, so a wait on a question to the user counts. A
 session's first prompt in `history` skips housekeeping commands such as `/clear` (`HOUSEKEEPING`);
 extend that set when another one shows up as noise.
