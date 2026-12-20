@@ -310,6 +310,12 @@ beside itself (hopping without a break). Each click that follows takes it a step
 alone it settles a step every five seconds until it sleeps again. Hover to see how it is. A narrow
 sidebar has room for fewer of them.
 
+Each lives where it would (`habitats.js`, from the places `scene.js` records as it paints): the owl
+on a branch, the bird on a treetop, the frog in a pool, the snail on a stone, and the rest on the
+moss near a tree, a stone or the mushrooms, in a second row up in the undergrowth when the front one
+is full. None stands in the water or on another. An animal is sized by the zoom as the state marks
+are, so an art pixel is a whole number of screen pixels; any other size smears the pixel art.
+
 The puffball near its right edge is the **seed spirit** (`seed.js`). Click it, or run **Shake the
 seed spirit** from the palette, and its seeds blow away, it hops, and every agent gets a new forest
 spirit (below). The choice is shared by every mod and stays across restarts.

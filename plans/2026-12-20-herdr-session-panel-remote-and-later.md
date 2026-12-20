@@ -43,10 +43,18 @@ there too.]
 - [UNVERIFIED: naming a live tab of another agent than Claude Code, or with a local model]
 - [UNVERIFIED: dragging a space onto a project header in the sidebar]
 - [UNVERIFIED: the four motions of the state creatures, and a real mouse click on a forest animal
-  and how it settles; their pictures and sizes were seen in the app after the restart of 2026-12-20,
-  as a still]
-- The creature pictures were judged on renders by throwaway scripts. More art work would want that
-  render as an invoke task.
+  and how it settles; their pictures, sizes and the forest habitats (owl on a branch, bird on a
+  treetop, frog in a pool, snail on a stone) were seen in the app after the restart of 2026-12-20,
+  as a still. The fix for the fringe an animation left behind (true left bearings in the font) was
+  proved on rendered letters, not on the moving app.]
+- [UNVERIFIED: the one-art-pixel lift of the state marks (two for a sleeper) against the row's text.
+  Measured on screenshots after the restart, marks sat within a few pixels of level, but frames with
+  raised arms and the sleepers' "z" move the measurement, so "a bit low" is judged by eye.]
+- The creature pictures, the owl sheet and the habitats were judged on renders by throwaway scripts.
+  More art work would want that render as an invoke task (`inv herdr.render-creatures` builds the
+  font only).
+- The forest places animals by `habitats.js`: a narrow sidebar shows fewer than nine. Whether that
+  is acceptable, or the animals should crowd a second row, is not decided.
 
 ## Recommended direction
 

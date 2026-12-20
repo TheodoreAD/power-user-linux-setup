@@ -135,7 +135,39 @@ friend's machine, at the price of building and publishing binaries per OS.
 
 ## Open questions
 
-- [NEEDS CLARIFICATION: name of the product and repo?]
+- [NEEDS CLARIFICATION: name of the product and repo? The survey below narrows it to a shape; the
+  word itself is the user's.]
+- [NEEDS CLARIFICATION: `mononoke-forest` and the font "Mononoke Spirits" carry a film's title,
+  which the art rule above says a public product should not trade on. Rename both before the repo is
+  published; the code point layout and the `Mononoke Spirits` family name are in
+  `tasks/creature_font.py` and `config/herdr-app/mods/mononoke-forest/`.]
+
+## How others name their repos (surveyed 2026-12-20)
+
+From the awesome-herdr catalog in the research library (about 1,800 repos over its six lists) and
+Herdr's own sharing instructions in the app's `defaults/AGENTS.md`:
+
+- **Herdr's own convention is a topic, not a name.** A public repo with the topic `herdr-layout` (a
+  layout) or `herdr-mod` (a mod) is listed at herdr.dev/layouts or herdr.dev/mods within the hour.
+  It also asks for a `RECIPE.md` (a brief another agent can rebuild the work from) and a
+  `preview.png`. Plugins use the topic `herdr-plugin` and a `herdr-plugin.toml`. This product is a
+  layout plus mods plus a font plus a theme, so it carries both topics.
+- **The repo name starts with `herdr-`** in about four of five cases (1,080 of 1,244 mod repos, 345
+  of 456 layout repos). Most of the rest still contain "herdr" (`marherdr`, `kanyerdr`,
+  `shepherdr`).
+- **Generic names are the commonest single name and say nothing.** `herdr-mods` is the name of 80 of
+  the 1,244 mod repos, and `herdr-layouts` of a dozen layout repos; they are personal collections
+  named after the folder, which is also why they are hard to tell apart in the gallery.
+- **Branded bundles pick one word after the prefix**: `herdr-ranch`, `herdr-corgi`, `herdr-arc`,
+  `herdr-kanso`, `herdr-over9k`, `herdr-metro`, `herdr-cockpit`, `herdr-factory`, `herdr-kit`,
+  `herdr-toolkit`. A layout is usually named for its look and not for its parts.
+- **Themes are rarely their own repo**: about thirty of 456 layout-list repos are colour themes,
+  nearly all shipped inside a layout repo beside it.
+
+Shape this points at: `herdr-<one-word-brand>`, the topics above, a `RECIPE.md` and `preview.png`,
+the layout keeping its current name (`estro`). The product name must not imply Herdr's makers
+published it, which `herdr-<brand>` does in the same way hundreds of others do, so it is the
+convention rather than a risk beyond the open item under Unknown.
 
 ## Unknown
 
