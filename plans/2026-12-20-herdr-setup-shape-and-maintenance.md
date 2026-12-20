@@ -141,7 +141,7 @@ friend's machine, at the price of building and publishing binaries per OS.
       `javascript.install`, the shipped `biome-base.json`. `_extend_quality_gate` is gone from
       `tasks/__init__.py`. [UNVERIFIED: the Node steps in `quality.yml` on a Linux runner]
 - [x] The Herdr tab bar repeated the sidebar's tab list: the strip is gone and the bar keeps the +,
-      the panel buttons and the window controls (etter-tabs-no-strip.patch, 	abs: false)
+      the panel buttons and the window controls (`better-tabs-no-strip.patch`, `tabs: false`)
 - [ ] Skills lifecycle: `plans/2026-12-20-replace-npx-skills-with-apm.md`
 - [ ] PR traffic sandbox (its own plan), parked: a throwaway repo driven with `gh`; GitHub does not
       let an author approve their own PR, so review states need a second account or a bot
