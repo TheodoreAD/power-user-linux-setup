@@ -9,14 +9,38 @@ export const ROWS = 32;
 // Muted on purpose: the sidebar keeps the theme's own colours, and the forest sits on them.
 export const PALETTE = {
   dark: {
-    far: "#26332f", mid: "#34493d", near: "#46664a", leaf: "#678a58", trunk: "#54463a",
-    moss: "#3d5a3f", water: "#3f5f73", glint: "#9fc2d4", stone: "#595f64", cap: "#a8695a",
-    stem: "#c4bca6", spark: "#d6cf7c", moon: "#e3dfc3", moonlit: "#f2efd9", haze: "#2f403e",
+    far: "#26332f",
+    mid: "#34493d",
+    near: "#46664a",
+    leaf: "#678a58",
+    trunk: "#54463a",
+    moss: "#3d5a3f",
+    water: "#3f5f73",
+    glint: "#9fc2d4",
+    stone: "#595f64",
+    cap: "#a8695a",
+    stem: "#c4bca6",
+    spark: "#d6cf7c",
+    moon: "#e3dfc3",
+    moonlit: "#f2efd9",
+    haze: "#2f403e",
   },
   light: {
-    far: "#d3ddd5", mid: "#adc2ad", near: "#85a482", leaf: "#a9c48c", trunk: "#927d68",
-    moss: "#97b088", water: "#9bbdd1", glint: "#e9f4f9", stone: "#adb2b5", cap: "#c07c69",
-    stem: "#ded6c2", spark: "#c2a93e", moon: "#e6d9a4", moonlit: "#f1e8c0", haze: "#e4e8d0",
+    far: "#d3ddd5",
+    mid: "#adc2ad",
+    near: "#85a482",
+    leaf: "#a9c48c",
+    trunk: "#927d68",
+    moss: "#97b088",
+    water: "#9bbdd1",
+    glint: "#e9f4f9",
+    stone: "#adb2b5",
+    cap: "#c07c69",
+    stem: "#ded6c2",
+    spark: "#c2a93e",
+    moon: "#e6d9a4",
+    moonlit: "#f1e8c0",
+    haze: "#e4e8d0",
   },
 };
 
@@ -65,7 +89,8 @@ function paint(cols) {
   for (let dy = -MOON.radius - 1; dy <= MOON.radius + 1; dy++) {
     for (let dx = -MOON.radius - 1; dx <= MOON.radius + 1; dx++) {
       const d = dx * dx + dy * dy;
-      if (d <= MOON.radius * MOON.radius + 1) dot(MOON.x + dx, MOON.y + dy, dx + dy < -MOON.radius ? "moonlit" : "moon");
+      if (d <= MOON.radius * MOON.radius + 1)
+        dot(MOON.x + dx, MOON.y + dy, dx + dy < -MOON.radius ? "moonlit" : "moon");
       else if (d <= (MOON.radius + 1) * (MOON.radius + 1) + 1) dot(MOON.x + dx, MOON.y + dy, "haze");
     }
   }

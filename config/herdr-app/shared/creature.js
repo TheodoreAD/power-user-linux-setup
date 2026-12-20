@@ -55,20 +55,22 @@ export function creature(who, status) {
   const start = (seed >>> 8) % steps.length;
   const sequence = [...steps.slice(start), ...steps.slice(0, start)].map(Number);
   const size = SIZE / settings().zoom;
-  return div()
-    .flex_none()
-    .size(size)
-    // The room the glyph keeps to move in does not push its neighbours apart.
-    .my(-size / 15)
-    // Lifted a pixel of art so it is level with the row's text, and two for a sleeper, whose weight sits
-    // at the foot of its box and looked low (measured against the rows, 2026-12-20).
-    .relative()
-    .top((-size / 15) * (status === "idle" ? 2 : 1))
-    .font_family(FAMILY)
-    .text_size(size)
-    .line_height(`${size}px`) // a bare number is taken as a multiple of the text size
-    .frames(
-      sequence.map((frame) => String.fromCharCode(first + frame)),
-      ms,
-    );
+  return (
+    div()
+      .flex_none()
+      .size(size)
+      // The room the glyph keeps to move in does not push its neighbours apart.
+      .my(-size / 15)
+      // Lifted a pixel of art so it is level with the row's text, and two for a sleeper, whose weight sits
+      // at the foot of its box and looked low (measured against the rows, 2026-12-20).
+      .relative()
+      .top((-size / 15) * (status === "idle" ? 2 : 1))
+      .font_family(FAMILY)
+      .text_size(size)
+      .line_height(`${size}px`) // a bare number is taken as a multiple of the text size
+      .frames(
+        sequence.map((frame) => String.fromCharCode(first + frame)),
+        ms,
+      )
+  );
 }

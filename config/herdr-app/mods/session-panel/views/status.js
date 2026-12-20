@@ -4,33 +4,59 @@
 //
 // Everything stands in a pill with what it belongs to. Numbers have one colour and their units a
 // fainter one, so colour is left to mean something: in a glyph, the model's name and git.
-import { div } from "gpui-kit";
+
 import { h_flex, v_flex } from "gpui-base";
+import { div } from "gpui-kit";
 import { AFTER_GLYPH, battery, fact, glyph, monoFont, pie } from "./glyphs.js";
 import { duration, figure, input, kindColor, price, timeColor, tint, total, valueColor, whole } from "./ui.js";
 
 // Heavier models in warmer colours.
-const modelColor = (t, model) => ({ haiku: t.dim, sonnet: t.ansi2, opus: t.ansi3, fable: t.ansi1, mythos: t.ansi1 })[model.split("-")[0]] ?? t.muted;
+const modelColor = (t, model) =>
+  ({ haiku: t.dim, sonnet: t.ansi2, opus: t.ansi3, fable: t.ansi1, mythos: t.ansi1 })[model.split("-")[0]] ?? t.muted;
 // How much of something is used up.
 const heat = (t, used) => (used >= 80 ? t.ansi1 : used >= 50 ? t.ansi3 : t.ansi2);
 // A context costs more as it grows, whatever share of the window it is.
-const contextColor = (t, tokens) => (tokens >= 300_000 ? t.ansi1 : tokens >= 150_000 ? t.ansi3 : tokens >= 75_000 ? t.ansi2 : t.muted);
+const contextColor = (t, tokens) =>
+  tokens >= 300_000 ? t.ansi1 : tokens >= 150_000 ? t.ansi3 : tokens >= 75_000 ? t.ansi2 : t.muted;
 const left = (epoch) => duration(Math.max(0, epoch - Date.now() / 1000)).replace(/(?<=[a-z])\d\ds$/, "");
 
 const line = (key) => h_flex().id(key).flex_wrap().items_center().gap_x(6).gap_y(4);
 const group = (key, tooltip) => h_flex().id(key).flex_none().gap(AFTER_GLYPH).items_center().tooltip(tooltip);
 // Things that belong together, on a ground of their own. Each says what it is itself.
 const pill = (t, key) => h_flex().id(key).flex_none().gap(8).items_center().px(7).py(1).rounded(5).bg(t.raised);
-const pair = (mark, color, text) => h_flex().flex_none().gap(AFTER_GLYPH).items_center().child(mark).child(div().text_color(color).child(text));
+const pair = (mark, color, text) =>
+  h_flex().flex_none().gap(AFTER_GLYPH).items_center().child(mark).child(div().text_color(color).child(text));
 
 function spent(row, t, f) {
   if (!f.seconds && !(f.usd > 0)) return;
   const box = pill(t, "p-spent");
   const value = valueColor(t);
-  if (f.seconds) box.child(fact("st-time", "time", figure(duration(f.seconds), value), "Wall clock: from the first prompt to the latest work", value, timeColor(t)));
-  if (f.api_seconds) box.child(fact("st-agent-time", "agent_time", figure(duration(f.api_seconds), value), "Agent time: the part spent waiting on the model", value, timeColor(t)));
+  if (f.seconds)
+    box.child(
+      fact(
+        "st-time",
+        "time",
+        figure(duration(f.seconds), value),
+        "Wall clock: from the first prompt to the latest work",
+        value,
+        timeColor(t),
+      ),
+    );
+  if (f.api_seconds)
+    box.child(
+      fact(
+        "st-agent-time",
+        "agent_time",
+        figure(duration(f.api_seconds), value),
+        "Agent time: the part spent waiting on the model",
+        value,
+        timeColor(t),
+      ),
+    );
   if (f.usd > 0) {
-    const tip = f.usd_estimated ? "Cost: the session at the API's list prices, worked out from the transcript" : "Cost: the session's, as Claude Code reckons it";
+    const tip = f.usd_estimated
+      ? "Cost: the session at the API's list prices, worked out from the transcript"
+      : "Cost: the session's, as Claude Code reckons it";
     box.child(group("st-cost", tip).child(price(t, f.usd)));
   }
   row.child(box);
@@ -116,7 +142,10 @@ function running(row, t, f) {
         .child(warm ? figure(left(f.cache_expires), value) : div().text_color(value).child("cold")),
     );
   }
-  const limits = [["five_hour", "5 hour"], ["seven_day", "weekly"]].filter(([name]) => f.limits?.[name]);
+  const limits = [
+    ["five_hour", "5 hour"],
+    ["seven_day", "weekly"],
+  ].filter(([name]) => f.limits?.[name]);
   if (!limits.length) return;
   const box = pill(t, "p-limits");
   for (const [name, what] of limits) {
@@ -137,7 +166,10 @@ function tokens(row, t, k) {
   if (!total(k)) return;
   const value = valueColor(t);
   const kind = (key, color, n, word, tooltip) =>
-    group(key, tooltip).child(div().w(6).h(6).rounded(3).bg(color)).child(figure(whole(n), value)).child(div().text_color(t.dim).child(word));
+    group(key, tooltip)
+      .child(div().w(6).h(6).rounded(3).bg(color))
+      .child(figure(whole(n), value))
+      .child(div().text_color(t.dim).child(word));
   row
     .child(
       pill(t, "s-input")
@@ -145,11 +177,23 @@ function tokens(row, t, k) {
         .min_w(0)
         .flex_wrap()
         .child(fact("s-in", "up", figure(whole(input(k)), value), "Tokens read, cached or not", value, t.dim))
-        .child(kind("s-cached", tint(t.ansi4, "70") ?? t.dim, k.read, "cached", "Read back from the prompt cache, the cheap way"))
+        .child(
+          kind(
+            "s-cached",
+            tint(t.ansi4, "70") ?? t.dim,
+            k.read,
+            "cached",
+            "Read back from the prompt cache, the cheap way",
+          ),
+        )
         .child(kind("s-stored", t.ansi5, k.write, "stored", "Read and saved to the prompt cache, for later calls"))
         .child(kind("s-new", t.ansi3, k.in, "new", "Read at full price and not cached")),
     )
-    .child(pill(t, "s-output").child(fact("s-out", "down", figure(whole(k.out), value), "Tokens written by the model", value, t.ansi2)));
+    .child(
+      pill(t, "s-output").child(
+        fact("s-out", "down", figure(whole(k.out), value), "Tokens written by the model", value, t.ansi2),
+      ),
+    );
 }
 
 export function headerRows(t, d) {

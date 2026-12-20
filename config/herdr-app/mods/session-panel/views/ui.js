@@ -1,6 +1,7 @@
 // What the panel's views share: icons, numbers, colours and the helper call.
-import { div, svg } from "gpui-kit";
+
 import { h_flex } from "gpui-base";
+import { div, svg } from "gpui-kit";
 import { appHome, exec, settings } from "herdr";
 
 export const codeFont = () => settings().font_family ?? "JetBrains Mono";
@@ -32,7 +33,14 @@ export function icon(name, color, size = 13) {
 
 // An icon with its number. The words are in the tooltip.
 export function stat(key, name, text, tooltip, color, iconColor = color) {
-  return h_flex().id(key).flex_none().gap(3).items_center().tooltip(tooltip).child(icon(name, iconColor, 12)).child(div().text_color(color).child(text));
+  return h_flex()
+    .id(key)
+    .flex_none()
+    .gap(3)
+    .items_center()
+    .tooltip(tooltip)
+    .child(icon(name, iconColor, 12))
+    .child(div().text_color(color).child(text));
 }
 
 export function iconButton(key, name, tooltip, t, onClick) {
@@ -54,12 +62,26 @@ export function iconButton(key, name, tooltip, t, onClick) {
 }
 
 // `color` at an opacity given as two hex digits, or nothing when it isn't written as hex.
-export const tint = (color, alpha) => (/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(color ?? "") ? color.slice(0, 7) + alpha : null);
+export const tint = (color, alpha) =>
+  /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(color ?? "") ? color.slice(0, 7) + alpha : null;
 
 // Each kind of tool call: its icon and its colour.
-export const KIND_ICON = { shell: "terminal", edit: "edit", read: "read", search: "search", web: "web", agent: "agent", ask: "ask", other: "other" };
+export const KIND_ICON = {
+  shell: "terminal",
+  edit: "edit",
+  read: "read",
+  search: "search",
+  web: "web",
+  agent: "agent",
+  ask: "ask",
+  other: "other",
+};
 export function kindColor(t, kind) {
-  return { shell: t.ansi3, edit: t.ansi2, read: t.ansi4, search: t.ansi4, web: t.ansi6, agent: t.ansi5, ask: t.ansi6 }[kind] ?? t.dim;
+  return (
+    { shell: t.ansi3, edit: t.ansi2, read: t.ansi4, search: t.ansi4, web: t.ansi6, agent: t.ansi5, ask: t.ansi6 }[
+      kind
+    ] ?? t.dim
+  );
 }
 
 export function duration(seconds) {
@@ -80,7 +102,9 @@ export function figure(text, color, dollar) {
   const faint = tint(color, "77") ?? color;
   const parts = text.match(/[\d.]+|\$|[^\d.$]+/g) ?? [];
   const shade = (part) => (/\d/.test(part) ? color : part === "$" ? (dollar ?? faint) : faint);
-  return h_flex().flex_none().children(parts.map((part) => div().text_color(shade(part)).child(part)));
+  return h_flex()
+    .flex_none()
+    .children(parts.map((part) => div().text_color(shade(part)).child(part)));
 }
 
 // An amount of money, its dollar sign in green.

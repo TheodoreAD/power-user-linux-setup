@@ -9,9 +9,9 @@
 // Two copies: one in the layout (a status bar block) that saves and handles the palette
 // commands, and the confirm dialog it opens, with props { dialog: true, text }.
 
-import { View, div } from "gpui-kit";
-import { v_flex, h_flex } from "gpui-base";
-import { exec, appHome, checking, closeOverlay, notify, nextCommand, openOverlay, props, run, theme } from "herdr";
+import { h_flex, v_flex } from "gpui-base";
+import { div, View } from "gpui-kit";
+import { appHome, checking, closeOverlay, exec, nextCommand, notify, openOverlay, props, run, theme } from "herdr";
 
 const SAVE_EVERY_MS = 120_000;
 const NAMING_OFF = "naming-off";
@@ -72,7 +72,12 @@ export default class HerdrSessions extends View {
       const time = new Date().toTimeString().slice(0, 5);
       this.failed = r.code !== 0;
       this.label = this.failed ? `sessions: ${firstLine(r)}` : `sessions saved ${time}`;
-      if (announce) notify({ title: this.failed ? "Save failed" : "Sessions saved", body: firstLine(r), level: this.failed ? "error" : "success" });
+      if (announce)
+        notify({
+          title: this.failed ? "Save failed" : "Sessions saved",
+          body: firstLine(r),
+          level: this.failed ? "error" : "success",
+        });
       cx.notify();
       this.name(cx, false);
     });
@@ -100,7 +105,11 @@ export default class HerdrSessions extends View {
     const off = !localStorage.getItem(NAMING_OFF);
     if (off) localStorage.setItem(NAMING_OFF, "1");
     else localStorage.removeItem(NAMING_OFF);
-    notify({ title: off ? "Auto-naming off" : "Auto-naming on", body: off ? "Tabs keep the names they have" : "Tabs follow their sessions' latest work", level: "info" });
+    notify({
+      title: off ? "Auto-naming off" : "Auto-naming on",
+      body: off ? "Tabs keep the names they have" : "Tabs follow their sessions' latest work",
+      level: "info",
+    });
     if (!off) this.name(cx, false);
   }
 
@@ -121,7 +130,13 @@ export default class HerdrSessions extends View {
         notify({ title: "Nothing to restore", body: firstLine(r), level: "warning" });
         return;
       }
-      openOverlay({ mod: "herdr-sessions", kind: "dialog", width: 620, height: 460, props: { dialog: true, text: r.stdout } });
+      openOverlay({
+        mod: "herdr-sessions",
+        kind: "dialog",
+        width: 620,
+        height: 460,
+        props: { dialog: true, text: r.stdout },
+      });
     });
   }
 
@@ -169,7 +184,20 @@ export default class HerdrSessions extends View {
 
   dialog(t, p) {
     const button = (id, label, bg, fg, onClick) =>
-      h_flex().id(id).h(32).px(14).items_center().rounded(8).border_1().border_color(id === "no" ? t.input : bg).bg(bg).text_color(fg).cursor_pointer().hover((s) => s.opacity(0.88)).on_click(onClick).child(label);
+      h_flex()
+        .id(id)
+        .h(32)
+        .px(14)
+        .items_center()
+        .rounded(8)
+        .border_1()
+        .border_color(id === "no" ? t.input : bg)
+        .bg(bg)
+        .text_color(fg)
+        .cursor_pointer()
+        .hover((s) => s.opacity(0.88))
+        .on_click(onClick)
+        .child(label);
     return v_flex()
       .id("herdr-sessions-dialog")
       .track_focus(this.handle)
@@ -195,7 +223,17 @@ export default class HerdrSessions extends View {
           .overflow_y_scrollbar()
           .text_size(12)
           .text_color(t.muted)
-          .children((p.text ?? "").trimEnd().split("\n").map((line, i) => div().id(`l${i}`).pl(line.search(/\S|$/) * 7).child(line.trim() || " "))),
+          .children(
+            (p.text ?? "")
+              .trimEnd()
+              .split("\n")
+              .map((line, i) =>
+                div()
+                  .id(`l${i}`)
+                  .pl(line.search(/\S|$/) * 7)
+                  .child(line.trim() || " "),
+              ),
+          ),
       )
       .child(
         h_flex()

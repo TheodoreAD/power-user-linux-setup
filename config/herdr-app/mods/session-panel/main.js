@@ -16,9 +16,21 @@
 // Follows the focused terminal: it looks up the terminal's shell pid and asks the helper for the
 // session running under it. A terminal on another machine is not supported yet.
 
-import { View, div } from "gpui-kit";
-import { v_flex, h_flex } from "gpui-base";
-import { agents, exec, checking, focused, nextCommand, notify, openOverlay, props, terminals, theme, window } from "herdr";
+import { h_flex, v_flex } from "gpui-base";
+import { div, View } from "gpui-kit";
+import {
+  agents,
+  checking,
+  exec,
+  focused,
+  nextCommand,
+  notify,
+  openOverlay,
+  props,
+  terminals,
+  theme,
+  window,
+} from "herdr";
 import { callWindowView, openCallWindow } from "./views/call-window.js";
 import { timelineView } from "./views/timeline.js";
 import { answer, helper } from "./views/ui.js";
@@ -42,7 +54,7 @@ function failure(r) {
   }
 }
 
-const plural = (n, word) =>`${n} ${word}${n === 1 ? "" : "s"}`;
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const groupLabel = (group, n) => (group === "idea" ? (n === 1 ? "idea" : "ideas") : group.replace("-", " "));
 
 export default class SessionPanel extends View {
@@ -91,7 +103,11 @@ export default class SessionPanel extends View {
       // Said once: a tab that isn't there can't say it itself.
       if (!this.hasPlans && !localStorage.getItem("plans-suggested")) {
         localStorage.setItem("plans-suggested", "yes");
-        notify({ title: "Plans tab hidden", body: "It lists plan-conveyor's plans. Install that skill, with `npx skills` or apm, to have it.", level: "info" });
+        notify({
+          title: "Plans tab hidden",
+          body: "It lists plan-conveyor's plans. Install that skill, with `npx skills` or apm, to have it.",
+          level: "info",
+        });
       }
       cx.notify();
     });
@@ -108,7 +124,9 @@ export default class SessionPanel extends View {
   command(name, cx) {
     if (name === "unfold" || name === "fold") this.all(name === "unfold", cx);
     if (name === "output") {
-      const last = (this.data?.turns ?? []).flatMap((turn) => [...turn.calls].reverse()).find((c) => c.kind === "shell" && c.done);
+      const last = (this.data?.turns ?? [])
+        .flatMap((turn) => [...turn.calls].reverse())
+        .find((c) => c.kind === "shell" && c.done);
       if (last) this.view_call(last);
     }
     if (name === "subagent") this.open_subagent(cx);
@@ -186,7 +204,10 @@ export default class SessionPanel extends View {
       this.busy = false;
       if (this.terminal === address) {
         // An unchanged session comes back as its stamp alone: keep what is drawn.
-        this.data = result.data?.unchanged && this.data ? { ...this.data, status: result.data.status, facts: result.data.facts } : (result.data ?? null);
+        this.data =
+          result.data?.unchanged && this.data
+            ? { ...this.data, status: result.data.status, facts: result.data.facts }
+            : (result.data ?? null);
         this.read(this.stale(), cx);
         this.message =
           result.message === "no running Claude Code session under that process"
@@ -253,7 +274,8 @@ export default class SessionPanel extends View {
   // The newest subagent, opened, with the rest of its turn's tree closed around it.
   open_subagent(cx) {
     for (const turn of this.data?.turns ?? []) {
-      const call = turn.calls.findLast((c) => c.kind === "agent" && c.done) ?? turn.calls.findLast((c) => c.kind === "agent");
+      const call =
+        turn.calls.findLast((c) => c.kind === "agent" && c.done) ?? turn.calls.findLast((c) => c.kind === "agent");
       if (!call) continue;
       for (const section of ["shell", "files", "look", "other"]) this.open.set(`${turn.id}:${section}`, false);
       this.reveal(turn, "agent", call, cx);
@@ -374,7 +396,10 @@ export default class SessionPanel extends View {
 
   plansView(t) {
     if (!this.plans) {
-      return div().p(16).text_color(t.dim).child(this.plansBusy ? "Listing plans…" : this.plansMessage);
+      return div()
+        .p(16)
+        .text_color(t.dim)
+        .child(this.plansBusy ? "Listing plans…" : this.plansMessage);
     }
     const counts = Object.entries(this.plans.counts)
       .sort(([a], [b]) => GROUPS.indexOf(a) - GROUPS.indexOf(b))
@@ -443,7 +468,11 @@ export default class SessionPanel extends View {
       return;
     }
     if (agent.status === "working" || agent.status === "blocked") {
-      notify({ title: "Plan not started", body: `That agent is ${agent.status}. Press Start when it has finished.`, level: "warning" });
+      notify({
+        title: "Plan not started",
+        body: `That agent is ${agent.status}. Press Start when it has finished.`,
+        level: "warning",
+      });
       return;
     }
     const address = agent.address;
@@ -459,7 +488,12 @@ export default class SessionPanel extends View {
         failed = String(e?.message ?? e);
       }
       if (failed) notify({ title: "Plan not started", body: failed, level: "warning" });
-      else notify({ title: "Plan started", body: `${p.title}: sent to ${agent.title || agent.app || address}`, level: "success" });
+      else
+        notify({
+          title: "Plan started",
+          body: `${p.title}: sent to ${agent.title || agent.app || address}`,
+          level: "success",
+        });
     });
   }
 
@@ -467,7 +501,16 @@ export default class SessionPanel extends View {
     // An in-progress plan's light says whether it can be worked on: solid green when no question is
     // open, a hollow amber ring while it waits for answers, so shape tells them apart too.
     const waiting = p.status === "in-progress" && p.questions > 0;
-    const color = p.status === "in-progress" ? (waiting ? t.working : READY) : p.status === "planned" ? t.accent : p.status.startsWith("blocked") ? t.blocked : t.dim;
+    const color =
+      p.status === "in-progress"
+        ? waiting
+          ? t.working
+          : READY
+        : p.status === "planned"
+          ? t.accent
+          : p.status.startsWith("blocked")
+            ? t.blocked
+            : t.dim;
     const dot = div().w(8).h(8).rounded(4);
     const facts = [
       p.status.startsWith("blocked") ? "blocked" : p.status,
@@ -486,10 +529,25 @@ export default class SessionPanel extends View {
       .flex_none()
       .items_center()
       .gap(3)
-      .child(h_flex().h(18).items_center().child(waiting ? dot.border_2().border_color(color) : dot.bg(color)))
+      .child(
+        h_flex()
+          .h(18)
+          .items_center()
+          .child(waiting ? dot.border_2().border_color(color) : dot.bg(color)),
+      )
       // A fixed height: the line box of text this size would push the row apart.
       .when(questions.length > 0, (el) =>
-        el.child(h_flex().h(14).items_center().child(div().text_size(17).text_color(t.muted).child(open ? "▾" : "▸"))),
+        el.child(
+          h_flex()
+            .h(14)
+            .items_center()
+            .child(
+              div()
+                .text_size(17)
+                .text_color(t.muted)
+                .child(open ? "▾" : "▸"),
+            ),
+        ),
       );
     const label = h_flex()
       .id(`plan-${p.file}`)
@@ -526,7 +584,14 @@ export default class SessionPanel extends View {
       .hover((s) => s.bg(t.raised))
       .on_click((_e, cx) => this.start(p, cx))
       .child("Start");
-    const head = h_flex().gap(8).items_start().px(14).py(9).hover((s) => s.bg(t.hover)).child(label).child(start);
+    const head = h_flex()
+      .gap(8)
+      .items_start()
+      .px(14)
+      .py(9)
+      .hover((s) => s.bg(t.hover))
+      .child(label)
+      .child(start);
     const box = v_flex().id(`plan-box-${p.file}`).border_b(1).border_color(t.border).child(head);
     if (!open) return box;
     return box.child(
@@ -537,7 +602,16 @@ export default class SessionPanel extends View {
         .pb(10)
         .text_size(12)
         .text_color(t.muted)
-        .children(questions.map((q, i) => h_flex().id(`q-${p.file}-${i}`).gap(8).items_start().child(div().text_color(t.dim).child("?")).child(div().flex_1().min_w(0).child(q)))),
+        .children(
+          questions.map((q, i) =>
+            h_flex()
+              .id(`q-${p.file}-${i}`)
+              .gap(8)
+              .items_start()
+              .child(div().text_color(t.dim).child("?"))
+              .child(div().flex_1().min_w(0).child(q)),
+          ),
+        ),
     );
   }
 }

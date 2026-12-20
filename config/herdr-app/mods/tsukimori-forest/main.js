@@ -3,9 +3,9 @@
 // only when something is clicked, or its width or the appearance changes. The fireflies
 // (fireflies.js) and the kodama (kodama.js) move by native loops, which keep the window redrawing at
 // about 30 frames a second while the forest is on screen.
-import { View, div } from "gpui-kit";
+import { div, View } from "gpui-kit";
 import { checking, nextCommand, setShared, settings } from "herdr";
-import { animal, ART, CALM_MS, MOODS, NAMES, SIZE } from "./animals.js";
+import { ART, animal, CALM_MS, MOODS, NAMES, SIZE } from "./animals.js";
 import { fireflies } from "./fireflies.js";
 import { homes, kodamaSpots } from "./habitats.js";
 import { FLARE_MS, kodama } from "./kodama.js";
@@ -95,7 +95,12 @@ export default class Forest extends View {
             .cursor_pointer()
             .tooltip(level === 0 ? `The ${name} is asleep` : `The ${name} is ${MOODS[level].word}`)
             .on_click((_e, cx) => this.excite(index, cx))
-            .child(div().absolute().left((STEP - size) / 2).child(animal(index, level, settings().dark))),
+            .child(
+              div()
+                .absolute()
+                .left((STEP - size) / 2)
+                .child(animal(index, level, settings().dark)),
+            ),
         ],
       ];
     })

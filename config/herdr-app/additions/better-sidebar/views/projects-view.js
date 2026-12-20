@@ -1,11 +1,12 @@
 // Project headers in the spaces list, and the Projects tab. What belongs to which project is
 // projects.js beside this file; better-sidebar-projects.patch calls both from spaces.js and lists.js.
+
+import { h_flex, Input, InputState, v_flex } from "gpui-base";
 import { div } from "gpui-kit";
-import { v_flex, h_flex, InputState, Input } from "gpui-base";
-import { shared, setShared, spaces, panes, theme } from "herdr";
-import * as store from "./projects.js";
+import { panes, setShared, shared, spaces, theme } from "herdr";
 import { spaceFolder } from "../git/checkouts.js";
-import { TEXT, Icon, Badge } from "./ui.js";
+import * as store from "./projects.js";
+import { Badge, Icon, TEXT } from "./ui.js";
 
 const KEY = "better-sidebar.projects";
 const projects = () => store.read(shared(KEY));
@@ -19,7 +20,10 @@ const describe = (w, ps) => ({ id: w.id, machine: w.machine ?? null, folder: spa
 export function syncProjects(list, sp, ps) {
   const state = projects();
   if (!state.projects.length) return;
-  let next = store.reconcile(state, sp.map((w) => describe(w, ps)));
+  let next = store.reconcile(
+    state,
+    sp.map((w) => describe(w, ps)),
+  );
   const shown = sp.find((w) => w.active)?.id ?? null;
   if (shown !== list.projectShown) {
     list.projectShown = shown;
@@ -34,7 +38,15 @@ export function moveToProject(list, id, project) {
   const space = sp.find((w) => w.id === (list.rowHead[id] ?? id));
   if (!space) return;
   const state = projects();
-  save(state, store.assign(state, describe(space, panes()), project, sp.map((w) => w.id)));
+  save(
+    state,
+    store.assign(
+      state,
+      describe(space, panes()),
+      project,
+      sp.map((w) => w.id),
+    ),
+  );
 }
 
 // `rows` under a header per project, once there is a second project.
@@ -218,7 +230,9 @@ export class ProjectsTab {
             }),
           ),
       )
-      .when(Boolean(this.renameProblem), (el) => el.child(div().px(8).text_size(TEXT.caption).text_color(t.ansi1).child(this.renameProblem)));
+      .when(Boolean(this.renameProblem), (el) =>
+        el.child(div().px(8).text_size(TEXT.caption).text_color(t.ansi1).child(this.renameProblem)),
+      );
   }
 
   // `shownIn` is where the spaces list last drew each space, which puts a worktree with its main one.
@@ -234,7 +248,11 @@ export class ProjectsTab {
       .px(8)
       .gap(2)
       .overflow_y_scrollbar()
-      .children(store.list(state).map((p) => (p.id === this.renaming ? this.renameRow(t, p) : this.projectRow(t, p, count(p.id)))))
+      .children(
+        store
+          .list(state)
+          .map((p) => (p.id === this.renaming ? this.renameRow(t, p) : this.projectRow(t, p, count(p.id)))),
+      )
       .child(
         h_flex()
           .flex_none()
@@ -244,7 +262,9 @@ export class ProjectsTab {
           .child(box(t, this.input))
           .child(button(t, "projects-add", "Add", (_e, cx) => this.create(cx))),
       )
-      .when(Boolean(this.problem), (el) => el.child(div().px(8).text_size(TEXT.caption).text_color(t.ansi1).child(this.problem)))
+      .when(Boolean(this.problem), (el) =>
+        el.child(div().px(8).text_size(TEXT.caption).text_color(t.ansi1).child(this.problem)),
+      )
       .child(
         div()
           .px(8)

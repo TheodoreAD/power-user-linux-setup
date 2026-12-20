@@ -1,7 +1,8 @@
 // A shell command laid out by the helper (`shell_layout.py`): one chip per step of a chain, the
 // operator that joins it in the gutter, and scripts and messages as blocks of their own.
-import { div } from "gpui-kit";
+
 import { h_flex, v_flex } from "gpui-base";
+import { div } from "gpui-kit";
 import { monoFont } from "./glyphs.js";
 import { codeFont, tint } from "./ui.js";
 
@@ -71,7 +72,12 @@ function token(t, [role, text]) {
     .text_color(color)
     .when(role === "cmd" || role === "kw", (el) => el.font_semibold())
     .when(role === "comment", (el) => el.italic())
-    .when(role === "redir", (el) => el.px(3).rounded(3).bg(tint(color, "22") ?? t.raised))
+    .when(role === "redir", (el) =>
+      el
+        .px(3)
+        .rounded(3)
+        .bg(tint(color, "22") ?? t.raised),
+    )
     .child(text);
 }
 
@@ -81,7 +87,8 @@ const isPattern = (word) => word.some(([role]) => role.startsWith("rx"));
 // A pattern wraps between its pieces, none of which gives way, so a long run of letters is
 // cut into pieces of its own.
 const PIECE = 32;
-const cut = ([role, text]) => (text.length <= PIECE ? [[role, text]] : text.match(/.{1,32}/g).map((part) => [role, part]));
+const cut = ([role, text]) =>
+  text.length <= PIECE ? [[role, text]] : text.match(/.{1,32}/g).map((part) => [role, part]);
 const patternPieces = (t, pieces) => pieces.flatMap(cut).map((piece) => token(t, solid(piece)).flex_none());
 
 // A pattern as inline code: its pieces in their colours, in a box of its own.
@@ -110,7 +117,12 @@ const words = (t, list) =>
         h_flex()
           .flex_wrap()
           .min_w(0)
-          .when(isPattern(word), (el) => el.px(3).rounded(3).bg(tint(t.ansi3, "18") ?? t.raised))
+          .when(isPattern(word), (el) =>
+            el
+              .px(3)
+              .rounded(3)
+              .bg(tint(t.ansi3, "18") ?? t.raised),
+          )
           .children(isPattern(word) ? patternPieces(t, word) : word.map((piece) => token(t, piece))),
       ),
     );
@@ -122,9 +134,18 @@ function step(t, key, line) {
   let body;
   // A string that is only printed labels the output that follows it.
   if (first?.[0] === "echo") body = div().min_w(0).py(1).italic().text_color(t.dim).child(first[1]);
-  else if (line.words.length === 1 && line.words[0].length === 1 && first?.[0] === "punct") body = div().py(1).text_color(t.dim).child(first[1]);
+  else if (line.words.length === 1 && line.words[0].length === 1 && first?.[0] === "punct")
+    body = div().py(1).text_color(t.dim).child(first[1]);
   else {
-    body = h_flex().min_w(0).px(6).py(1).rounded(4).border_1().border_color(t.border).bg(t.raised).child(words(t, line.words));
+    body = h_flex()
+      .min_w(0)
+      .px(6)
+      .py(1)
+      .rounded(4)
+      .border_1()
+      .border_color(t.border)
+      .bg(t.raised)
+      .child(words(t, line.words));
   }
   const row = h_flex()
     .items_start()
@@ -216,7 +237,10 @@ function body(panel, t, key, block) {
     box.child(toggle(t, `${key}-more`, label, (cx) => panel.toggle(key, open, cx)));
   }
   // Past what the helper sends, only a window has it.
-  if (open && block.cut > 0) box.child(div().text_size(10.5).text_color(t.dim).child(`${block.cut} lines past these: copy the command for all of it`));
+  if (open && block.cut > 0)
+    box.child(
+      div().text_size(10.5).text_color(t.dim).child(`${block.cut} lines past these: copy the command for all of it`),
+    );
   return box;
 }
 
@@ -243,7 +267,11 @@ export function scriptView(panel, t, key, lines, buttons) {
   });
   if (lines.length > INLINE_STEPS) {
     const label = all ? "⌃ fewer" : `⋯ ${lines.length - INLINE_STEPS} more steps`;
-    box.child(h_flex().pl(EDGE).child(toggle(t, `${key}-steps`, label, (cx) => panel.toggle(rest, all, cx))));
+    box.child(
+      h_flex()
+        .pl(EDGE)
+        .child(toggle(t, `${key}-steps`, label, (cx) => panel.toggle(rest, all, cx))),
+    );
   }
   return box.child(h_flex().absolute().top(4).right(4).children(buttons));
 }

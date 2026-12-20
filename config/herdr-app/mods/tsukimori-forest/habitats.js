@@ -2,7 +2,7 @@
 // and mushrooms: the owl on a branch, the bird on a treetop, the frog in a pool, the snail on a stone,
 // and the rest on the floor, each near something and none standing in the water or on another.
 // No Herdr imports, so tests/unit/test_herdr_forest.py runs it under node.
-import { GROUND, ROWS, places } from "./scene.js";
+import { GROUND, places, ROWS } from "./scene.js";
 
 export const GAP = 24; // px between animals at about the same depth
 const SAME_DEPTH = 8; // feet no further apart than this are at the same depth

@@ -1,7 +1,8 @@
 // One call in a dialog, with as much of its output as the helper gives: scrollable, selectable,
 // copyable. Opened from a call's row in the timeline.
-import { div } from "gpui-kit";
+
 import { Editor, EditorState, h_flex, v_flex } from "gpui-base";
+import { div } from "gpui-kit";
 import { closeOverlay, theme } from "herdr";
 import { answer, codeFont, helper, icon, iconButton, KIND_ICON, kindColor } from "./ui.js";
 
@@ -54,7 +55,14 @@ export function callWindowView(win, t) {
     .border_b(1)
     .border_color(t.border)
     .child(icon(KIND_ICON[d?.kind] ?? "other", kindColor(t, d?.kind), 14))
-    .child(div().flex_1().min_w(0).truncate().font_semibold().child(win.props.title ?? d?.tool ?? "Call"));
+    .child(
+      div()
+        .flex_1()
+        .min_w(0)
+        .truncate()
+        .font_semibold()
+        .child(win.props.title ?? d?.tool ?? "Call"),
+    );
   if (d) {
     head.child(
       iconButton("window-copy", win.copied ? "check" : "copy", "Copy all of it", t, (cx) => {

@@ -13,7 +13,8 @@
 
 export const DEFAULT = { id: "main", name: "Main" };
 
-const sameFolder = (entry, space) => Boolean(space.folder) && entry.folder === space.folder && entry.machine === (space.machine ?? null);
+const sameFolder = (entry, space) =>
+  Boolean(space.folder) && entry.folder === space.folder && entry.machine === (space.machine ?? null);
 const list_ = (value) => (Array.isArray(value) ? value : []);
 
 export function read(value) {
