@@ -22,22 +22,30 @@ magnitude of the change, find an appropriate scale that shows differences up to 
 the script deconstruction, the flow change elements like && || | should be indented to reflect which
 command they are a part of, such that the first level of indentation is always one shell command".
 
+Then: "the mononoke turn icons for the session timeline should have some size/importance metaphor
+attached to show how large a turn has been in terms of tokens/cost used. we also could measure
+cached tokens. i'm not sure what the best indication of "how much of the 5h/7d window this consumed"
+is, and use that to assign more and more fierce spirits/creatures/flora/fauna etc".
+
 ## Open questions
 
-- [NEEDS CLARIFICATION: limits (5h, 7d), cost, API time and context percentage reach only the status
-  line script. May this session add a few lines to `win-configs/claude/status-line-max.ps1` that
-  save that input to `~/.cache/claude-status/<session>.json` for the panel to read?]
+- [NEEDS CLARIFICATION: limits (5h, 7d), the exact cost, API time and context percentage reach only
+  the status line script. `config/statusline-command.sh` (Linux) saves its input for the panel; on
+  Windows the script is `win-configs/claude/status-line-max.ps1`, another repo. May a session add
+  the same few lines there, saving to `~/.cache/claude-status/<session>.json`?]
 
 ## Recommended direction
 
 - [x] Earlier replies folded under the last one
 - [x] A tooltip on the token bar; the sprig level with its time
-- [ ] Flow operators indented under their statement
-- [ ] File change bars on one scale, full at 1,000 lines
-- [ ] Sidebar: the folder name in a muted chip instead of the letter square
-- [ ] Sidebar: project headers as slim dividers with top and bottom lines
-- [ ] Status line facts in the timeline
+- [x] Flow operators indented under their statement
+- [x] File change bars on one scale, full at 1,000 lines
+- [x] Sidebar: the folder name in a muted chip instead of the letter square
+- [x] Sidebar: project headers as slim dividers with top and bottom lines
+- [x] Turn creatures that grow with what the turn cost
+- [x] Status line facts in the timeline; limits on Windows wait for the open question
 - [ ] Close out: ask the user what to change, then retire this plan
 
-This changes a recorded choice: `contributing/session-panel.md` says the panel "does not repeat the
-status line". The user's ask reverses it; update that line with the status strip.
+The turn's share of the 5 hour window is stood in for by its cost at list prices. A closer measure
+would be how far the status line's `used_percentage` moved during the turn, which needs the saved
+input above, counts other sessions' use too, and moves in whole percents.
