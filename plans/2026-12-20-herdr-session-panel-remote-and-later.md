@@ -1,0 +1,38 @@
+---
+status: idea
+updated: 2026-12-20
+---
+
+# Herdr session panel: other machines, and later ideas
+
+## Context
+
+The session panel is built (`config/herdr-app/mods/session-panel/`, `docs/herdr.md`; why it is
+shaped this way is in `contributing/session-panel.md`). This is what was left over when its plan was
+retired. None of it is needed for the panel to do its job on the machine it runs on.
+
+[DEFERRED: working for terminals on a remote Herdr machine (the Linux controller reaching the
+Windows PC and its WSL), to be built and tested in a session on the Linux machine (the user,
+2026-12-20: "Later"). `exec` with `on:` runs on that machine, so the panel's mod has to be installed
+there too.]
+
+## Ideas, none asked for yet
+
+- Open a plan from the list. Which Herdr viewer, if any, takes a Markdown file as a pane is
+  unchecked.
+- A view of a folder's past sessions with resume. `session_data.py history --cwd` already lists them
+  and has no screen. `Lamb-Yang/herdr-sessions` does this.
+- A narrow icon rail that folds the right-hand stack away, as `riyhs/herdr-tool-rail` does.
+- "Recently finished" sits under every open plan, so it is far down in a repo with many.
+
+## Not yet seen
+
+- The panel in a Linux Herdr, or on macOS. The helper's tests and `history` ran under WSL on
+  2026-12-19.
+- The notice Start gives for a busy agent, a light theme, and a narrow panel.
+- A live session with subagents, for their token counts.
+
+## Recommended direction
+
+Do the Linux check first, in the same session as the remote-machine work, since both need that
+machine. Leave the ideas until the panel is missed for one of them.
