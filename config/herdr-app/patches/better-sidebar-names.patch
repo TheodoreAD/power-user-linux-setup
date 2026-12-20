@@ -1,8 +1,8 @@
 diff --git a/views/spaces.js b/views/spaces.js
-index 1659a55..29dcbf9 100644
+index 1659a55..b6cba0d 100644
 --- a/views/spaces.js
 +++ b/views/spaces.js
-@@ -789,28 +789,32 @@ export class Spaces {
+@@ -789,28 +789,31 @@ export class Spaces {
        .gap(9)
        .items_center()
        .when(Boolean(tree), (el) => el.when(!this.under, (e) => e.pl(22)).child(Icon("branch", 13).text_color(t.dim)))
@@ -41,8 +41,7 @@ index 1659a55..29dcbf9 100644
 +      .bg(wash)
 +      .truncate()
 +      .tooltip(w.name)
-+      .font_semibold()
-+      .text_color(t.foreground)
++      .text_color(t.muted)
 +      .child(w.name);
    }
  
