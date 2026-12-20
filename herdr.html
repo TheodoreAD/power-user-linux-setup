@@ -1024,6 +1024,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#working-on-this-repos-mods" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Working on this repo&rsquo;s mods
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#themes" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2476,6 +2487,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#working-on-this-repos-mods" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Working on this repo&rsquo;s mods
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#themes" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2758,35 +2780,47 @@ with <code>uv run --no-project --python '&gt;=3.11'</code>, so <code>uv</code> m
 with.</p>
 <h2 id="session-panel">Session panel<a class="headerlink" href="#session-panel" title="Permanent link">&para;</a></h2>
 <p>The <strong>Session</strong> button in the Estro tab bar opens a panel in the right-hand stack that follows the
-focused terminal. Its <strong>Timeline</strong> tab shows the terminal&rsquo;s Claude Code session as a prompt
-timeline: for each prompt, when it was sent, how long the work took, the tokens it used, the files
-it changed with lines added and removed, the commands it ran, the subagents it started and the start
-of the final reply. &ldquo;In&rdquo; is everything the model read, most of it usually from the cache; open a
-prompt for the uncached, cache-write, cache-read and output counts, and its subagents&rsquo; share. The
-line under the title totals the session. The counts are what the API reported to Claude Code, so a
-call it does not record, such as writing a compaction summary, is missing. The newest prompt is
-open; click another to open it. Its <strong>Plans</strong> tab lists the open plans of the repo the terminal is
-in, from the repo and the plans store: what is in progress, planned or blocked first, then the eight
-most recently updated ideas, each with when it was created (its file name&rsquo;s date), when it was last
-updated and its open questions. Under them are the eight plans finished last, retired ones included.
-Times of day come from git, the first and last commit of the plan&rsquo;s file, and show only where they
-fall on the plan&rsquo;s own dates: a plan written before it was committed here shows its date alone. It
-asks plan-conveyor&rsquo;s <code>plans.py</code>, so that skill has to be installed. Click a plan that has open
-questions to read them. An in-progress plan&rsquo;s dot is solid green when no question is open, so it is
-ready to be worked on, and a hollow amber ring while it waits for your answers. Each plan has a
-<strong>Start</strong> button: it types one line into the focused agent, else the agent pane selected last,
-unless that agent is working or blocked. The line sends it to the skill&rsquo;s <code>clarify</code> guide
-(<code>plans.py guide clarify</code>), so the agent asks you the plan&rsquo;s open questions one at a time and
-records each answer as you give it. <strong>Session timeline</strong> in the command palette opens the panel as a
-dialog, which works in any layout.</p>
+focused terminal. Its <strong>Timeline</strong> tab shows the terminal&rsquo;s Claude Code session, one card per
+prompt, newest first and the newest open. Turns are separated by a pixel sprig, the time, and a moon
+with how long nothing happened before.</p>
+<p><strong>A closed card</strong> has the prompt and its numbers as icons (hover one for its name): how long, the
+commands, the files with lines added and removed, subagents, failed calls, tokens read (↑) and
+written (↓). Under them, the <strong>activity strip</strong> has one segment for each run of tool calls of one
+kind (yellow commands, green edits, blue lookups, purple subagents, red failures), wider for longer
+runs; click a segment to open that call. The thin bar at the foot of the card is its share of tokens
+beside the heaviest turn shown: cache read, cache write, new input, output.</p>
+<p><strong>An open card</strong> is a tree: Commands, Files (grouped by folder), Explored (reads, searches, web),
+Subagents, Other and the Reply. Every row opens. A command shows what was run and the start of its
+output, with buttons to copy either and to open the whole output in a window with selection; a file
+shows the lines each edit changed. The two arrows in the header open or close every turn, and the
+palette also has <strong>open the latest command and edit</strong> and <strong>the latest command&rsquo;s output in a
+window</strong> (bind <code>session-panel.latest</code> or <code>.output</code> in <code>keys.json</code> for a key).</p>
+<p>&ldquo;In&rdquo; is everything the model read, most of it usually from the cache. The counts are what the API
+reported to Claude Code, so a call it does not record, such as writing a compaction summary, is
+missing. The panel draws the newest 15 prompts; the row at the bottom shows 15 more.</p>
+<p>Its <strong>Plans</strong> tab lists the open plans of the repo the terminal is in, from the repo and the plans
+store: what is in progress, planned or blocked first, then the eight most recently updated ideas,
+each with when it was created (its file name&rsquo;s date), when it was last updated and its open
+questions. Under them are the eight plans finished last, retired ones included. Times of day come
+from git, the first and last commit of the plan&rsquo;s file, and show only where they fall on the plan&rsquo;s
+own dates: a plan written before it was committed here shows its date alone. It asks plan-conveyor&rsquo;s
+<code>plans.py</code>, so that skill has to be installed. Click a plan that has open questions to read them. An
+in-progress plan&rsquo;s dot is solid green when no question is open, so it is ready to be worked on, and
+a hollow amber ring while it waits for your answers. Each plan has a <strong>Start</strong> button: it types one
+line into the focused agent, else the agent pane selected last, unless that agent is working or
+blocked. The line sends it to the skill&rsquo;s <code>clarify</code> guide (<code>plans.py guide clarify</code>), so the agent
+asks you the plan&rsquo;s open questions one at a time and records each answer as you give it. <strong>Session
+timeline</strong> in the command palette opens the panel as a dialog, which works in any layout.</p>
 <p>It needs no hook and nothing installed in Claude Code. <code>session_data.py</code> in the mod&rsquo;s folder reads
 <code>~/.claude/projects/&lt;folder&gt;/&lt;session&gt;.jsonl</code>, finds the terminal&rsquo;s session the way <code>herdr-sessions</code>
 does (so that mod must be installed beside it), and keeps its parse in
 <code>$XDG_CACHE_HOME/herdr-session-panel/</code> (default <code>~/.cache</code>), so a refresh reads only what was added.
-It also runs from a terminal, and <code>history</code> lists a folder&rsquo;s saved sessions:</p>
+A call&rsquo;s full command and output are read from the transcript only when its row is opened. The
+helper also runs from a terminal, and <code>history</code> lists a folder&rsquo;s saved sessions:</p>
 <div class="language-shell highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>python3<span class="w"> </span>~/.config/herdr-app/mods/session-panel/session_data.py<span class="w"> </span>session<span class="w"> </span>--pid<span class="w"> </span>&lt;shell<span class="w"> </span>pid&gt;
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>python3<span class="w"> </span>~/.config/herdr-app/mods/session-panel/session_data.py<span class="w"> </span><span class="nb">history</span><span class="w"> </span>--cwd<span class="w"> </span>&lt;folder&gt;
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>python3<span class="w"> </span>~/.config/herdr-app/mods/session-panel/session_data.py<span class="w"> </span>plans<span class="w"> </span>--cwd<span class="w"> </span>&lt;folder&gt;
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>python3<span class="w"> </span>~/.config/herdr-app/mods/session-panel/session_data.py<span class="w"> </span>call<span class="w"> </span>--id<span class="w"> </span>&lt;session&gt;<span class="w"> </span>--call<span class="w"> </span>&lt;tool<span class="w"> </span>use<span class="w"> </span>id&gt;
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>python3<span class="w"> </span>~/.config/herdr-app/mods/session-panel/session_data.py<span class="w"> </span><span class="nb">history</span><span class="w"> </span>--cwd<span class="w"> </span>&lt;folder&gt;
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>python3<span class="w"> </span>~/.config/herdr-app/mods/session-panel/session_data.py<span class="w"> </span>plans<span class="w"> </span>--cwd<span class="w"> </span>&lt;folder&gt;
 </span></code></pre></div>
 <p>The layout is seeded, so a machine that already has <code>layouts/estro.json</code> keeps its copy without the
 button: delete the copy and run <code>inv herdr.install-mods</code> to take the new one, or use the palette
@@ -2810,16 +2844,20 @@ after a reboot (<code>config/herdr-app/patches/better-tabs-panel-memory.patch</c
 <p>A small pixel-art forest at the foot of the Estro sidebar: trees, moss, pools of a stream and
 fireflies, on whatever colour the theme gives the sidebar, with a second, paler set for light mode.
 It is this repo&rsquo;s own <code>mononoke-forest</code> mod (<code>config/herdr-app/mods/mononoke-forest/</code>): <code>scene.js</code>
-places the pixels and <code>main.js</code> draws them as rectangles. Nothing moves, runs or polls. A wider
-sidebar shows more forest.</p>
+places the pixels and <code>main.js</code> draws them as rectangles. Nothing moves, runs or polls on its own. A
+wider sidebar shows more forest.</p>
+<p>The puffball near its right edge is the <strong>seed spirit</strong> (<code>seed.js</code>). Click it, or run <strong>Shake the
+seed spirit</strong> from the palette, and its seeds blow away, it hops, and every agent gets a new forest
+spirit (below). The choice is shared by every mod and stays across restarts.</p>
 <p>As with the Session button, a machine that already has <code>layouts/estro.json</code> keeps its copy without
 the strip: delete the copy and run <code>inv herdr.install-mods</code>. To remove it, delete the <code>forest</code> block
 from that file.</p>
 <h2 id="agent-states-as-forest-spirits">Agent states as forest spirits<a class="headerlink" href="#agent-states-as-forest-spirits" title="Permanent link">&para;</a></h2>
 <p>An agent&rsquo;s state mark is a small animated creature instead of a spinner, ring or dot: in the
-sidebar, on tabs and in pane headers. There are eight (owl, sprout, mushroom, frog, snail, hedgehog,
-fox, moth), and each agent gets one from its address, so it is the same one everywhere it shows. The
-colour is still the state&rsquo;s, and so is the pose:</p>
+sidebar, on tabs, in pane headers and in the session panel&rsquo;s header. There are eight (owl, sprout,
+mushroom, frog, snail, hedgehog, fox, moth), and each agent gets one from its address and the seed
+spirit&rsquo;s last shake, so it is the same one everywhere it shows. The colour is still the state&rsquo;s, and
+so is the pose:</p>
 <ul>
 <li><strong>Working</strong> — busy, bobbing.</li>
 <li><strong>Needs you</strong> — wide-eyed and restless, in the colour for it. It replaces the &ldquo;Needs you&rdquo; label
@@ -2840,6 +2878,18 @@ letters, and one patch each swaps it into Better Sidebar, Better Tabs and Better
 <li><strong>To go back to the plain marks</strong>, delete the three patched mods&rsquo; folders, drop their <code>-creatures</code>
   lines from <code>tasks/herdr.py</code>, and run <code>inv herdr.install-mods</code>.</li>
 </ul>
+<h2 id="working-on-this-repos-mods">Working on this repo&rsquo;s mods<a class="headerlink" href="#working-on-this-repos-mods" title="Permanent link">&para;</a></h2>
+<p>Three tasks make a loop that needs no clicking and no full-size screenshots:</p>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>inv<span class="w"> </span>herdr.outline<span class="w">                                  </span><span class="c1"># the session panel as text, on this session</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>inv<span class="w"> </span>herdr.outline<span class="w"> </span>--click<span class="w"> </span>call-row-<span class="w"> </span>--ids<span class="w">          </span><span class="c1"># …after clicking, with what else can be clicked</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>inv<span class="w"> </span>herdr.reload-mod<span class="w"> </span>--mod<span class="w"> </span>session-panel<span class="w">           </span><span class="c1"># put one mod into the running app, print errors</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>inv<span class="w"> </span>herdr.shot<span class="w"> </span>--region<span class="w"> </span>panel<span class="w">                      </span><span class="c1"># a cropped, scaled picture of the window</span>
+</span></code></pre></div>
+<p><code>outline</code> runs the mod&rsquo;s own code under node with stand-ins for Herdr&rsquo;s modules
+(<code>tests/herdr_panel/</code>) and its real Python helper, and checks every builder method against the
+running app&rsquo;s <code>gpui-kit.d.ts</code>. <code>tests/unit/test_session_panel_ui.py</code> drives the same harness. To act
+in the real window, a mod listens with <code>nextCommand()</code>, so <code>herdr-app do session-panel.unfold</code> or
+<code>mononoke-forest.shake</code> does what a click would.</p>
 <h2 id="themes">Themes<a class="headerlink" href="#themes" title="Permanent link">&para;</a></h2>
 <p>Built in: <code>graphite</code>, <code>ink</code>, <code>moss</code> (dark), <code>paper</code> (light). Switch in Settings → Look, or
 <code>herdr-app do app.theme '{"name":"&lt;name&gt;"}'</code>. More: drop a JSON file into
@@ -2858,8 +2908,8 @@ session in the middle, a 368px right panel with Files, Changes, PRs and Issues, 
 with herdr-sessions at its right. It is installed <strong>without Branch Issue</strong> (Linear, not used) and
 with <a href="https://github.com/jankeesvw/herdr-issues">jankeesvw/herdr-issues</a> (GitHub issues) in the
 Issues slot. Better Alerts is skipped: not reviewed, and its notifications use Linux <code>notify-send</code>.</p>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>inv<span class="w"> </span>herdr.install-mods
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>herdr-app<span class="w"> </span><span class="k">do</span><span class="w"> </span>layout.switch<span class="w"> </span><span class="s1">&#39;{&quot;name&quot;:&quot;estro&quot;}&#39;</span>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>inv<span class="w"> </span>herdr.install-mods
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>herdr-app<span class="w"> </span><span class="k">do</span><span class="w"> </span>layout.switch<span class="w"> </span><span class="s1">&#39;{&quot;name&quot;:&quot;estro&quot;}&#39;</span>
 </span></code></pre></div>
 <p><code>tasks/herdr.py</code> clones each upstream source at the commit security-reviewed on 2026-11-23, never a
 branch: <code>munza/herdr-mods</code> at <code>1abf4870</code> (2026-11-19, Apache-2.0) and <code>jankeesvw/herdr-issues</code> at
