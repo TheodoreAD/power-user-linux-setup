@@ -2,6 +2,7 @@
 // operator that joins it in the gutter, and scripts and messages as blocks of their own.
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
+import { monoFont } from "./glyphs.js";
 import { codeFont, tint } from "./ui.js";
 
 const INLINE_STEPS = 24; // steps and blocks shown until the rest is asked for
@@ -27,6 +28,13 @@ const COLOR = {
   punct: (t) => t.dim,
   comment: (t) => t.dim,
   text: (t) => t.foreground,
+  // Inside a regular expression or a glob: literals, escapes, classes, groups, counts, anchors.
+  rx: (t) => t.foreground,
+  rxe: (t) => t.ansi6,
+  rxc: (t) => t.ansi5,
+  rxg: (t) => t.ansi3,
+  rxq: (t) => t.ansi1,
+  rxa: (t) => t.ansi4,
 };
 
 // What joins a step to the one before it.
@@ -67,6 +75,24 @@ function token(t, [role, text]) {
     .child(text);
 }
 
+// A space at the edge of a piece would be dropped: spaces are part of a pattern.
+const solid = ([role, text]) => [role, text.replaceAll(" ", "\u00a0")];
+const isPattern = (word) => word.some(([role]) => role.startsWith("rx"));
+
+// A pattern as inline code: its pieces in their colours, in a box of its own.
+export const codeChip = (t, pieces) =>
+  h_flex()
+    .min_w(0)
+    .overflow_hidden()
+    .px(4)
+    .rounded(4)
+    .border_1()
+    .border_color(t.border)
+    .bg(t.raised)
+    .font_family(monoFont())
+    .text_size(10.5)
+    .children(pieces.map((piece) => token(t, solid(piece))));
+
 // The words of a step, wrapping between words like the text they are.
 const words = (t, list) =>
   h_flex()
@@ -79,7 +105,8 @@ const words = (t, list) =>
         h_flex()
           .flex_wrap()
           .min_w(0)
-          .children(word.map((piece) => token(t, piece))),
+          .when(isPattern(word), (el) => el.px(3).rounded(3).bg(tint(t.ansi3, "18") ?? t.raised))
+          .children(word.map((piece) => token(t, isPattern(word) ? solid(piece) : piece))),
       ),
     );
 

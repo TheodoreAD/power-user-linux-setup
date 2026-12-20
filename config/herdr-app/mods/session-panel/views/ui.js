@@ -75,8 +75,23 @@ export function clock(epoch) {
   return epoch == null ? "" : new Date(epoch * 1000).toTimeString().slice(0, 5);
 }
 
-export function day(epoch) {
-  return epoch == null ? "" : new Date(epoch * 1000).toDateString().slice(4, 10);
+const two = (n) => String(n).padStart(2, "0");
+const monthDay = (d) => `${two(d.getMonth() + 1)}/${two(d.getDate())}`;
+const hourMinute = (d) => `${two(d.getHours())}:${two(d.getMinutes())}`;
+
+// When something happened, as short as still says it: the time today, else the date before it, with
+// the year when that isn't this one.
+export function dated(epoch, now = Date.now()) {
+  const d = new Date(epoch * 1000);
+  const today = new Date(now);
+  if (d.toDateString() === today.toDateString()) return hourMinute(d);
+  const year = d.getFullYear() === today.getFullYear() ? "" : `${d.getFullYear()}/`;
+  return `${year}${monthDay(d)} ${hourMinute(d)}`;
+}
+
+export function exactly(epoch) {
+  const d = new Date(epoch * 1000);
+  return `${d.toDateString().slice(0, 3)} ${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${hourMinute(d)}:${two(d.getSeconds())}`;
 }
 
 // 940, 1.2k, 45k, 2.31M

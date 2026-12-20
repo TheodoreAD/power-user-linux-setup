@@ -76,6 +76,7 @@ def render(
     hide_ids: bool = False,
     props: dict[str, str] | None = None,
     env: dict[str, str] | None = None,
+    fonts: list[str] | None = None,
 ) -> Screen:
     """Take `steps` on the mod showing `transcript`, or opened with `props`."""
     main = prepare(root, mod)
@@ -91,6 +92,7 @@ def render(
         "steps": steps,
         "hideIds": hide_ids,
         "methods": declared_methods(),
+        "fonts": fonts or [],
     }
     file = root / "scenario.json"
     _ = file.write_text(json.dumps(scenario), encoding="utf-8")

@@ -5,10 +5,11 @@ import { div } from "gpui-kit";
 import { h_flex, TextView, v_flex } from "gpui-base";
 import { agents, theme } from "herdr";
 import { creature } from "./creature.js";
-import { languageTag, scriptView, toggle } from "./script.js";
-import { modelChip, statusStrip } from "./status.js";
+import { codeChip, languageTag, scriptView, toggle } from "./script.js";
+import { fact, glyph, monoFont } from "./glyphs.js";
+import { headerRows } from "./status.js";
 import { creatureFor, sprig } from "./sprigs.js";
-import { clock, codeFont, compact, day, duration, icon, iconButton, input, KIND_ICON, kindColor, money, stat, tint, total } from "./ui.js";
+import { clock, codeFont, compact, dated, duration, exactly, icon, iconButton, input, KIND_ICON, kindColor, money, stat, tint, total } from "./ui.js";
 
 // A long list shows its first and last rows, and an open one wherever it is, with `⋯` for the rest.
 const HEAD_ROWS = 3;
@@ -18,8 +19,9 @@ const INLINE_LINES = 14; // lines of an output shown in place; the dialog has th
 const INLINE_ASKED = 8; // and of what was asked: a script would otherwise bury what it printed
 const INLINE_CHARS = 420; // the same for one very long line, which wraps into many
 const INLINE_DIFF = 40;
-const BAR_WIDTH = 60; // px of a file's change bar
+const SEGMENTS = 20; // of a file's change bar
 const FULL_CHANGE = 1000; // lines that fill it
+const PATH_CHARS = 46; // of a path in a row, keeping its end
 const IDLE_GAP = 120; // seconds between two turns worth saying
 const STRIP_RUNS = 60; // the newest runs of tool calls drawn in one strip
 
@@ -70,63 +72,19 @@ export function timelineView(panel, t) {
         .child(`${d.prompts - d.turns.length} older`),
     );
   }
-  return v_flex().flex_1().min_h(0).child(header(panel, t, d, status)).child(statusStrip(t, d.facts)).child(list);
-}
-
-// The model and what it has read and written. Each kind of token has its colour from the slim bar
-// under a turn.
-function tokenLine(t, k, facts) {
-  const kind = (key, color, n, word, tooltip) =>
-    h_flex()
-      .id(key)
-      .flex_none()
-      .gap(3)
-      .items_center()
-      .tooltip(tooltip)
-      .child(div().w(6).h(6).rounded(3).bg(color))
-      .child(div().text_color(t.muted).child(compact(n)))
-      .child(div().text_color(t.dim).child(word));
-  const line = h_flex().flex_wrap().gap(8).items_center();
-  if (facts?.model) line.child(modelChip(t, facts).text_size(10.5).font_family(codeFont()));
-  if (total(k) > 0) {
-    line
-      .child(stat("s-in", "up", compact(input(k)), "Tokens read, cached or not", t.foreground, t.dim))
-      .child(kind("s-cached", tint(t.ansi4, "70") ?? t.dim, k.read, "cached", "Read from the prompt cache"))
-      .child(kind("s-stored", t.ansi5, k.write, "stored", "Written to the prompt cache"))
-      .child(kind("s-new", t.ansi3, k.in, "new", "Read without the cache"))
-      .child(stat("s-out", "down", compact(k.out), "Tokens written by the model", t.foreground, t.ansi2));
-  }
-  return line;
+  return v_flex().flex_1().min_h(0).child(header(panel, t, d, status)).child(headerRows(t, d)).child(list);
 }
 
 function header(panel, t, d, status) {
-  const k = d.tokens;
-  const stats = h_flex()
-    .flex_wrap()
-    .gap(10)
-    .text_size(11.5)
-    .child(stat("s-prompts", "prompt", String(d.prompts), "Prompts", t.muted, t.dim))
-    .when(d.totals.commands > 0, (el) => el.child(stat("s-commands", "terminal", String(d.totals.commands), "Commands run", t.muted, kindColor(t, "shell"))))
-    .when(d.totals.files > 0, (el) => el.child(stat("s-files", "edit", String(d.totals.files), "Files changed", t.muted, kindColor(t, "edit"))))
-    .when(d.totals.subagents > 0, (el) => el.child(stat("s-agents", "agent", String(d.totals.subagents), "Subagents", t.muted, kindColor(t, "agent"))))
-    .when(total(k) > 0 || !!d.facts?.model, (el) => el.child(tokenLine(t, k, d.facts)));
   const spirit = creature(panel.terminal, status);
   return h_flex()
     .px(12)
-    .py(8)
+    .pt(8)
+    .pb(6)
     .gap(8)
     .items_center()
-    .border_b(1)
-    .border_color(t.border)
     .child(spirit ?? div().flex_none().w(8).h(8).rounded(4).bg(d.status === "busy" ? t.working : t.idle))
-    .child(
-      v_flex()
-        .flex_1()
-        .min_w(0)
-        .gap(3)
-        .child(div().truncate().font_semibold().child(d.title ?? "Claude Code session"))
-        .child(stats),
-    )
+    .child(div().flex_1().min_w(0).truncate().font_semibold().child(d.title ?? "Claude Code session"))
     .child(iconButton("unfold-all", "unfold", "Open every turn", t, (cx) => panel.all(true, cx)))
     .child(iconButton("fold-all", "fold", "Close every turn", t, (cx) => panel.all(false, cx)));
 }
@@ -139,24 +97,27 @@ function spentCreature(turn) {
   return h_flex().id(`creature-${turn.id}`).flex_none().tooltip(tip).child(sprig(turn.usd));
 }
 
-// What separates a turn from the one before it: its creature, when it began, what it cost and how
-// long nothing happened.
-function delimiter(panel, t, turn, older) {
+// What separates a turn from the one before it, and says what it was: its creature, when it began,
+// what it cost, what it did, and how long nothing happened before it.
+function delimiter(panel, t, turn, older, running) {
   const idle = older?.start != null && turn.start != null ? turn.start - (older.start + (older.seconds ?? 0)) : 0;
-  const newDay = older && day(older.start) !== day(turn.start);
   return h_flex()
     .px(14)
     .pt(10)
     .pb(4)
-    .gap(8)
+    .gap_x(9)
+    .gap_y(3)
+    .flex_wrap()
     .items_center()
-    .text_size(11)
+    .font_family(monoFont())
+    .text_size(10.5)
     .text_color(t.dim)
     .child(spentCreature(turn))
-    .child(div().flex_none().child(newDay ? `${day(turn.start)}  ${clock(turn.start)}` : clock(turn.start)))
-    .when(turn.usd > 0, (el) => el.child(div().flex_none().child(money(turn.usd))))
-    .child(div().flex_1().h(1).bg(t.border))
-    .when(idle >= IDLE_GAP, (el) => el.child(stat(`idle-${turn.id}`, "moon", duration(idle), "Quiet since the turn before", t.dim)));
+    .when(turn.start != null, (el) => el.child(div().id(`when-${turn.id}`).flex_none().tooltip(exactly(turn.start)).child(dated(turn.start))))
+    .when(turn.usd > 0, (el) => el.child(div().flex_none().text_color(t.ansi2).child(money(turn.usd))))
+    .children(turnStats(t, turn, running))
+    .child(div().flex_1().min_w(12).h(1).bg(t.border))
+    .when(idle >= IDLE_GAP, (el) => el.child(fact(`idle-${turn.id}`, "idle", duration(idle), "Quiet since the turn before", t.dim)));
 }
 
 function turnBlock(panel, t, turn, index, status, heaviest) {
@@ -185,8 +146,8 @@ function turnBlock(panel, t, turn, index, status, heaviest) {
             .child(open ? turn.full : turn.prompt),
         ),
     )
-    .child(turnStats(t, turn, running))
-    .when(turn.calls.length > 0, (el) => el.child(strip(panel, t, turn)));
+    // An open turn shows its events under the reply they belong to.
+    .when(!open && turn.calls.length > 0, (el) => el.child(strip(panel, t, turn)));
   const card = v_flex()
     .id(`card-${turn.id}`)
     .mx(10)
@@ -198,7 +159,7 @@ function turnBlock(panel, t, turn, index, status, heaviest) {
     .child(head)
     .child(weight(t, turn, heaviest));
   if (open) card.child(tree(panel, t, turn));
-  return v_flex().id(`turn-box-${turn.id}`).flex_none().child(delimiter(panel, t, turn, older)).child(card);
+  return v_flex().id(`turn-box-${turn.id}`).flex_none().child(delimiter(panel, t, turn, older, running)).child(card);
 }
 
 function turnStats(t, turn, running) {
@@ -209,41 +170,41 @@ function turnStats(t, turn, running) {
   const added = turn.files.reduce((n, f) => n + f.added, 0);
   const removed = turn.files.reduce((n, f) => n + f.removed, 0);
   const k = turn.tokens;
-  const row = h_flex().flex_wrap().gap(10).pl(17).text_size(11.5);
+  const stats = [];
   if (turn.seconds != null) {
-    row.child(stat(`t-time-${turn.id}`, running ? "running" : "clock", duration(turn.seconds), running ? "Working" : "How long it took", t.muted, running ? t.working : t.dim));
+    stats.push(fact(`t-time-${turn.id}`, running ? "working" : "time", duration(turn.seconds), running ? "Working" : "How long it took", t.muted, running ? t.working : t.dim));
   }
-  if (commands) row.child(stat(`t-cmd-${turn.id}`, "terminal", String(commands), "Commands", t.muted, kindColor(t, "shell")));
+  if (subagents) stats.push(fact(`t-agent-${turn.id}`, "agent", String(subagents), "Subagents", t.muted, kindColor(t, "agent")));
+  if (commands) stats.push(fact(`t-cmd-${turn.id}`, "terminal", String(commands), "Commands", t.muted, kindColor(t, "shell")));
   if (turn.files.length) {
-    row.child(
+    stats.push(
       h_flex()
         .id(`t-files-${turn.id}`)
-        .gap(3)
+        .gap(4)
         .items_center()
         .tooltip("Files changed, lines added and removed")
-        .child(icon("edit", kindColor(t, "edit"), 12))
+        .child(glyph("edit", kindColor(t, "edit")))
         .child(div().text_color(t.muted).child(String(turn.files.length)))
-        .child(div().pl(2).child(lineCounts(t, added, removed))),
+        .child(lineCounts(t, added, removed)),
     );
   }
-  if (subagents) row.child(stat(`t-agent-${turn.id}`, "agent", String(subagents), "Subagents", t.muted, kindColor(t, "agent")));
-  if (failed) row.child(stat(`t-fail-${turn.id}`, "cross", String(failed), "Calls that failed", t.muted, t.ansi1));
+  if (failed) stats.push(fact(`t-fail-${turn.id}`, "failed", String(failed), "Calls that failed", t.muted, t.ansi1));
   if (total(k) > 0) {
     const tip = `Tokens: ${compact(k.read)} cache read, ${compact(k.write)} cache write, ${compact(k.in)} new, ${compact(k.out)} out`;
     const by = total(turn.agent_tokens) > 0 ? `; ${compact(total(turn.agent_tokens))} of them by subagents` : "";
-    row.child(
+    stats.push(
       h_flex()
         .id(`t-tokens-${turn.id}`)
         .gap(3)
         .items_center()
         .tooltip(tip + by)
-        .child(icon("up", t.dim, 11))
+        .child(glyph("up", t.dim, 10))
         .child(div().text_color(t.muted).child(compact(input(k))))
-        .child(icon("down", t.dim, 11))
+        .child(glyph("down", t.dim, 10))
         .child(div().text_color(t.muted).child(compact(k.out))),
     );
   }
-  return row;
+  return stats;
 }
 
 // The shape of a turn's work: one segment per run of calls of the same kind, wider for longer
@@ -373,6 +334,8 @@ function tree(panel, t, turn) {
       body.child(branch(t, [markdown(`reply-${turn.id}`, turn.reply), ...earlier(panel, t, turn)]));
     }
   }
+  // Under the reply: each segment opens one of the calls listed below.
+  if (turn.calls.length) body.child(div().py(3).child(strip(panel, t, turn)));
   for (const section of SECTIONS) {
     let calls = turn.calls.filter((c) => section.kinds.includes(c.kind));
     // A file that was changed has its row from the turn's file list; only failed edits need one here.
@@ -495,28 +458,27 @@ function lineCounts(t, added, removed) {
   return h_flex()
     .flex_none()
     .gap(4)
+    .font_family(monoFont())
     .when(added > 0, (el) => el.child(div().text_color(t.ansi2).child(`+${added}`)))
     .when(removed > 0, (el) => el.child(div().text_color(t.ansi1).child(`−${removed}`)));
 }
 
-// How large a change is, on one scale for every file: full at FULL_CHANGE lines. The length grows
-// with lines to the power 0.4, so 1, 10, 100 and 1000 lines all look different; its green and red
-// parts are the shares of added and removed lines.
+// How large a change is, on one scale for every file: every segment is filled at FULL_CHANGE lines.
+// The count grows with lines to the power 0.4, so 1, 10, 100 and 1000 lines all look different; the
+// green and red segments are the shares of added and removed lines.
 function changeBar(t, key, added, removed) {
   const lines = added + removed;
-  const length = lines ? Math.max(3, Math.round(BAR_WIDTH * Math.min(1, lines / FULL_CHANGE) ** 0.4)) : 0;
-  const red = removed ? Math.max(1, Math.round((length * removed) / lines)) : 0;
+  const sides = (added > 0) + (removed > 0);
+  const filled = lines ? Math.max(sides, Math.round(SEGMENTS * Math.min(1, lines / FULL_CHANGE) ** 0.4)) : 0;
+  const red = removed ? Math.min(filled - (added > 0), Math.max(1, Math.round((filled * removed) / lines))) : 0;
+  const green = filled - red;
   return h_flex()
     .id(key)
     .flex_none()
-    .w(BAR_WIDTH)
-    .h(6)
-    .rounded(3)
-    .overflow_hidden()
-    .bg(t.border)
+    .gap(1)
+    .items_center()
     .tooltip(`${added} added, ${removed} removed`)
-    .child(div().flex_none().h(6).w(added ? Math.max(1, length - red) : 0).bg(t.ansi2))
-    .child(div().flex_none().h(6).w(red).bg(t.ansi1));
+    .children(Array.from({ length: SEGMENTS }, (_v, i) => div().flex_none().w(2).h(8).bg(i < green ? t.ansi2 : i < filled ? t.ansi1 : t.border)));
 }
 
 function fileNode(panel, t, turn, f) {
@@ -540,14 +502,43 @@ function fileNode(panel, t, turn, f) {
   return node;
 }
 
+// A path as inline code on a ground of its own, cut from the left: its end says the most.
+function pathChip(t, path) {
+  const color = t.ansi4;
+  return div()
+    .flex_none()
+    .px(5)
+    .rounded(4)
+    .border_1()
+    .border_color(tint(color, "55") ?? t.border)
+    .bg(tint(color, "24") ?? t.raised)
+    .font_family(monoFont())
+    .text_size(10.5)
+    .child(path.length > PATH_CHARS ? `…${path.slice(1 - PATH_CHARS)}` : path);
+}
+
+// What a look at the project was at: a path, or a pattern and where it was searched for.
+function looked(t, call, failed) {
+  const [pattern, where] = call.label.split("  in ");
+  const nodes = [];
+  if (call.kind === "search") {
+    const pieces = call.spans ?? [["rx", pattern]];
+    nodes.push(codeChip(t, pieces));
+    if (where) nodes.push(div().flex_none().text_color(t.dim).child("in"), pathChip(t, where));
+  } else if (call.kind === "read" || /^https?:/.test(call.label)) nodes.push(pathChip(t, call.label));
+  else nodes.push(div().min_w(0).truncate().text_color(t.muted).child(call.label));
+  return h_flex().flex_1().min_w(0).gap(6).items_center().overflow_hidden().when(failed, (el) => el.text_color(t.ansi1)).children(nodes);
+}
+
 function callNode(panel, t, call) {
   const open = panel.isOpen(call.id, false);
   const failed = call.failed;
-  const main = h_flex().flex_1().min_w(0).gap(6).items_center();
+  const look = sectionOf(call.kind).key === "look";
+  const main = look ? looked(t, call, failed) : h_flex().flex_1().min_w(0).gap(6).items_center();
   if (call.program) {
     main.child(div().flex_none().px(4).rounded(4).bg(t.raised).font_family(codeFont()).text_size(10.5).text_color(kindColor(t, call.kind)).child(call.program));
   }
-  main.child(div().flex_1().min_w(0).truncate().text_color(failed ? t.ansi1 : t.muted).child(call.desc || call.label));
+  if (!look) main.child(div().flex_1().min_w(0).truncate().text_color(failed ? t.ansi1 : t.muted).child(call.desc || call.label));
   const trailing = [];
   for (const lang of call.runs ?? []) trailing.push(languageTag(t, lang));
   if (call.agent?.model) trailing.push(badge(t, call.agent.model));

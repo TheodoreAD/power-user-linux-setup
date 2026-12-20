@@ -1,11 +1,12 @@
-// What the status line shows, drawn for the panel as one wrapping row: chips for what the session
-// runs on and stands in, then small meters for what is running out. The helper's `facts` says what is
-// known; the rest simply isn't there.
+// The header's two rows: what the session did and where it stands, then what it runs on and what is
+// running out. It holds what the status line holds. The helper's `facts` says what is known; the rest
+// simply isn't there.
 import { div } from "gpui-kit";
-import { h_flex } from "gpui-base";
-import { codeFont, compact, duration, icon, money, tint } from "./ui.js";
+import { h_flex, v_flex } from "gpui-base";
+import { fact, glyph, monoFont } from "./glyphs.js";
+import { compact, duration, input, kindColor, money, tint, total } from "./ui.js";
 
-const METER = 28; // px of a meter's bar
+const METER = 24; // px of a meter's bar
 
 // Heavier models in warmer colours.
 const modelColor = (t, model) => ({ haiku: t.dim, sonnet: t.ansi2, opus: t.ansi3, fable: t.ansi1, mythos: t.ansi1 })[model.split("-")[0]] ?? t.muted;
@@ -15,104 +16,141 @@ const heat = (t, used) => (used >= 80 ? t.ansi1 : used >= 50 ? t.ansi3 : t.ansi2
 const contextColor = (t, tokens) => (tokens >= 300_000 ? t.ansi1 : tokens >= 150_000 ? t.ansi3 : tokens >= 75_000 ? t.ansi2 : t.muted);
 const left = (epoch) => duration(Math.max(0, epoch - Date.now() / 1000)).replace(/ \d\ds$/, "");
 
-const chip = (t, key, tooltip, color) =>
-  h_flex().id(key).flex_none().gap(4).items_center().px(6).py(1).rounded(5).bg(tint(color, "1c") ?? t.raised).text_color(color).tooltip(tooltip);
+const line = (key) => h_flex().id(key).flex_wrap().items_center().gap_x(10).gap_y(4);
+const group = (key, tooltip) => h_flex().id(key).flex_none().gap(4).items_center().tooltip(tooltip);
+const bar = (t, share, color) =>
+  div()
+    .h(4)
+    .w(METER)
+    .rounded(2)
+    .bg(t.border)
+    .child(div().h(4).rounded(2).bg(color).w(Math.max(2, Math.round(METER * Math.min(1, share)))));
 
-// A quantity after its glyph or short name, then a bar when it has a share to draw. What a glyph
-// stands for is in the tooltip.
-function meter(t, key, mark, text, share, color, tooltip) {
-  return h_flex()
-    .id(key)
-    .flex_none()
-    .gap(4)
-    .items_center()
-    .py(1)
-    .tooltip(tooltip)
-    .child(mark)
-    .child(div().text_color(t.foreground).child(text))
-    .when(share != null, (el) =>
-      el.child(
-        div()
-          .h(4)
-          .w(METER)
-          .rounded(2)
-          .bg(t.border)
-          .child(div().h(4).rounded(2).bg(color).w(Math.max(2, Math.round(METER * Math.min(1, share))))),
-      ),
-    );
+function counts(row, t, d, f) {
+  if (f.seconds) {
+    const api = f.api_seconds ? ` / ${duration(f.api_seconds)}` : "";
+    const tip = f.api_seconds ? "Time: the session, and the part of it spent waiting on the model" : "Time: from the first prompt to the latest work";
+    row.child(fact("st-time", "time", `${duration(f.seconds)}${api}`, tip, t.muted, t.dim));
+  }
+  if (f.usd > 0) {
+    const tip = f.usd_estimated ? "Cost: the session at the API's list prices, worked out from the transcript" : "Cost: the session's, as Claude Code reckons it";
+    row.child(group("st-cost", tip).child(div().text_color(t.ansi2).child(money(f.usd))));
+  }
+  row.child(fact("s-prompts", "prompt", String(d.prompts), "Prompts", t.muted, t.dim));
+  const some = (key, name, n, tooltip, kind) => {
+    if (n > 0) row.child(fact(key, name, String(n), tooltip, t.muted, kindColor(t, kind)));
+  };
+  some("s-agents", "agent", d.totals.subagents, "Subagents", "agent");
+  some("s-commands", "terminal", d.totals.commands, "Commands run in a terminal", "shell");
+  some("s-files", "edit", d.totals.files, "Files changed", "edit");
+  some("s-calls", "tool", d.totals.calls, "Tool calls, not counting the subagents' own", "other");
 }
 
-// What the session runs on, shown in the header beside its tokens.
-export function modelChip(t, f) {
-  const color = modelColor(t, f.model);
-  return chip(t, "st-model", `Model${f.effort ? ` and effort` : ""}${f.fast ? ", fast mode" : ""}`, color)
-    .child(div().font_semibold().child(f.model))
-    .when(!!f.effort, (el) => el.child(div().text_color(t.muted).child(f.effort)))
-    .when(f.fast, (el) => el.child(div().text_color(t.ansi3).child("fast")));
-}
-
-function standing(row, t, f) {
+function place(row, t, f) {
   if (f.branch) {
     const color = f.dirty ? t.ansi3 : t.ansi2;
+    const tip = `Branch${f.ahead ? `, ${f.ahead} to push` : ""}${f.behind ? `, ${f.behind} to pull` : ""}${f.dirty ? `, ${f.dirty} files changed` : ", clean"}`;
     row.child(
-      chip(t, "st-git", `Branch${f.ahead ? `, ${f.ahead} to push` : ""}${f.behind ? `, ${f.behind} to pull` : ""}${f.dirty ? `, ${f.dirty} files changed` : ", clean"}`, color)
-        .child(icon("branch", color, 11))
-        .child(div().child(f.branch))
-        .when(f.ahead > 0, (el) => el.child(div().child(`↑${f.ahead}`)))
-        .when(f.behind > 0, (el) => el.child(div().child(`↓${f.behind}`)))
-        .when(f.dirty > 0, (el) => el.child(div().child(`●${f.dirty}`)))
+      group("st-git", tip)
+        .child(glyph("branch", color))
+        .child(div().text_color(color).child(f.branch))
+        .when(f.ahead > 0, (el) => el.child(div().text_color(color).child(`↑${f.ahead}`)))
+        .when(f.behind > 0, (el) => el.child(div().text_color(color).child(`↓${f.behind}`)))
+        .when(f.dirty > 0, (el) => el.child(div().text_color(color).child(`●${f.dirty}`)))
         .when(f.added > 0, (el) => el.child(div().text_color(t.ansi2).child(`+${f.added}`)))
         .when(f.removed > 0, (el) => el.child(div().text_color(t.ansi1).child(`−${f.removed}`))),
     );
   }
-  if (f.python) row.child(chip(t, "st-python", "The project's Python", t.ansi3).child(`py ${f.python}`));
-  if (f.node) row.child(chip(t, "st-node", "Node", t.ansi2).child(`node ${f.node}`));
+  const toolchains = [
+    ["python", t.ansi3, "The project's Python"],
+    ["node", t.ansi2, "Node"],
+    ["rust", t.ansi1, "Rust"],
+    ["go", t.ansi6, "Go"],
+  ];
+  for (const [name, color, what] of toolchains) {
+    if (f[name]) row.child(fact(`st-${name}`, name, f[name], what, t.muted, color));
+  }
+}
+
+function model(row, t, f) {
+  if (!f.model) return;
+  const color = modelColor(t, f.model);
+  const chip = group("st-model", `Model${f.effort ? " and effort" : ""}${f.fast ? ", fast mode" : ""}`)
+    .px(6)
+    .py(1)
+    .rounded(5)
+    .bg(tint(color, "1c") ?? t.raised)
+    .child(div().font_semibold().text_color(color).child(f.model));
+  if (f.effort) chip.child(glyph("effort", t.ansi3, 10.5)).child(div().text_color(t.muted).child(f.effort));
+  if (f.fast) chip.child(glyph("fast", t.ansi3, 10.5));
+  row.child(chip);
 }
 
 function running(row, t, f) {
   if (f.context) {
-    const share = f.context_used == null ? null : f.context_used / 100;
-    const text = f.context_used == null ? compact(f.context) : `${compact(f.context)} ${Math.round(f.context_used)}%`;
-    row.child(meter(t, "st-context", icon("context", contextColor(t, f.context), 11), text, share, contextColor(t, f.context), "Context: the tokens the last call held"));
+    const color = contextColor(t, f.context);
+    const used = f.context_used;
+    // Eight pies, an eighth of the window each.
+    const slice = Math.min(7, Math.max(0, Math.ceil((used ?? 0) / 12.5) - 1));
+    const text = used == null ? compact(f.context) : `${compact(f.context)} ${Math.round(used)}%`;
+    row.child(group("st-context", "Context: the tokens the last call held").child(glyph("context", color, 12, slice)).child(div().text_color(t.foreground).child(text)));
   }
   if (f.cache_expires) {
     const remaining = f.cache_expires - Date.now() / 1000;
     const warm = remaining > 0;
-    const mark = icon(warm ? "flame" : "snowflake", warm ? t.ansi3 : t.ansi6, 11);
-    row.child(meter(t, "st-cache", mark, warm ? left(f.cache_expires) : "cold", Math.max(0, remaining) / f.cache_seconds, t.ansi3, "Prompt cache: how long it lasts without another call"));
+    row.child(
+      group("st-cache", "Prompt cache: how long it lasts without another call")
+        .child(glyph(warm ? "cache" : "cold", warm ? t.ansi3 : t.ansi6))
+        .child(div().text_color(t.foreground).child(warm ? left(f.cache_expires) : "cold"))
+        .child(bar(t, Math.max(0, remaining) / f.cache_seconds, t.ansi3)),
+    );
   }
-  for (const [key, name, what] of [["five_hour", "5h", "5 hour"], ["seven_day", "7d", "weekly"]]) {
-    const window = f.limits?.[key];
+  for (const [name, what] of [["five_hour", "5 hour"], ["seven_day", "weekly"]]) {
+    const window = f.limits?.[name];
     if (!window) continue;
     const rest = 100 - window.used;
-    row.child(meter(t, `st-${key}`, div().text_color(t.dim).child(name), `${rest}% left · ${left(window.resets)}`, rest / 100, heat(t, window.used), `What is left of the ${what} limit, and when it resets`));
-  }
-  if (f.usd > 0) {
-    const tip = f.usd_estimated ? "Cost: the session at the API's list prices, worked out from the transcript" : "Cost: the session's, as Claude Code reckons it";
-    row.child(meter(t, "st-cost", icon("coin", t.ansi2, 11), money(f.usd), null, null, tip));
-  }
-  if (f.seconds) {
-    const api = f.api_seconds ? ` / ${duration(f.api_seconds)}` : "";
-    row.child(meter(t, "st-time", icon("clock", t.dim, 11), `${duration(f.seconds)}${api}`, null, null, f.api_seconds ? "Time: the session, and the part of it spent waiting on the model" : "Time: from the first prompt to the latest work"));
+    row.child(
+      group(`st-${name}`, `What is left of the ${what} limit, and when it resets`)
+        .child(glyph(name, t.dim))
+        .child(div().text_color(t.foreground).child(`${rest}% left · ${left(window.resets)}`))
+        .child(bar(t, rest / 100, heat(t, window.used))),
+    );
   }
 }
 
-export function statusStrip(t, facts) {
-  if (!facts) return div();
-  const row = h_flex()
+// What the model has read and written. Each kind of token has its colour from the slim bar under a
+// turn.
+function tokens(row, t, k) {
+  if (!total(k)) return;
+  const kind = (key, color, n, word, tooltip) =>
+    group(key, tooltip).child(div().w(6).h(6).rounded(3).bg(color)).child(div().text_color(t.muted).child(compact(n))).child(div().text_color(t.dim).child(word));
+  row
+    .child(fact("s-in", "up", compact(input(k)), "Tokens read, cached or not", t.foreground, t.dim))
+    .child(kind("s-cached", tint(t.ansi4, "70") ?? t.dim, k.read, "cached", "Read from the prompt cache"))
+    .child(kind("s-stored", t.ansi5, k.write, "stored", "Written to the prompt cache"))
+    .child(kind("s-new", t.ansi3, k.in, "new", "Read without the cache"))
+    .child(fact("s-out", "down", compact(k.out), "Tokens written by the model", t.foreground, t.ansi2));
+}
+
+export function headerRows(t, d) {
+  const f = d.facts ?? {};
+  const work = line("st-work");
+  counts(work, t, d, f);
+  place(work, t, f);
+  const spend = line("st-spend");
+  model(spend, t, f);
+  running(spend, t, f);
+  tokens(spend, t, d.tokens);
+  return v_flex()
     .id("session-status")
     .flex_none()
-    .flex_wrap()
-    .items_center()
-    .gap_x(10)
-    .gap_y(5)
+    .gap(5)
     .px(12)
-    .py(7)
+    .pb(7)
     .border_b(1)
     .border_color(t.border)
-    .font_family(codeFont())
-    .text_size(10.5);
-  standing(row, t, facts);
-  running(row, t, facts);
-  return row;
+    .font_family(monoFont())
+    .text_size(10.5)
+    .child(work)
+    .child(spend);
 }

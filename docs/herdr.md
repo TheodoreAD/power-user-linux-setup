@@ -157,44 +157,57 @@ off** from the palette; **Name sessions now** names them all at once.
 
 The **Session** button in the Estro tab bar opens a panel in the right-hand stack that follows the
 focused terminal. Its **Timeline** tab shows the terminal's Claude Code session, one card per
-prompt, newest first and the newest open. Turns are separated by a pixel sprig, the time, and a moon
-with how long nothing happened before.
+prompt, newest first and the newest open.
 
-**A closed card** has the prompt and its numbers as icons (hover one for its name): how long, the
-commands, the files with lines added and removed, subagents, failed calls, tokens read (↑) and
-written (↓). Under them, the **activity strip** has one segment for each run of tool calls of one
-kind (yellow commands, green edits, blue lookups, purple subagents, red failures), wider for longer
-runs; click a segment to open that call. The thin bar at the foot of the card is its share of tokens
-beside the heaviest turn shown: cache read, cache write, new input, output.
+**The header** has the session's title, then two rows that hold what a status line would, less the
+folder, which the sidebar names. The first is what the session did and where it stands: its time,
+its cost, prompts, subagents, commands, files changed and tool calls, the branch with what is
+unpushed and uncommitted, and the version of each toolchain the project uses (Python from its
+`.venv`; Node, Rust and Go when it has their project file). The second is what it runs on and what
+is running out: model and effort, how full the context is, how long the prompt cache lasts, what is
+left of the 5 hour and weekly limits, then tokens read, from the cache, stored into it, new, and
+written. The limits, the exact cost and the context's share are only told to a status line, so they
+show once a status line script saves its input to `$XDG_CACHE_HOME/claude-status/<session>.json`, as
+`config/statusline-command.sh` does.
 
-**The header's last line** names the model and effort beside what the session has read and written:
-from the cache, stored into it, new, and out, in the colours of the slim bar under each turn.
+**The glyphs are the status line's**, drawn with CaskaydiaCove Nerd Font, which `inv fonts.install`
+puts on a machine. Without it the panel uses its own icons and short words, and the code font.
 
-**Under it are the status line's other facts**, less the folder, which the sidebar names: the branch
-with what is unpushed and uncommitted, the project's Python and Node, then how full the context is,
-how long the prompt cache lasts, what is left of the 5 hour and weekly limits, the session's cost
-and its time. The limits, the exact cost and the context's share are only told to a status line, so
-they show once a status line script saves its input to
-`$XDG_CACHE_HOME/claude-status/<session>.json`, as `config/statusline-command.sh` does.
+**Between turns is a turn's heading**: its creature, when it began (the time today, `MM/DD HH:MM`
+before that, the year too when it isn't this one; hover for the exact moment), its cost, how long it
+took, its subagents, commands, files with lines added and removed, failed calls, tokens read and
+written, and a moon with how long nothing happened before it.
+
+**A card** holds the prompt, and the thin bar under it is the turn's share of tokens beside the
+heaviest turn shown: cache read, cache write, new input, output. The **activity strip** has one
+segment for each run of tool calls of one kind (yellow commands, green edits, blue lookups, purple
+subagents, red failures), wider for longer runs; click a segment to open that call. A closed card
+shows it under the prompt, an open one under the reply.
 
 **The status line is empty inside Herdr**, since the panel shows the same. Both status line scripts
 do this when `HC_TERMINAL_ID` is set; `CLAUDE_STATUSLINE=on` shows the line there anyway, and `off`
 hides it everywhere.
 
-**Between turns stands a creature**, chosen by what the turn cost at the API's list prices: a sprout
-under $0.25, then a mushroom, a moth, a fox, a boar and, from $7, a horned beast. The cost is beside
-the time, and hovering the creature says how many tokens were read and how much of that from the
-cache. A subscription is not billed this way, and Anthropic does not publish how tokens count
-against the 5 hour and weekly limits; list price is the closest measure of one turn's share, since
-it weighs output, cache writes, cache reads and the model as they cost.
+**A turn's creature** is chosen by what the turn cost at the API's list prices: a sprout under
+$0.25, then a mushroom, a moth, a fox, a boar and, from $7, a horned beast. The cost is beside the
+time, and hovering the creature says how many tokens were read and how much of that from the cache.
+A subscription is not billed this way, and Anthropic does not publish how tokens count against the 5
+hour and weekly limits; list price is the closest measure of one turn's share, since it weighs
+output, cache writes, cache reads and the model as they cost.
 
 **An open card** is a tree: the Reply first, as the account of the turn, then Subagents, Commands,
 Files (grouped by folder), Explored (reads, searches, web) and Other. The lists start open; a long
 one shows its first and last rows (six for files), and `⋯ N more` shows the rest. Every row opens. A
-file shows the lines each edit changed, and its bar how large the change is, on one scale that fills
-at 1,000 lines. The two arrows in the header open or close every turn, and the palette also has
-**open the latest command and edit**, **open the latest subagent** and **the latest command's output
-in a window** (bind `session-panel.latest`, `.subagent` or `.output` in `keys.json` for a key).
+file shows the lines each edit changed, and its segments how large the change is, on one scale that
+fills at 1,000 lines, green for added and red for removed. The two arrows in the header open or
+close every turn, and the palette also has **open the latest command and edit**, **open the latest
+subagent** and **the latest command's output in a window** (bind `session-panel.latest`, `.subagent`
+or `.output` in `keys.json` for a key).
+
+**In Explored, a path is set off as code on its own ground**, and a search as its pattern and where
+it looked. Regular expressions and globs are coloured by their parts, there and in commands: the
+pattern of `rg`, `grep`, `sed` and `Select-String`, and what follows `-match`, `-replace` or
+`-split`.
 
 **A command is drawn as its steps**, one chip a line, with the `|`, `&&` or `||` that joins it in
 the margin (hover it for what it means). Blocks and `case` arms are indented, and redirects stand on

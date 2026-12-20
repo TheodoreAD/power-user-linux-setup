@@ -49,6 +49,7 @@ export const Editor = { new: (state) => element("editor", state.value) };
 const s = () => globalThis.scenario;
 const palette = new Proxy({}, { get: (_, name) => (name === "border" ? "#ffffff14" : "#808080") });
 export const theme = () => palette;
+export const fonts = () => s().fonts ?? [];
 export const settings = () => ({ zoom: 1, dark: true, font_family: "mono" });
 export const agents = () => [{ address: "t1", status: s().status, title: "agent", app: "claude" }];
 export const terminals = () => [{ address: "t1", pid: 1 }];
