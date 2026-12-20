@@ -3,10 +3,8 @@
 // simply isn't there.
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { fact, glyph, monoFont } from "./glyphs.js";
+import { battery, fact, glyph, monoFont, pie } from "./glyphs.js";
 import { compact, duration, input, kindColor, money, tint, total } from "./ui.js";
-
-const METER = 24; // px of a meter's bar
 
 // Heavier models in warmer colours.
 const modelColor = (t, model) => ({ haiku: t.dim, sonnet: t.ansi2, opus: t.ansi3, fable: t.ansi1, mythos: t.ansi1 })[model.split("-")[0]] ?? t.muted;
@@ -16,15 +14,15 @@ const heat = (t, used) => (used >= 80 ? t.ansi1 : used >= 50 ? t.ansi3 : t.ansi2
 const contextColor = (t, tokens) => (tokens >= 300_000 ? t.ansi1 : tokens >= 150_000 ? t.ansi3 : tokens >= 75_000 ? t.ansi2 : t.muted);
 const left = (epoch) => duration(Math.max(0, epoch - Date.now() / 1000)).replace(/ \d\ds$/, "");
 
-const line = (key) => h_flex().id(key).flex_wrap().items_center().gap_x(10).gap_y(4);
+const line = (key) => h_flex().id(key).flex_wrap().items_center().gap_x(13).gap_y(4);
 const group = (key, tooltip) => h_flex().id(key).flex_none().gap(4).items_center().tooltip(tooltip);
-const bar = (t, share, color) =>
-  div()
-    .h(4)
-    .w(METER)
-    .rounded(2)
-    .bg(t.border)
-    .child(div().h(4).rounded(2).bg(color).w(Math.max(2, Math.round(METER * Math.min(1, share)))));
+// Things that belong together, on a ground of their own.
+const pill = (t, key, tooltip, color) =>
+  group(key, tooltip)
+    .px(7)
+    .py(1)
+    .rounded(5)
+    .bg(tint(color, "1c") ?? t.raised);
 
 function counts(row, t, d, f) {
   if (f.seconds) {
@@ -51,7 +49,7 @@ function place(row, t, f) {
     const color = f.dirty ? t.ansi3 : t.ansi2;
     const tip = `Branch${f.ahead ? `, ${f.ahead} to push` : ""}${f.behind ? `, ${f.behind} to pull` : ""}${f.dirty ? `, ${f.dirty} files changed` : ", clean"}`;
     row.child(
-      group("st-git", tip)
+      pill(t, "st-git", tip, color)
         .child(glyph("branch", color))
         .child(div().text_color(color).child(f.branch))
         .when(f.ahead > 0, (el) => el.child(div().text_color(color).child(`↑${f.ahead}`)))
@@ -75,34 +73,31 @@ function place(row, t, f) {
 function model(row, t, f) {
   if (!f.model) return;
   const color = modelColor(t, f.model);
-  const chip = group("st-model", `Model${f.effort ? " and effort" : ""}${f.fast ? ", fast mode" : ""}`)
-    .px(6)
-    .py(1)
-    .rounded(5)
-    .bg(tint(color, "1c") ?? t.raised)
-    .child(div().font_semibold().text_color(color).child(f.model));
+  const chip = pill(t, "st-model", `Model${f.effort ? " and effort" : ""}${f.fast ? ", fast mode" : ""}`, color).child(div().font_semibold().text_color(color).child(f.model));
   if (f.effort) chip.child(glyph("effort", t.ansi3, 10.5)).child(div().text_color(t.muted).child(f.effort));
   if (f.fast) chip.child(glyph("fast", t.ansi3, 10.5));
   row.child(chip);
 }
 
+// What is running out: the context filling, the cache cooling, the limits draining.
 function running(row, t, f) {
   if (f.context) {
     const color = contextColor(t, f.context);
     const used = f.context_used;
-    // Eight pies, an eighth of the window each.
-    const slice = Math.min(7, Math.max(0, Math.ceil((used ?? 0) / 12.5) - 1));
-    const text = used == null ? compact(f.context) : `${compact(f.context)} ${Math.round(used)}%`;
-    row.child(group("st-context", "Context: the tokens the last call held").child(glyph("context", color, 12, slice)).child(div().text_color(t.foreground).child(text)));
+    const share = used == null ? "" : `, ${Math.round(used)}% of the window`;
+    row.child(
+      group("st-context", `Context: the tokens the last call held${share}`)
+        .child(glyph("context", color, 12))
+        .child(div().text_color(t.foreground).child(compact(f.context)))
+        .when(used != null, (el) => el.child(pie(used / 100, color))),
+    );
   }
   if (f.cache_expires) {
-    const remaining = f.cache_expires - Date.now() / 1000;
-    const warm = remaining > 0;
+    const warm = f.cache_expires > Date.now() / 1000;
     row.child(
       group("st-cache", "Prompt cache: how long it lasts without another call")
         .child(glyph(warm ? "cache" : "cold", warm ? t.ansi3 : t.ansi6))
-        .child(div().text_color(t.foreground).child(warm ? left(f.cache_expires) : "cold"))
-        .child(bar(t, Math.max(0, remaining) / f.cache_seconds, t.ansi3)),
+        .child(div().text_color(t.foreground).child(warm ? left(f.cache_expires) : "cold")),
     );
   }
   for (const [name, what] of [["five_hour", "5 hour"], ["seven_day", "weekly"]]) {
@@ -110,26 +105,33 @@ function running(row, t, f) {
     if (!window) continue;
     const rest = 100 - window.used;
     row.child(
-      group(`st-${name}`, `What is left of the ${what} limit, and when it resets`)
+      group(`st-${name}`, `${rest}% of the ${what} limit is left; it resets in ${left(window.resets)}`)
         .child(glyph(name, t.dim))
-        .child(div().text_color(t.foreground).child(`${rest}% left · ${left(window.resets)}`))
-        .child(bar(t, rest / 100, heat(t, window.used))),
+        .child(battery(rest / 100, heat(t, window.used)))
+        .child(div().text_color(t.foreground).child(left(window.resets))),
     );
   }
 }
 
-// What the model has read and written. Each kind of token has its colour from the slim bar under a
-// turn.
+// What the model has read, and what it has written. Each kind of input has its colour from the slim
+// bar under a turn.
 function tokens(row, t, k) {
   if (!total(k)) return;
   const kind = (key, color, n, word, tooltip) =>
     group(key, tooltip).child(div().w(6).h(6).rounded(3).bg(color)).child(div().text_color(t.muted).child(compact(n))).child(div().text_color(t.dim).child(word));
   row
-    .child(fact("s-in", "up", compact(input(k)), "Tokens read, cached or not", t.foreground, t.dim))
-    .child(kind("s-cached", tint(t.ansi4, "70") ?? t.dim, k.read, "cached", "Read from the prompt cache"))
-    .child(kind("s-stored", t.ansi5, k.write, "stored", "Written to the prompt cache"))
-    .child(kind("s-new", t.ansi3, k.in, "new", "Read without the cache"))
-    .child(fact("s-out", "down", compact(k.out), "Tokens written by the model", t.foreground, t.ansi2));
+    .child(
+      pill(t, "s-input", "Tokens read by the model", null)
+        .flex_shrink(1)
+        .min_w(0)
+        .flex_wrap()
+        .gap(8)
+        .child(fact("s-in", "up", compact(input(k)), "Tokens read, cached or not", t.foreground, t.dim))
+        .child(kind("s-cached", tint(t.ansi4, "70") ?? t.dim, k.read, "cached", "Read back from the prompt cache, the cheap way"))
+        .child(kind("s-stored", t.ansi5, k.write, "stored", "Read and saved to the prompt cache, for later calls"))
+        .child(kind("s-new", t.ansi3, k.in, "new", "Read at full price and not cached")),
+    )
+    .child(pill(t, "s-output", "Tokens written by the model", null).child(fact("s-out", "down", compact(k.out), "Tokens written by the model", t.foreground, t.ansi2)));
 }
 
 export function headerRows(t, d) {

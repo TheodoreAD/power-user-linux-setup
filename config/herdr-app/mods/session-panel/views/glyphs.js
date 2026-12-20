@@ -28,7 +28,9 @@ const GLYPHS = {
   go: [0xe627, { word: "go" }],
   effort: [0xf0eb, {}],
   fast: [0xf0e7, { word: "fast" }],
-  context: [0xf0a9e, { icon: "context" }], // and the seven after it, a pie filling up
+  context: [0xf09d1, { icon: "context" }], // a brain: what the model holds in mind
+  pie: [0xf0a9e, {}], // and the seven after it, filling up
+  battery: [0xf0079, {}], // full; the nine after it hold 10% to 90%, and one further on none
   cache: [0xf1c0, { icon: "flame" }],
   cold: [0xf1c0, { icon: "snowflake" }],
   five_hour: [0xf252, { word: "5h" }],
@@ -47,13 +49,29 @@ export function nerdFont() {
 
 export const monoFont = () => nerdFont() ?? codeFont();
 
-// `step` picks a later glyph of a family, such as a fuller pie.
+// `step` picks a later glyph of a family, such as a fuller pie. A Nerd Font's glyphs are drawn
+// wider than the one cell they take, so each gets a box that leaves them room.
 export function glyph(name, color, size = 11.5, step = 0) {
   const [code, instead] = GLYPHS[name];
   const font = nerdFont();
-  if (font) return div().flex_none().font_family(font).text_size(size).text_color(color).child(String.fromCodePoint(code + step));
+  if (font) return div().flex_none().w(Math.round(size * 1.25)).font_family(font).text_size(size).text_color(color).child(String.fromCodePoint(code + step));
   if (instead.icon) return icon(instead.icon, color, size);
   return div().flex_none().text_color(color).child(instead.word ?? "");
+}
+
+const percent = (share, color) => div().flex_none().text_color(color).child(`${Math.round(100 * share)}%`);
+
+// How much is used, as a pie that fills up; the number where the font is missing.
+export function pie(share, color) {
+  if (!nerdFont()) return percent(share, color);
+  return glyph("pie", color, 12, Math.min(7, Math.max(0, Math.ceil(share * 8) - 1)));
+}
+
+// How much is left, as a battery that runs down.
+export function battery(share, color) {
+  if (!nerdFont()) return percent(share, color);
+  const step = share >= 0.95 ? 0 : share < 0.05 ? 21 : Math.min(9, Math.max(1, Math.round(share * 10)));
+  return glyph("battery", color, 12, step);
 }
 
 // A glyph with its number. The words are in the tooltip.
