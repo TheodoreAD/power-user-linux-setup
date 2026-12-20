@@ -75,6 +75,17 @@ tier_color() {
 }
 
 input=$(cat)
+
+# The same input, kept for the Herdr session panel, which shows what only a status line is told:
+# the limits, the cost and how full the context is.
+session=$(echo "$input" | jq -r '.session_id // empty')
+case $session in
+  '' | *[!A-Za-z0-9-]*) ;;
+  *)
+    snapshot="${XDG_CACHE_HOME:-$HOME/.cache}/claude-status/$session.json"
+    mkdir -p "${snapshot%/*}" && printf '%s' "$input" > "$snapshot.tmp" && mv "$snapshot.tmp" "$snapshot"
+    ;;
+esac
 cwd=$(echo "$input" | jq -r '.workspace.current_dir')
 
 # dir: collapse $HOME to ~, prefixed with p10k's home/home-sub/folder icon, and — when the
