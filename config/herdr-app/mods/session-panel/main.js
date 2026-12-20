@@ -1,9 +1,9 @@
 // Session panel: what the focused terminal's Claude Code session has done, and what its repo has
 // planned.
 //
-// Timeline: for each prompt, when it was sent, how long the work took, the files it changed with
-// lines added and removed, the commands it ran, the subagents it started and the start of the
-// final reply. Newest prompt first, and the newest one open.
+// Timeline: a card for each prompt with its numbers and the shape of its work, and inside an open
+// card an explorer of the commands, files, lookups, subagents and reply, where each row opens.
+// Newest prompt first, and the newest one open (views/timeline.js).
 // Plans: the open plans of the repo the terminal is in, from the repo and the plans store: what
 // is in progress, planned or blocked first, then the most recently updated ideas, with when each
 // was created and last updated, and under them the plans finished last.
@@ -18,70 +18,19 @@
 
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { agents, exec, appHome, checking, focused, notify, terminals, theme, window } from "herdr";
+import { agents, exec, checking, focused, nextCommand, notify, openOverlay, props, terminals, theme, window } from "herdr";
+import { callWindowView, openCallWindow } from "./views/call-window.js";
+import { timelineView } from "./views/timeline.js";
+import { answer, helper } from "./views/ui.js";
 
 const CHECK_MS = 1500; // how often to look for a changed focus, which is cheap
 const REFRESH_MS = 4000; // how often to read the transcript again while the timeline is shown
 const PLANS_MS = 20_000; // plans change rarely, and listing them costs half a second
-const TURNS = 40;
-const SHOWN_COMMANDS = 4; // a long turn runs dozens, and listing them all buries its files and reply
+const TURNS = 15; // turns drawn at first, and added by each press of "older"
 const LOCAL_TERMINAL = /^t[0-9a-z]+$/;
 const GROUPS = ["in-progress", "planned", "blocked", "idea"]; // the order plans are listed in
 // Not from the theme: its green is as pale as its amber, and the two dots read as one colour.
 const READY = "#34d168";
-
-// uv picks a Python of at least the helper's floor on every OS. A bare `python` won't do: on
-// Windows it can be a PowerShell shim, which exec cannot start.
-function helper(...args) {
-  const script = `${appHome()}/mods/session-panel/session_data.py`;
-  return exec("uv", ["run", "--no-project", "--python", ">=3.11", "--color", "never", script, ...args], {
-    timeout: 60_000,
-  });
-}
-
-// The helper's last line of output as an object, or the reason it gave nothing.
-function answer(r) {
-  try {
-    const data = JSON.parse(r.stdout.trim().split("\n").pop() || "{}");
-    if (data.error) return { message: data.error };
-    if (r.code === 0) return { data };
-  } catch (_e) {
-    // fall through to stderr
-  }
-  return { message: r.stderr.trim().split("\n").pop() || `exit code ${r.code}` };
-}
-
-function duration(seconds) {
-  if (seconds == null) return "";
-  const s = Math.round(seconds);
-  if (s < 60) return `${s}s`;
-  if (s < 3600) return `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s`;
-  return `${Math.floor(s / 3600)}h ${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}m`;
-}
-
-function clock(epoch) {
-  return epoch == null ? "" : new Date(epoch * 1000).toTimeString().slice(0, 5);
-}
-
-// 940, 1.2k, 45k, 2.31M
-function compact(n) {
-  if (n < 1000) return String(n);
-  if (n < 999_500) return `${(n / 1000).toFixed(n < 9950 ? 1 : 0)}k`;
-  return `${(n / 1e6).toFixed(n < 9_995_000 ? 2 : 1)}M`;
-}
-
-// Everything the model read, cached or not, and everything it wrote.
-function spent(tokens) {
-  return `${compact(tokens.in + tokens.write + tokens.read)} in · ${compact(tokens.out)} out`;
-}
-
-const any = (tokens) => tokens.in + tokens.write + tokens.read + tokens.out > 0;
-
-function totals(turn) {
-  const added = turn.files.reduce((n, f) => n + f.added, 0);
-  const removed = turn.files.reduce((n, f) => n + f.removed, 0);
-  return { added, removed };
-}
 
 // Why an `hc` command failed, in words: piped, hc prints its errors as {"error": {...}}.
 function failure(r) {
@@ -98,11 +47,17 @@ const groupLabel = (group, n) => (group === "idea" ? (n === 1 ? "idea" : "ideas"
 
 export default class SessionPanel extends View {
   init(_props, cx) {
+    // Opened from a call's row with that call to show, the mod is its window instead.
+    this.window = props()?.call ? openCallWindow(props(), cx) : null;
+    if (this.window) return;
     this.view = localStorage.getItem("view") === "plans" ? "plans" : "timeline"; // kept across reloads
     this.data = null; // the timeline for the focused terminal
     this.message = "Focus a terminal that runs Claude Code.";
     this.terminal = null; // whose session this.data is
-    this.open = new Map(); // turn id -> true/false, once the user has clicked it
+    this.open = new Map(); // turn, section or call -> true/false, once the user has clicked it
+    this.details = new Map(); // call id -> {data} or {message}, read when its row is opened
+    this.limit = TURNS;
+    this.copied = null; // which copy button shows its tick
     this.busy = false;
     this.last = 0;
     this.plans = null; // the plans of the focused terminal's repo
@@ -115,6 +70,33 @@ export default class SessionPanel extends View {
     if (checking()) return;
     cx.timer.every(CHECK_MS, (cx) => this.tick(cx));
     this.tick(cx);
+    this.listen(cx);
+  }
+
+  // `session-panel.unfold`, `.fold`, `.latest` and `.output`, from the palette, a key or
+  // `herdr-app do`.
+  listen(cx) {
+    cx.spawn(async (cx) => {
+      for (;;) this.command(await nextCommand(), cx);
+    });
+  }
+
+  command(name, cx) {
+    if (name === "unfold" || name === "fold") this.all(name === "unfold", cx);
+    if (name === "output") {
+      const last = (this.data?.turns ?? []).flatMap((turn) => [...turn.calls].reverse()).find((c) => c.kind === "shell" && c.done);
+      if (last) this.view_call(last);
+    }
+    if (name !== "latest") return;
+    // The newest command and the newest changed file, opened.
+    for (const kind of ["edit", "shell"]) {
+      for (const turn of this.data?.turns ?? []) {
+        const call = turn.calls.findLast((c) => c.kind === kind && c.done && !c.failed);
+        if (!call) continue;
+        this.reveal(turn, kind === "edit" ? "files" : "shell", call, cx);
+        break;
+      }
+    }
   }
 
   tick(cx) {
@@ -126,6 +108,8 @@ export default class SessionPanel extends View {
     if (address !== this.terminal) {
       this.terminal = address;
       this.data = null;
+      this.limit = TURNS;
+      this.details.clear();
       this.last = 0;
     }
     if (cwd !== this.plansFor) {
@@ -165,16 +149,20 @@ export default class SessionPanel extends View {
       return;
     }
     this.busy = true;
+    const limit = this.limit;
+    const known = this.data ? ["--known", this.data.stamp] : [];
     cx.spawn(async (cx) => {
       let result;
       try {
-        result = answer(await helper("session", "--pid", String(terminal.pid), "--limit", String(TURNS)));
+        result = answer(await helper("session", "--pid", String(terminal.pid), "--limit", String(limit), ...known));
       } catch (e) {
         result = { message: String(e?.message ?? e) };
       }
       this.busy = false;
       if (this.terminal === address) {
-        this.data = result.data ?? null;
+        // An unchanged session comes back as its stamp alone: keep what is drawn.
+        this.data = result.data?.unchanged && this.data ? { ...this.data, status: result.data.status } : (result.data ?? null);
+        this.read(this.stale(), cx);
         this.message =
           result.message === "no running Claude Code session under that process"
             ? "No Claude Code session runs in this terminal."
@@ -211,12 +199,105 @@ export default class SessionPanel extends View {
     });
   }
 
-  isOpen(turn, index) {
-    return this.open.has(turn.id) ? this.open.get(turn.id) : index === 0;
+  isOpen(key, fallback) {
+    return this.open.get(key) ?? fallback;
+  }
+
+  toggle(key, open, cx) {
+    this.open.set(key, !open);
+    cx.notify();
+  }
+
+  all(open, cx) {
+    for (const turn of this.data?.turns ?? []) this.open.set(turn.id, open);
+    cx.notify();
+  }
+
+  older(cx) {
+    this.limit += TURNS;
+    this.last = 0;
+    this.refresh(cx);
+  }
+
+  // Open or close a row that shows calls in full, reading what is not here yet.
+  openCalls(key, open, calls, cx) {
+    this.toggle(key, open, cx);
+    if (!open) this.read(calls, cx);
+  }
+
+  // Open the tree down to one call, from its segment in the strip.
+  reveal(turn, section, call, cx) {
+    this.open.set(turn.id, true);
+    this.open.set(`${turn.id}:${section}`, true);
+    this.open.set(`${turn.id}:all-${section}`, true);
+    if (call.kind === "edit" && !call.failed) {
+      const file = turn.files.find((f) => f.calls.includes(call.id));
+      if (file) {
+        const cut = file.path.lastIndexOf("/");
+        if (cut >= 0) this.open.set(`${turn.id}:dir:${file.path.slice(0, cut)}`, true);
+        this.open.set(`${turn.id}:file:${file.path}`, true);
+      }
+    } else {
+      this.open.set(call.id, true);
+    }
+    cx.notify();
+    this.read([call], cx);
+  }
+
+  // Calls read while they ran, which have finished since.
+  stale() {
+    return (this.data?.turns ?? [])
+      .flatMap((turn) => turn.calls)
+      .filter((call) => call.done && this.details.get(call.id)?.data?.done === false);
+  }
+
+  read(calls, cx) {
+    const session = this.data?.session;
+    const wanted = calls.filter((call) => {
+      const found = this.details.get(call.id);
+      return !found || found.message || (call.done && found.data?.done === false);
+    });
+    if (!session || !wanted.length) return;
+    for (const call of wanted) if (!this.details.has(call.id)) this.details.set(call.id, {});
+    cx.spawn(async (cx) => {
+      let result;
+      try {
+        result = answer(await helper("call", "--id", session, ...wanted.flatMap((call) => ["--call", call.id])));
+      } catch (e) {
+        result = { message: String(e?.message ?? e) };
+      }
+      const found = new Map((result.data?.calls ?? []).map((d) => [d.id, d]));
+      for (const call of wanted) {
+        const data = found.get(call.id);
+        this.details.set(call.id, data ? { data } : { message: result.message ?? "Not in the transcript." });
+      }
+      cx.notify();
+    });
+  }
+
+  copy(key, value, cx) {
+    cx.write_to_clipboard(value);
+    this.copied = key;
+    cx.notify();
+    cx.timer.after(1500, (cx) => {
+      if (this.copied === key) this.copied = null;
+      cx.notify();
+    });
+  }
+
+  view_call(call) {
+    openOverlay({
+      mod: "session-panel",
+      props: { session: this.data.session, call: call.id, title: call.desc || call.label },
+      kind: "dialog",
+      width: 1000,
+      height: 720,
+    });
   }
 
   render(_cx) {
     const t = theme();
+    if (this.window) return callWindowView(this.window, t);
     return v_flex()
       .id("session-panel")
       .size_full()
@@ -225,7 +306,7 @@ export default class SessionPanel extends View {
       .text_size(13)
       .text_color(t.foreground)
       .child(this.switcher(t))
-      .child(this.view === "plans" ? this.plansView(t) : this.timelineView(t));
+      .child(this.view === "plans" ? this.plansView(t) : timelineView(this, t));
   }
 
   switcher(t) {
@@ -253,119 +334,6 @@ export default class SessionPanel extends View {
       .border_color(t.border)
       .child(button("timeline", "Timeline"))
       .child(button("plans", "Plans"));
-  }
-
-  timelineView(t) {
-    if (!this.data) {
-      return div().p(16).text_color(t.dim).child(this.busy ? "Reading the session…" : this.message);
-    }
-    const d = this.data;
-    const header = h_flex()
-      .h(32)
-      .px(14)
-      .gap(8)
-      .items_center()
-      .child(div().w(7).h(7).rounded(4).bg(d.status === "busy" ? t.working : t.idle))
-      .child(div().flex_1().min_w(0).truncate().font_semibold().child(d.title ?? "Claude Code session"))
-      .child(div().text_size(11.5).text_color(t.dim).child(`${d.prompts} prompts`));
-    const list = v_flex()
-      .id("session-turns")
-      .flex_1()
-      .min_h(0)
-      .overflow_y_scrollbar()
-      .children(d.turns.map((turn, i) => this.turn(t, turn, i)));
-    const total = div().px(14).pb(6).text_size(11.5).text_color(t.dim).border_b(1).border_color(t.border);
-    return v_flex()
-      .flex_1()
-      .min_h(0)
-      .child(header)
-      .when(any(d.tokens), (el) => el.child(total.child(`Session: ${spent(d.tokens)} tokens`)))
-      .child(list);
-  }
-
-  turn(t, turn, index) {
-    const open = this.isOpen(turn, index);
-    const { added, removed } = totals(turn);
-    const facts = [
-      clock(turn.start),
-      duration(turn.seconds),
-      turn.files.length ? plural(turn.files.length, "file") : null,
-      turn.commands.length ? plural(turn.commands.length, "command") : null,
-      turn.subagents.length ? plural(turn.subagents.length, "subagent") : null,
-    ].filter(Boolean);
-    const head = v_flex()
-      .id(`turn-${turn.id}`)
-      .gap(3)
-      .px(14)
-      .py(9)
-      .cursor_pointer()
-      .hover((s) => s.bg(t.hover))
-      .on_click((_e, cx) => {
-        this.open.set(turn.id, !open);
-        cx.notify();
-      })
-      .child(div().text_color(t.foreground).when(!open, (el) => el.truncate()).child(turn.prompt))
-      .child(
-        h_flex()
-          .gap(8)
-          .text_size(11.5)
-          .text_color(t.dim)
-          .child(div().child(facts.join(" · ")))
-          .when(added + removed > 0, (el) =>
-            el
-              .child(div().text_color(t.ansi2).child(`+${added}`))
-              .child(div().text_color(t.ansi1).child(`−${removed}`)),
-          ),
-      )
-      .when(any(turn.tokens), (el) =>
-        el.child(div().text_size(11.5).text_color(t.dim).child(`${spent(turn.tokens)} tokens`)),
-      );
-    const box = v_flex().id(`turn-box-${turn.id}`).border_b(1).border_color(t.border).child(head);
-    return open ? box.child(this.details(t, turn)) : box;
-  }
-
-  details(t, turn) {
-    const row = (key, ...children) => h_flex().id(key).gap(8).items_center().min_w(0).children(children);
-    const body = v_flex().gap(6).px(14).pb(10).text_size(12);
-    if (any(turn.tokens)) {
-      const k = turn.tokens;
-      body.child(
-        div()
-          .text_color(t.muted)
-          .child(
-            `${compact(k.in)} uncached · ${compact(k.write)} cache write · ${compact(k.read)} cache read · ${compact(k.out)} output`,
-          ),
-      );
-      if (any(turn.agent_tokens)) {
-        body.child(div().text_color(t.muted).child(`of which subagents: ${spent(turn.agent_tokens)}`));
-      }
-    }
-    for (const [i, f] of turn.files.entries()) {
-      body.child(
-        row(
-          `f${turn.id}-${i}`,
-          div().flex_1().min_w(0).truncate().text_color(t.muted).child(f.path),
-          div().text_color(t.ansi2).child(`+${f.added}`),
-          div().text_color(t.ansi1).child(`−${f.removed}`),
-        ),
-      );
-    }
-    for (const [i, c] of turn.commands.slice(0, SHOWN_COMMANDS).entries()) {
-      body.child(
-        row(
-          `c${turn.id}-${i}`,
-          div().text_color(t.dim).child(c.tool === "PowerShell" ? ">" : "$"),
-          div().flex_1().min_w(0).truncate().text_color(t.muted).child(c.text),
-        ),
-      );
-    }
-    const more = turn.commands.length - SHOWN_COMMANDS;
-    if (more > 0) body.child(div().text_color(t.dim).child(`+${more} more command${more === 1 ? "" : "s"}`));
-    for (const [i, s] of turn.subagents.entries()) {
-      body.child(row(`a${turn.id}-${i}`, div().text_color(t.dim).child("↳"), div().flex_1().min_w(0).truncate().text_color(t.muted).child(s)));
-    }
-    if (turn.reply) body.child(div().pt(2).text_color(t.foreground).child(turn.reply));
-    return body;
   }
 
   plansView(t) {

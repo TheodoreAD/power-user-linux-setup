@@ -1,0 +1,136 @@
+"""The session panel and the seed spirit as they behave on screen: the mods' own code run under node
+with stand-ins for Herdr (tests/herdr_panel/, driven by tasks/herdr_preview.py), over made-up
+transcripts. Skipped where node is absent.
+
+Where Herdr is installed, every builder method the mods call is also checked against the running
+app's type file, so a method Herdr doesn't have fails here rather than in the window.
+"""
+
+# pyright: reportAny=false, reportExplicitAny=false
+# pyrefly: ignore-errors[explicit-any]
+# Structural: the records are JSON shaped like Claude Code's.
+
+import json
+import shutil
+from typing import Any
+
+import pytest
+
+from tasks import herdr_preview
+
+pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
+
+_OUTPUT = "\n".join(f"line {n}" for n in range(30))
+
+
+def _record(kind: str, second: int, *blocks: dict[str, Any]) -> dict[str, Any]:
+    return {"type": kind, "timestamp": f"2026-12-19T10:00:{second:02d}.000Z", "message": {"content": list(blocks)}}
+
+
+def _tool(name: str, tool_id: str, **args: Any) -> dict[str, Any]:
+    return {"type": "tool_use", "id": tool_id, "name": name, "input": args}
+
+
+def _prompt(text: str, second: int) -> dict[str, Any]:
+    return {"type": "user", "timestamp": f"2026-12-19T10:00:{second:02d}.000Z", "message": {"content": text}}
+
+
+_SESSION = [
+    _prompt("first thing", 1),
+    _record("assistant", 2, _tool("Bash", "old", command="ls", description="List the folder")),
+    _prompt("second thing", 3),
+    _record("assistant", 4, _tool("Bash", "run", command="make test", description="Run the tests")),
+    _record("user", 5, {"type": "tool_result", "tool_use_id": "run", "content": _OUTPUT}),
+    _record("assistant", 6, _tool("Edit", "fix", file_path="/w/src/app.py", old_string="a", new_string="b")),
+    _record("user", 7, {"type": "tool_result", "tool_use_id": "fix", "content": "ok"}),
+    _record("assistant", 8, _tool("Read", "look", file_path="/w/README.md"), {"type": "text", "text": "All **done**."}),
+]
+
+
+@pytest.fixture
+def panel(tmp_path):
+    """Run steps on a mod showing the made-up session, with a home folder of its own."""
+    home = tmp_path / "home"
+    transcript = home / ".claude" / "projects" / "w" / "s1.jsonl"
+    transcript.parent.mkdir(parents=True)
+    _ = transcript.write_text("".join(json.dumps(r) + "\n" for r in _SESSION), encoding="utf-8")
+    env = {"HOME": str(home), "USERPROFILE": str(home), "XDG_CACHE_HOME": str(home / ".cache")}
+    runs: list[int] = []
+
+    def run(*steps: herdr_preview.Step, **options: Any) -> herdr_preview.Screen:
+        runs.append(1)
+        screen = herdr_preview.render(tmp_path / f"run{len(runs)}", transcript, list(steps), env=env, **options)
+        assert screen["unknown"] == [], "Herdr has no such builder method"
+        assert screen["missing"] == []
+        return screen
+
+    return run
+
+
+_SHOW: herdr_preview.Step = {"outline": True}
+
+
+def test_the_newest_turn_is_open_as_a_tree_and_the_older_one_closed(panel):
+    (shown,) = panel(_SHOW)["outlines"]
+
+    assert "Commands 1" in shown
+    assert "Run the tests" in shown
+    assert "app.py" in shown
+    assert "Explored 1" in shown
+    assert "All **done**." in shown
+    assert "first thing" in shown
+    assert "List the folder" not in shown  # inside the closed turn
+    assert "README.md" not in shown  # inside the closed section
+
+
+def test_a_command_opens_to_its_text_and_the_start_of_its_output_and_offers_the_rest(panel):
+    screen = panel({"click": "call-row-run"}, _SHOW)
+
+    (shown,) = screen["outlines"]
+    assert "make test" in shown
+    assert "line 13" in shown
+    assert "line 14" not in shown
+    assert "16 more lines" in shown
+
+
+def test_a_copy_button_copies_the_whole_output_not_the_shown_start(panel):
+    screen = panel({"click": "call-row-run"}, {"click": "copy-out-run"})
+
+    assert screen["clipboard"] == _OUTPUT
+
+
+def test_the_rest_of_an_output_opens_in_a_window_that_shows_all_of_it(panel):
+    opened = panel({"click": "call-row-run"}, {"click": "rest-run"})["overlays"]
+    (spec,) = opened
+    assert spec["mod"] == "session-panel"
+
+    (shown,) = panel(_SHOW, props=spec["props"])["outlines"]
+
+    assert "$ make test" in shown
+    assert "line 29" in shown
+
+
+def test_a_file_opens_to_its_changed_lines(panel):
+    (shown,) = panel({"click": "file-row-"}, _SHOW)["outlines"]
+
+    assert "- a" in shown
+    assert "+ b" in shown
+
+
+def test_a_segment_of_the_strip_opens_its_call_in_the_tree(panel):
+    """The older turn is closed; its only segment opens it and the command inside."""
+    screen = panel(_SHOW)
+    segment = [i for i in screen["ids"] if i.startswith("run-")][-1]
+
+    (shown,) = panel({"click": segment}, _SHOW)["outlines"]
+
+    assert "List the folder" in shown
+    assert "Still running" in shown  # that call never got a result
+
+
+def test_every_turn_opens_and_closes_at_once_by_button_or_command(panel):
+    opened, closed = panel({"command": "unfold"}, _SHOW, {"click": "fold-all"}, _SHOW)["outlines"]
+
+    assert "List the folder" in opened
+    assert "Commands" not in closed
+    assert "first thing" in closed

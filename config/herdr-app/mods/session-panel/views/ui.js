@@ -1,0 +1,97 @@
+// What the panel's views share: icons, numbers, colours and the helper call.
+import { div, svg } from "gpui-kit";
+import { h_flex } from "gpui-base";
+import { appHome, exec, settings } from "herdr";
+
+export const codeFont = () => settings().font_family ?? "JetBrains Mono";
+
+// uv picks a Python of at least the helper's floor on every OS. A bare `python` won't do: on
+// Windows it can be a PowerShell shim, which exec cannot start.
+export function helper(...args) {
+  const script = `${appHome()}/mods/session-panel/session_data.py`;
+  return exec("uv", ["run", "--no-project", "--python", ">=3.11", "--color", "never", script, ...args], {
+    timeout: 60_000,
+  });
+}
+
+// The helper's last line of output as an object, or the reason it gave nothing.
+export function answer(r) {
+  try {
+    const data = JSON.parse(r.stdout.trim().split("\n").pop() || "{}");
+    if (data.error) return { message: data.error };
+    if (r.code === 0) return { data };
+  } catch (_e) {
+    // fall through to stderr
+  }
+  return { message: r.stderr.trim().split("\n").pop() || `exit code ${r.code}` };
+}
+
+export function icon(name, color, size = 13) {
+  return svg(`mods/session-panel/icons/${name}.svg`).size(size).flex_none().text_color(color);
+}
+
+// An icon with its number. The words are in the tooltip.
+export function stat(key, name, text, tooltip, color, iconColor = color) {
+  return h_flex().id(key).flex_none().gap(3).items_center().tooltip(tooltip).child(icon(name, iconColor, 12)).child(div().text_color(color).child(text));
+}
+
+export function iconButton(key, name, tooltip, t, onClick) {
+  return h_flex()
+    .id(key)
+    .flex_none()
+    .size(20)
+    .rounded(5)
+    .items_center()
+    .justify_center()
+    .cursor_pointer()
+    .tooltip(tooltip)
+    .hover((s) => s.bg(t.hover))
+    .on_click((_e, cx) => {
+      cx.stop_propagation();
+      onClick(cx);
+    })
+    .child(icon(name, t.muted, 12));
+}
+
+// `color` at an opacity given as two hex digits, or nothing when it isn't written as hex.
+export const tint = (color, alpha) => (/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(color ?? "") ? color.slice(0, 7) + alpha : null);
+
+// Each kind of tool call: its icon and its colour.
+export const KIND_ICON = { shell: "terminal", edit: "edit", read: "read", search: "search", web: "web", agent: "agent", ask: "ask", other: "other" };
+export function kindColor(t, kind) {
+  return { shell: t.ansi3, edit: t.ansi2, read: t.ansi4, search: t.ansi4, web: t.ansi6, agent: t.ansi5, ask: t.ansi6 }[kind] ?? t.dim;
+}
+
+export function duration(seconds) {
+  if (seconds == null) return "";
+  const s = Math.round(seconds);
+  if (s < 60) return `${s}s`;
+  if (s < 3600) return `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h ${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}m`;
+  return `${Math.floor(s / 86400)}d ${Math.floor((s % 86400) / 3600)}h`;
+}
+
+export function clock(epoch) {
+  return epoch == null ? "" : new Date(epoch * 1000).toTimeString().slice(0, 5);
+}
+
+export function day(epoch) {
+  return epoch == null ? "" : new Date(epoch * 1000).toDateString().slice(4, 10);
+}
+
+// 940, 1.2k, 45k, 2.31M
+export function compact(n) {
+  if (n < 1000) return String(n);
+  if (n < 999_500) return `${(n / 1000).toFixed(n < 9950 ? 1 : 0)}k`;
+  return `${(n / 1e6).toFixed(n < 9_995_000 ? 2 : 1)}M`;
+}
+
+// Everything the model read, cached or not.
+export const input = (tokens) => tokens.in + tokens.write + tokens.read;
+export const total = (tokens) => input(tokens) + tokens.out;
+
+export function hash(text) {
+  let n = 2166136261;
+  for (const c of String(text)) n = Math.imul(n ^ c.charCodeAt(0), 16777619);
+  return n >>> 0;
+}

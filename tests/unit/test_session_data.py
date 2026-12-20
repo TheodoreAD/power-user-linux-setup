@@ -203,10 +203,13 @@ def test_a_turn_collects_files_commands_subagents_the_last_reply_and_how_long_it
     ]
     (turn,) = _timeline(tmp_path, records)["turns"]
     assert turn["seconds"] == 15
-    assert turn["commands"] == [{"tool": "PowerShell", "text": "git status"}]
-    assert turn["subagents"] == ["Find callers"]
+    assert [(c["kind"], c["label"]) for c in turn["calls"]] == [
+        ("shell", "git status"),
+        ("agent", "Find callers"),
+        ("edit", "src/a.py"),
+    ]
     assert turn["reply"] == "done, all fixed"
-    assert turn["files"] == [{"path": "src/a.py", "added": 2, "removed": 1}]
+    assert turn["files"] == [{"path": "src/a.py", "added": 2, "removed": 1, "calls": ["e1"]}]
 
 
 def test_lines_are_counted_per_tool_and_a_file_changed_twice_is_listed_once(tmp_path):
@@ -238,6 +241,91 @@ def test_an_edit_whose_tool_result_is_an_error_is_not_listed(tmp_path):
         _result(5, "ok"),
     ]
     assert [f["path"] for f in _timeline(tmp_path, records)["turns"][0]["files"]] == ["b.py"]
+
+
+def test_a_call_carries_its_kind_a_telling_label_and_whether_it_finished_or_failed(tmp_path):
+    records = [
+        _prompt("go", 1),
+        _assistant(2, _tool("PowerShell", "c1", command="# why\n\ncd /tmp; git log -n 3", description="Read history")),
+        _result(3, "c1", error=True),
+        _assistant(4, _tool("Grep", "g1", pattern="def main", path=f"{CWD}/src")),
+        _assistant(5, _tool("mcp__docs__search", "m1", query="hooks")),
+    ]
+    command, search, other = _timeline(tmp_path, records)["turns"][0]["calls"]
+
+    assert command["label"] == "cd /tmp; git log -n 3"
+    assert (command["desc"], command["program"]) == ("Read history", "git")
+    assert command["done"]
+    assert command["failed"]
+    assert (search["kind"], search["done"]) == ("search", False)
+    assert search["label"] == f"def main  in {CWD}/src"
+    assert (other["kind"], other["label"]) == ("other", "docs · search  hooks")
+
+
+def test_the_session_totals_count_calls_across_every_turn_not_only_the_shown_ones(tmp_path):
+    records = [
+        _prompt("one", 1),
+        _assistant(2, _tool("Bash", "c1", command="ls"), _tool("Edit", "e1", file_path=f"{CWD}/a", new_string="x")),
+        _prompt("two", 3),
+        _assistant(4, _tool("Edit", "e2", file_path=f"{CWD}/a", new_string="y"), _tool("Task", "t1")),
+    ]
+    timeline = _timeline(tmp_path, records, limit=1)
+
+    assert len(timeline["turns"]) == 1
+    assert timeline["totals"] == {"commands": 1, "subagents": 1, "files": 1}
+
+
+def test_a_call_in_full_has_its_command_and_output_without_terminal_codes(tmp_path):
+    output = {"type": "tool_result", "tool_use_id": "c1", "content": "\x1b[32mok\x1b[0m\r\nloading\rdone\r\n"}
+    records = [
+        _prompt("go", 1),
+        _assistant(2, _tool("Bash", "c1", command="make\nmake test")),
+        {"type": "user", "timestamp": _stamp(3), "message": {"content": [output]}},
+    ]
+    path = _write(tmp_path / "s1.jsonl", records)
+
+    (call,) = sd.call_details(path, ["c1", "absent"], full=False)
+
+    assert call["input"] == "make\nmake test"
+    assert (call["output"], call["lines"], call["done"], call["failed"]) == ("ok\ndone", 2, True, False)
+
+
+def test_a_long_output_keeps_its_start_and_its_end_and_says_what_was_cut():
+    text = "\n".join(str(n) for n in range(1000))
+
+    cut = sd.capped(text, 8, 10_000)
+
+    assert cut["lines"] == 1000
+    assert cut["text"].split("\n") == ["0", "1", "2", "3", "4", "5", "… 992 lines cut …", "998", "999"]
+    assert sd.capped("", 8, 100) == {"text": "", "lines": 0}
+
+
+def test_an_edit_in_full_is_its_changed_lines(tmp_path):
+    records = [
+        _prompt("go", 1),
+        _assistant(2, _tool("Edit", "e1", file_path=f"{CWD}/a", old_string="a\nb\nc", new_string="a\nB\nc")),
+    ]
+    (call,) = sd.call_details(_write(tmp_path / "s1.jsonl", records), ["e1"], full=False)
+
+    assert call["diff"] == [["@", ""], [" ", "a"], ["-", "b"], ["+", "B"], [" ", "c"]]
+    assert sd.diff_lines("Write", {"content": "x\ny"}) == [["+", "x"], ["+", "y"]]
+
+
+def test_a_session_that_has_not_grown_is_only_said_to_be_unchanged(tmp_path, capsys):
+    path = _write(tmp_path / "s1.jsonl", [_prompt("go", 1)])
+    sd.main(["session", "--transcript", str(path)])
+    first = json.loads(capsys.readouterr().out)
+
+    sd.main(["session", "--transcript", str(path), "--known", first["stamp"]])
+    again = json.loads(capsys.readouterr().out)
+    with path.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(_prompt("more", 2)) + "\n")
+    sd.main(["session", "--transcript", str(path), "--known", first["stamp"]])
+    grown = json.loads(capsys.readouterr().out)
+
+    assert again["unchanged"]
+    assert "turns" not in again
+    assert [t["prompt"] for t in grown["turns"]] == ["more", "go"]
 
 
 def test_a_very_large_edit_is_counted_by_size_instead_of_compared_line_by_line():

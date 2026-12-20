@@ -8,6 +8,26 @@
       "command": "mod.open",
       "args": { "name": "session-panel" },
       "words": "claude prompts files changed history agent"
+    },
+    {
+      "title": "Session timeline: open the latest command and edit",
+      "command": "session-panel.latest",
+      "words": "output diff last"
+    },
+    {
+      "title": "Session timeline: the latest command's output in a window",
+      "command": "session-panel.output",
+      "words": "log terminal last"
+    },
+    {
+      "title": "Session timeline: open every turn",
+      "command": "session-panel.unfold",
+      "words": "expand all"
+    },
+    {
+      "title": "Session timeline: close every turn",
+      "command": "session-panel.fold",
+      "words": "collapse all"
     }
   ]
 }

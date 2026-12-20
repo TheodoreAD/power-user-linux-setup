@@ -4,12 +4,16 @@ The panel mod only draws. This reads Claude Code's own files and prints compact 
 are split this way is in power-user-linux-setup's contributing/session-panel.md.
 
   session   the prompt timeline of one session: for each prompt its time, how long the work took,
-            the tokens it used, the files it changed with lines added and removed, the commands it
-            ran, the subagents it started and the start of the final reply. Newest prompt first.
+            the tokens it used, every tool call in order (its kind, a short label and whether it
+            failed), the files it changed with lines added and removed, and the start of the final
+            reply. Newest prompt first. With the `stamp` of an earlier answer in --known, a session
+            that has not grown since is only said to be unchanged.
             Tokens are what the API reported for each model call, counted once per message: input
             that was not cached, cache writes, cache reads and output. A subagent's own transcript
             is counted into the prompt that started it. Calls Claude Code does not record, such as
             the one that writes a compaction summary, are not in the numbers.
+  call      one or more of those tool calls in full, read from the transcript when the panel
+            opens its row: the command or arguments, the output, and for an edit the changed lines.
   history   the sessions Claude Code has kept for one folder, newest first, with title, first
             and last prompt, and whether one is running now.
   plans     the open plans of the repo a folder is in, from the repo and the plans store: what is
@@ -37,6 +41,7 @@ parentheses in `except (A, B)`. Older Pythons require them, hence `# fmt: skip` 
 Usage:
   python session_data.py session --pid <shell pid> [--limit N]
   python session_data.py session --id <session id> | --transcript <file>
+  python session_data.py call --id <session id> --call <tool use id> [--call ...] [--full]
   python session_data.py history --cwd <folder> [--limit N]
   python session_data.py plans --cwd <folder> [--limit N]
 """
@@ -67,7 +72,7 @@ CLAUDE_PROJECTS = HOME / ".claude" / "projects"
 PLAN_CONVEYOR = HOME / ".agents" / "skills" / "plan-conveyor" / "scripts" / "plans.py"
 # Run from the Herdr mod, a child console program would otherwise flash a window on Windows.
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-CACHE_VERSION = 3
+CACHE_VERSION = 4
 # Our name for each token count, and Claude Code's.
 TOKENS = {
     "in": "input_tokens",
@@ -76,16 +81,35 @@ TOKENS = {
     "out": "output_tokens",
 }
 PROMPT_CHARS = 200
-COMMAND_CHARS = 200
-REPLY_CHARS = 400
+PROMPT_EXCERPT_CHARS = 1200
+LABEL_CHARS = 160
+REPLY_CHARS = 2000
+# How much of a call's output `call` gives: lines and characters, without and with --full.
+OUTPUT_CAP = (200, 20_000)
+FULL_OUTPUT_CAP = (4000, 400_000)
+LINE_CHARS = 600
 # Lines compared exactly when counting an edit's changed lines; a larger edit is counted by size.
 DIFF_LINES = 2000
 # Bytes read from each end of a transcript to describe it in `history`.
 SAMPLE_BYTES = 64 * 1024
 
-EDIT_TOOLS = {"Edit", "MultiEdit", "Write", "NotebookEdit"}
-SHELL_TOOLS = {"Bash", "PowerShell"}
-SUBAGENT_TOOLS = {"Agent", "Task"}
+# What a tool call does, which is how the panel groups and colours it. Anything else is "other".
+KINDS = {
+    "shell": ("Bash", "PowerShell", "Monitor"),
+    "edit": ("Edit", "MultiEdit", "Write", "NotebookEdit"),
+    "read": ("Read", "NotebookRead", "LSP"),
+    "search": ("Grep", "Glob"),
+    "web": ("WebFetch", "WebSearch"),
+    "agent": ("Agent", "Task", "Workflow"),
+    "ask": ("AskUserQuestion",),
+}
+KIND_OF = {tool: kind for kind, tools in KINDS.items() for tool in tools}
+# The program a command line starts with, after PowerShell's call operator and a `cd` out of the way.
+PROGRAM = re.compile(
+    r"""^\s*(?:(?:cd|Set-Location)\s+(?:"[^"]*"|'[^']*'|\S+)\s*(?:&&|;)\s*)?"""
+    r"""(?:&\s*)?["']?([A-Za-z][\w.-]*)"""
+)
+ANSI = re.compile(r"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)|[@-_])")
 # Text Claude Code puts in a user record that the user did not type.
 NOT_A_PROMPT = ("<local-command", "<system-reminder", "<task-notification", "<bash-", "Caveat:", "[Request interrupted")
 # Slash commands that steer Claude Code itself and ask the agent for nothing.
@@ -116,6 +140,12 @@ COMMAND_ARGS = re.compile(r"<command-args>\s*(.*?)\s*</command-args>", re.DOTALL
 def first_line(text: str, limit: int) -> str:
     line = next((ln.strip() for ln in text.splitlines() if ln.strip()), "")
     return line if len(line) <= limit else line[: limit - 1] + "…"
+
+
+def excerpt(text: str, limit: int) -> str:
+    """The text with its line breaks, cut at `limit` characters."""
+    text = text.strip()
+    return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
 def epoch(stamp: Any) -> float | None:
@@ -239,9 +269,8 @@ def new_turn(text: str, stamp: float | None, key: Any) -> Json:
         "start": stamp,
         "end": stamp,
         "prompt": first_line(text, PROMPT_CHARS),
-        "files": [],
-        "commands": [],
-        "subagents": [],
+        "full": excerpt(text, PROMPT_EXCERPT_CHARS),
+        "calls": [],
         "reply": "",
         "tokens": no_tokens(),
         "agent_tokens": no_tokens(),  # from a transcript that keeps its subagents' records inline
@@ -276,7 +305,9 @@ def feed(state: Json, lines: list[str]) -> None:
             state["cwd"] = record["cwd"]
         note_title(state["titles"], record)
         if start := turn_start(record):
-            turns.append(new_turn(start[0], start[1], record.get("promptId") or record.get("uuid")))
+            # The panel keys what is open by this, so no two turns may share one.
+            key = record.get("uuid") or record.get("promptId") or len(turns)
+            turns.append(new_turn(start[0], start[1], key))
         elif turns and record.get("isSidechain"):
             count_usage(state["counted"], turns[-1]["agent_tokens"], record)
         elif turns:
@@ -287,7 +318,49 @@ def feed(state: Json, lines: list[str]) -> None:
                 count_usage(state["counted"], turns[-1]["tokens"], record)
                 add_assistant(state, turns[-1], record)
             elif kind == "user":
-                mark_failures(state, record)
+                mark_results(state, record)
+
+
+def command_label(command: str) -> str:
+    """A command's first line that does something: not blank and not only a comment."""
+    lines = [ln.strip() for ln in command.splitlines()]
+    telling = next((ln for ln in lines if ln and not ln.startswith("#")), "")
+    return first_line(telling or command, LABEL_CHARS)
+
+
+def call_label(tool: str, args: Json) -> str:
+    """The one line that says what a tool call was about."""
+    kind = KIND_OF.get(tool, "other")
+    if kind == "shell":
+        return command_label(str(args.get("command", "")))
+    if kind in ("edit", "read"):
+        return str(args.get("file_path") or args.get("notebook_path") or args.get("filePath") or tool)
+    if kind == "search":
+        where = f"  in {args['path']}" if args.get("path") else ""
+        return first_line(str(args.get("pattern", "")), LABEL_CHARS) + where
+    if kind == "web":
+        return first_line(str(args.get("url") or args.get("query") or tool), LABEL_CHARS)
+    if kind == "agent":
+        return first_line(str(args.get("description") or args.get("subagent_type") or tool), LABEL_CHARS)
+    if kind == "ask":
+        asked = [str(q.get("question", "")) for q in args.get("questions") or [] if isinstance(q, dict)]
+        return first_line(" · ".join(asked), LABEL_CHARS) or tool
+    name = tool.removeprefix("mcp__").replace("__", " · ")
+    detail = args.get("skill") or args.get("description") or args.get("query") or ""
+    return first_line(f"{name}  {detail}".strip(), LABEL_CHARS)
+
+
+def new_call(tool: str, call_id: str, args: Json) -> Json:
+    kind = KIND_OF.get(tool, "other")
+    call: Json = {"id": call_id, "tool": tool, "kind": kind, "label": call_label(tool, args)}
+    call |= {"failed": False, "done": False}
+    if kind == "shell":
+        command = str(args.get("command", ""))
+        call["desc"] = first_line(str(args.get("description") or ""), LABEL_CHARS)
+        call["program"] = found.group(1) if (found := PROGRAM.match(command_label(command))) else ""
+    elif kind == "edit" and (change := file_change(tool, args)):
+        _, call["added"], call["removed"] = change
+    return call
 
 
 def add_assistant(state: Json, turn: Json, record: Json) -> None:
@@ -296,29 +369,26 @@ def add_assistant(state: Json, turn: Json, record: Json) -> None:
         if not isinstance(block, dict):
             continue
         if block.get("type") == "text" and str(block.get("text", "")).strip():
-            turn["reply"] = first_line(str(block["text"]), REPLY_CHARS)
+            turn["reply"] = excerpt(str(block["text"]), REPLY_CHARS)
         if block.get("type") != "tool_use":
             continue
-        tool, args = str(block.get("name")), block.get("input") or {}
-        if tool in EDIT_TOOLS and (change := file_change(tool, args)):
-            path, added, removed = change
-            turn["files"].append({"path": path, "tool": tool, "added": added, "removed": removed, "failed": False})
-            state["tool_index"][str(block.get("id"))] = [len(state["turns"]) - 1, len(turn["files"]) - 1]
-        elif tool in SHELL_TOOLS and args.get("command"):
-            turn["commands"].append({"tool": tool, "text": first_line(str(args["command"]), COMMAND_CHARS)})
-        elif tool in SUBAGENT_TOOLS:
-            turn["subagents"].append(first_line(str(args.get("description") or args.get("subagent_type") or tool), 80))
-            state["agent_calls"][str(block.get("id"))] = len(state["turns"]) - 1
+        tool, args, call_id = str(block.get("name")), block.get("input") or {}, str(block.get("id"))
+        state["tool_index"][call_id] = [len(state["turns"]) - 1, len(turn["calls"])]
+        turn["calls"].append(new_call(tool, call_id, args))
+        if KIND_OF.get(tool) == "agent":
+            state["agent_calls"][call_id] = len(state["turns"]) - 1
 
 
-def mark_failures(state: Json, record: Json) -> None:
-    """A tool result that is an error means the edit it answers did not happen."""
+def mark_results(state: Json, record: Json) -> None:
+    """A tool result ends its call. One that is an error means the call, an edit say, failed."""
     content = (record.get("message") or {}).get("content")
     for block in content if isinstance(content, list) else []:
-        if isinstance(block, dict) and block.get("type") == "tool_result" and block.get("is_error"):
-            where = state["tool_index"].pop(str(block.get("tool_use_id")), None)
-            if where:
-                state["turns"][where[0]]["files"][where[1]]["failed"] = True
+        if not (isinstance(block, dict) and block.get("type") == "tool_result"):
+            continue
+        if where := state["tool_index"].pop(str(block.get("tool_use_id")), None):
+            call = state["turns"][where[0]]["calls"][where[1]]
+            call["done"] = True
+            call["failed"] = bool(block.get("is_error"))
 
 
 # --- the incremental read -------------------------------------------------------------------
@@ -403,11 +473,14 @@ def load(transcript: Path) -> Json:
 
 
 def shorten(path: str, folder: Any) -> str:
-    """The path relative to the session's folder when it is inside it, with forward slashes."""
-    try:
-        return Path(path).relative_to(str(folder)).as_posix()
-    except ValueError:
-        return path.replace("\\", "/")
+    """The path relative to the session's folder when it is inside it, else to the home folder as
+    `~/…`, with forward slashes."""
+    for base, prefix in ((str(folder), ""), (str(HOME), "~/")):
+        try:
+            return prefix + Path(path).relative_to(base).as_posix()
+        except ValueError:
+            continue
+    return path.replace("\\", "/")
 
 
 def turn_of(state: Json, agent: Json) -> int | None:
@@ -436,19 +509,30 @@ def token_counts(state: Json) -> tuple[list[tuple[Json, Json]], Json]:
     return each, total
 
 
+def changed_files(calls: list[Json], folder: Any) -> list[Json]:
+    """Each file the calls changed, once, with its lines summed and the calls that changed it."""
+    files: dict[str, Json] = {}
+    for call in calls:
+        if call["kind"] != "edit" or call["failed"] or "added" not in call:
+            continue
+        entry = files.setdefault(call["label"], {"added": 0, "removed": 0, "calls": []})
+        entry["added"] += call["added"]
+        entry["removed"] += call["removed"]
+        entry["calls"].append(call["id"])
+    return [{"path": shorten(p, folder), **entry} for p, entry in files.items()]
+
+
+def shown_call(call: Json, folder: Any) -> Json:
+    label = shorten(call["label"], folder) if call["kind"] in ("edit", "read") else call["label"]
+    return {key: value for key, value in call.items() if key not in ("added", "removed")} | {"label": label}
+
+
 def present(state: Json, limit: int) -> Json:
-    """The turns newest first, each file listed once with its lines summed."""
+    """The turns newest first."""
     turns: list[Json] = []
     tokens, total = token_counts(state)
     shown = list(zip(state["turns"], tokens, strict=True))
     for turn, (used, by_agents) in reversed(shown[-limit:] if limit else shown):
-        merged: dict[str, Json] = {}
-        for change in turn["files"]:
-            if change["failed"]:
-                continue
-            entry = merged.setdefault(change["path"], {"added": 0, "removed": 0})
-            entry["added"] += change["added"]
-            entry["removed"] += change["removed"]
         start, end = turn["start"], turn["end"]
         turns.append(
             {
@@ -456,21 +540,122 @@ def present(state: Json, limit: int) -> Json:
                 "start": start,
                 "seconds": round(end - start, 1) if start is not None and end is not None else None,
                 "prompt": turn["prompt"],
-                "files": [{"path": shorten(p, state["cwd"]), **counts} for p, counts in merged.items()],
-                "commands": turn["commands"],
-                "subagents": turn["subagents"],
+                "full": turn["full"],
+                "calls": [shown_call(c, state["cwd"]) for c in turn["calls"]],
+                "files": changed_files(turn["calls"], state["cwd"]),
                 "reply": turn["reply"],
                 "tokens": used,
                 "agent_tokens": by_agents,
             }
         )
+    calls = [c for t in state["turns"] for c in t["calls"]]
     return {
         "cwd": state["cwd"],
         "title": best_title(state["titles"]),
         "prompts": len(state["turns"]),
         "tokens": total,
+        "totals": {
+            "commands": sum(c["kind"] == "shell" for c in calls),
+            "subagents": sum(c["kind"] == "agent" for c in calls),
+            "files": len({c["label"] for c in calls if c["kind"] == "edit" and not c["failed"]}),
+        },
         "turns": turns,
     }
+
+
+def stamp_of(state: Json, session: str, limit: int) -> str:
+    """Changes whenever `present` would answer differently."""
+    agents = sum(a["offset"] for a in state["agents"].values())
+    return f"{CACHE_VERSION}:{session}:{limit}:{state['offset']}:{agents}"
+
+
+# --- one call in full -----------------------------------------------------------------------
+
+
+def plain(text: str) -> str:
+    """Terminal output as it reads: no colour codes, and only what was written last on a line that
+    was redrawn."""
+    text = ANSI.sub("", text.replace("\r\n", "\n"))
+    return "\n".join(line.rstrip("\r").rsplit("\r", 1)[-1] for line in text.split("\n"))
+
+
+def capped(text: str, lines: int, chars: int) -> Json:
+    """The start and the end of a long output, with what was left out said in between."""
+    every = [ln if len(ln) <= LINE_CHARS else ln[: LINE_CHARS - 1] + "…" for ln in text.rstrip().split("\n")]
+    total = len(every) if text.strip() else 0
+    head = lines * 3 // 4
+    if len(every) > lines:
+        every = [*every[:head], f"… {len(every) - lines} lines cut …", *every[-(lines - head) :]]
+    joined = "\n".join(every)
+    if len(joined) > chars:
+        joined = joined[: chars * 3 // 4] + "\n… cut …\n" + joined[-chars // 4 :]
+    return {"text": joined if total else "", "lines": total}
+
+
+def diff_lines(tool: str, args: Json) -> list[list[str]]:
+    """An edit as `[sign, line]` rows: `+`, `-`, a space for context and `@` between hunks."""
+    if tool == "Write":
+        return [["+", ln] for ln in str(args.get("content", "")).splitlines()]
+    if tool == "NotebookEdit":
+        return [["+", ln] for ln in str(args.get("new_source", "")).splitlines()]
+    rows: list[list[str]] = []
+    for edit in args.get("edits") or [args]:
+        old, new = str(edit.get("old_string", "")).splitlines(), str(edit.get("new_string", "")).splitlines()
+        if len(old) + len(new) > DIFF_LINES:
+            rows += [["-", ln] for ln in old] + [["+", ln] for ln in new]
+            continue
+        hunk = list(difflib.unified_diff(old, new, n=2, lineterm=""))[2:]
+        rows += [["@", ""] if ln.startswith("@@") else [ln[:1], ln[1:]] for ln in hunk]
+    return rows
+
+
+def input_text(tool: str, args: Json) -> str:
+    kind = KIND_OF.get(tool, "other")
+    if kind == "shell":
+        return str(args.get("command", ""))
+    if kind == "edit":
+        return ""
+    if kind == "agent" and args.get("prompt"):
+        return str(args["prompt"])
+    return "\n".join(
+        f"{key}: {value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)}"
+        for key, value in args.items()
+    )
+
+
+def result_text(content: Any) -> str:
+    if isinstance(content, str):
+        return content
+    blocks = [b for b in content if isinstance(b, dict)] if isinstance(content, list) else []
+    return "\n".join(str(b.get("text", "")) if b.get("type") == "text" else f"[{b.get('type')}]" for b in blocks)
+
+
+def call_details(transcript: Path, wanted: list[str], full: bool) -> list[Json]:
+    """The calls named in `wanted`, each with its arguments and output, in the order asked."""
+    found: dict[str, Json] = {}
+    lines, chars = FULL_OUTPUT_CAP if full else OUTPUT_CAP
+    with transcript.open(encoding="utf-8", errors="replace", newline="\n") as f:
+        for line in f:
+            if not any(call_id in line for call_id in wanted):
+                continue
+            record = parse(line)
+            content = ((record or {}).get("message") or {}).get("content")
+            for block in content if isinstance(content, list) else []:
+                if not isinstance(block, dict):
+                    continue
+                if block.get("type") == "tool_use" and (call_id := str(block.get("id"))) in wanted:
+                    tool, args = str(block.get("name")), block.get("input") or {}
+                    entry: Json = {"id": call_id, "tool": tool, "kind": KIND_OF.get(tool, "other")}
+                    entry["input"] = capped(input_text(tool, args), *FULL_OUTPUT_CAP)["text"]
+                    entry |= {"output": "", "lines": 0, "failed": False, "done": False}
+                    if entry["kind"] == "edit":
+                        entry["diff"] = diff_lines(tool, args)[:lines]
+                    found[call_id] = entry
+                elif block.get("type") == "tool_result" and (call_id := str(block.get("tool_use_id"))) in found:
+                    output = capped(plain(result_text(block.get("content"))), lines, chars)
+                    found[call_id] |= {"output": output["text"], "lines": output["lines"], "done": True}
+                    found[call_id]["failed"] = bool(block.get("is_error"))
+    return [found[call_id] for call_id in wanted if call_id in found]
 
 
 # --- finding the session --------------------------------------------------------------------
@@ -856,7 +1041,19 @@ def cmd_session(args: argparse.Namespace) -> int:
     if transcript is None or not transcript.is_file():
         print(json.dumps({"error": "transcript not found"}))
         return 1
-    print(json.dumps({"session": transcript.stem, "status": status, **present(load(transcript), args.limit)}))
+    state = load(transcript)
+    head = {"session": transcript.stem, "status": status, "stamp": stamp_of(state, transcript.stem, args.limit)}
+    body = {"unchanged": True} if args.known == head["stamp"] else present(state, args.limit)
+    print(json.dumps({**head, **body}))
+    return 0
+
+
+def cmd_call(args: argparse.Namespace) -> int:
+    transcript = transcript_of(args.id)
+    if transcript is None:
+        print(json.dumps({"error": "transcript not found"}))
+        return 1
+    print(json.dumps({"calls": call_details(transcript, args.call, args.full)}))
     return 0
 
 
@@ -875,7 +1072,13 @@ def main(argv: list[str] | None = None) -> int:
     which.add_argument("--id", help="a session id")
     which.add_argument("--transcript", help="a transcript file")
     session.add_argument("--limit", type=int, default=50, help="newest prompts to show, 0 for all (default 50)")
+    session.add_argument("--known", help="the stamp of the answer the caller already has")
     session.set_defaults(run=cmd_session)
+    one = commands.add_parser("call", help="tool calls in full")
+    one.add_argument("--id", required=True, help="a session id")
+    one.add_argument("--call", required=True, action="append", help="a tool use id; repeatable")
+    one.add_argument("--full", action="store_true", help="much more of a long output")
+    one.set_defaults(run=cmd_call)
     past = commands.add_parser("history", help="the sessions kept for a folder")
     past.add_argument("--cwd", required=True)
     past.add_argument("--limit", type=int, default=30, help="newest sessions to show, 0 for all (default 30)")

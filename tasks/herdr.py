@@ -82,6 +82,8 @@ _ADDED_PATCHES = (
 )
 _CREATURE_JS = "config/herdr-app/shared/creature.js"
 _CREATURE_MODS = ("better-sidebar", "better-tabs", "better-changes")
+# This repo's own mods that draw agent states too: they import the module without a patch.
+_OWN_CREATURE_MODS = ("session-panel",)
 # The spirits' pixel maps, and the font `render-creatures` builds from them for the mods.
 _CREATURE_MAPS = "config/herdr-app/creatures.txt"
 # Herdr loads a font file once: a changed font shows after it restarts.
@@ -155,7 +157,7 @@ def managed_files() -> list[deploy.Managed]:
             source=_CREATURE_JS,
             mechanism=deploy.Mechanism.MANAGED_FILE,
         )
-        for mod in _CREATURE_MODS
+        for mod in (*_CREATURE_MODS, *_OWN_CREATURE_MODS)
     ]
     additions = _REPO_ROOT / "config" / "herdr-app" / "additions"
     added = [
