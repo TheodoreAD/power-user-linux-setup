@@ -121,12 +121,12 @@ function delimiter(panel, t, turn, older) {
     .pt(10)
     .pb(4)
     .gap(8)
-    .items_end()
+    .items_center()
     .text_size(11)
     .text_color(t.dim)
     .child(sprig(hash(turn.id)))
     .child(div().flex_none().child(newDay ? `${day(turn.start)}  ${clock(turn.start)}` : clock(turn.start)))
-    .child(div().flex_1().h(1).mb(6).bg(t.border))
+    .child(div().flex_1().h(1).bg(t.border))
     .when(idle >= IDLE_GAP, (el) => el.child(stat(`idle-${turn.id}`, "moon", duration(idle), "Quiet since the turn before", t.dim)));
 }
 
