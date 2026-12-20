@@ -8,7 +8,7 @@ import { div } from "gpui-kit";
 import { settings, shared } from "herdr";
 
 const FAMILY = "Mononoke Spirits";
-const CREATURES = 8;
+const CREATURES = 9;
 const STATES = ["working", "blocked", "done", "idle"];
 // The glyph is 15 art pixels square, 13 of creature and one of room all round. 30 px on an unscaled
 // screen is a whole number of screen pixels per art pixel at 100, 150 and 200%.

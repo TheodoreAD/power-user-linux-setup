@@ -200,6 +200,21 @@ def test_the_seed_spirit_gives_every_agent_new_spirits_and_shows_the_click(panel
     assert after == rest
 
 
+def test_an_animal_wakes_by_steps_as_it_is_clicked_and_settles_when_left(panel):
+    fox = {"click": "animal-fox"}
+    wait = {"timers": True}
+    stirred = [fox, _SHOW]
+    wild = [fox, fox, fox, fox, _SHOW]  # one more than it takes to be beside itself
+    settled = [wait, _SHOW, wait, wait, wait, wait, _SHOW]
+    screen = panel(_SHOW, *stirred, *wild, *settled, mod="mononoke-forest")
+    asleep, woken, wild, calmer, after = screen["views"]
+
+    assert "animal-owl" in asleep  # all nine are there
+    tips = [view["animal-fox"]["tooltip"][0] for view in (asleep, woken, wild, calmer, after)]
+    assert tips == [f"The fox is {word}" for word in ("asleep", "awake", "beside itself", "excited", "asleep")]
+    assert after["animal-owl"] == asleep["animal-owl"]  # the others slept through it
+
+
 def test_the_seed_spirit_is_shaken_by_its_command_too(panel):
     screen = panel({"command": "shake"}, mod="mononoke-forest")
 

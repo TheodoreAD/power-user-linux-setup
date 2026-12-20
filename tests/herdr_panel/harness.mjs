@@ -69,7 +69,7 @@ function lines(node) {
 
 // Each element with an id and how it is styled, for a test to read a pose from.
 function styles(node) {
-  return Object.fromEntries([...walk(node)].filter((n) => n.id).map((n) => [n.id, n.style]));
+  return Object.fromEntries([...walk(node)].filter((n) => n.id).map((n) => [n.id, n.tooltip ? { ...n.style, tooltip: [n.tooltip] } : n.style]));
 }
 
 const result = { outlines: [], missing: [], elements: 0, views: [] };

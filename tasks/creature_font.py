@@ -14,6 +14,19 @@ from io import BytesIO
 FAMILY = "Mononoke Spirits"
 STATES = ("working", "blocked", "done", "idle")
 APPEARANCES = ("dark", "light")
+# Each creature's own colour, dark and light, for where it shows as itself and not as a state: the
+# animals in the sidebar forest. Their letters follow the states' ones, an appearance apart.
+COATS = {
+    "fox": ("#d98a45", "#b8651f"),
+    "fawn": ("#c29a6b", "#93653a"),
+    "bird": ("#7fa8c9", "#4f7ea6"),
+    "snail": ("#c79bb5", "#9b6b8b"),
+    "hedgehog": ("#9a8d7e", "#6f6355"),
+    "mushroom": ("#cc6b5c", "#a8483b"),
+    "frog": ("#a2c766", "#5d8c40"),
+    "sprout": ("#cdbf8f", "#9a8a5a"),
+    "owl": ("#b07f55", "#8a5a33"),
+}
 # The map characters each colour layer draws. A layer is stacked on the one before it.
 LAYERS = ("B", "S", "H", "WC", "L")
 FIRST_CODE_POINT = 0xE000
@@ -114,9 +127,10 @@ def _mix(colour: str, toward: str, amount: float) -> str:
     return "#" + "".join(f"{round(a + (b - a) * amount):02x}" for a, b in pairs)
 
 
-def colours(appearance: str, state: int) -> tuple[str, ...]:
-    """One colour per layer: body, shade, lit side, cream, leaf. Shade leans cool, light warm."""
-    body = _STATE_COLOURS[appearance][state]
+def colours(appearance: str, state: int, coat: tuple[str, str] | None = None) -> tuple[str, ...]:
+    """One colour per layer: body, shade, lit side, cream, leaf. Shade leans cool, light warm. The
+    body is the state's colour, or the creature's own where `coat` gives one."""
+    body = _STATE_COLOURS[appearance][state] if coat is None else coat[APPEARANCES.index(appearance)]
     shade, lit = _mix(body, "#151a38", 0.38), _mix(body, "#fff6d6", _LIT[appearance])
     return body, shade, lit, _CREAM[appearance], _LEAF[appearance]
 
@@ -140,6 +154,11 @@ def _glyph(rows: Pose, keys: str):
     return pen.glyph()
 
 
+def _sets(creature: str) -> list[tuple[str, tuple[str, str] | None]]:
+    """The colourings every letter comes in: by state for dark and light, then in the coat."""
+    return [(appearance, coat) for coat in (None, COATS[creature]) for appearance in APPEARANCES]
+
+
 def _letters(poses: dict[str, Pose]):
     """Every outline, the letter at each code point, each letter's coloured layers and the palette."""
     glyphs = {".notdef": _glyph([], "")}
@@ -153,14 +172,14 @@ def _letters(poses: dict[str, Pose]):
                 used = set("".join(rows))
                 drawn = [(i, f"{creature}.{state}.{f}.{i}", keys) for i, keys in enumerate(LAYERS) if used & set(keys)]
                 glyphs.update({name: _glyph(rows, keys) for _i, name, keys in drawn})
-                for a, appearance in enumerate(APPEARANCES):
+                for a, (appearance, coat) in enumerate(_sets(creature)):
                     point = code_point(a, c, s, f)
                     cmap[point] = base = f"uni{point:04X}"
                     # What a renderer without colour support would draw: the whole silhouette.
                     glyphs[base] = _glyph(rows, "".join(LAYERS))
                     stack: list[tuple[str, int]] = []
                     for i, name, _keys in drawn:
-                        colour = colours(appearance, s)[i]
+                        colour = colours(appearance, s, coat)[i]
                         if colour not in palette:
                             palette.append(colour)
                         stack.append((name, palette.index(colour)))

@@ -304,6 +304,12 @@ It is this repo's own `mononoke-forest` mod (`config/herdr-app/mods/mononoke-for
 places the pixels and `main.js` draws them as rectangles. Nothing moves, runs or polls on its own. A
 wider sidebar shows more forest.
 
+**The animals** (`animals.js`) are the nine creatures of the agent states below, in their own coats
+and asleep. Click one and it stirs a step: awake, lively, excited (pacing and turning about) and
+beside itself (hopping without a break). Each click that follows takes it a step further, and left
+alone it settles a step every five seconds until it sleeps again. Hover to see how it is. A narrow
+sidebar has room for fewer of them.
+
 The puffball near its right edge is the **seed spirit** (`seed.js`). Click it, or run **Shake the
 seed spirit** from the palette, and its seeds blow away, it hops, and every agent gets a new forest
 spirit (below). The choice is shared by every mod and stays across restarts.
@@ -315,10 +321,10 @@ from that file.
 ## Agent states as forest spirits
 
 An agent's state mark is a small animated creature instead of a spinner, ring or dot: in the
-sidebar, on tabs, in pane headers and in the session panel's header. There are eight (fox, fawn,
-bird, snail, hedgehog, mushroom, frog, sprout), each with an outline of its own, and each agent gets
-one from its address and the seed spirit's last shake, so it is the same one everywhere it shows.
-The colour is still the state's, and so are the pose and the way it moves:
+sidebar, on tabs, in pane headers and in the session panel's header. There are nine (fox, fawn,
+bird, snail, hedgehog, mushroom, frog, sprout, owl), each with an outline of its own, and each agent
+gets one from its address and the seed spirit's last shake, so it is the same one everywhere it
+shows. The colour is still the state's, and so are the pose and the way it moves:
 
 - **Working** — circles by a pixel.
 - **Needs you** — wide-eyed, pacing to and fro and turning about, in the colour for it. It replaces
