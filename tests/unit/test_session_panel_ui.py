@@ -337,3 +337,20 @@ def test_each_creature_is_a_rectangle_of_pixels():
     assert len(drawn) == 6
     for name, rows in drawn:
         assert len({len(row) for row in re.findall(r'"([.a-z]+)"', rows)}) == 1, name
+
+
+def test_the_header_shows_what_the_status_line_does(panel, tmp_path):
+    saved = tmp_path / "home" / ".cache" / "claude-status"
+    saved.mkdir(parents=True)
+    said = {
+        "cost": {"total_cost_usd": 4.2},
+        "context_window": {"used_percentage": 31, "total_input_tokens": 312_000},
+        "rate_limits": {"five_hour": {"used_percentage": 38, "resets_at": 4_000_000_000}},
+    }
+    _ = (saved / "s1.json").write_text(json.dumps(said), encoding="utf-8")
+
+    (shown,) = panel(_SHOW)["outlines"]
+
+    assert "312k 31%" in shown
+    assert "62% left" in shown
+    assert "$4.20" in shown

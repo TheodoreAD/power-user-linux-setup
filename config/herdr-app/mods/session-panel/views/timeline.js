@@ -6,6 +6,7 @@ import { h_flex, TextView, v_flex } from "gpui-base";
 import { agents, theme } from "herdr";
 import { creature } from "./creature.js";
 import { languageTag, scriptView, toggle } from "./script.js";
+import { statusStrip } from "./status.js";
 import { creatureFor, sprig } from "./sprigs.js";
 import { clock, codeFont, compact, day, duration, icon, iconButton, input, KIND_ICON, kindColor, money, stat, tint, total } from "./ui.js";
 
@@ -69,7 +70,7 @@ export function timelineView(panel, t) {
         .child(`${d.prompts - d.turns.length} older`),
     );
   }
-  return v_flex().flex_1().min_h(0).child(header(panel, t, d, status)).child(list);
+  return v_flex().flex_1().min_h(0).child(header(panel, t, d, status)).child(statusStrip(t, d.facts)).child(list);
 }
 
 function header(panel, t, d, status) {

@@ -7,9 +7,11 @@ what neither says.
 
 ## Constraints it was built to
 
-- **It does not repeat the status line.** Context, cache, cost, limits, model, branch and dirty
-  count stay in Claude Code's status line, which follows the user to every terminal and IDE. A
-  per-session numbers card was offered and dropped for that reason.
+- **It repeats the status line, since 2026-12-20.** The user asked for "all the info we have today
+  in the status line in the session timeline window as well", which reverses the first design. Once
+  left to the status line: context, cache, cost, limits, model, branch and dirty count stay in
+  Claude Code's status line, which follows the user to every terminal and IDE. A per-session numbers
+  card was offered and dropped for that reason.
 - **It is cross-platform**: a standard-library helper, `pathlib`, an OS check where process lookup
   differs, and nothing Windows-only without an equivalent.
 - **It needs no hook and nothing installed in Claude Code.** The mod runs the helper; Claude Code

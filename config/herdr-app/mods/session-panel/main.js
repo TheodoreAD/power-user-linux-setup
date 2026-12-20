@@ -162,7 +162,7 @@ export default class SessionPanel extends View {
       this.busy = false;
       if (this.terminal === address) {
         // An unchanged session comes back as its stamp alone: keep what is drawn.
-        this.data = result.data?.unchanged && this.data ? { ...this.data, status: result.data.status } : (result.data ?? null);
+        this.data = result.data?.unchanged && this.data ? { ...this.data, status: result.data.status, facts: result.data.facts } : (result.data ?? null);
         this.read(this.stale(), cx);
         this.message =
           result.message === "no running Claude Code session under that process"

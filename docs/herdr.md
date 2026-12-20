@@ -149,6 +149,13 @@ kind (yellow commands, green edits, blue lookups, purple subagents, red failures
 runs; click a segment to open that call. The thin bar at the foot of the card is its share of tokens
 beside the heaviest turn shown: cache read, cache write, new input, output.
 
+**Under the header are the status line's facts**, less the folder, which the sidebar names: the
+model and effort, the branch with what is unpushed and uncommitted, the project's Python and Node,
+then how full the context is, how long the prompt cache lasts, what is left of the 5 hour and weekly
+limits, the session's cost and its time. The limits, the exact cost and the context's share are only
+told to a status line, so they show once a status line script saves its input to
+`$XDG_CACHE_HOME/claude-status/<session>.json`, as `config/statusline-command.sh` does.
+
 **Between turns stands a creature**, chosen by what the turn cost at the API's list prices: a sprout
 under $0.25, then a mushroom, a moth, a fox, a boar and, from $7, a horned beast. The cost is beside
 the time, and hovering the creature says how many tokens were read and how much of that from the

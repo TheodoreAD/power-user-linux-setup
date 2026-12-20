@@ -72,7 +72,7 @@ CLAUDE_PROJECTS = HOME / ".claude" / "projects"
 PLAN_CONVEYOR = HOME / ".agents" / "skills" / "plan-conveyor" / "scripts" / "plans.py"
 # Run from the Herdr mod, a child console program would otherwise flash a window on Windows.
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-CACHE_VERSION = 11
+CACHE_VERSION = 12
 # Our name for each token count, and Claude Code's.
 TOKENS = {
     "in": "input_tokens",
@@ -131,6 +131,7 @@ PRICES = {
     "claude-haiku-5-5": (0.1, 0.01, 0.5),
     "claude-haiku-4": (1, 0.1, 5),
 }
+HOUR = 3600
 HAIKU_LONG_PROMPT = 100_000  # tokens past which Haiku 5.5 costs five times as much
 HANDBACK = "SubagentHandback"  # the call by which a background subagent delivers its report
 AGENT_CALLS = 200  # the newest of one subagent's calls that the timeline is given
@@ -364,9 +365,31 @@ def feed(state: Json, lines: list[str]) -> None:
                 turns[-1]["end"] = stamp
             if kind == "assistant":
                 count_usage(state["counted"], turns[-1]["tokens"], record)
+                note_call(state, record)
                 add_assistant(state, turns[-1], record)
             elif kind == "user":
                 mark_results(state, record)
+
+
+def note_call(state: Json, record: Json) -> None:
+    """Keep what the newest model call says about the session: what it ran on and what it held."""
+    message = record.get("message") or {}
+    usage = message.get("usage")
+    if not isinstance(usage, dict):
+        return
+    before = state["last"] or {}
+    written = usage.get("cache_creation") or {}
+    # A call that wrote nothing keeps the lifetime of what was written before it.
+    hour = bool(written.get("ephemeral_1h_input_tokens"))
+    if not hour and not written.get("ephemeral_5m_input_tokens"):
+        hour = before.get("cache_seconds") == HOUR
+    state["last"] = {
+        "at": epoch(record.get("timestamp")),
+        "model": str(message.get("model") or before.get("model") or ""),
+        "effort": str(record.get("effort") or before.get("effort") or ""),
+        "context": sum(usage.get(TOKENS[name]) or 0 for name in ("in", "write", "read")),
+        "cache_seconds": HOUR if hour else 300,
+    }
 
 
 def command_label(command: str) -> str:
@@ -471,6 +494,7 @@ def empty_state() -> Json:
         "titles": {},
         "cwd": None,
         "counted": {},  # message ids whose tokens are in
+        "last": None,  # the session's newest model call of its own: model, effort, context, cache
         "agent_calls": {},  # tool use id of a subagent call -> the turn that made it
         "agents": {},  # subagent transcript -> how far it was read and what it used
     }
@@ -703,6 +727,109 @@ def stamp_of(state: Json, session: str, limit: int) -> str:
     agents = sum(a["offset"] for a in state["agents"].values())
     running = sum(a["running"] for a in state["agents"].values())
     return f"{CACHE_VERSION}:{session}:{limit}:{state['offset']}:{agents}:{running}"
+
+
+# --- what a status line shows ---------------------------------------------------------------
+
+
+def snapshots() -> Path:
+    """Where a status line script saves what Claude Code gave it, one file a session."""
+    return CACHE.parent / "claude-status"
+
+
+def read_snapshot(path: Path) -> Json:
+    try:
+        found = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):  # fmt: skip
+        return {}
+    return found if isinstance(found, dict) else {}
+
+
+def limits(mine: Json) -> Json:
+    """The 5 hour and weekly limits. They are the account's, so where this session has saved none, the
+    newest any session saved serves. A window that has since reset says nothing."""
+    found = mine.get("rate_limits")
+    if not found:
+        try:
+            newest = max(snapshots().glob("*.json"), key=lambda p: p.stat().st_mtime, default=None)
+        except OSError:
+            newest = None
+        found = read_snapshot(newest).get("rate_limits") if newest else None
+    windows = {}
+    for name in ("five_hour", "seven_day"):
+        window = (found or {}).get(name) or {}
+        used, resets = window.get("used_percentage"), window.get("resets_at")
+        if isinstance(used, int | float) and isinstance(resets, int | float) and resets > time.time():
+            windows[name] = {"used": round(used), "resets": resets}
+    return windows
+
+
+def git_facts(folder: str) -> Json:
+    status = git(Path(folder), "status", "--porcelain=v2", "--branch")
+    if not status:
+        return {}
+    lines = status.splitlines()
+    head = next((ln.split(" ", 2)[2] for ln in lines if ln.startswith("# branch.head ")), "")
+    ahead = behind = 0
+    if ab := next((ln for ln in lines if ln.startswith("# branch.ab ")), ""):
+        ahead, behind = (abs(int(n)) for n in ab.split()[2:4])
+    dirty = sum(not ln.startswith("#") for ln in lines)
+    stat = git(Path(folder), "diff", "--shortstat", "HEAD") if dirty else ""
+    changed = {word: re.search(rf"(\d+) {word}", stat) for word in ("insertion", "deletion")}
+    added, removed = (int(found.group(1)) if found else 0 for found in changed.values())
+    return {"branch": head, "ahead": ahead, "behind": behind, "dirty": dirty, "added": added, "removed": removed}
+
+
+def runtimes(folder: str) -> Json:
+    """The versions a folder's own files call for: its virtual environment's Python, and Node in a
+    Node project."""
+    found: Json = {}
+    try:
+        settings = (Path(folder) / ".venv" / "pyvenv.cfg").read_text(encoding="utf-8")
+        if version := re.search(r"^\s*version(?:_info)?\s*=\s*(\d+\.\d+)", settings, re.MULTILINE):
+            found["python"] = version.group(1)
+    except OSError:
+        pass
+    if any((Path(folder) / name).is_file() for name in ("package.json", ".nvmrc", ".node-version")):
+        try:
+            done = subprocess.run(
+                ["node", "--version"], capture_output=True, text=True, timeout=5, creationflags=NO_WINDOW, check=False
+            )
+            found["node"] = done.stdout.strip().lstrip("v")
+        except (OSError, subprocess.TimeoutExpired):  # fmt: skip
+            pass
+    return found
+
+
+def facts(state: Json, transcript: Path) -> Json:
+    """What the status line shows of a session, less its folder, which the sidebar names. What a
+    saved status line input holds wins over what the transcript suggests."""
+    said = read_snapshot(snapshots() / f"{transcript.stem}.json")
+    last = state["last"] or {}
+    spent = said.get("cost") or {}
+    window = said.get("context_window") or {}
+    starts = [t["start"] for t in state["turns"] if t["start"] is not None]
+    ends = [t["end"] for t in state["turns"] if t["end"] is not None]
+    cost = spent.get("total_cost_usd")
+    found: Json = {
+        "model": re.sub(r"^claude-|-\d{8}$", "", str(last.get("model") or "")),
+        "effort": (said.get("effort") or {}).get("level") or last.get("effort") or "",
+        "context": window.get("total_input_tokens") or last.get("context") or 0,
+        "context_used": window.get("used_percentage"),
+        "cache_seconds": last.get("cache_seconds"),
+        "cache_expires": last["at"] + last["cache_seconds"] if last.get("at") else None,
+        "usd": cost if cost is not None else round(token_counts(state)[1]["usd"], 2),
+        "usd_estimated": cost is None,
+        "seconds": ends[-1] - starts[0] if starts and ends else None,
+        "api_seconds": spent["total_api_duration_ms"] / 1000 if spent.get("total_api_duration_ms") else None,
+        "fast": bool(said.get("fast_mode")),
+        "limits": limits(said),
+    }
+    if spent.get("total_duration_ms"):
+        found["seconds"] = spent["total_duration_ms"] / 1000
+    if folder := state["cwd"]:
+        found |= git_facts(folder) | runtimes(folder)
+    return found
 
 
 # --- one call in full -----------------------------------------------------------------------
@@ -1222,6 +1349,8 @@ def cmd_session(args: argparse.Namespace) -> int:
         return 1
     state = load(transcript)
     head = {"session": transcript.stem, "status": status, "stamp": stamp_of(state, transcript.stem, args.limit)}
+    # Outside the stamp: git, the clock and the limits move while the transcript stands still.
+    head["facts"] = facts(state, transcript)
     body = {"unchanged": True} if args.known == head["stamp"] else present(state, args.limit)
     print(json.dumps({**head, **body}))
     return 0

@@ -675,3 +675,38 @@ def test_an_unlisted_model_is_priced_as_its_family(model, same_as):
     usage = {"input_tokens": 1000, "output_tokens": 1000}
 
     assert sd.list_price(model, usage) == sd.list_price(same_as, usage)
+
+
+def test_the_status_facts_come_from_the_newest_call_and_the_saved_status_line_input(tmp_path):
+    record = _assistant(2, _text("done"), effort="high")
+    usage = {"input_tokens": 10, "cache_read_input_tokens": 1000, "cache_creation_input_tokens": 5}
+    usage |= {"cache_creation": {"ephemeral_1h_input_tokens": 5}}
+    record["message"] |= {"id": "m1", "model": "claude-sonnet-5-5-20261101", "usage": usage}
+    transcript = _write(tmp_path / "s1.jsonl", [_prompt("go", 1), record])
+
+    state = sd.load(transcript)
+    plain = sd.facts(state, transcript)
+    assert (plain["model"], plain["effort"], plain["context"]) == ("sonnet-5-5", "high", 1015)
+    assert plain["cache_seconds"] == 3600
+    assert (plain["usd_estimated"], plain["limits"], plain["context_used"]) == (True, {}, None)
+
+    far = 4_000_000_000
+    said = {
+        "cost": {"total_cost_usd": 12.5, "total_duration_ms": 60_000},
+        "context_window": {"used_percentage": 31, "total_input_tokens": 2000},
+        "rate_limits": {
+            "five_hour": {"used_percentage": 38, "resets_at": far},
+            "seven_day": {"used_percentage": 1, "resets_at": 1},
+        },
+    }
+    # Saved by another session: the limits are the account's, the cost is not.
+    sd.snapshots().mkdir(parents=True)
+    (sd.snapshots() / "other.json").write_text(json.dumps(said), encoding="utf-8")
+    shared = sd.facts(state, transcript)
+    assert shared["limits"] == {"five_hour": {"used": 38, "resets": far}}
+    assert shared["usd_estimated"]
+
+    (sd.snapshots() / "s1.json").write_text(json.dumps(said), encoding="utf-8")
+    own = sd.facts(state, transcript)
+    assert (own["usd"], own["usd_estimated"], own["seconds"]) == (12.5, False, 60)
+    assert (own["context"], own["context_used"]) == (2000, 31)
