@@ -67,6 +67,19 @@ Done as: a pie for the context and a battery for each limit, the ribbon under th
 turn and under a line below the reply on an open one, and the name "activity ribbon". The slim bar,
 asked about twice, became a plain line, the user's choice.
 
+Then, the same evening:
+
+> the prompt and the replies should be more "together" somehow, flow, and the line below the reply
+> should be end to end, not partial. the activity ribbon should stand out a bit more, somehow. can
+> the space after a glyph by half a monospaced character? ... the boar and horned beast are very
+> difficult to make out, perhaps you need to use the ataraxia pixel learnings to draw something
+> nicer ... and see how to scale, some turns can cost more ... the times look weird as HHh MMm, the
+> space between them is weird, maybe we can live without it, and use a slightly different color for
+> the numbers and the units
+
+All done. A consequence to watch: the reply no longer folds on its own, so a very long one pushes
+the ribbon and the sections far down.
+
 ## Recommended direction
 
 - [x] Earlier replies folded under the last one
@@ -85,6 +98,7 @@ asked about twice, became a plain line, the user's choice.
 - [x] Status line hidden inside Herdr, with a switch
 - [x] No Plans tab without the plan-conveyor skill
 - [x] Glyph spacing, pills, level glyphs, wrapping patterns, the ribbon under a line
+- [x] Reply with its prompt, ribbon band, half-character glyph gap, seven creatures, durations
 - [ ] Close out: ask the user what to change, then retire this plan
 
 The turn's share of the 5 hour window is stood in for by its cost at list prices. A closer measure
