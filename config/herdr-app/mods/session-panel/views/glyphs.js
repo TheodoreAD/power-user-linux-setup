@@ -6,35 +6,39 @@ import { fonts } from "herdr";
 import { codeFont, icon } from "./ui.js";
 
 // The names one install of CaskaydiaCove Nerd Font goes by, best first.
+// Half a character of this font at the panel's sizes, the space between a glyph and its words.
+export const AFTER_GLYPH = 3;
+
 const FAMILIES = ["CaskaydiaCove Nerd Font", "CaskaydiaCove NF", "CaskaydiaCove Nerd Font Mono", "CaskaydiaCove NFM"];
 
-// Each glyph: its codepoint, then what stands in for it: an icon of the panel's, or a word.
+// Each glyph: its codepoint, how wide it is drawn in ems, and what stands in for it: an icon of the
+// panel's, or a word.
 const GLYPHS = {
-  time: [0xf051b, { icon: "clock" }],
-  working: [0xf051b, { icon: "running" }],
-  prompt: [0xf075, { icon: "prompt" }],
-  agent: [0xf06a9, { icon: "agent" }],
-  terminal: [0xf120, { icon: "terminal" }],
-  edit: [0xf044, { icon: "edit" }],
-  tool: [0xf0ad, { icon: "other" }],
-  failed: [0xf00d, { icon: "cross" }],
-  up: [0xf062, { icon: "up" }],
-  down: [0xf063, { icon: "down" }],
-  idle: [0xf186, { icon: "moon" }],
-  branch: [0xe725, { icon: "branch" }],
-  python: [0xe73c, { word: "py" }],
-  node: [0xf0399, { word: "node" }],
-  rust: [0xe7a8, { word: "rust" }],
-  go: [0xe627, { word: "go" }],
-  effort: [0xf0eb, {}],
-  fast: [0xf0e7, { word: "fast" }],
-  context: [0xf09d1, { icon: "context" }], // a brain: what the model holds in mind
-  pie: [0xf0a9e, {}], // and the seven after it, filling up
-  battery: [0xf0079, {}], // full; the nine after it hold 10% to 90%, and one further on none
-  cache: [0xf1c0, { icon: "flame" }],
-  cold: [0xf1c0, { icon: "snowflake" }],
-  five_hour: [0xf252, { word: "5h" }],
-  seven_day: [0xf073, { word: "7d" }],
+  time: [0xf051b, 0.75, { icon: "clock" }],
+  working: [0xf051b, 0.75, { icon: "running" }],
+  prompt: [0xf075, 0.92, { icon: "prompt" }],
+  agent: [0xf06a9, 0.92, { icon: "agent" }],
+  terminal: [0xf120, 1.04, { icon: "terminal" }],
+  edit: [0xf044, 0.92, { icon: "edit" }],
+  tool: [0xf0ad, 0.92, { icon: "other" }],
+  failed: [0xf00d, 0.58, { icon: "cross" }],
+  up: [0xf062, 0.69, { icon: "up" }],
+  down: [0xf063, 0.69, { icon: "down" }],
+  idle: [0xf186, 0.69, { icon: "moon" }],
+  branch: [0xe725, 0.58, { icon: "branch" }],
+  python: [0xe73c, 0.76, { word: "py" }],
+  node: [0xf0399, 0.75, { word: "node" }],
+  rust: [0xe7a8, 0.8, { word: "rust" }],
+  go: [0xe627, 0.65, { word: "go" }],
+  effort: [0xf0eb, 0.64, {}],
+  fast: [0xf0e7, 0.69, { word: "fast" }],
+  context: [0xf09d1, 0.85, { icon: "context" }], // a brain: what the model holds in mind
+  pie: [0xf0a9e, 0.83, {}], // and the seven after it, filling up
+  battery: [0xf0079, 0.54, {}], // full; the nine after it hold 10% to 90%, and one further on none
+  cache: [0xf1c0, 0.81, { icon: "flame" }],
+  cold: [0xf1c0, 0.81, { icon: "snowflake" }],
+  five_hour: [0xf252, 0.69, { word: "5h" }],
+  seven_day: [0xf073, 0.81, { word: "7d" }],
 };
 
 let family; // not yet looked for
@@ -49,12 +53,12 @@ export function nerdFont() {
 
 export const monoFont = () => nerdFont() ?? codeFont();
 
-// `step` picks a later glyph of a family, such as a fuller pie. A Nerd Font's glyphs are drawn
-// wider than the one cell they take, so each gets a box that leaves them room.
+// `step` picks a later glyph of a family, such as a fuller pie. A Nerd Font draws most glyphs
+// wider than the one cell they take, so each gets a box of its drawn width.
 export function glyph(name, color, size = 11.5, step = 0) {
-  const [code, instead] = GLYPHS[name];
+  const [code, width, instead] = GLYPHS[name];
   const font = nerdFont();
-  if (font) return div().flex_none().w(Math.round(size * 1.25)).font_family(font).text_size(size).text_color(color).child(String.fromCodePoint(code + step));
+  if (font) return div().flex_none().w(Math.round(size * width)).font_family(font).text_size(size).text_color(color).child(String.fromCodePoint(code + step));
   if (instead.icon) return icon(instead.icon, color, size);
   return div().flex_none().text_color(color).child(instead.word ?? "");
 }
@@ -76,5 +80,5 @@ export function battery(share, color) {
 
 // A glyph with its number. The words are in the tooltip.
 export function fact(key, name, text, tooltip, color, glyphColor = color) {
-  return h_flex().id(key).flex_none().gap(4).items_center().tooltip(tooltip).child(glyph(name, glyphColor)).child(div().text_color(color).child(text));
+  return h_flex().id(key).flex_none().gap(AFTER_GLYPH).items_center().tooltip(tooltip).child(glyph(name, glyphColor)).child(div().text_color(color).child(text));
 }

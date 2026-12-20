@@ -3,7 +3,7 @@
 // simply isn't there.
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { battery, fact, glyph, monoFont, pie } from "./glyphs.js";
+import { AFTER_GLYPH, battery, fact, glyph, monoFont, pie } from "./glyphs.js";
 import { compact, duration, input, kindColor, money, tint, total } from "./ui.js";
 
 // Heavier models in warmer colours.
@@ -15,14 +15,16 @@ const contextColor = (t, tokens) => (tokens >= 300_000 ? t.ansi1 : tokens >= 150
 const left = (epoch) => duration(Math.max(0, epoch - Date.now() / 1000)).replace(/ \d\ds$/, "");
 
 const line = (key) => h_flex().id(key).flex_wrap().items_center().gap_x(13).gap_y(4);
-const group = (key, tooltip) => h_flex().id(key).flex_none().gap(4).items_center().tooltip(tooltip);
+const group = (key, tooltip) => h_flex().id(key).flex_none().gap(AFTER_GLYPH).items_center().tooltip(tooltip);
 // Things that belong together, on a ground of their own.
 const pill = (t, key, tooltip, color) =>
   group(key, tooltip)
     .px(7)
     .py(1)
+    .gap(7)
     .rounded(5)
     .bg(tint(color, "1c") ?? t.raised);
+const pair = (mark, color, text) => h_flex().flex_none().gap(AFTER_GLYPH).items_center().child(mark).child(div().text_color(color).child(text));
 
 function counts(row, t, d, f) {
   if (f.seconds) {
@@ -50,8 +52,7 @@ function place(row, t, f) {
     const tip = `Branch${f.ahead ? `, ${f.ahead} to push` : ""}${f.behind ? `, ${f.behind} to pull` : ""}${f.dirty ? `, ${f.dirty} files changed` : ", clean"}`;
     row.child(
       pill(t, "st-git", tip, color)
-        .child(glyph("branch", color))
-        .child(div().text_color(color).child(f.branch))
+        .child(pair(glyph("branch", color), color, f.branch))
         .when(f.ahead > 0, (el) => el.child(div().text_color(color).child(`↑${f.ahead}`)))
         .when(f.behind > 0, (el) => el.child(div().text_color(color).child(`↓${f.behind}`)))
         .when(f.dirty > 0, (el) => el.child(div().text_color(color).child(`●${f.dirty}`)))
@@ -74,7 +75,7 @@ function model(row, t, f) {
   if (!f.model) return;
   const color = modelColor(t, f.model);
   const chip = pill(t, "st-model", `Model${f.effort ? " and effort" : ""}${f.fast ? ", fast mode" : ""}`, color).child(div().font_semibold().text_color(color).child(f.model));
-  if (f.effort) chip.child(glyph("effort", t.ansi3, 10.5)).child(div().text_color(t.muted).child(f.effort));
+  if (f.effort) chip.child(pair(glyph("effort", t.ansi3, 10.5), t.muted, f.effort));
   if (f.fast) chip.child(glyph("fast", t.ansi3, 10.5));
   row.child(chip);
 }
