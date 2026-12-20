@@ -3,6 +3,9 @@
 // unknown>` although `zoom` and `dark` are always there. Kept by hand, beside the two files that
 // `inv js.pull-types` copies from the app. These are overloads merged into the app's own, so they
 // win where they match.
+//
+// The same goes for `cx.new(Class, props)`: gpui-kit's file writes it `new(...)` unquoted, which
+// TypeScript reads as a construct signature, so the method every doc example calls is missing.
 export {};
 
 declare module "herdr" {
@@ -17,4 +20,11 @@ declare module "herdr" {
     font_family?: string;
     [key: string]: unknown;
   };
+}
+
+declare module "gpui-kit" {
+  interface Context {
+    /** Makes a retained nested view; legal from `init`, an event handler or a task, never `render`. */
+    "new"(Class: ViewClass, props?: import("gpui-shell").Props): Entity;
+  }
 }

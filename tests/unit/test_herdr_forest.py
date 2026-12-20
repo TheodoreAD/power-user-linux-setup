@@ -5,6 +5,7 @@ absent.
 
 import itertools
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -158,6 +159,64 @@ def test_fireflies_are_in_the_open_air_and_no_longer_painted_into_the_scene(modu
     assert "spark" not in painted.values()
     assert len({(f["x"], f["y"]) for f in found}) == len(found)
     assert all((f["x"], f["y"]) not in painted for f in found)
+
+
+def _motion(tmp_path: Path, expression: str) -> object:
+    for name in ("scene.js", "motion.js"):
+        shutil.copy(_MOD / name, tmp_path / name)
+    (tmp_path / "package.json").write_text('{"type": "module"}', encoding="utf-8")
+    script = f"""
+      import * as motion from {json.dumps((tmp_path / "motion.js").as_uri())};
+      console.log(JSON.stringify({expression}));
+    """
+    out = subprocess.run(
+        ["node", "--input-type=module", "-e", script], capture_output=True, text=True, encoding="utf-8", check=True
+    ).stdout
+    return cast(object, json.loads(out))
+
+
+def test_the_sprites_never_redraw_faster_than_the_sleeping_animals_step(tmp_path):
+    # The forest was redrawn about 30 times a second by native loops; it is pixel art, and a slow
+    # machine pays for every redraw. The sleepers' own step is the pace already accepted. animals.js
+    # imports gpui-kit, which node does not have, so its text is read rather than run.
+    asleep = re.search(r'word: "asleep",[^}]*\bms: (\d+)', (_MOD / "animals.js").read_text(encoding="utf-8"))
+
+    assert asleep
+    assert _motion(tmp_path, "motion.TICK_MS") == int(asleep[1])
+
+
+def test_a_sprites_pose_is_fixed_by_its_index_and_the_tick_and_stays_in_bounds(tmp_path):
+    poses = cast(
+        list[list[dict[str, float]]],
+        _motion(tmp_path, "[0, 1, 2, 3].map(i => [0, 1, 7, 100].map(t => motion.fireflyPose(i, t)))"),
+    )
+    again = _motion(tmp_path, "[0, 1, 2, 3].map(i => [0, 1, 7, 100].map(t => motion.fireflyPose(i, t)))")
+
+    assert poses == again
+    for per_firefly in poses:
+        for pose in per_firefly:
+            assert abs(pose["dx"]) <= 2
+            assert abs(pose["dy"]) <= 1
+            assert 0 <= pose["level"] < 4
+
+
+def test_the_fireflies_and_kodama_do_move_and_not_in_step_with_each_other(tmp_path):
+    fireflies = cast(
+        list[list[dict[str, float]]],
+        _motion(tmp_path, "[0, 1, 2, 3, 4, 5].map(i => Array.from({length: 60}, (_, t) => motion.fireflyPose(i, t)))"),
+    )
+    kodama = cast(
+        list[list[dict[str, float]]],
+        _motion(tmp_path, "[0, 1, 2].map(i => Array.from({length: 60}, (_, t) => motion.kodamaPose(i, t)))"),
+    )
+
+    for series in fireflies:
+        assert len({p["level"] for p in series}) > 1  # its light rises and falls
+        assert len({(p["dx"], p["dy"]) for p in series}) > 1  # and it drifts
+    assert len({json.dumps(series) for series in fireflies}) == len(fireflies)  # no two alike
+    for series in kodama:
+        assert len({p["level"] for p in series}) > 1
+        assert {p["lifted"] for p in series} == {True, False}
 
 
 def test_a_narrow_sidebar_has_room_for_fewer_animals_and_keeps_them_apart(tmp_path):

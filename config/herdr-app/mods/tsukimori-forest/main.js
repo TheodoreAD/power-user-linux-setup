@@ -1,16 +1,17 @@
 // Draws scene.js at the foot of the sidebar, over the theme's own sidebar colour, with the seed
 // spirit (seed.js) standing in it and the animals (animals.js) asleep around. The script redraws it
-// only when something is clicked, or its width or the appearance changes. The fireflies
-// (fireflies.js) and the kodama (kodama.js) move by native loops, which keep the window redrawing at
-// about 30 frames a second while the forest is on screen.
+// only when something is clicked, or its width or the appearance changes. The fireflies and the
+// kodama are a view of their own (sprites.js) that steps about twice a second, so they cost the rest
+// of the forest nothing.
 import { div, View } from "gpui-kit";
 import { checking, nextCommand, setShared, settings } from "herdr";
 import { ART, animal, CALM_MS, MOODS, NAMES, SIZE } from "./animals.js";
-import { fireflies } from "./fireflies.js";
+
 import { homes, kodamaSpots } from "./habitats.js";
-import { FLARE_MS, kodama } from "./kodama.js";
-import { PALETTE, places, scene } from "./scene.js";
+
+import { PALETTE, scene } from "./scene.js";
 import { BURST_MS, DRIFT_MS, HEIGHT, SALT_KEY, seedSpirit, WIDTH } from "./seed.js";
+import { Sprites } from "./sprites.js";
 
 const PIXEL = 3; // px at zoom 1 for one pixel of the scene; the layout block is ROWS * PIXEL tall
 const MARGIN = 6; // px around the seed spirit that also take a click: it is small
@@ -29,8 +30,7 @@ export default class Forest extends View {
     this.pose = null; // the seed spirit's: null at rest, else "burst" or "drift"
     this.moods = NAMES.map(() => 0); // how stirred each animal is, an index into MOODS
     this.clicks = NAMES.map(() => 0); // counted, so an older wait to settle knows it is stale
-    /** @type {Map<number, { click: number }>} */
-    this.flared = new Map(); // the kodama just clicked, by index, with a count like `clicks`
+    this.sprites = cx.new(Sprites, this.spriteProps()); // the fireflies and the kodama
     if (checking()) return;
     // `tsukimori-forest.shake`, from the palette or a key, is the same as a click.
     cx.spawn(async (cx) => {
@@ -78,19 +78,16 @@ export default class Forest extends View {
     });
   }
 
-  /**
-   * @param {number} index
-   * @param {Cx} cx
-   */
-  flare(index, cx) {
-    const click = (this.flared.get(index)?.click ?? 0) + 1;
-    this.flared.set(index, { click });
-    cx.notify();
-    cx.timer.after(FLARE_MS, (cx) => {
-      if (this.flared.get(index)?.click !== click) return; // clicked since
-      this.flared.delete(index);
-      cx.notify();
-    });
+  // What the sprites need to place themselves: the scene's width in columns, and how far right
+  // there is room, short of the seed spirit.
+  /** @returns {import("./sprites.js").SpriteProps} */
+  spriteProps() {
+    return { cols: Math.ceil(this.width / PIXEL), limit: this.seedLeft() + 8 };
+  }
+
+  // Near the right edge, on the scene's own pixel grid. The narrow rail has no room for it.
+  seedLeft() {
+    return Math.max(0, Math.floor((this.width - WIDTH - 14) / PIXEL) * PIXEL - MARGIN);
   }
 
   // The animals where they live (habitats.js), the ones further back drawn first so the nearer take
@@ -136,10 +133,9 @@ export default class Forest extends View {
   /** @param {Cx} _cx */
   render(_cx) {
     const colours = PALETTE[settings().dark ? "dark" : "light"];
-    // Near the right edge, on the scene's own pixel grid. The narrow rail has no room for it.
-    const seedLeft = Math.max(0, Math.floor((this.width - WIDTH - 14) / PIXEL) * PIXEL - MARGIN);
-    const cols = Math.ceil(this.width / PIXEL);
-    const kodamaAt = kodamaSpots(cols, PIXEL, seedLeft + 8);
+    const seedLeft = this.seedLeft();
+    const { cols, limit } = this.spriteProps();
+    const kodamaAt = kodamaSpots(cols, PIXEL, limit);
     return div()
       .id("forest")
       .size_full()
@@ -147,6 +143,7 @@ export default class Forest extends View {
       .overflow_hidden()
       .on_size_change((size, cx) => {
         this.width = size.width / settings().zoom;
+        this.sprites.set_props(this.spriteProps());
         cx.notify();
       })
       .children(
@@ -161,12 +158,7 @@ export default class Forest extends View {
             .bg(colours[key]),
         ),
       )
-      .children(fireflies(places(cols).fireflies, colours.spark))
-      .children(
-        kodamaAt.map((spot, index) =>
-          kodama(index, spot, this.flared.has(index), settings().dark, (_e, cx) => this.flare(index, cx)),
-        ),
-      )
+      .child(this.sprites)
       .child(
         div()
           .id("seed-spirit")

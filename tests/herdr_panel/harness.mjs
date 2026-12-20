@@ -26,6 +26,18 @@ const cx = {
   stop_propagation: () => {},
   write_to_clipboard: (text) => (host.clipboard = text),
   timer: { every: () => {}, after: (_ms, work) => host.timers.push(work) },
+  // A nested view: made and started now, and drawn where its parent puts it, so a scenario sees it inline.
+  new: (Class, props) => {
+    const nested = new Class(props);
+    nested.init?.(props, cx);
+    return {
+      get node() {
+        return nested.render(cx).node;
+      },
+      set_props: (next) => nested.update?.(next),
+      release: () => true,
+    };
+  },
 };
 
 const view = new Mod();

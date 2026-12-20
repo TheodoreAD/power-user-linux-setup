@@ -1,10 +1,12 @@
-// The kodama: small pale tree spirits that sit among the leaves, each with a soft glow that swells
-// and fades, and a sway too slight to see at once. Click one and it hops and flares for a moment.
+// The kodama: small pale tree spirits that sit among the leaves, each with a soft glow that steps
+// brighter and dimmer and a body that lifts a pixel of art now and then (motion.js says when). Click
+// one and it hops and flares for a moment.
 //
-// Original little lanterns, each with a leaf-bud on its head and a hollow face. Everything moves
-// through native loops and transitions, so nothing runs per frame (see fireflies.js on the redraw).
+// Original little lanterns, each with a leaf-bud on its head and a hollow face. Drawn at the pose
+// of the current tick and not animated between ticks; the hop of a click is one short native
+// transition.
 import { div } from "gpui-kit";
-import { chance } from "./scene.js";
+import { KODAMA_LEVELS, kodamaPose } from "./motion.js";
 
 export const FLARE_MS = 800; // how long a clicked one stays lit
 const MARGIN = 4; // px around it that also take a click: it is small
@@ -23,15 +25,6 @@ export const WIDTH = BODY[0].length * PIXEL;
 export const HEIGHT = BODY.length * PIXEL;
 const HALO = 2 * WIDTH; // the glow's outer ring, around the body
 const FLARE = 2.4 * WIDTH; // and the flare's, when clicked
-
-/**
- * A number from low to high, fixed by index and salt.
- * @param {number} index
- * @param {number} salt
- * @param {number} low
- * @param {number} high
- */
-const between = (index, salt, low, high) => low + chance(index, salt) * (high - low);
 
 /**
  * @param {Look} colours
@@ -76,35 +69,32 @@ const ring = (id, size, colours) =>
 /** @param {string} id */
 const layer = (id) => div().id(id).absolute().left(0).top(0).w(WIDTH).h(HEIGHT);
 
-// One kodama, its middle at `spot` (px in the forest). `lit` is whether it was just clicked.
+// One kodama, its middle at `spot` (px in the forest). `lit` is whether it was just clicked, and
+// `tick` is which step of the slow motion it is at.
 /**
  * @param {number} index
  * @param {import("./habitats.js").Centre} spot
  * @param {boolean} lit
  * @param {boolean} dark
  * @param {Parameters<import("gpui-kit").Element["on_click"]>[0]} onClick
+ * @param {number} tick
  */
-export function kodama(index, spot, lit, dark, onClick) {
+export function kodama(index, spot, lit, dark, onClick, tick) {
   const colours = COLOURS[dark ? "dark" : "light"];
   const id = `kodama-${index}`;
-  const swell = { period: between(index, 50, 3800, 6200), from: 0.3, to: 1 };
+  const { lifted, level } = kodamaPose(index, tick);
+  const glow = KODAMA_LEVELS[level];
   // Two rings, the inner brighter, so the glow fades towards its edge instead of ending.
-  const glow = layer(`${id}-glow`)
-    .loop("opacity", swell)
-    .child(ring(`${id}-outer`, HALO, colours).opacity(0.12))
-    .child(ring(`${id}-inner`, HALO * 0.62, colours).opacity(0.2));
-  const bob = layer(`${id}-bob`)
-    .loop("top", { from: 0, to: -1.5, period: between(index, 52, 4200, 6000) })
-    .child(glow)
-    .children(pixels(colours, `${id}-body`));
-  const sway = layer(`${id}-sway`)
-    .loop("left", { from: -1, to: 1, period: between(index, 51, 6500, 9500) })
-    .child(bob);
+  const body = layer(`${id}-body`)
+    .top(lifted ? -PIXEL : 0)
+    .child(ring(`${id}-outer`, HALO, colours).opacity(0.12 * glow))
+    .child(ring(`${id}-inner`, HALO * 0.62, colours).opacity(0.2 * glow))
+    .children(pixels(colours, `${id}-pixels`));
   // The hop of a click.
   const hop = layer(`${id}-hop`)
     .top(lit ? -4 : 0)
     .transition("top", { duration: 240, easing: "ease-out" })
-    .child(sway);
+    .child(body);
   const flare = ring(`${id}-flare`, FLARE, colours)
     .opacity(lit ? 0.4 : 0)
     .transition("opacity", lit ? 120 : 700);
