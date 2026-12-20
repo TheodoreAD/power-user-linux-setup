@@ -60,28 +60,30 @@ export function projectRows(list, rows, draw, t, machine) {
   });
 }
 
-// A filled strip, so the sections stand apart, tinted because grey means "selected" in this list.
+// A divider: a line above and below and no fill, so a section's name doesn't look like a row.
 // Click folds; a dragged space dropped here moves into the project.
 function header(list, t, p, machine, folded) {
   const key = `${machine ?? ""}/${p.id}`;
-  // The theme's strongest hue at an alpha, so a light theme gets a pale strip and a dark one a deep one.
+  // The theme's strongest hue at an alpha, so the lines read on a light theme and a dark one.
   const tint = (alpha) => `${t.done}${alpha}`;
   return h_flex()
     .id(`project-${key}`)
-    .h(30)
+    .h(24)
     .flex_none()
-    .px(8)
+    .px(6)
     .mt(8)
-    .mb(2)
+    .mb(3)
     .gap(7)
     .items_center()
-    .rounded(6)
+    .border_t(1)
+    .border_b(1)
+    .border_color(tint("80"))
     .cursor_pointer()
     .text_size(TEXT.body + 1)
     .text_color(t.foreground)
     .font_semibold()
-    .when(list.overProject === key, (el) => el.bg(tint("80")))
-    .when(list.overProject !== key, (el) => el.bg(tint("40")).hover((s) => s.bg(tint("55"))))
+    .when(list.overProject === key, (el) => el.bg(tint("55")))
+    .when(list.overProject !== key, (el) => el.hover((s) => s.bg(tint("22"))))
     .on_mouse_move((_e, cx) => {
       if (list.pressed === null || list.overProject === key) return;
       list.overProject = key;

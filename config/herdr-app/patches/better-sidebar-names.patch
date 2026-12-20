@@ -1,0 +1,51 @@
+diff --git a/views/spaces.js b/views/spaces.js
+index 1659a55..7a6faac 100644
+--- a/views/spaces.js
++++ b/views/spaces.js
+@@ -789,28 +789,34 @@ export class Spaces {
+       .gap(9)
+       .items_center()
+       .when(Boolean(tree), (el) => el.when(!this.under, (e) => e.pl(22)).child(Icon("branch", 13).text_color(t.dim)))
+-      .when(!tree, (el) => el.child(this.avatar(w, t)))
+       .child(
+-        div().min_w(0).max_w(150).truncate().tooltip(w.name).text_color(t.foreground).child(w.name),
++        tree
++          ? div().min_w(0).max_w(150).truncate().tooltip(w.name).text_color(t.foreground).child(w.name)
++          : this.avatar(w, t),
+       )
+       .child(this.branchName(g, w.name, t))
+       .child(this.gitTail(g, w.active, t, w));
+   }
+ 
++  // The space's name on its colour, muted: half way to a grey, so a list of them stays quiet.
+   avatar(w, t) {
+     const color = (shared("space.colors") ?? {})[w.id] ?? "ansi6";
+     const fill = color.startsWith("#") ? color : (AVATAR_COLORS[color] ?? t[color]);
+-    return h_flex()
+-      .size(18)
+-      .flex_none()
++    const muted = /^#[0-9a-f]{6}/i.test(fill ?? "")
++      ? `#${[1, 3, 5].map((i) => ((parseInt(fill.slice(i, i + 2), 16) + 0x58) >> 1).toString(16).padStart(2, "0")).join("")}`
++      : fill;
++    return div()
++      .min_w(0)
++      .max_w(190)
++      .px(7)
++      .py(1)
+       .rounded(5)
+-      .bg(fill)
+-      .items_center()
+-      .justify_center()
+-      .text_size(TEXT.avatar)
+-      .font_bold()
+-      .text_color("#ffffff")
+-      .child([...w.name][0]?.toUpperCase() ?? "?");
++      .bg(muted)
++      .truncate()
++      .tooltip(w.name)
++      .font_semibold()
++      .text_color("#f2f2f3")
++      .child(w.name);
+   }
+ 
+   compact({ w, i }, t) {

@@ -77,6 +77,8 @@ _ADDED_PATCHES = (
     ("better-tabs", _PANELS_PATCH),
     # Agent states as forest spirits: each patch swaps the mod's marks for `shared/creature.js`.
     ("better-sidebar", "config/herdr-app/patches/better-sidebar-creatures.patch"),
+    # A space's name on its colour, where upstream draws a square with its initial.
+    ("better-sidebar", "config/herdr-app/patches/better-sidebar-names.patch"),
     ("better-tabs", "config/herdr-app/patches/better-tabs-creatures.patch"),
     ("better-changes", "config/herdr-app/patches/better-changes-creatures.patch"),
 )

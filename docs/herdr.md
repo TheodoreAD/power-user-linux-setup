@@ -234,6 +234,10 @@ adds the patch to a sidebar that lacks it, installed earlier or not, and leaves 
 Which panel a space had open is remembered by folder as well as by space, so it also comes back
 after a reboot (`config/herdr-app/patches/better-tabs-panel-memory.patch`, added the same way).
 
+A space is named by its folder, whole, on a muted chip in the space's colour, where Better Sidebar
+draws a square with the initial. A project's header is a divider: its name between two lines, with
+no fill.
+
 ## Mononoke forest
 
 A small pixel-art forest at the foot of the Estro sidebar: trees, moss, pools of a stream and
