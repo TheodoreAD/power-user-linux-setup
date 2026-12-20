@@ -72,7 +72,7 @@ CLAUDE_PROJECTS = HOME / ".claude" / "projects"
 PLAN_CONVEYOR = HOME / ".agents" / "skills" / "plan-conveyor" / "scripts" / "plans.py"
 # Run from the Herdr mod, a child console program would otherwise flash a window on Windows.
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-CACHE_VERSION = 9
+CACHE_VERSION = 10
 # Our name for each token count, and Claude Code's.
 TOKENS = {
     "in": "input_tokens",

@@ -1,13 +1,16 @@
 """A PowerShell or bash command laid out for reading, for the session panel to draw.
 
 `layout(command, powershell)` returns a list of lines. A line of the command is
-`{"depth": n, "op": "|", "words": [[[role, text], ...], ...]}`: one step of a chain, the operator
-that joins it to the step before, and its words, a word being the tokens written with no space
-between them. A block of text that is not part of the chain (a here-string, a commit message, an
-inline program) follows its line as `{"depth": n, "body": text, "cut": lines left out}` with a
-`style` (`script` or `message`), a `lang` (`python`, `powershell`, `bash` or none) and `spans`, its
-rows coloured. The lines of an inline shell program carry `lang` too. `runs` says which of those
-languages a command runs.
+`{"depth": n, "indent": n, "op": "|", "words": [[[role, text], ...], ...]}`: one step of a chain,
+the operator that joins it to the step before, and its words, a word being the tokens written with no
+space between them. `indent` is the column to draw it at: a statement starts its block's column, and
+a step joined to it stands two further in, its operator in the one between.
+
+A block of text that is not part of the chain (a here-string, a commit message, an inline program)
+follows its line as `{"depth": n, "indent": n, "body": text, "cut": lines left out}` with a `style`
+(`script` or `message`), a `lang` (`python`, `powershell`, `bash` or none) and `spans`, its rows
+coloured. The lines of an inline shell program carry `lang` too. `runs` says which of those languages
+a command runs.
 
 Roles are `cmd`, `flag`, `var`, `str`, `num`, `kw`, `redir`, `op`, `punct`, `comment`, `echo` (a
 string that is only printed) and `text`.
@@ -568,6 +571,27 @@ def indent_bash(lines: list[Line]) -> None:
             opened += 1
 
 
+# What closes a block stands where the line that opened it does.
+CLOSERS = ("}", ")", "done", "fi", "esac", "else", "elif")
+
+
+def place(lines: list[Line]) -> None:
+    """Set each line's `indent`, so that what starts at a block's column is always one statement."""
+    at: dict[int, int] = {}  # depth -> the column of the last line there
+    for line in lines:
+        depth = line["depth"]
+        base = at.get(depth - 1, -1) + 1 if depth else 0
+        if "body" in line:
+            line["indent"] = base
+            continue
+        first = line["words"][0][0][1]
+        if depth in at and first in CLOSERS:
+            line["indent"] = at[depth]
+        else:  # the first line of a block opens it, whatever joins it
+            line["indent"] = base + (2 if line["op"] and depth in at else 0)
+        at = {d: column for d, column in at.items() if d < depth} | {depth: line["indent"]}
+
+
 def layout(command: str, powershell: bool, nested: bool = False) -> list[Line]:
     out: list[Line] = []
     found = split(tokens(command, powershell))
@@ -590,6 +614,8 @@ def layout(command: str, powershell: bool, nested: bool = False) -> list[Line]:
         out.extend(body_block(below, each, "script", script_language(each, [])) for each in strings)
         if program:
             out.extend(program_lines(*program, below))
+    if not nested:
+        place(out)
     return out[:MAX_LINES]
 
 

@@ -6,7 +6,8 @@ import { codeFont, tint } from "./ui.js";
 
 const INLINE_STEPS = 24; // steps and blocks shown until the rest is asked for
 const INLINE_ROWS = 6; // and rows of one block
-const INDENT = 12;
+const COLUMN = 18; // px of one step of indentation, and of an operator
+const EDGE = 8;
 
 export const LANGUAGES = {
   python: { tag: "py", name: "Python", color: (t) => t.ansi3 },
@@ -82,18 +83,10 @@ const words = (t, list) =>
       ),
     );
 
+// A step at its column; one joined to the step before has the operator in the column left of it.
 function step(t, key, line) {
   const join = JOINS[line.op];
   const first = line.words[0]?.[0];
-  const gutter = h_flex()
-    .id(`${key}-op`)
-    .w(22)
-    .flex_none()
-    .h(19)
-    .items_center()
-    .justify_center()
-    .font_semibold()
-    .when(!!join, (el) => el.text_color(join.color(t)).tooltip(`${line.op}  ${join.says}`).child(line.op));
   let body;
   // A string that is only printed labels the output that follows it.
   if (first?.[0] === "echo") body = div().min_w(0).py(1).italic().text_color(t.dim).child(first[1]);
@@ -101,17 +94,25 @@ function step(t, key, line) {
   else {
     body = h_flex().min_w(0).px(6).py(1).rounded(4).border_1().border_color(t.border).bg(t.raised).child(words(t, line.words));
   }
-  return h_flex()
+  const row = h_flex()
     .items_start()
     .min_w(0)
-    .child(gutter)
-    .child(
+    .pl(EDGE + (line.indent - (join ? 1 : 0)) * COLUMN);
+  if (join) {
+    row.child(
       h_flex()
-        .flex_1()
-        .min_w(0)
-        .pl(line.depth * INDENT)
-        .child(body),
+        .id(`${key}-op`)
+        .w(COLUMN)
+        .flex_none()
+        .h(19)
+        .items_center()
+        .font_semibold()
+        .text_color(join.color(t))
+        .tooltip(`${line.op}  ${join.says}`)
+        .child(line.op),
     );
+  }
+  return row.child(body);
 }
 
 // A commit message is prose: its subject, then the rest.
@@ -157,7 +158,7 @@ function body(panel, t, key, block) {
   const prose = block.style === "message";
   const color = prose ? t.ansi5 : (known?.color(t) ?? t.dim);
   const box = v_flex()
-    .ml(22 + block.depth * INDENT)
+    .ml(EDGE + block.indent * COLUMN)
     .min_w(0)
     .gap(3)
     .px(8)
@@ -210,7 +211,7 @@ export function scriptView(panel, t, key, lines, buttons) {
   });
   if (lines.length > INLINE_STEPS) {
     const label = all ? "⌃ fewer" : `⋯ ${lines.length - INLINE_STEPS} more steps`;
-    box.child(h_flex().pl(22).child(toggle(t, `${key}-steps`, label, (cx) => panel.toggle(rest, all, cx))));
+    box.child(h_flex().pl(EDGE).child(toggle(t, `${key}-steps`, label, (cx) => panel.toggle(rest, all, cx))));
   }
   return box.child(h_flex().absolute().top(4).right(4).children(buttons));
 }

@@ -174,3 +174,38 @@ def test_a_long_block_is_sent_whole_for_the_view_to_shorten():
     (block,) = _blocks(command)
 
     assert (len(block["spans"]), block["cut"]) == (50, 0)
+
+
+def _columns(command: str, powershell: bool = True) -> list[tuple[str, int, str]]:
+    lines = [line for line in sl.layout(command, powershell) if "words" in line]
+    return [(line["op"], line["indent"], " ".join("".join(t for _, t in w) for w in line["words"])) for line in lines]
+
+
+def test_only_a_statement_starts_at_the_edge_and_its_steps_stand_under_it():
+    assert _columns("git add a && git commit | head; ls", powershell=False) == [
+        ("", 0, "git add a"),
+        ("&&", 2, "git commit"),
+        ("|", 2, "head"),
+        ("", 0, "ls"),
+    ]
+
+
+def test_a_block_opened_by_a_joined_step_indents_from_that_step():
+    command = "Get-ChildItem | ForEach-Object { git add $_; git log | head } | Out-Null"
+
+    assert _columns(command) == [
+        ("", 0, "Get-ChildItem"),
+        ("|", 2, "ForEach-Object {"),
+        ("", 3, "git add $_"),
+        ("", 3, "git log"),
+        ("|", 5, "head"),
+        ("", 2, "}"),
+        ("|", 2, "Out-Null"),
+    ]
+
+
+def test_a_bash_loop_closes_where_it_opened():
+    lines = _columns("for f in a; do cat $f && echo ok; done", powershell=False)
+
+    shown = [(column, text) for _, column, text in lines]
+    assert shown == [(0, "for f in a"), (0, "do cat $f"), (1, "echo ok"), (0, "done")]
