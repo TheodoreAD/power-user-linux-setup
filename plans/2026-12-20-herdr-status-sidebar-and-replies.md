@@ -63,12 +63,12 @@ goal of not being harness dependent."
 - [x] Sidebar: project headers as slim dividers with top and bottom lines
 - [x] Turn creatures that grow with what the turn cost
 - [x] Status line facts in the timeline; limits on Windows wait for the open question
-- [ ] Naming looks past short turns, and takes other harnesses
+- [x] Naming looks past short turns, and takes other harnesses
 - [ ] Header in two rows with Nerd Font glyphs
 - [ ] Turn header: date, time, cost, then the turn's stats
 - [ ] Event bar under the reply; file bars in segments
 - [ ] Explored rows with path chips and regex colouring
-- [ ] Status line hidden inside Herdr, with a switch
+- [x] Status line hidden inside Herdr, with a switch
 - [ ] Close out: ask the user what to change, then retire this plan
 
 The turn's share of the 5 hour window is stood in for by its cost at list prices. A closer measure
