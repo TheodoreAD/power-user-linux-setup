@@ -54,8 +54,8 @@ export function homes(names, cols, pixel, limit, kodama = []) {
 
   // Open water, with a little bank, is no place to stand but the frog's.
   const wet = (x) => found.pools.some((p) => x > p.x * pixel - 6 && x < (p.x + p.length) * pixel + 6);
-  // A kodama's feet are the bottom of its 18 px, nine below its middle.
-  const taken = [...Object.values(spots), ...kodama.map((k) => ({ x: k.x, feet: k.y + 9 }))];
+  // A kodama's feet are the bottom of its 12 px (kodama.js), six below its middle.
+  const taken = [...Object.values(spots), ...kodama.map((k) => ({ x: k.x, feet: k.y + 6 }))];
   const apart = (depth) => (depth < SAME_DEPTH ? GAP : depth < REACH ? PARTLY : 0);
   const free = (x, feet) =>
     x >= EDGE &&

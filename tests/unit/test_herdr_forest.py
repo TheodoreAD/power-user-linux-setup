@@ -145,8 +145,8 @@ def test_a_kodama_sits_among_the_leaves_of_each_tree_clear_of_every_animal(tmp_p
     for spot in spots:
         assert 14 <= spot["x"] <= 233 - 14
         for name, home in homes.items():
-            # An animal's box reaches 30 px up from its feet; a kodama is 15 px wide and 18 tall.
-            overlaps_in_height = home["feet"] - 30 < spot["y"] + 9 and spot["y"] - 9 < home["feet"]
+            # An animal's box reaches 30 px up from its feet; a kodama is 10 px wide and 12 tall.
+            overlaps_in_height = home["feet"] - 30 < spot["y"] + 6 and spot["y"] - 6 < home["feet"]
             assert not overlaps_in_height or abs(home["x"] - spot["x"]) >= 16, f"kodama {spot} covers the {name}"
 
 
