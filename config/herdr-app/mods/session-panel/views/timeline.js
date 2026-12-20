@@ -284,7 +284,9 @@ function row(key, t, { open = null, name, color, main, trailing = [], onClick })
     )
     .child(h_flex().w(10).h(21).flex_none().items_center().when(open !== null, (el) => el.child(icon(open ? "down-chevron" : "right", t.dim, 10))))
     .child(h_flex().h(21).flex_none().items_center().child(icon(name, color, 12)))
-    .child(h_flex().flex_1().min_w(0).min_h(21).gap(6).items_center().child(main))
+    // Not centered: what takes several lines starts level with the icon, so its first line's middle is
+    // the icon's. A line is 19px, and the py makes that middle the middle of the 21px beside it.
+    .child(h_flex().flex_1().min_w(0).min_h(21).py(1).gap(6).items_start().child(main))
     .children(trailing.map((each) => h_flex().h(21).flex_none().items_center().child(each)));
 }
 
