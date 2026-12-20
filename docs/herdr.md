@@ -152,10 +152,10 @@ beside the heaviest turn shown: cache read, cache write, new input, output.
 **An open card** is a tree: the Reply first, as the account of the turn, then Subagents, Commands,
 Files (grouped by folder), Explored (reads, searches, web) and Other. The lists start open; a long
 one shows its first and last rows (six for files), and `⋯ N more` shows the rest. Every row opens. A
-file shows the lines each edit changed. The two arrows in the header open or close every turn, and
-the palette also has **open the latest command and edit**, **open the latest subagent** and **the
-latest command's output in a window** (bind `session-panel.latest`, `.subagent` or `.output` in
-`keys.json` for a key).
+file shows the lines each edit changed, and its bar how large the change is, on one scale that fills
+at 1,000 lines. The two arrows in the header open or close every turn, and the palette also has
+**open the latest command and edit**, **open the latest subagent** and **the latest command's output
+in a window** (bind `session-panel.latest`, `.subagent` or `.output` in `keys.json` for a key).
 
 **A command is drawn as its steps**, one chip a line, with the `|`, `&&` or `||` that joins it in
 the margin (hover it for what it means). Blocks and `case` arms are indented, and redirects stand on

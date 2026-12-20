@@ -17,6 +17,8 @@ const INLINE_LINES = 14; // lines of an output shown in place; the dialog has th
 const INLINE_ASKED = 8; // and of what was asked: a script would otherwise bury what it printed
 const INLINE_CHARS = 420; // the same for one very long line, which wraps into many
 const INLINE_DIFF = 40;
+const BAR_WIDTH = 60; // px of a file's change bar
+const FULL_CHANGE = 1000; // lines that fill it
 const IDLE_GAP = 120; // seconds between two turns worth saying
 const STRIP_RUNS = 60; // the newest runs of tool calls drawn in one strip
 
@@ -470,15 +472,24 @@ function lineCounts(t, added, removed) {
     .when(removed > 0, (el) => el.child(div().text_color(t.ansi1).child(`−${removed}`)));
 }
 
-// Five squares, green for the share of added lines and red for the share removed.
-function squares(t, added, removed) {
+// How large a change is, on one scale for every file: full at FULL_CHANGE lines. The length grows
+// with lines to the power 0.4, so 1, 10, 100 and 1000 lines all look different; its green and red
+// parts are the shares of added and removed lines.
+function changeBar(t, key, added, removed) {
   const lines = added + removed;
-  const green = lines ? Math.max(added ? 1 : 0, Math.round((5 * added) / lines)) : 0;
-  const red = lines ? Math.min(5 - green, Math.max(removed ? 1 : 0, Math.round((5 * removed) / lines))) : 0;
+  const length = lines ? Math.max(3, Math.round(BAR_WIDTH * Math.min(1, lines / FULL_CHANGE) ** 0.4)) : 0;
+  const red = removed ? Math.max(1, Math.round((length * removed) / lines)) : 0;
   return h_flex()
+    .id(key)
     .flex_none()
-    .gap(1)
-    .children([0, 1, 2, 3, 4].map((i) => div().w(5).h(8).rounded(1).bg(i < green ? t.ansi2 : i < green + red ? t.ansi1 : t.border)));
+    .w(BAR_WIDTH)
+    .h(6)
+    .rounded(3)
+    .overflow_hidden()
+    .bg(t.border)
+    .tooltip(`${added} added, ${removed} removed`)
+    .child(div().flex_none().h(6).w(added ? Math.max(1, length - red) : 0).bg(t.ansi2))
+    .child(div().flex_none().h(6).w(red).bg(t.ansi1));
 }
 
 function fileNode(panel, t, turn, f) {
@@ -494,7 +505,7 @@ function fileNode(panel, t, turn, f) {
         name: "file",
         color: t.muted,
         main: div().flex_1().min_w(0).truncate().child(f.name),
-        trailing: [lineCounts(t, f.added, f.removed), squares(t, f.added, f.removed)],
+        trailing: [lineCounts(t, f.added, f.removed), changeBar(t, `bar-${key}`, f.added, f.removed)],
         onClick: (cx) => panel.openCalls(key, open, calls, cx),
       }),
     );
