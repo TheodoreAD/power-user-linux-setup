@@ -327,7 +327,7 @@ def _spent(out: int) -> list[dict[str, Any]]:
 def test_a_turn_says_what_it_cost_beside_its_time(panel):
     (shown,) = panel(_SHOW)["outlines"]
 
-    assert "≈$1.20" in shown
+    assert "$1.20" in shown
 
 
 def test_each_creature_is_a_rectangle_of_pixels():

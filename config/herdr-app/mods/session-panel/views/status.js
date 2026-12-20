@@ -89,7 +89,7 @@ function running(row, t, f) {
   }
   if (f.usd > 0) {
     const tip = f.usd_estimated ? "Cost: the session at the API's list prices, worked out from the transcript" : "Cost: the session's, as Claude Code reckons it";
-    row.child(meter(t, "st-cost", icon("coin", t.ansi2, 11), `${f.usd_estimated ? "≈" : ""}${money(f.usd)}`, null, null, tip));
+    row.child(meter(t, "st-cost", icon("coin", t.ansi2, 11), money(f.usd), null, null, tip));
   }
   if (f.seconds) {
     const api = f.api_seconds ? ` / ${duration(f.api_seconds)}` : "";

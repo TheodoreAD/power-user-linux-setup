@@ -118,7 +118,7 @@ function header(panel, t, d, status) {
 function spentCreature(turn) {
   const k = turn.tokens;
   const cached = input(k) ? Math.round((100 * k.read) / input(k)) : 0;
-  const tip = `≈${money(turn.usd)} at list prices: ${creatureFor(turn.usd).name}. ${compact(input(k))} tokens read, ${cached}% of them from the cache, ${compact(k.out)} written`;
+  const tip = `${money(turn.usd)} at list prices: ${creatureFor(turn.usd).name}. ${compact(input(k))} tokens read, ${cached}% of them from the cache, ${compact(k.out)} written`;
   return h_flex().id(`creature-${turn.id}`).flex_none().tooltip(tip).child(sprig(turn.usd));
 }
 
@@ -137,7 +137,7 @@ function delimiter(panel, t, turn, older) {
     .text_color(t.dim)
     .child(spentCreature(turn))
     .child(div().flex_none().child(newDay ? `${day(turn.start)}  ${clock(turn.start)}` : clock(turn.start)))
-    .when(turn.usd > 0, (el) => el.child(div().flex_none().child(`≈${money(turn.usd)}`)))
+    .when(turn.usd > 0, (el) => el.child(div().flex_none().child(money(turn.usd))))
     .child(div().flex_1().h(1).bg(t.border))
     .when(idle >= IDLE_GAP, (el) => el.child(stat(`idle-${turn.id}`, "moon", duration(idle), "Quiet since the turn before", t.dim)));
 }
