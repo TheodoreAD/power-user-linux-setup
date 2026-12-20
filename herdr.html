@@ -2802,15 +2802,19 @@ with <code>uv run --no-project --python '&gt;=3.11'</code>, so <code>uv</code> m
 with.</p>
 <h2 id="tabs-named-after-what-their-session-is-doing">Tabs named after what their session is doing<a class="headerlink" href="#tabs-named-after-what-their-session-is-doing" title="Permanent link">&para;</a></h2>
 <p>Claude Code titles a session once, from its first prompt. The herdr-sessions mod renames a tab when
-its session has moved on: after each two-minute save, a session with three new requests, or one and
-twenty minutes, is named again by Claude&rsquo;s small model from its last requests, at most three a run.
-It is on unless you run <strong>Turn session auto-naming on or off</strong> from the palette; <strong>Name sessions
-now</strong> names them all at once.</p>
+its session has moved on. A turn counts when something was really asked or done, not a short &ldquo;yes&rdquo;
+that ran nothing; a session is named again once two such turns have passed, or one and twenty
+minutes, at most three tabs a run. The model sees the turns back to the last few that counted and
+keeps the current name when it still fits. It is on unless you run <strong>Turn session auto-naming on or
+off</strong> from the palette; <strong>Name sessions now</strong> names them all at once.</p>
 <ul>
 <li><strong>A name you typed is left alone</strong>, and so is a session you named with <code>/rename</code>. Rename a tab to
   nothing to hand it back.</li>
-<li><strong>It spends from your plan.</strong> A call is about 1,100 tokens of Haiku, $0.0003 at list prices, run
-  as <code>claude -p</code> with no tools, settings or saved session.</li>
+<li><strong>It spends from your plan.</strong> A call is one or two thousand tokens of Haiku, well under a tenth of
+  a cent at list prices, run as <code>claude -p</code> with no tools, settings or saved session.</li>
+<li><strong>Other agents</strong> are read off their terminal&rsquo;s screen, and only named when <code>HERDR_NAMER_COMMAND</code>
+  says which model may see it: a command that takes the question on standard input and prints the
+  name. It then names every session, so a local model works too.</li>
 <li><code>namer.py --dry-run</code>, beside the mod, says what would be named and why not the rest.</li>
 </ul>
 <h2 id="session-panel">Session panel<a class="headerlink" href="#session-panel" title="Permanent link">&para;</a></h2>
@@ -2832,6 +2836,9 @@ how long the prompt cache lasts, what is left of the 5 hour and weekly limits, t
 and its time. The limits, the exact cost and the context&rsquo;s share are only told to a status line, so
 they show once a status line script saves its input to
 <code>$XDG_CACHE_HOME/claude-status/&lt;session&gt;.json</code>, as <code>config/statusline-command.sh</code> does.</p>
+<p><strong>The status line is empty inside Herdr</strong>, since the panel shows the same. Both status line scripts
+do this when <code>HC_TERMINAL_ID</code> is set; <code>CLAUDE_STATUSLINE=on</code> shows the line there anyway, and <code>off</code>
+hides it everywhere.</p>
 <p><strong>Between turns stands a creature</strong>, chosen by what the turn cost at the API&rsquo;s list prices: a sprout
 under $0.25, then a mushroom, a moth, a fox, a boar and, from $7, a horned beast. The cost is beside
 the time, and hovering the creature says how many tokens were read and how much of that from the
