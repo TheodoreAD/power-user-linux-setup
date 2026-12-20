@@ -167,8 +167,8 @@ def _extend_quality_gate(quality_module: ModuleType) -> None:
     the formatters have run.
     """
     for name, extra in (("fix", js.fix), ("check", js.check), ("precommit", js.check)):
-        gate = cast(Task[Callable[..., object]], getattr(quality_module, name))  # pyright: ignore[reportAny]
-        gate.pre.append(extra)  # pyright: ignore[reportUnknownMemberType]
+        gate = cast(Task[Callable[..., object]], getattr(quality_module, name))
+        gate.pre.append(extra)
 
 
 if quality is not None:
