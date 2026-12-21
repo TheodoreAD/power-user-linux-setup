@@ -195,6 +195,8 @@ export default class SessionPanel extends View {
     if (address !== this.terminal) {
       this.terminal = address;
       this.data = null;
+      // Until the first read answers, a terminal that is focused is being read, whatever the last one said.
+      this.message = address ? "Reading the session…" : "Focus a terminal that runs Claude Code.";
       this.limit = TURNS;
       this.details.clear();
       this.last = 0;
@@ -235,7 +237,8 @@ export default class SessionPanel extends View {
     const terminal = address ? terminals().find((t) => t.address === address) : null;
     this.last = Date.now();
     if (!address || !terminal?.pid) {
-      this.message = "Focus a terminal that runs Claude Code.";
+      // A focused terminal with no process of its own (one that has exited) is not "nothing focused".
+      this.message = address ? "No program runs in this terminal." : "Focus a terminal that runs Claude Code.";
       cx.notify();
       return;
     }
