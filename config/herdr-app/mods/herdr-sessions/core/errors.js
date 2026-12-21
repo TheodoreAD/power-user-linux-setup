@@ -40,9 +40,10 @@ export class DataError extends HerdrSessionsError {
 export class ConfigurationError extends HerdrSessionsError {
   /**
    * @param {readonly string[]} issues every problem found, so one run reports them all
+   * @param {ErrorOptions} [options]
    */
-  constructor(issues) {
-    super(`invalid settings:\n- ${issues.join("\n- ")}`);
+  constructor(issues, options) {
+    super(`invalid settings:\n- ${issues.join("\n- ")}`, options);
     this.name = "ConfigurationError";
     this.issues = issues;
   }

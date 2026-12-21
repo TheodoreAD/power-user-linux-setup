@@ -2,8 +2,8 @@
   // This repo's dprint config. Owned by this repo: `configs.pull` never rewrites it. The shipped
   // profile it extends is `.repo-tasks/dprint-base.json`; `excludes` and `plugins` here add to it.
   "extends": ".repo-tasks/dprint-base.json",
-  // Written whole by tests/herdr_mods/herdr-sessions/golden/generate.py. dprint folds short arrays
-  // onto one line, so a formatted file and a regenerated one would differ in every commit that
-  // regenerates them, and the diff would stop showing what the Python changed.
+  // Written whole, once, by a generator that ran the Python helper of the herdr-sessions mod (removed
+  // with that helper; `git log --follow` on any of these files finds it). dprint folds short arrays
+  // onto one line, which would turn a one-case edit into a rewrite of the file.
   "excludes": ["tests/herdr_mods/**/golden/*.json"]
 }

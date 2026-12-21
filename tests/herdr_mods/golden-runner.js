@@ -1,6 +1,8 @@
 // Runs golden cases: a list of `{ name, fn, args, expect }` against a table of functions, and reports
 // which ones answered something else. A golden file is what the Python helper answered for the same
-// arguments (tests/herdr_mods/herdr-sessions/golden/generate.py), so a pass means the port agrees with it.
+// arguments, written once by a generator that ran that helper and was removed with it (the commit that
+// switched the mod to JavaScript holds both), so a pass means the port agrees with what the Python did.
+// The files are fixtures now: a case is edited by hand, and a new one is written from what is expected.
 //
 // This file imports nothing and uses nothing that only Node has, on purpose: the same file is loaded
 // by the QuickJS runner (tests/herdr_mods/quickjs/), because Herdr's mod engine is QuickJS and a green
