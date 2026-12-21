@@ -305,10 +305,10 @@ upstream mod kept once, so a machine that had some keeps them.
 
 The tab bar of the Estro layout is the [Tsukimori toolbar](#tsukimori-toolbar), this repo's own mod,
 and has no tabs: the sidebar already lists every tab of every space, so a strip above the terminal
-only repeated it. Switch tabs from the sidebar. Better Tabs is no longer installed, and its three
-patches are gone; a machine that has it can delete `~/.config/herdr-app/mods/better-tabs`. A space
-is named by its folder, whole, on a muted chip in the space's colour. A project's header is a
-divider: its name between two lines, with no fill.
+only repeated it. Switch tabs from the sidebar. Better Tabs is not used; a machine that still has it
+can delete `~/.config/herdr-app/mods/better-tabs`. A space is named by its folder, whole, on a muted
+chip in the space's colour. A project's header is a divider: its name between two lines, with no
+fill.
 
 ## Tsukimori toolbar
 
@@ -355,9 +355,9 @@ button (about 7 px a character plus padding, a guess), the drag, the theme.
 ## Tsukimori sidebar
 
 The lists on the left of the Estro layout (`config/herdr-app/mods/tsukimori-sidebar/`), replacing
-Better Sidebar and the three patches this setup laid over it. A layout places one copy per block and
-its `view` prop says which part: `lists` (the Estro default: **Spaces**, **Agents** and **Projects**
-tabs), `spaces` or `agents` alone, `footer`, `panel-toggle`.
+Better Sidebar. A layout places one copy per block and its `view` prop says which part: `lists` (the
+Estro default: **Spaces**, **Agents** and **Projects** tabs), `spaces` or `agents` alone, `footer`,
+`panel-toggle`.
 
 - **Spaces** lists this computer's spaces. A space's name sits on a faint wash of its colour, with
   its branch (not `main`, `master` or a repeat of the name; "detached" for a detached HEAD), `↑n ↓m`
@@ -412,14 +412,12 @@ of six hues), `tsukimori-sidebar.projects`, `tsukimori-sidebar.spaces-sort`,
 never written. Local storage (the stamps of when each tab and agent changed, which machines are
 folded, the last tab) starts fresh.
 
-What replaces which patch: `better-sidebar-projects.patch` and its two added files are the Projects
-tab and the project headers, now native; `better-sidebar-names.patch` is the name on a wash of the
-space's colour; `better-sidebar-creatures.patch` is the spirit as the status mark of each session (a
-tab or an agent, never of a space: a space row carries none), imported from `views/creature.js`,
-which `inv herdr.install-mods` copies from `shared/creature.js` as it does for Better Changes. Not
-built: the compact rail under 160 px, the `branch.<name>.herdr-pr` override, grouping agents by name
-prefix, sorting spaces by name, and a `combined: false` layout of the two lists one above the other
-(the `spaces` and `agents` views serve that).
+The spirit is the status mark of each session (a tab or an agent, never of a space: a space row
+carries none), imported from `views/creature.js`, which `inv herdr.install-mods` copies from
+`shared/creature.js` as it does for Better Changes. Not built: the compact rail under 160 px, the
+`branch.<name>.herdr-pr` override, grouping agents by name prefix, sorting spaces by name, and a
+`combined: false` layout of the two lists one above the other (the `spaces` and `agents` views serve
+that).
 
 It runs `git` (ref reads, on the space's own machine), `gh pr list` (read-only) and `hc machine`
 (`ls`, and `rm` and `add` for the repair you ask for), writes only Herdr's shared state and its own
@@ -494,8 +492,9 @@ written; `inv herdr.install-mods` copies it into each one's `views/` folder.
 - **Colours are the built-in themes'** (`graphite`, `ink`, `moss`, `paper`), baked into the font: a
   custom theme's state colours don't reach the creatures.
 - **Without the `tsukimori-forest` mod** there is no font, and the marks show as missing letters.
-- **To go back to the plain marks**, delete the two patched mods' folders, drop their `-creatures`
-  lines from `tasks/herdr.py`, and run `inv herdr.install-mods`.
+- **To go back to the plain marks**, delete the `better-changes` folder, drop its `-creatures` patch
+  from `tasks/herdr.py`, take `tsukimori-sidebar` out of `_CREATURE_MODS`, and run
+  `inv herdr.install-mods`.
 
 ## Working on this repo's mods
 
