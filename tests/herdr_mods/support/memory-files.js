@@ -61,16 +61,6 @@ export function memoryFileAccess(files, options = {}) {
   const modified = (path) => (options.mtimes?.get(path) ?? 1_766_000_000) * 1000;
   /** @param {string} dir */
   const below = (dir) => [...files.keys()].filter((path) => path.startsWith(`${dir.replace(/\/$/u, "")}/`));
-  /**
-   * @param {string} dir
-   * @param {(name: string) => boolean} wanted
-   */
-  const listed = (dir, wanted) =>
-    below(dir)
-      .map((path) => path.slice(dir.replace(/\/$/u, "").length + 1))
-      .filter(wanted)
-      .map((name) => ({ mtimeMs: modified(`${dir.replace(/\/$/u, "")}/${name}`), size: bytes(`${dir.replace(/\/$/u, "")}/${name}`).length, name }));
-
   return {
     /** @param {string} path */
     statFile: async (path) => (files.has(path) ? { mtimeMs: modified(path), size: bytes(path).length } : undefined),
@@ -94,14 +84,6 @@ export function memoryFileAccess(files, options = {}) {
       const text = files.get(path);
       return text === undefined ? { kind: "missing" } : hcAnswer(text, fromLine, options);
     },
-    /**
-     * @param {string} dir
-     * @param {string} [extension]
-     */
-    listJsonl: async (dir, extension = "jsonl") =>
-      listed(dir, (name) => !name.includes("/") && name.endsWith(`.${extension}`)).sort((a, b) => b.mtimeMs - a.mtimeMs),
-    /** @param {string} dir */
-    listTree: async (dir) => listed(dir, (name) => name.endsWith(".jsonl")),
     /** @param {string} dir */
     listDir: async (dir) => [...new Set(below(dir).map((path) => path.slice(dir.replace(/\/$/u, "").length + 1).split("/")[0] ?? ""))].sort(),
     /** @param {string} path */

@@ -89,8 +89,6 @@ export function createFakeHost(overrides = {}) {
     listDir: unscripted("listDir"),
     exists: unscripted("exists"),
     statFile: unscripted("statFile"),
-    listJsonl: unscripted("listJsonl"),
-    listTree: unscripted("listTree"),
     readFrom: unscripted("readFrom"),
     readLines: unscripted("readLines"),
     processTable: unscripted("processTable"),

@@ -428,18 +428,6 @@ test("a subagent that finished and stopped growing is not read again", async () 
   assert.equal(metaReads, 0);
 });
 
-test("history lists a folder's sessions newest first with whether one runs", async () => {
-  const fake = createFakeHost({
-    files: { [`${PROJECT}/a.jsonl`]: prompt("first", 1), [`${PROJECT}/b.jsonl`]: prompt("second", 2) },
-    mtimes: { [`${PROJECT}/a.jsonl`]: 100, [`${PROJECT}/b.jsonl`]: 200 },
-  });
-  const result = await createPanelService(fake.host).history({ cwd: "/home/tester/work/app" });
-  assert.deepEqual(
-    /** @type {{ id: string, first: string }[]} */ (result.sessions).map((one) => [one.id, one.first]),
-    [["b", "second"], ["a", "first"]],
-  );
-});
-
 test("a host that fails is an error the service reports, never a rejection", async () => {
   const fake = createFakeHost({ files: { [TRANSCRIPT]: prompt("go", 1) } });
   fake.host.readLines = async () => {

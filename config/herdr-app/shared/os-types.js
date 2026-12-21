@@ -18,13 +18,6 @@
  */
 
 /**
- * @typedef {object} ListedFile
- * @property {number} mtimeMs
- * @property {number} size bytes
- * @property {string} name
- */
-
-/**
  * @typedef {object} ProcessTable
  * @property {Map<number, number>} parents each running process id and its parent's
  * @property {number} bootMs when the machine started, epoch milliseconds
@@ -45,10 +38,6 @@
  *   the file's line count and the text from line `fromLine` (from 1), with no program of ours launched
  *   (`hc file read`, see hc-file.js). It refuses a file over 64 MB (`too-big`), which then goes through
  *   `readFrom`.
- * @property {(dir: string, extension?: string) => Promise<ListedFile[]>} listJsonl the `*.jsonl` files (or those
- *   with another extension, given without the dot) directly in a folder, newest first; none when it is absent
- * @property {(dir: string) => Promise<ListedFile[]>} listTree every `*.jsonl` anywhere below a folder, by its
- *   path relative to it, with `/`; none when the folder is absent
  * @property {() => Promise<ProcessTable>} processTable
  */
 

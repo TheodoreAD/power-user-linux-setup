@@ -3,7 +3,6 @@
 // rejects, because the one thing the view can do with a failure is say what it was.
 
 import { callFlow } from "./calls.js";
-import { historyFlow } from "./history.js";
 import { plansAvailable, plansFlow } from "./plans.js";
 import { sessionFlow } from "./sessions.js";
 import { createStore } from "./store.js";
@@ -50,19 +49,6 @@ export function createPanelService(host, options = {}) {
     async call(request) {
       try {
         return await callFlow(host, store, request);
-      } catch (error) {
-        return failed(error);
-      }
-    },
-
-    /**
-     * The sessions Claude Code kept for a folder, newest first.
-     * @param {{ cwd: string, limit?: number }} request
-     * @returns {Promise<Json>}
-     */
-    async history(request) {
-      try {
-        return { cwd: request.cwd, sessions: await historyFlow(host, request) };
       } catch (error) {
         return failed(error);
       }

@@ -1,5 +1,5 @@
 ---
-status: planned
+status: in-progress
 updated: 2026-12-21
 ---
 
@@ -32,6 +32,22 @@ and (a subagent's) 164 MB, so step 1 below cannot rest on it alone. The options,
 to 33 ms, a program every supported OS ships, one dependency), or `hc file read` up to 64 MB with
 `curl` above it (two paths and the dependency anyway). Recommended: `curl` only, one code path.
 Steps 2 to 6 are unaffected. Read this before the Design section.
+
+## Decided 2026-12-21: shell only above 64 MB
+
+The user, on `curl.exe` as the reader for big files: "are you sure that curl is the same in all
+windows variants? what if someone sets an env var to make one version more accessible? a curl alias
+might actually be the powershell command, instead of curl.exe from windows, or the git curl, right?"
+Checked: this PC has two `curl.exe` on `PATH` (System32's Schannel build and Scoop's mingw build,
+both 8.23), and bare `curl` is an alias for `Invoke-WebRequest` in Windows PowerShell 5.1. Probed
+once, on one build, so not evidence for the rest. Then the user: "yes, shell only above 64 MB".
+
+So: `hc file read` for every transcript up to 64 MB, `readdir` and `unlink` natively, the registry
+by folder, and **the existing PowerShell or `sh` byte-range read for a transcript over 64 MB, and
+nowhere else**. No curl. This replaces "Decided, and not" below where they differ, and the
+"Correction" above: its options are settled, in favour of neither. Step 6 keeps `statCommand`,
+`readFromCommand` and the process table (still a launch, by the earlier acceptance); it deletes the
+listing builders.
 
 ## Design
 
@@ -74,6 +90,41 @@ and `herdr-sessions`.
   lines may dominate; measure before relying on it for the first read.
 - A first read of a big session: `--offset 1` returns at most 8 MB, so the cache must be built over
   several calls. The panel already spreads a huge first load over polls.
+
+## State, end of 2026-12-21
+
+Done, each its own commit with the gate green:
+
+- **Step 1, in both mods.** `shared/append-reader.js` is the one reader: a line cursor through
+  `hc file
+  read`, the byte-range shell read only for a file `hc` refuses. `session-panel` had it;
+  `herdr-sessions` now has it too (`flows/transcript-reader.js` keeps a `ReadState` between looks,
+  and "unchanged" is the transcript's line count, so the namer no longer stats).
+- **Step 2, already so for subagents** (`listDir` and `.meta.json`), and the History listing is
+  **removed**: nothing drew it, it needed file times, and times are the one thing a mod cannot get
+  without a launch. `flows/history.js`, the service route, `listJsonl`, `listTree` and their shell
+  builders are gone; `core/history.js` stays, pure and tested, for the History tab. To build the
+  tab: list names with `listDir` and take each session's time from its last record, or ask Herdr for
+  `stat`.
+- **Step 5.** `herdr-sessions` makes folders and removes files with the engine's `mkdir` and
+  `unlink` (`flows/file-actions.js`), tested over a real folder.
+
+Not done, and why:
+
+- **Step 3, poll gating on `status`/`status_ms`/`turn`.** The panel's delay already doubles from 5 s
+  to 30 s while nothing changes, and a poll of an unchanged small transcript is one `hc` call (about
+  30 ms), not a launch. The gain is one call per poll and the cost is a new coupling to Herdr's
+  agent state, so it waits for a measurement in the app that says the calls matter.
+- **Step 4, registry match by folder.** It cannot be done without the process table: a record in
+  `~/.claude/sessions/` outlives its process after a crash or reboot, and "pid running, started
+  since boot" is what tells a live one (`shared/process-tree.js`). A folder match would name a dead
+  session. What is already true: `sessionForPid` keeps the answer 60 s, so the table is one launch
+  per terminal switch a minute, which the user accepted.
+- **`hcCall`** still pipes JSON-RPC into `hc connect` through PowerShell or `sh` (a launch per
+  layout read), because `doc.get` has no CLI form (`hc schema` has it as an RPC method only) and a
+  mod's `exec` has no stdin. A Herdr `hc doc get` would remove it.
+- **Live check.** `inv herdr.install-mods` and `herdr-app status` showed `errors: []` after the
+  reader commit; the launches per poll were not counted in the app.
 
 ## Recommended direction
 

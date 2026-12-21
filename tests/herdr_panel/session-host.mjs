@@ -25,20 +25,6 @@ export function createHost() {
   const record = JSON.stringify({ pid: 1, sessionId: basename(transcript, ".jsonl"), updatedAt: 1 });
   const cache = `${slash(scenario.root)}/data/session-panel`;
 
-  const files = (dir, keep) => {
-    try {
-      return readdirSync(dir, { withFileTypes: true, recursive: true })
-        .filter((entry) => entry.isFile() && keep(entry.name))
-        .map((entry) => {
-          const path = `${slash(entry.parentPath ?? entry.path)}/${entry.name}`;
-          const { mtimeMs, size } = statSync(path);
-          return { mtimeMs, size, name: path.slice(slash(dir).replace(/\/$/u, "").length + 1) };
-        });
-    } catch {
-      return [];
-    }
-  };
-
   return {
     platform: process.platform,
     home,
@@ -112,18 +98,6 @@ export function createHost() {
       const given = lines.slice(fromLine - 1);
       return { kind: "lines", first: fromLine, last: total, total, text: given.join("\n") + (text.endsWith("\n") && given.length > 0 ? "\n" : "") };
     },
-    listJsonl: async (dir, extension = "jsonl") => {
-      try {
-        return readdirSync(dir, { withFileTypes: true })
-          .filter((entry) => entry.isFile() && entry.name.endsWith(`.${extension}`))
-          .map((entry) => ({ ...statSync(`${dir}/${entry.name}`), name: entry.name }))
-          .map(({ mtimeMs, size, name }) => ({ mtimeMs, size, name }))
-          .sort((a, b) => b.mtimeMs - a.mtimeMs);
-      } catch {
-        return [];
-      }
-    },
-    listTree: async (dir) => files(dir, (name) => name.endsWith(".jsonl")),
     processTable: async () => ({ parents: new Map([[1, 0]]), bootMs: 0 }),
   };
 }

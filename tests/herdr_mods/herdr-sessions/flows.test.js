@@ -135,9 +135,8 @@ test("every program the access layer starts has a deadline", async () => {
   await access.statFile("/p");
   await access.readFrom("/p", 0, 10);
   await access.processTable();
-  await access.listJsonl("/d");
 
-  assert.equal(ran.length, 4);
+  assert.equal(ran.length, 3);
   assert.ok(ran.every((one) => typeof one.timeout === "number" && one.timeout > 0));
 });
 

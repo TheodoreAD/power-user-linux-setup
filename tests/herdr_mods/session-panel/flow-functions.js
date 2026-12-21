@@ -4,7 +4,6 @@
 // The programs the Python ran (git, plans.py) are scripted by what the golden file says they printed.
 
 import { callFlow } from "../../../config/herdr-app/mods/session-panel/flows/calls.js";
-import { historyFlow } from "../../../config/herdr-app/mods/session-panel/flows/history.js";
 import { plansFlow } from "../../../config/herdr-app/mods/session-panel/flows/plans.js";
 import { sessionFlow } from "../../../config/herdr-app/mods/session-panel/flows/sessions.js";
 import { createStore } from "../../../config/herdr-app/mods/session-panel/flows/store.js";
@@ -112,22 +111,6 @@ export const flowFunctions = {
     const asked = { ...request, ...known, ...(request.transcript ? { transcript: `${HOME}/${request.transcript}` } : {}) };
     const reply = await sessionFlow(host, createStore(), asked);
     return typeof reply.stamp === "string" ? { ...reply, stamp: pythonStamp(reply.stamp) } : reply;
-  },
-
-  historyFlow: async (
-    /** @type {Record<string, string>} */ files,
-    /** @type {Record<string, number>} */ mtimes,
-    /** @type {string} */ cwd,
-    /** @type {number} */ limit,
-    /** @type {string[]} */ running,
-  ) => {
-    const sessions = running.map((id, n) => ({ pid: 900 + n, sessionId: id }));
-    const world = sessionWorld(files, { sessions, parents: Object.fromEntries(sessions.map((one) => [one.pid, 1])) });
-    const { host } = createFakeHost({
-      ...world,
-      mtimes: Object.fromEntries(Object.entries(mtimes).map(([name, seconds]) => [`${HOME}/${name}`, seconds])),
-    });
-    return historyFlow(host, { cwd, limit, sampleBytes: 400 });
   },
 
   plansFlow: async (
