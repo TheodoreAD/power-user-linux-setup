@@ -173,7 +173,7 @@ export function tabTitle(tab, lead) {
  * @property {readonly SpaceFacts[]} spaces
  * @property {readonly PaneFacts[]} panes
  * @property {string} sort an AgentsSort id
- * @property {Readonly<Record<string, { s: string, at: number }>>} changes when each agent's state last changed
+ * @property {Readonly<Record<string, { s: string | null, at: number }>>} changes when each agent's state last changed
  * @property {Readonly<Record<string, { key: string, label: string }>>} parents main space of each space
  * @property {ProjectState} projects
  */
@@ -338,13 +338,13 @@ function makeGroups(pinned, rest, groupOf, byPriority, urgency) {
 /**
  * Stamps agents whose state changed. Done and idle count as one: looking at a finished agent turns done
  * into idle, and looking is not the agent doing anything.
- * @param {Readonly<Record<string, { s: string, at: number }>>} changes
+ * @param {Readonly<Record<string, { s: string | null, at: number }>>} changes
  * @param {readonly AgentFacts[]} agents
  * @param {number} now epoch ms
- * @returns {{ changes: Readonly<Record<string, { s: string, at: number }>>, dirty: boolean }}
+ * @returns {{ changes: Readonly<Record<string, { s: string | null, at: number }>>, dirty: boolean }}
  */
 export function stampAgentChanges(changes, agents, now) {
-  /** @type {Record<string, { s: string, at: number }>} */
+  /** @type {Record<string, { s: string | null, at: number }>} */
   const next = { ...changes };
   let dirty = false;
   for (const agent of agents) {
@@ -389,7 +389,7 @@ export function topSubStatus(subs, listed) {
 }
 
 /**
- * @param {readonly AgentFacts[]} members
+ * @param {readonly { status: string }[]} members
  * @returns {string | null} the most urgent state among a group's agents, shown on a folded header
  */
 export function topMemberStatus(members) {

@@ -3,8 +3,6 @@
 // the worktrees still beneath it; for Recent the group goes by the latest change in any of its spaces.
 // Ties keep Herdr's order.
 
-/** @import { Row } from "./worktrees.js" */
-
 export const SPACE_SORTS = /** @type {const} */ ([
   { id: "manual", label: "Manual", icon: "grip-vertical" },
   { id: "recent", label: "Recent", icon: "clock" },
@@ -103,20 +101,20 @@ export function sinceOf(space, changes) {
  */
 
 /**
- * @template {{ id: string, tabs: readonly { id: string }[] }} S
- * @param {readonly Row<S>[]} rows in nested order
+ * @template {{ space: { id: string, tabs: readonly { id: string }[] }, tree: string | null }} R
+ * @param {readonly R[]} rows in nested order
  * @param {SortHow} how
- * @returns {{ rows: Row<S>[], frozen: string[] | null }} the rows in order, and the order to hold while pressed
+ * @returns {{ rows: R[], frozen: string[] | null }} the rows in order, and the order to hold while pressed
  */
 export function sortRows(rows, { mode, changes, pressed, frozen }) {
   if (mode === "manual") return { rows: [...rows], frozen: null };
-  /** @type {Row<S>[][]} */
+  /** @type {R[][]} */
   const groups = [];
   for (const row of rows) {
     if (row.tree === null) groups.push([]);
     groups.at(-1)?.push(row);
   }
-  const head = (/** @type {Row<S>[]} */ group) => group[0]?.space.id ?? "";
+  const head = (/** @type {R[]} */ group) => group[0]?.space.id ?? "";
   const position = new Map(groups.map((group, n) => [head(group), n]));
   let keyed;
   if (pressed && frozen !== null) {

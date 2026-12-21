@@ -11,6 +11,7 @@ import { isRecord, textOrNull } from "./json.js";
  * @property {string | null} icon a path in the app folder
  * @property {boolean} tint true when the icon is a one-colour glyph, false for a picture
  * @property {boolean} agent true when the program is an agent
+ * @property {boolean} shell true when the program is a shell
  */
 
 /**
@@ -36,6 +37,7 @@ export function parseProgram(raw) {
     icon: textOrNull(raw.icon),
     tint: raw.tint === true,
     agent: raw.agent === true,
+    shell: raw.shell === true,
   };
 }
 

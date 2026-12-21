@@ -119,11 +119,12 @@ export function ghFailure({ code, stderr }) {
 
 /**
  * @param {string} message why a process could not start
+ * @param {ErrorOptions} [options] the rejection, as `cause`
  * @returns {ForgeError} `missing` when the program is not there; anything else (a timeout) is a plain failure
  */
-export function ghStartFailure(message) {
+export function ghStartFailure(message, options) {
   if (/not found|no such file|not installed|cannot find|enoent|not recognized/iu.test(message)) {
-    return new ForgeError("missing", "gh is not installed");
+    return new ForgeError("missing", "gh is not installed", options);
   }
-  return new ForgeError("failed", message);
+  return new ForgeError("failed", message, options);
 }

@@ -95,3 +95,19 @@ export function spaceParents(spaces) {
   }
   return parents;
 }
+
+/**
+ * @param {unknown} value shared state holding what `spaceParents` published
+ * @returns {Record<string, { key: string, label: string }>} the entries that are well formed
+ */
+export function readParents(value) {
+  /** @type {Record<string, { key: string, label: string }>} */
+  const found = {};
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return found;
+  for (const [id, parent] of Object.entries(value)) {
+    if (typeof parent !== "object" || parent === null) continue;
+    const { key, label } = /** @type {{ key?: unknown, label?: unknown }} */ (parent);
+    if (typeof key === "string" && typeof label === "string") found[id] = { key, label };
+  }
+  return found;
+}
