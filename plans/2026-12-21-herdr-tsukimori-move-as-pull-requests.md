@@ -176,7 +176,10 @@ The point of the user's instruction: the replay ends at "today's code" plus what
 first, so unfinished work either lands before the move or is written down as an issue of the new
 repo.
 
-- [ ] **repo-tasks, batteries included for JavaScript** (a repo-tasks release the new repo's gate
+- [x] **repo-tasks, batteries included for JavaScript**, released as v0.14.0 and in use here on
+      2026-12-21 (`javascript.test`, `coverage`, `lock-check`, `audit`, `versioned` roots; leftovers
+      in repo-tasks' `plans/2026-12-21-javascript-batteries-follow-ups.md`; the pytest wrapper
+      `test_herdr_mods.py` is deleted). What was asked for (a repo-tasks release the new repo's gate
       depends on, so it comes first): a `javascript.test` task (`node --test` over the declared test
       directories, a slow-file report), its gate step, coverage (Node's built-in), a dependency
       audit (npm's audit or OSV against `package-lock.json`, the JavaScript counterpart of
@@ -191,8 +194,13 @@ repo.
       on Herdr's agent status, registry match by folder, native `unlink`) and the same transcript
       reader in `herdr-sessions` (it still starts shell commands). Or descope them to issues, in
       writing.
-- [ ] The module-structure review (step 4 of `plans/2026-12-21-herdr-tests-structure-and-move.md`),
-      so the layout of `core`/`flows`/`views`/`shared` is the one the new repo starts its life with.
+- [~] The module-structure review (step 4 of `plans/2026-12-21-herdr-tests-structure-and-move.md`),
+  so the layout of `core`/`flows`/`views`/`shared` is the one the new repo starts its life with.
+  Done 2026-12-21: the four architecture tests are one `support/architecture.js`, the sidebar and
+  toolbar view harness is one `support/view-world.js` with one `gpui-kit` stand-in, and the 14.5 s
+  real-`hc` test is the integration tier (`tests/herdr_mods_integration/`). Left: the two Host fakes
+  (`memory-files.js`, `tests/herdr_panel/session-host.mjs`) become one Host over a real temporary
+  folder, which is the same work as the `herdr-sessions` integration tests below.
 - [ ] The integration tier for `herdr-sessions`, and a test that builds a mod from its `RECIPE.md`'s
       checks ("Done when") if that is feasible, since the recipe is the second install path.
 - [ ] The History tab's listing (`history.js`), the one remaining shell launch on a path that needs
@@ -211,17 +219,22 @@ repo.
       the new repo's README and site, as the user asked ("the docs ... should generally end up
       absorbed into skills"), and the AGENTS.md rule about not looking at the user's other sessions
       removed (the user said it no longer applies).
-- [ ] **The plan-retirement pass** (separate commit series, before extraction). The 15 Herdr plans
-      are 8 `idea`, 5 `in-progress` and 3 `planned` (this plan and the two measuring plans among
-      them). Each is retired per plan-conveyor with its content placed (skill, docs, or the new
-      repo's issues), or kept open. Why keep plans out of the new repo at all: its proposals are
-      meant to go through the user's private plans infrastructure, a public `plans/` folder would
-      carry working notes and names that the extraction then has to clean, and a plan's
-      add-and-retire pair is churn in a replayed history. Recommended: the new repo has **no
-      `plans/` folder**; the few plans still open after the pass are routed to the private plans
-      store for that repo (plan-conveyor supports a repo that cannot hold `plans/`), and extraction
-      lists only the paths that exist at the tip, so retired plans are left out of the filtered
-      history.
+- [x] **The plan-retirement pass**, done 2026-12-21: five landed plans retired (their open checks
+      are in `plans/2026-12-21-herdr-deploy-and-look.md`, their rationale in
+      `contributing/herdr-keep-cut-add.md` and `docs/herdr.md`);
+      `plans/2026-12-21-herdr-helpers-javascript-port.md` retires when the no-shell work deletes
+      `shared/os-commands.js` (three comments cite its probe table); the setup-shape plan and five
+      ideas stay open and go to the plans store at the move. The original wording: (separate commit
+      series, before extraction). The 15 Herdr plans are 8 `idea`, 5 `in-progress` and 3 `planned`
+      (this plan and the two measuring plans among them). Each is retired per plan-conveyor with its
+      content placed (skill, docs, or the new repo's issues), or kept open. Why keep plans out of
+      the new repo at all: its proposals are meant to go through the user's private plans
+      infrastructure, a public `plans/` folder would carry working notes and names that the
+      extraction then has to clean, and a plan's add-and-retire pair is churn in a replayed history.
+      Recommended: the new repo has **no `plans/` folder**; the few plans still open after the pass
+      are routed to the private plans store for that repo (plan-conveyor supports a repo that cannot
+      hold `plans/`), and extraction lists only the paths that exist at the tip, so retired plans
+      are left out of the filtered history.
 - [ ] Dropped, not blocking: xdist for the agent-skills suite (measured 2026-12-21: slower than
       serial, two tests collided on `git config`); its time is `git` processes in the plan-store and
       plan-sync tests, which a durations run showed at 4 to 11 s each.

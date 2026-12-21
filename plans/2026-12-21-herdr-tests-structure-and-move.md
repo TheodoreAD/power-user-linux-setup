@@ -102,9 +102,12 @@ The no-shell reader (step 1 of `plans/2026-12-21-herdr-no-shell-launches.md`) is
    `hc`; a 65 MB file; the PowerShell 5.1 pin). It found that a real `hc` prints errors on stderr.
    Still to do: the same for `herdr-sessions`, a deploy-into-a-scratch-app-home test with
    `herdr-app check`, and the headless render (`tests/herdr_panel/`) as a test in the gate.
-4. [ ] Review the module structure: `shared/` copies, `flows/` against `core/` against `views/`, the
-       two Host fakes, the per-mod sync. Adjust where it decouples and simplifies; keep each change
-       its own commit with the gate green.
+4. [~] Review the module structure: `shared/` copies, `flows/` against `core/` against `views/`, the
+   two Host fakes, the per-mod sync. Adjust where it decouples and simplifies; keep each change its
+   own commit with the gate green. Done 2026-12-21: shared architecture rules, one view harness, an
+   integration tier folder. The `shared/` copies and the per-mod sync were reviewed and left: a mod
+   cannot import outside its folder, and `test_herdr_shared.py` already fails on drift. The two Host
+   fakes are not done (see step 5 and the move plan).
 5. [ ] Finish the no-shell plan: poll gating on Herdr's agent status, registry match by folder,
        native `unlink`, the same reader in `herdr-sessions`.
 6. [ ] The move to the new repo, with the cherry-picks. Nothing is published until the user has seen
