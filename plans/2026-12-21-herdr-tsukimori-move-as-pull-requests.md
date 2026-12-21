@@ -38,12 +38,14 @@ using pull requests with").
   2026-11-27 on. Most are mixed commits, so a path filter keeps only their Herdr part.
 - **`git filter-repo` is not installed.** It has to be declared in `setup.toml` (a `uv-tool` entry,
   then `inv python.install-tools`), not installed by hand.
-- **Author identities.** 1,139 of the 1,561 commits are authored with a personal Gmail address; the
-  other 422 use the GitHub noreply address. The global rule is noreply only. The new repo must not
-  carry the Gmail address, so the extraction rewrites it (a mailmap).
-- **This repo is already public** (MIT), so the same addresses are already in its published history.
-  That is not part of this plan, and not mine to change quietly: purging means a history rewrite, a
-  force push and asking GitHub to expire the old commits. The user decides, separately.
+- **Author identities: nothing to rewrite.** All 244 commits that would move (178 touching the code,
+  tests and docs, and the 15 Herdr plans' commits besides) are authored and committed with the
+  GitHub noreply address, and none has a Gmail address in its message or in the tree. The repo as a
+  whole has 1,139 older commits with a personal address, all before 2026-11-08; every repo switched
+  to noreply on 2026-11-25. The user's decision, 2026-12-21: "the gmail address is not an issue ...
+  we aren't going to try to sanitize the past, since my address is already out on the internet from
+  various other sites anyway". So **the old history of this repo and the others is left as it is**,
+  and the move needs no mailmap; the scan only asserts that the moved history has none.
 - **The files that would move are clean of** the OS username, the computer name, a Gmail address and
   the real name (tree and commit messages). Home paths found are test fixtures (`/home/test`,
   `/home/tester`, `C:\Users\someone`). The GitHub login appears in URLs, which is public by nature.
@@ -97,11 +99,10 @@ using pull requests with").
    moment is judged against rules its early history never met. Fine, but the final PR must land
    green, and the order is: non-blocking checks first (informational, `continue-on-error`), blocking
    last.
-6. **The private repos and the Gmail address are history problems, not tip problems.** A fix to the
-   current files does not change what a clone holds, so the extraction has to rewrite
-   (`filter-repo
-   --mailmap`, `--replace-text`, dropping or rewriting plan files), and the scan
-   has to run over the result before the first push, not after.
+6. **The private repo names are a history problem, not a tip problem** (the Gmail address is
+   settled, see above). A fix to the current files does not change what a clone holds, so if any
+   name is to go, the extraction rewrites it (`filter-repo --replace-text`, or dropping a plan file)
+   and the scan runs over the result before the first push, not after.
 7. **A machine-setup dependency in the other direction.** This repo's `inv herdr.install-mods`
    deploys the mods from `config/herdr-app/mods`. After the move it has to take them from the new
    repo at a pinned tag (`setup.toml` already pins clones to reviewed commits for the upstream
@@ -146,10 +147,9 @@ repo.
 1. **Decisions.** The questions below, answered.
 2. **Extraction, local only.** Install `git-filter-repo` through `setup.toml`. Clone this repo to a
    scratch directory (never filter in place). Filter to the Herdr paths (the moved set is listed in
-   the decisions), rename paths to the new layout, apply the mailmap to the noreply identity
-   (derived from `gh api user`, never typed), `--replace-text` for the private repo names (to a
-   shape: "a private sibling repo"), drop what is not to move. Keep each original commit message:
-   they already carry the body and trailers the commit rules require.
+   the decisions), rename paths to the new layout, `--replace-text` for any private repo name that
+   is to go (to a shape: "a private sibling repo"), drop what is not to move. Keep each original
+   commit message: they already carry the body and trailers the commit rules require.
 3. **Scan before anything leaves the machine.** `plans.py scan --mode history` over the extracted
    repo, plus a count-only grep for the OS username, the computer name, Gmail, the real name, home
    paths and the private repo names (patterns built from the environment, not typed into a file).
@@ -197,8 +197,9 @@ dates and sizes look the way they do.
 
 1. Default branch and flow: `main` default with trunk-based PRs (recommended), or gitflow with
    `develop` as hekate has it?
-2. The Gmail address in 1,139 commits and the private repos named in the already-public history of
-   this repo: only fix it in the new repo (this plan), or also decide about this one?
+2. ~~The Gmail address~~ Settled by the user: the past is not sanitised, in the old repos or the new
+   one (and the moved history has none anyway). The private repo names stay a question for the new
+   repo only (see 4).
 3. How the new repo runs its tests and gate: a repo-tasks consumer with a new JavaScript test task
    in repo-tasks (family convention, needs the user's approval to change repo-tasks), or `npm`
    scripts only?
