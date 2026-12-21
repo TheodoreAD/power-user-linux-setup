@@ -317,6 +317,15 @@ own defaults (read from the installed `keys.json`), and list them on the site an
 
 ## Work package: PR descriptions and release notes as a skill with code behind it
 
+**Widened 2026-12-21:** the user asked for the whole path from commit message to release, over
+gitflow and trunkflow, with the gate, CI and merge, cached as Markdown, for corporate use and later
+Jira and mail. That is `plans/2026-12-21-source-control-workflow-skills-and-library.md` **in
+agent-skills**, where the user told the work to move ("feel free to move the plans and development
+to agent-skill ... for the pr and release and commit skills"); it owns the design and the staging.
+Two corrections to what follows: release notes are an extension of `release-herald` (which already
+collects PRs and artifacts), so no `release.notes` task is added to repo-tasks; and this package is
+its first slice, not a separate skill.
+
 The user, 2026-12-21: "the point is to have many prs, both small and large, so we can test our skill
 at writing pr descriptions and commit messages and titles that help make git history awesome for
 agents." The audience is "not me, but some agent or human reviewer that needs to make sure
