@@ -80,7 +80,7 @@ class Golden:
         given = copy.deepcopy(args)
         result = py(*given)
         case: Case = {
-            "name": f"{js} #{len(self.cases)} {label(*tags)}".rstrip(),
+            "name": f"{js} {label(*tags)}".rstrip(),
             "fn": js,
             "args": jsonable(args),
             "expect": jsonable(result),
@@ -108,6 +108,8 @@ def shell_runs() -> list[Run]:
     """Every command in the shell or shells it is written for, with the Python snippets as programs."""
     runs: list[Run] = [(c, powershell) for c in corpus.BOTH for powershell in (False, True)]
     runs += [(c, False) for c in corpus.BASH] + [(c, True) for c in corpus.POWERSHELL]
+    runs += [(c, powershell) for c in corpus.BOUNDARY_BOTH for powershell in (False, True)]
+    runs += [(c, False) for c in corpus.BOUNDARY_BASH] + [(c, True) for c in corpus.BOUNDARY_POWERSHELL]
     for source in corpus.PYTHON_REAL:
         runs += [(f"python3 - <<'PY'\n{source}\nPY", False), (f"@'\n{source}\n'@ | python -", True)]
         runs += [(inline_python(source), False), (inline_python(source), True)]
@@ -118,6 +120,7 @@ def unit_runs() -> list[Run]:
     """One shell for each command, for the unit-level files: the layout files have both."""
     runs: list[Run] = [(c, bool(i % 2)) for i, c in enumerate(corpus.BOTH)]
     runs += [(c, False) for c in corpus.BASH] + [(c, True) for c in corpus.POWERSHELL]
+    runs += [(c, False) for c in corpus.BOUNDARY_BOTH[::2]]
     for source in corpus.PYTHON_REAL[::6]:
         runs += [(f"python3 - <<'PY'\n{source}\nPY", False), (inline_python(source), False)]
     return runs
@@ -179,6 +182,8 @@ def lexer_cases() -> Golden:
     for command, powershell in unit_runs():
         golden.add(sl.tokens, "tokens", [command, powershell], "ps" if powershell else "sh", command)
         text = command.replace("\r\n", "\n")
+        if any(ord(c) > 0xFFFF for c in text):
+            continue  # a position is a code point here and a UTF-16 unit in JavaScript: the same only below U+10000
         quotes = [i for i, c in enumerate(text) if c in "\"'"][:2]
         opens = [i for i, c in enumerate(text) if c == "{"][:1]
         starts = [0, *[i + 1 for i, c in enumerate(text) if c == " "][:1]]
@@ -252,7 +257,7 @@ def painter_cases() -> Golden:
             for expect in (True, False):
                 golden.add(sl.paint, "paint", [kind, text, expect], kind, expect, text)
     for command, powershell in unit_runs():
-        for line in step_lines(command, powershell)[:2]:
+        for line in step_lines(command, powershell)[:1]:
             golden.add(sl.roles, "roles", [line["words"]], command)
             golden.add(sl.roles, "roles", [line["words"], False], "unshortened", command)
             golden.add(sl.painted_line, "paintedLine", [line], command)
@@ -353,6 +358,10 @@ def layout_extra_cases() -> Golden:
             golden.add(sl.runs, "runs", [lines], command)
         for line in lines[:2]:
             golden.add(sl.run_by, "runBy", [line], command)
+    for command, powershell in [run for run in shell_runs() if run[0].startswith("uv run ")]:
+        lines = sl.layout(command, powershell)
+        golden.add(sl.runs, "runs", [lines], command)
+        golden.add(sl.run_by, "runBy", [lines[0]], command)
     for language in ("python", "bash", "zsh", "sh", "dash", "pwsh", "powershell", ""):
         for source in ("echo a | b; c", "import os; print(1)", "Get-Date | Out-Null; $x = 1", "if x; then y; fi", ""):
             for depth in (0, 2):

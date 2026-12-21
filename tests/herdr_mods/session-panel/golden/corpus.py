@@ -638,6 +638,32 @@ POWERSHELL = [
     "echo a -and b",
 ]
 
+# Commands either side of each limit in `shell_layout`: a `{ ... }` kept on its line up to 70 characters, an
+# inline program or a string of its own over 42, a row of a block cut at 1000, a block cut at 400 lines, 200
+# lines kept, and a path's head of fewer than 24 characters.
+BOUNDARY_BOTH: list[str] = [f"Get-X | Where-Object {{ {'a' * n} }}" for n in range(58, 76)]
+BOUNDARY_BOTH += [f"bash -c '{'a' * n}'" for n in range(38, 47)]
+BOUNDARY_BOTH += [f"python3 -c '{'a' * n}'" for n in range(38, 47)]
+BOUNDARY_BOTH += [f"python3 -c '{'a' * n};'" for n in (3, 40, 41, 42)]
+BOUNDARY_BOTH += [f"echo 'a\n{'b' * n}'" for n in range(34, 47)]
+BOUNDARY_BOTH += [" | ".join(f"c{i}" for i in range(n)) for n in (199, 200, 201)]
+BOUNDARY_BOTH += [
+    f"cat {'x' * i}/{'y' * j}/{'z' * 50}"
+    for i, j in [(10, 10), (10, 11), (11, 11), (11, 12), (12, 12), (12, 13), (20, 1)]
+]
+BOUNDARY_BOTH += [
+    f"cat {'x' * i}\\{'y' * j}\\{'z' * 50}" for i, j in [(10, 10), (10, 11), (11, 11), (11, 12), (12, 12), (12, 13)]
+]
+BOUNDARY_BOTH += [f"uv run {'a' * (n - 3)}.py" for n in (198, 199, 200, 201)]
+BOUNDARY_BOTH += [f"cat /{'a' * n}" for n in (54, 55, 56, 57, 58)]
+BOUNDARY_BOTH += [f"cat /{'a' * 25}/{'b' * n}" for n in (25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35)]
+BOUNDARY_BASH: list[str] = [f"cat <<EOF\n{'x' * n}\nEOF" for n in (998, 999, 1000, 1001, 1002)]
+BOUNDARY_BASH += ["cat <<EOF\n" + "\n".join(f"l{i}" for i in range(n)) + "\nEOF" for n in (398, 399, 400, 401, 402)]
+BOUNDARY_POWERSHELL: list[str] = [f"@'\n{'x' * n}\n'@ | Set-Content a" for n in (998, 999, 1000, 1001, 1002)]
+BOUNDARY_POWERSHELL += [
+    f"@'\n{chr(10).join(f'l{i}' for i in range(n))}\n'@ | Set-Content a" for n in (398, 399, 400, 401, 402)
+]
+
 # Python as it appears inside commands: heredoc bodies, here-strings and `-c` programs.
 PYTHON_REAL = [
     "import os; print(os.getcwd())",
