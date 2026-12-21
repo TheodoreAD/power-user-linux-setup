@@ -131,3 +131,17 @@ Not done, and why:
 Build 1 to 5 in that order, each with its test and a gate run, and measure launches per poll in the
 app after each (the host timing trace in the skill). Then update the skill with what the numbers
 were and retire this plan.
+
+## Migrated to
+
+Retired 2026-12-21; the work is done and the rest is carved out.
+
+- **The rules and numbers** (launch costs, no shell code with its one exception, the line cursor,
+  why curl is out, why a folder match alone is wrong, when to gate on agent status):
+  `herdr-mods-taudelta`'s `references/files-and-processes.md`, in `agent-skills`.
+- **The code:** `config/herdr-app/shared/append-reader.js` (the one reader, copied into both mods),
+  `mods/herdr-sessions/flows/transcript-reader.js` and `file-actions.js`, and the session panel's
+  `flows/transcripts.js`.
+- **What was left, and the live measurement:** `plans/2026-12-21-herdr-no-shell-leftovers.md`.
+- **Not migrated:** the options list for a reader of files over 64 MB (settled: shell above 64 MB,
+  in the "Decided" section's wording the user gave), and the build order of steps 1 to 6 (done).

@@ -7,7 +7,7 @@ updated: 2026-12-21
 
 ## Context
 
-The no-shell reader (step 1 of `plans/2026-12-21-herdr-no-shell-launches.md`) is pushed (`f9ce37c`,
+The no-shell reader (step 1 of the no-shell plan, retired 2026-12-21) is pushed (`f9ce37c`,
 `46b943e`). Four requests came in while it was being built. The order the user gave:
 
 1. **The test framework, made efficient** — the user, 2026-12-21: "look into the test framework and

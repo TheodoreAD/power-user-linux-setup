@@ -190,12 +190,12 @@ repo.
       `herdr-app
       check`, syncing the shared modules, the outline and the screenshot, and
       deploying into an app home. Needs the user's go-ahead at the time to change repo-tasks.
-- [x] The no-shell plan (`plans/2026-12-21-herdr-no-shell-launches.md`), done 2026-12-21 and
-      descoped in writing there: native `unlink`/`mkdir` and the shared line-cursor reader in
-      `herdr-sessions` are built; poll gating, the registry match by folder and `hcCall` are not,
-      each with its reason ("State, end of 2026-12-21"); a shell is started only for a transcript
-      over 64 MB, for the process table on a cache miss, and for `hc connect`. Still open there: a
-      live count of launches per poll in the app, and retiring it.
+- [x] The no-shell plan, done and retired 2026-12-21: native `unlink`/`mkdir` and the shared
+      line-cursor reader in `herdr-sessions` are built; a shell starts only for a transcript over 64
+      MB, for the process table on a cache miss, and for `hc connect`. Measured in the app: one
+      PowerShell launch a minute while the panel is visible, where it was 41 a poll. Poll gating,
+      `hcCall` and the requests to Herdr are not done, with reasons, in
+      `plans/2026-12-21-herdr-no-shell-leftovers.md`.
 - [x] The module-structure review (step 4 of `plans/2026-12-21-herdr-tests-structure-and-move.md`),
       so the layout of `core`/`flows`/`views`/`shared` is the one the new repo starts its life with.
       Done 2026-12-21: the four architecture tests are one `support/architecture.js`, the sidebar
