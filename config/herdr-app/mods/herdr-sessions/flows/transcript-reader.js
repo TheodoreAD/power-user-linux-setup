@@ -6,6 +6,7 @@
 import { createParser, mentionsRename, splitLines } from "../core/transcript.js";
 import { DataError } from "../shared/errors.js";
 import { READ_LIMIT_BYTES } from "../shared/os-access.js";
+import { eachPiece } from "../shared/slices.js";
 import { utf8Length } from "../shared/text.js";
 
 /** @import { Host } from "./host-type.js" */
@@ -38,15 +39,27 @@ export function newRenameScan() {
 }
 
 /**
- * The next whole lines of a file from `offset`, and where the one after them starts. At the end of
- * the file the last line is returned even without its line break.
+ * What the slicing of a long parse needs of the host: the clock, and a timer to pause on (a settled
+ * promise would not start a new slice of script time; see shared/slices.js).
+ * @param {Host} host
+ * @returns {import("../shared/slices.js").Clock}
+ */
+function clockOf(host) {
+  return { now: () => host.now(), pause: () => host.sleep(0) };
+}
+
+/**
+ * The next whole lines of a file from `offset`, handed to `onLines` in pieces so that no stretch of
+ * script runs for long, and where the one after them starts. At the end of the file the last line is
+ * handed over even without its line break.
  * @param {Host} host
  * @param {string} path
  * @param {number} offset
  * @param {number} size the file's size when it was last measured
- * @returns {Promise<{ lines: string[], next: number, atEnd: boolean }>}
+ * @param {(lines: string[]) => void} onLines
+ * @returns {Promise<{ next: number, atEnd: boolean }>}
  */
-async function readLines(host, path, offset, size) {
+async function readLines(host, path, offset, size, onLines) {
   let want = CHUNK_BYTES;
   for (;;) {
     const text = await host.readFrom(path, offset, want);
@@ -54,7 +67,8 @@ async function readLines(host, path, offset, size) {
     const lastBreak = text.lastIndexOf("\n");
     if (lastBreak >= 0 || atEnd) {
       const whole = lastBreak >= 0 ? text.slice(0, lastBreak + 1) : "";
-      return { lines: splitLines(atEnd ? text : whole), next: offset + utf8Length(whole), atEnd };
+      await eachPiece(clockOf(host), atEnd ? text : whole, (piece) => onLines(splitLines(piece)));
+      return { next: offset + utf8Length(whole), atEnd };
     }
     if (want >= READ_LIMIT_BYTES) throw new DataError(`a line of ${path} is longer than ${READ_LIMIT_BYTES} bytes`);
     want = Math.min(want * 2, READ_LIMIT_BYTES);
@@ -71,8 +85,9 @@ async function readLines(host, path, offset, size) {
 async function scanForRename(host, path, size, scan) {
   let offset = scan.scanned;
   while (!scan.named && offset < size) {
-    const read = await readLines(host, path, offset, size);
-    if (read.lines.some(mentionsRename)) scan.named = true;
+    const read = await readLines(host, path, offset, size, (lines) => {
+      if (lines.some(mentionsRename)) scan.named = true;
+    });
     offset = read.next;
     if (read.atEnd) break;
   }
@@ -96,7 +111,7 @@ async function parseTail(host, path, size, tailBytes) {
     text = text.startsWith("\n") ? text.slice(1) : lineBreak < 0 ? "" : text.slice(lineBreak + 1);
   }
   const parser = createParser();
-  parser.feed(splitLines(text));
+  await eachPiece(clockOf(host), text, (piece) => parser.feed(splitLines(piece)));
   return parser.result();
 }
 
@@ -110,8 +125,7 @@ async function parseWhole(host, path, size) {
   const parser = createParser();
   let offset = 0;
   while (offset < size) {
-    const read = await readLines(host, path, offset, size);
-    parser.feed(read.lines);
+    const read = await readLines(host, path, offset, size, (lines) => parser.feed(lines));
     offset = read.next;
     if (read.atEnd) break;
   }

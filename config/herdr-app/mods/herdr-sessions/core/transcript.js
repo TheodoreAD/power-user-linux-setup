@@ -152,7 +152,10 @@ export function parseLines(lines) {
  * @returns {string[]}
  */
 export function splitLines(text) {
-  const lines = text.split(/\r\n|\r|\n/u);
+  // Without a carriage return the two splits are the same, and the regex one costs about 140 ns a
+  // character in Herdr's engine (286 ms for two megabytes, over half the time the engine allows a
+  // script), where a plain split takes nothing. Transcripts hold a raw `\r` only if the file does.
+  const lines = text.includes("\r") ? text.split(/\r\n|\r|\n/u) : text.split("\n");
   if (lines[lines.length - 1] === "") lines.pop();
   return lines;
 }
