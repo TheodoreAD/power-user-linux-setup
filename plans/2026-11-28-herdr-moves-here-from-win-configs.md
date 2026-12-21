@@ -256,3 +256,19 @@ on 2026-11-30. Linux has not been rebooted with the fix.]
 The first Windows reboots with the offer in place, 2026-12-13 and 2026-12-14, rebuilt the spaces and
 resumed nothing. That and its fix are in
 `plans/2026-12-13-herdr-restore-resumes-nothing-after-a-windows-reboot.md`.
+
+## Migrated to
+
+Retired 2026-12-21; the move itself landed on 2026-11-28 and 2026-11-30 (steps 1 to 6 above).
+
+- **Usage and rationale:** `docs/herdr.md` ("Install", "Windows notes", "Getting spaces and Claude
+  sessions back after a reboot"), and the `herdr-sessions` mod's own code, which replaced the Python
+  helper this plan wrote.
+- **herdr-remote** moved to agent-skills (`herdr-remote` skill) on 2026-11-28.
+- **Open checks** (the Linux machine, the real reboot, Better Files on Linux, and the `UNVERIFIED`
+  about a recovered pane's address) moved to `plans/2026-12-21-herdr-deploy-and-look.md`, "Checks
+  owed from plans retired 2026-12-21".
+- **Not migrated:** the file-by-file table and commit order of the move (done), the Windows-restart
+  narrative of 2026-11-28 and 2026-11-30 (in `docs/herdr.md`, "Windows notes"), and the Linux
+  checklist as written, which drove a Python helper that no longer exists; it was rewritten for the
+  palette commands.

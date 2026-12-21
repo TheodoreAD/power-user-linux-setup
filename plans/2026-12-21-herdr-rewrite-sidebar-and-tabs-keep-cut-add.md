@@ -164,3 +164,16 @@ row or a header, the spirit's size beside the text, whether `cx.write_to_clipboa
 3. The sidebar: data layer and core first, with tests, then the three views (spaces, agents, lists).
    Built, see above.
 4. Remove the upstream copies, the seven patches, `_ADDED_PATCHES` and the pins.
+
+## Migrated to
+
+Retired 2026-12-21; both mods are built and deployed (`tsukimori-toolbar`, `tsukimori-sidebar`).
+
+- **The verdicts and the rows that were cut or not built, with their reasons:**
+  `contributing/herdr-keep-cut-add.md` (new, with the undecided settings-mod question). What the
+  mods do: `docs/herdr.md`, "Tsukimori toolbar" and "Tsukimori sidebar".
+- **Open** (how a drag feels, the bar's width estimate, whether Herdr's `menu` mod opens over this
+  mod's rows, the clipboard and `open_url` calls) is the 23-step sheet in
+  `plans/2026-12-21-herdr-deploy-and-look.md`.
+- **Not migrated:** the build notes of the two branches (`port-toolbar`, `port-sidebar-core`),
+  merged long ago, and the order of work (done).

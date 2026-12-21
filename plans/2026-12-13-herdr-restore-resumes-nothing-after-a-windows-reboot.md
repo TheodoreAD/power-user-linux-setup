@@ -88,3 +88,19 @@ be reconstructed from timestamps.]
 
 After a Windows reboot, opening Herdr and accepting Restore brings back each saved Claude session in
 its own tab, with `claude --resume <its id>`, and no duplicate spaces.
+
+## Migrated to
+
+Retired 2026-12-21; the fix landed as `7c61191` and was ported to JavaScript with the helper.
+
+- **The rule** (a session record counts as running only when its pid runs and its `startedAt` is
+  since this boot, with 60 s of slack) is in
+  `config/herdr-app/mods/herdr-sessions/shared/process-tree.js`; what Restore does is in
+  `docs/herdr.md`, "Getting spaces and Claude sessions back after a reboot".
+- **Open** (the reboot check, the `NEEDS CLARIFICATION` about why spaces need recreating, the
+  `DEFERRED` Restore log, and the pitfall that a dry run after any `claude` has started cannot
+  reproduce it) moved to `plans/2026-12-21-herdr-deploy-and-look.md`, "Checks owed from plans
+  retired 2026-12-21".
+- **Not migrated:** the two-day timeline table and the elimination narrative; the rejected
+  alternative (matching the record's `procStart` against the process start time) is one sentence,
+  kept in the code's own comment.

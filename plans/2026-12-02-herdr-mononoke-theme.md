@@ -174,3 +174,21 @@ machines, "it's pixel art after all", and it could match the fps the sleeping Zs
 Elements that leave the theme's major colours alone (the user's words above). Next, only if asked: a
 sky by the hour, or a second small element elsewhere. For how `ataraxia` makes its pixel art, read
 `skills/ataraxia-art-pipeline/SKILL.md` in that repo.
+
+## Migrated to
+
+Retired 2026-12-21; the colours were tried and set aside, and the elements built since.
+
+- **Usage and rationale:** `docs/herdr.md` ("Themes", "Tsukimori forest", "Agent states as forest
+  spirits"). The user's decisions are there or in code: back to the usual colours with the elements
+  added on top, the strip at the foot of the sidebar, all the creatures at random and colour coded,
+  no "Needs you" label, the seed spirit at 27 px, sprites stepped at 550 ms (`TICK_MS`) and not
+  looped.
+- **Open** (the light appearance, a narrow sidebar, the idle cost of the redraw, "needs you" and
+  "done" in the live window) moved to `plans/2026-12-21-herdr-deploy-and-look.md`.
+- **Facts for the skills** (`line_height` in pixels, a colour font against ClearType fringes, a glow
+  as two rings, a program's own 24-bit colours ignoring the theme) are listed under "Owed to the
+  skills" in `plans/2026-12-21-herdr-tests-structure-and-move.md`.
+- **Not migrated:** the history of the art's iterations and the first pitfall about patch context
+  (the patches are gone); the user's fuller statement of the theme is in
+  `plans/2026-12-20-herdr-setup-shape-and-maintenance.md`, "The theme, in the user's words".

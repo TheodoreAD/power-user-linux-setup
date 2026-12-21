@@ -150,3 +150,17 @@ matters first on the Linux controller.]
 [DECISION: the user chose, 2026-12-19, to fix the panel memory together with this plan, with one
 folder-keyed store, rather than patching Better Tabs on its own now. Until then the open panel is
 forgotten at each reboot. Steps 3 and 4 of the direction above should cover panel memory too.]
+
+## Migrated to
+
+Retired 2026-12-21; built 2026-12-20 and then rewritten into `tsukimori-sidebar`.
+
+- **Usage and rationale:** `docs/herdr.md`, "Projects in the sidebar" (grouped headers, drag onto a
+  header, kept by space id and folder because Restore recreates a lost space under a new id, the
+  default project that cannot be renamed or removed). The store is Herdr's shared state,
+  `tsukimori-sidebar.projects`.
+- **Open** (the reboot check, folding in the running app, how project and machine headers nest)
+  moved to `plans/2026-12-21-herdr-deploy-and-look.md`, "Checks owed from plans retired 2026-12-21".
+- **Not migrated:** the decision to patch Better Sidebar and the pitfall about patch context, both
+  gone with the patches (`contributing/herdr-keep-cut-add.md`); the gallery-mod survey (nothing to
+  borrow, found 2026-12-20).
