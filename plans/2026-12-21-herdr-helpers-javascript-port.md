@@ -13,8 +13,8 @@ be updated every second". `git`, `gh` and Herdr stay; `glab` may follow.
 
 The decision and its reasons are in `plans/2026-12-20-herdr-setup-shape-and-maintenance.md` ("Own
 everything"). This plan is the inventory of what is ported and how it is checked. The three probes
-(file mtime and size, a read from an offset, the process tree) are being run against the real app;
-their verdicts go in the "Probe results" section below when they land.
+(file mtime and size, a read from an offset, the process tree) were run against the real app and all
+passed: see "Probe results" below.
 
 ## What the mod API gives, read from `herdr.d.ts` 2026-12-21
 
@@ -114,13 +114,70 @@ parsed state keyed by (path, size, mtime) so an idle session costs one `stat`.
 
 ## Order
 
-1. Probe results (running), then record the verdicts here.
+1. Probe results: done, recorded below.
 2. Fixtures and golden files from the Python, one module at a time, smallest first: `namer` (221)
    and `sources` (96), then `herdr_sessions`, then `shell_layout`, then `session_data`.
 3. Port each against its golden files; delete its Python in the same commit.
 4. Remove `uv`/Python from `main.js`'s `python()` helper, the `[packages]` entries that exist only
    for the helpers, and the docs that tell a person to have Python.
 
-## Probe results
+## Probe results, 2026-12-21
 
-(pending)
+**Verdict: all three work from a JavaScript mod, so no Python and no compiled helper.** Measured
+through a real mod on Windows 11 (herdr-app 0.1.21) and plain commands in WSL Ubuntu-24.04; macOS is
+from documentation and untested. The raw evidence and the probe mod are local (a session
+scratchpad); what follows is what the port needs.
+
+- [DECISION: **the helpers are ported to JavaScript.** Each of the three is one small per-OS command
+  builder behind `host.js`, not a dependency. Nothing is a single portable command.]
+- **Windows uses `powershell.exe` 5.1**, which every Windows 11 has, not `pwsh` (a scoop install
+  here and slower), and not Git's `usr/bin` tools (`stat`, `tail`, `ps` resolve only because Git's
+  folder is on this machine's PATH, and Windows' own `sort` and `find` shadow Git's). Linux, WSL and
+  macOS use `stat`, `tail` and `ps`.
+
+| **Need**                         | **Windows (`powershell.exe -NoProfile -NonInteractive -Command`)**                                                          | **Linux / WSL**                             | **Measured (Windows)** |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | ---------------------- |
+| **stat one file**                | `[IO.FileInfo]` with an `Exists` test, then `LastWriteTimeUtc` as Unix ms, and `Length`                                     | `stat -c '%Y %s' path`                      | 125 to 160 ms          |
+| **list `*.jsonl`, newest first** | `Get-ChildItem -LiteralPath dir -Filter *.jsonl -File \| Sort-Object LastWriteTimeUtc -Descending`, printing ms, size, name | `stat -c '%Y %s %n' -- *.jsonl \| sort -rn` | about 200 ms, 30 files |
+| **read from byte offset N**      | `[IO.File]::Open(p,'Open','Read','ReadWrite,Delete')`, `Seek`, `CopyTo([Console]::OpenStandardOutput())`                    | `tail -c +<N+1> path`                       | about 130 ms           |
+| **process table with start**     | `Get-CimInstance Win32_Process`, printing pid, ppid and `CreationDate`; the pid-0 row carries the boot time                 | `ps -axo pid=,ppid=,lstart=`                | 430 to 740 ms          |
+
+Things the port must design around, each measured:
+
+- **Resume at a line boundary.** An offset inside a multi-byte character decodes to a leading
+  U+FFFD. Record the offset after the last `\n` read, never the file length.
+- **`exec` truncates at 8 MiB silently, with exit code 0.** Read in chunks well under that, and
+  check the byte count against what was asked for.
+- **Open for read with share mode `ReadWrite,Delete`.** `[IO.File]::OpenRead` fails while Claude
+  Code holds the transcript open.
+- **A missing file returns exit 0 and the 1601 epoch** unless the script tests `Exists` first.
+- **Set `[Console]::OutputEncoding` to UTF-8 (no BOM) for any script that prints a file name**, or
+  an accented name comes back as U+FFFD. Raw byte streams are unaffected.
+- **Quote with single quotes inside the `-Command` string, doubling any `'` in a path.** A command
+  line over about 40,000 characters is rejected.
+- **The real largest transcript is 516 MB** (193 transcripts, 1.8 GB, in 21 folders; at most 30 in
+  one folder). Reading one whole is out of the question, so the cached offset stays, and
+  `fs.readFile` of even 20 MB stalls the script's timer for about 0.25 s. `readTextFile` refuses
+  over 1 MiB.
+- **The mod has no pid, no ppid and no start time** (`process` exposes `run`, `exit`, `nextTick`,
+  `platform`, `arch`). A terminal's pid comes from `hc get <terminal> --json`; `hc ls` does not
+  carry it. Whether a session registry's `procStart` can replace the boot-time check for pid reuse
+  is unverified.
+- **`fs/promises` writes only under `~/.config/herdr-app`**, and a `capabilities.fs.write` list in
+  `mod.json` was not honoured on the run. The mod's own state lives there; anything else is a write
+  through `exec`, which the port avoids.
+- **Not in the shell:** `TextDecoder`, `TextEncoder`, `Intl`. Present: `Buffer`, `atob`, `btoa`,
+  `crypto`, `fetch`, `URL`, `performance`. So date and number formatting is written by hand, and
+  `crypto` may cover the one `hashlib` use.
+- **A mod runs only when placed.** `herdr-app check` renders once and cannot run async code; its
+  `init` does run for real, so side effects sit behind `checking()`. Tests therefore run on Node
+  against fakes, not in the app.
+
+**`exec` does not block the UI**: a 50 ms timer kept ticking through a 4.3 s call (largest gap 74
+ms), and the app answered `herdr-app status` as fast during the call as outside it. Animation
+smoothness was inferred, not looked at. At one call per 10 s the heaviest (the Windows process
+table) is 1 to 7 % of one core and the rest under 2 %.
+
+**Not verified:** any of this on native Linux or macOS with Herdr running; `/proc` reads from a mod;
+the `procStart` idea; and a Windows machine without Git for Windows (every command above avoids
+Git's tools, but the probe machine has them on PATH).
