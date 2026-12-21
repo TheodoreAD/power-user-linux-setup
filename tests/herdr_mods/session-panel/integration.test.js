@@ -5,10 +5,11 @@
 //
 // Skipped where `hc` is not installed (a machine without Herdr, CI): the unit tests still run there.
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { callFlow } from "../../../config/herdr-app/mods/session-panel/flows/calls.js";
 import { createStore } from "../../../config/herdr-app/mods/session-panel/flows/store.js";
 import { powershell } from "../../../config/herdr-app/mods/session-panel/shared/os-commands.js";
 import { loadSession, readAppended } from "../../../config/herdr-app/mods/session-panel/flows/transcripts.js";
@@ -147,6 +148,36 @@ test("a file bigger than hc will read is read by byte range through the system s
   }
 });
 
+test("opening a call near the end of a file too big for hc starts a few shells, not one per megabyte", options, async () => {
+  const w = world();
+  try {
+    const filler = record(1, "z".repeat(60_000));
+    const count = Math.ceil((65 * 1024 * 1024) / Buffer.byteLength(filler));
+    const use = JSON.stringify({ type: "assistant", timestamp: "2026-12-19T10:01:00.000Z", message: { id: "m", content: [{ type: "tool_use", id: "late", name: "Bash", input: { command: "make" } }] } });
+    const result = JSON.stringify({ type: "user", timestamp: "2026-12-19T10:01:01.000Z", message: { content: [{ type: "tool_result", tool_use_id: "late", content: "built" }] } });
+    // Where Claude Code keeps it, so that the call is found by the session id as the panel asks.
+    const path = `${w.root}/.claude/projects/-work/s1.jsonl`;
+    mkdirSync(`${w.root}/.claude/projects/-work`, { recursive: true });
+    writeFileSync(path, `${filler.repeat(count)}${use}\n${result}\n`);
+
+    const store = createStore(); // the whole file, as the panel's own reads would have taken it
+    const state = await loadSession(w.host, store, path);
+    assert.ok(Object.hasOwn(state.call_at, "late"), `the parse placed the call (read ${state.lines} lines)`);
+    w.runs.length = 0;
+
+    const started = Date.now();
+    const opened = await callFlow(w.host, store, { id: "s1", call: ["late"] });
+    const took = Date.now() - started;
+
+    assert.equal(/** @type {{ output: string }[]} */ (opened.calls)[0]?.output, "built");
+    const shells = w.runs.filter(([command]) => command !== "hc").length;
+    assert.ok(shells <= 3, `${shells} shells for one call of a 65 MB file`);
+    assert.ok(took < 5000, `opening took ${took} ms`);
+  } finally {
+    w.done();
+  }
+});
+
 // The shell commands are written around Windows PowerShell 5.1 (it matches `-Filter` against 8.3 short
 // names, for one), which is the one every Windows 11 ships. `pwsh` 7 behaves differently and is not
 // everywhere, so a change of the command to `pwsh` would change what every listing means. This pins both
@@ -168,10 +199,14 @@ test("readAppended hands over the same lines whichever way the file is read", op
     writeFileSync(w.path, text);
     /** @type {string[]} */
     const viaHc = [];
-    await readAppended(w.host, w.path, { offset: 0, lines: 0, big: false }, (lines) => viaHc.push(...lines));
+    await readAppended(w.host, w.path, { offset: 0, lines: 0, big: false }, (lines) => {
+      viaHc.push(...lines);
+    });
     /** @type {string[]} */
     const viaShell = [];
-    await readAppended(w.host, w.path, { offset: 0, lines: 0, big: true }, (lines) => viaShell.push(...lines));
+    await readAppended(w.host, w.path, { offset: 0, lines: 0, big: true }, (lines) => {
+      viaShell.push(...lines);
+    });
     assert.equal(viaHc.length, 50);
     assert.deepEqual(viaShell, viaHc);
   } finally {

@@ -64,12 +64,26 @@
  */
 
 /**
+ * Where a record sits in a transcript: its line (from 1) and the byte it starts at. A call is opened from
+ * here, so the panel reads from this line and not from the top of a file that may be hundreds of megabytes.
+ * @typedef {[line: number, offset: number]} CallAt
+ */
+
+/**
+ * Where the lines of a read sit in the file: `lines[i]` is line `line + i` and starts at byte `offsets[i]`.
+ * @typedef {object} Placed
+ * @property {number} line
+ * @property {readonly number[]} offsets
+ */
+
+/**
  * A subagent: how far its transcript was read and what it did.
  * @typedef {object} Agent
  * @property {number} offset bytes of its transcript that are in
  * @property {number} lines complete lines of it that are in
  * @property {boolean} big herdr-core refused the file as too large, so it is read by byte range
  * @property {number} quiet reads in a row that found nothing new
+ * @property {Record<string, CallAt>} call_at where each of its tool calls is in its transcript
  * @property {Tokens} tokens
  * @property {number | null} start
  * @property {number | null} end
@@ -101,6 +115,7 @@
  * @property {number} offset bytes of the transcript that are in
  * @property {number} lines complete lines of it that are in
  * @property {boolean} big herdr-core refused the file as too large, so it is read by byte range
+ * @property {Record<string, CallAt>} call_at where each tool call is in the transcript
  * @property {Turn[]} turns
  * @property {ToolIndex} tool_index
  * @property {Record<string, string>} titles

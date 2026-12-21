@@ -48,22 +48,38 @@ export class TranscriptGone extends DataError {}
 export class TranscriptRewritten extends DataError {}
 
 /**
+ * What is done with the lines of a read: they come with where they sit in the file, and a handler that has
+ * what it was after answers `false`, which ends the read.
+ * @typedef {(lines: string[], placed: import("../core/types.js").Placed) => void | false} OnLines
+ */
+
+/**
  * Hands the complete lines of `text` to `onLines`, in pieces, moving the cursor past each. A piece is
  * cut after a line break, so it is whole lines. Parsing a read in one go could outrun the engine's time
  * limit, so a pause comes whenever a slice has used up its share (shared/slices.js).
  * @param {Host} host
  * @param {Cursor} cursor changed in place
  * @param {string} text complete lines, each ending in a break
- * @param {(lines: string[]) => void} onLines
+ * @param {OnLines} onLines
+ * @param {{ stopped: boolean }} signal set when `onLines` has had enough
  */
-async function consume(host, cursor, text, onLines) {
+async function consume(host, cursor, text, onLines, signal) {
   await eachPiece(host, text, (piece) => {
+    if (signal.stopped) return;
     // Not splitlines(): that also splits on characters that can sit inside a JSON string.
     const lines = piece.split("\n");
     lines.pop(); // the piece ends with a break, so what follows it is nothing
-    onLines(lines);
-    cursor.offset += utf8Length(piece);
+    // Each line's start is the sum of the lengths before it, which also gives the piece's length.
+    const offsets = [];
+    let at = cursor.offset;
+    for (const line of lines) {
+      offsets.push(at);
+      at += utf8Length(line) + 1;
+    }
+    const verdict = onLines(lines, { line: cursor.lines + 1, offsets });
+    cursor.offset = at;
     cursor.lines += lines.length;
+    if (verdict === false) signal.stopped = true;
   });
 }
 
@@ -72,12 +88,13 @@ async function consume(host, cursor, text, onLines) {
  * @param {Host} host
  * @param {string} path
  * @param {Cursor} cursor
- * @param {(lines: string[]) => void} onLines
+ * @param {OnLines} onLines
  * @param {number} limit stop once the cursor has moved this many bytes
+ * @param {{ stopped: boolean }} signal
  * @returns {Promise<void>}
  */
-async function readByLines(host, path, cursor, onLines, limit) {
-  while (!cursor.big && cursor.offset < limit) {
+async function readByLines(host, path, cursor, onLines, limit, signal) {
+  while (!cursor.big && cursor.offset < limit && !signal.stopped) {
     const answer = await host.readLines(path, cursor.lines + 1);
     if (answer.kind === "missing") throw new TranscriptGone(`${path} is gone`);
     if (answer.kind === "too-big") {
@@ -91,7 +108,7 @@ async function readByLines(host, path, cursor, onLines, limit) {
     }
     const { lines, consumed } = completeLines(answer.text);
     if (lines.length === 0) return;
-    await consume(host, cursor, consumed, onLines);
+    await consume(host, cursor, consumed, onLines, signal);
     if (answer.last >= answer.total) return; // the end, perhaps with a last line not finished yet
   }
 }
@@ -102,16 +119,17 @@ async function readByLines(host, path, cursor, onLines, limit) {
  * @param {Host} host
  * @param {string} path
  * @param {Cursor} cursor
- * @param {(lines: string[]) => void} onLines
+ * @param {OnLines} onLines
  * @param {number} limit stop once the cursor has moved this many bytes
+ * @param {{ stopped: boolean }} signal
  * @returns {Promise<void>}
  */
-async function readByBytes(host, path, cursor, onLines, limit) {
+async function readByBytes(host, path, cursor, onLines, limit, signal) {
   const stat = await host.statFile(path);
   if (stat === undefined) throw new TranscriptGone(`${path} is gone`);
   if (stat.size < cursor.offset) throw new TranscriptRewritten(`${path} is shorter than what was read`);
   let want = CHUNK_BYTES;
-  while (cursor.offset < stat.size && cursor.offset < limit) {
+  while (cursor.offset < stat.size && cursor.offset < limit && !signal.stopped) {
     const text = await host.readFrom(path, cursor.offset, want);
     if (text.length === 0) return;
     const lastBreak = text.lastIndexOf("\n");
@@ -122,7 +140,7 @@ async function readByBytes(host, path, cursor, onLines, limit) {
       continue;
     }
     want = CHUNK_BYTES;
-    await consume(host, cursor, text.slice(0, lastBreak + 1), onLines);
+    await consume(host, cursor, text.slice(0, lastBreak + 1), onLines, signal);
   }
 }
 
@@ -132,7 +150,7 @@ async function readByBytes(host, path, cursor, onLines, limit) {
  * @param {Host} host
  * @param {string} path
  * @param {Cursor} cursor changed in place; a file herdr-core refuses sets `big`
- * @param {(lines: string[]) => void} onLines
+ * @param {OnLines} onLines say `false` to end the read once it has what it wanted
  * @param {number} [budget] bytes to read at most, rounded up to whole pieces
  * @returns {Promise<void>}
  * @throws {TranscriptGone} when the file is not there
@@ -140,8 +158,9 @@ async function readByBytes(host, path, cursor, onLines, limit) {
  */
 export async function readAppended(host, path, cursor, onLines, budget = Number.POSITIVE_INFINITY) {
   const limit = cursor.offset + budget;
-  await readByLines(host, path, cursor, onLines, limit);
-  if (cursor.big) await readByBytes(host, path, cursor, onLines, limit);
+  const signal = { stopped: false };
+  await readByLines(host, path, cursor, onLines, limit, signal);
+  if (cursor.big) await readByBytes(host, path, cursor, onLines, limit, signal);
 }
 
 /**
@@ -238,7 +257,7 @@ async function readAgents(host, state, transcript, poll) {
     agent.type = pyStr(or(meta.agentType, ""));
     const before = agent.offset;
     try {
-      await readAppended(host, file.path, agent, (lines) => feedAgent(state, agent, lines));
+      await readAppended(host, file.path, agent, (lines, placed) => feedAgent(state, agent, lines, placed));
     } catch (error) {
       if (error instanceof TranscriptRewritten)
         state.agents[file.name] = newAgent(); // read again from its start
@@ -262,6 +281,7 @@ function isState(found) {
     found.version === CACHE_VERSION &&
     typeof found.offset === "number" &&
     typeof found.lines === "number" &&
+    isRecord(found.call_at) &&
     Array.isArray(found.turns) &&
     isRecord(found.tool_index) &&
     isRecord(found.titles) &&
@@ -320,7 +340,7 @@ export async function loadSession(host, store, transcript) {
   for (let attempt = 0; ; attempt++) {
     const before = state.offset;
     try {
-      await readAppended(host, transcript, state, (lines) => feed(state, lines), store.loadBytes);
+      await readAppended(host, transcript, state, (lines, placed) => feed(state, lines, placed), store.loadBytes);
     } catch (error) {
       if (error instanceof TranscriptGone) store.states.delete(id);
       if (error instanceof TranscriptRewritten && attempt === 0) {

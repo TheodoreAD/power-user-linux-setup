@@ -1,5 +1,5 @@
 // The session panel's goldens are what the Python helper returned. The port keeps that parse and adds
-// fields of its own that belong to reading, not to parsing: a line cursor beside the byte offset, whether
+// fields of its own that belong to reading, not to parsing: a line cursor beside the byte offset, where each call sits, whether
 // herdr-core refused the file as too large, how long a subagent has been quiet, and a cache version bumped
 // for them. These two functions show a parse and a stamp the way the Python had them, so a golden still
 // says what the parse is; flows/transcripts.js has its own tests for the cursor (flows.test.js).
@@ -10,12 +10,12 @@ import { CACHE_VERSION } from "../../../../config/herdr-app/mods/session-panel/c
 export const PYTHON_CACHE_VERSION = 13;
 
 /**
- * @template {{ version?: number, lines?: number, big?: boolean, quiet?: number, agents?: Record<string, unknown> }} T
+ * @template {{ version?: number, lines?: number, big?: boolean, quiet?: number, call_at?: unknown, agents?: Record<string, unknown> }} T
  * @param {T} parsed a session state, or a subagent's
- * @returns {Omit<T, "lines" | "big" | "quiet">}
+ * @returns {Omit<T, "lines" | "big" | "quiet" | "call_at">}
  */
 export function asPython(parsed) {
-  const { lines: _lines, big: _big, quiet: _quiet, ...rest } = parsed;
+  const { lines: _lines, big: _big, quiet: _quiet, call_at: _callAt, ...rest } = parsed;
   if (rest.version !== undefined) rest.version = PYTHON_CACHE_VERSION;
   if (rest.agents) {
     rest.agents = Object.fromEntries(Object.entries(rest.agents).map(([name, agent]) => [name, asPython(/** @type {object} */ (agent))]));

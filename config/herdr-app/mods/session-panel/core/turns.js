@@ -20,7 +20,7 @@ import { countUsage, noTokens, TOKENS } from "./usage.js";
 
 /** @import { Json, ResultSink, SessionState, Turn } from "./types.js" */
 
-export const CACHE_VERSION = 14; // 14: a line cursor beside the byte offset, for reading through herdr-core
+export const CACHE_VERSION = 15; // 14: a line cursor beside the byte offset; 15: where each call sits (call_at)
 export const HOUR = 3600;
 const REPLY_CHARS = 2000;
 const EARLIER_REPLIES = 20; // of a turn, newest kept, each cut shorter than the last reply
@@ -33,6 +33,7 @@ export function emptyState() {
     offset: 0,
     lines: 0,
     big: false,
+    call_at: {},
     turns: [],
     tool_index: {},
     titles: {},
@@ -92,12 +93,23 @@ function noteCall(state, record) {
 }
 
 /**
+ * @param {import("./types.js").Placed | undefined} placed
+ * @param {number} index which of the lines
+ * @returns {import("./types.js").CallAt | null}
+ */
+export function atLine(placed, index) {
+  const offset = placed?.offsets[index];
+  return placed === undefined || offset === undefined ? null : [placed.line + index, offset];
+}
+
+/**
  * Adds an assistant record to the turn it belongs to: its replies and its tool calls.
  * @param {SessionState} state
  * @param {Turn} turn
  * @param {Json} record
+ * @param {import("./types.js").CallAt | null} at where the record is, when the reader knows
  */
-function addAssistant(state, turn, record) {
+function addAssistant(state, turn, record, at) {
   for (const block of asList(asRecord(record.message).content)) {
     if (!isRecord(block)) continue;
     if (block.type === "text" && stripSpace(pyStr(getOr(block, "text", ""))) !== "") {
@@ -113,6 +125,7 @@ function addAssistant(state, turn, record) {
     const args = asRecord(or(block.input, {}));
     const callId = pyStr(block.id);
     state.tool_index[callId] = [state.turns.length - 1, turn.calls.length];
+    if (at !== null) state.call_at[callId] = at;
     turn.calls.push(newCall(tool, callId, args));
     if (kindOf(tool) === "agent") state.agent_calls[callId] = state.turns.length - 1;
   }
@@ -142,10 +155,12 @@ export function markResults(state, record) {
  * Adds the transcript records in `lines` to `state`, which holds the turns found so far.
  * @param {SessionState} state changed in place
  * @param {readonly string[]} lines
+ * @param {import("./types.js").Placed} [placed] where `lines` are in the file, to remember where each call is
  */
-export function feed(state, lines) {
+export function feed(state, lines, placed) {
   const turns = state.turns;
-  for (const line of lines) {
+  for (const [index, line] of lines.entries()) {
+    const at = atLine(placed, index);
     const record = parseRecord(line);
     if (record === null) continue;
     if (truthy(record.cwd)) state.cwd = pyStr(record.cwd);
@@ -165,7 +180,7 @@ export function feed(state, lines) {
       if (kind === "assistant") {
         countUsage(state.counted, newest.tokens, record);
         noteCall(state, record);
-        addAssistant(state, newest, record);
+        addAssistant(state, newest, record, at);
       } else if (kind === "user") {
         markResults(state, record);
       }

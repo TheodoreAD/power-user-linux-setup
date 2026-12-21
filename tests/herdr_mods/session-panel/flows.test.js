@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { addReport } from "../../../config/herdr-app/mods/session-panel/core/call-details.js";
+import { callFlow } from "../../../config/herdr-app/mods/session-panel/flows/calls.js";
 import { createPanelService } from "../../../config/herdr-app/mods/session-panel/flows/service.js";
 import { createStore } from "../../../config/herdr-app/mods/session-panel/flows/store.js";
 import { newAgent } from "../../../config/herdr-app/mods/session-panel/core/subagents.js";
@@ -44,6 +45,7 @@ const reply = (n, id) =>
  * one `hc file read` refuses), `resumes` says what the second read of a file that grew asked for, and
  * `cutFirstAnswer` makes the first answer end part way through a line, as a cut read does.
  * @type {{ name: string, options: { bigAt?: number }, resumes: (bytes: number, lines: number) => string,
+ *   top: number, startOf: (read: string) => number | null, placed: (before: string) => number,
  *   cutFirstAnswer: (host: import("../../../config/herdr-app/mods/session-panel/flows/host-type.js").Host, at: number) => void }[]}
  */
 const READERS = [
@@ -51,6 +53,10 @@ const READERS = [
     name: "through herdr-core",
     options: {},
     resumes: (_bytes, lines) => `lines ${TRANSCRIPT} ${lines + 1}`,
+    top: 1,
+    startOf: (read) => (read.startsWith("lines ") ? Number(read.split(" ").at(-1)) : null),
+    // the call is on the line after the 60 prompts
+    placed: (before) => before.split("\n").length,
     cutFirstAnswer: (host, at) => {
       const real = host.readLines;
       let cut = true;
@@ -66,6 +72,9 @@ const READERS = [
     name: "by byte range",
     options: { bigAt: 0 },
     resumes: (bytes) => `bytes ${TRANSCRIPT} ${bytes} ${CHUNK_BYTES}`,
+    top: 0,
+    startOf: (read) => (read.startsWith("bytes ") ? Number(read.split(" ").at(-2)) : null),
+    placed: (before) => Buffer.byteLength(before),
     cutFirstAnswer: (host, at) => {
       const real = host.readFrom;
       let cut = true;
@@ -135,7 +144,9 @@ for (const reader of READERS) {
     const cursor = fromStart();
     /** @type {string[]} */
     const lines = [];
-    await readAppended(fake.host, TRANSCRIPT, cursor, (more) => lines.push(...more));
+    await readAppended(fake.host, TRANSCRIPT, cursor, (more) => {
+      lines.push(...more);
+    });
     assert.deepEqual(cursor.offset, Buffer.byteLength(text));
     assert.equal(cursor.lines, 3);
     assert.deepEqual(lines.filter(Boolean).map((line) => Object.keys(JSON.parse(line))[0]), ["a", "long", "b"]);
@@ -191,6 +202,52 @@ for (const reader of READERS) {
   });
 }
 
+/** A call made and answered, as two transcript lines. */
+const bashCall = (/** @type {string} */ id, /** @type {number} */ n) =>
+  `${JSON.stringify({ type: "assistant", timestamp: `2026-12-19T10:01:${String(n).padStart(2, "0")}.000Z`, message: { id: `m-${id}`, content: [{ type: "tool_use", id, name: "Bash", input: { command: "make" } }] } })}\n` +
+  `${JSON.stringify({ type: "user", timestamp: `2026-12-19T10:01:${String(n + 1).padStart(2, "0")}.000Z`, message: { content: [{ type: "tool_result", tool_use_id: id, content: "built" }] } })}\n`;
+
+for (const reader of READERS) {
+  test(`opening a call reads from where it is, not from the top of the file, ${reader.name}`, async () => {
+    const before = Array.from({ length: 60 }, (_, n) => prompt(`q${n} ${"f".repeat(20_000)}`, n % 60)).join("");
+    const fake = hostWith(before + bashCall("late", 1), reader.options);
+    const service = createPanelService(fake.host);
+    await service.session({ id: "s1" });
+    fake.reads.length = 0;
+
+    const opened = await service.call({ id: "s1", call: ["late"] });
+
+    const [call] = /** @type {{ output: string, done: boolean }[]} */ (opened.calls);
+    assert.deepEqual([call?.output, call?.done], ["built", true]);
+    const starts = fake.reads.map((read) => reader.startOf(read)).filter((start) => start !== null);
+    assert.ok(starts.length > 0, "the call was read through the file reader");
+    assert.ok(!starts.includes(reader.top), `no read started at the top (${starts.join(", ")})`);
+    assert.ok(starts.includes(reader.placed(before)), `a read started at the call (${starts.join(", ")})`);
+  });
+}
+
+test("a call is read only until its result is in, not to the end of the file", async () => {
+  const after = Array.from({ length: 40 }, (_, n) => prompt(`later ${n} ${"a".repeat(3_000)}`, n % 60)).join("");
+  const fake = hostWith(bashCall("early", 1) + after, { callBytes: 10_000 });
+  const service = createPanelService(fake.host);
+  await service.session({ id: "s1" });
+  fake.reads.length = 0;
+
+  await service.call({ id: "s1", call: ["early"] });
+
+  const reads = fake.reads.filter((read) => read.startsWith("lines")).length;
+  assert.ok(reads <= 3, `${reads} reads of a file that took many more to read whole`);
+});
+
+test("a call the parse did not place is still found, by reading from the top", async () => {
+  const fake = hostWith(prompt("go", 1) + bashCall("odd", 2), {});
+  const store = createStore();
+  const state = await loadSession(fake.host, store, TRANSCRIPT);
+  assert.ok(Object.hasOwn(state.call_at, "odd"), "the parse placed it");
+  state.call_at = {}; // what the parse knows of a call it did not place
+  const opened = await callFlow(fake.host, store, { id: "s1", call: ["odd"] });
+  assert.equal(/** @type {{ output: string }[]} */ (opened.calls)[0]?.output, "built");
+});
 test("a file herdr-core reads in several calls is read to its end", async () => {
   const body = Array.from({ length: 12 }, (_, n) => prompt(`q${n} ${"w".repeat(2_000)}`, n)).join("");
   const fake = hostWith(body, { callBytes: 5_000 });

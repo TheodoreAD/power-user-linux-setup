@@ -6,7 +6,7 @@ import { isRecord } from "../shared/json.js";
 import { asList, asRecord, or, pyStr, truthy } from "./python.js";
 import { epochSeconds, parseRecord } from "./records.js";
 import { newCall } from "./tool-calls.js";
-import { markResults } from "./turns.js";
+import { atLine, markResults } from "./turns.js";
 import { countUsage, noTokens } from "./usage.js";
 
 /** @import { Agent, Json } from "./types.js" */
@@ -21,6 +21,7 @@ export function newAgent() {
     lines: 0,
     big: false,
     quiet: 0,
+    call_at: {},
     tokens: noTokens(),
     start: null,
     end: null,
@@ -39,8 +40,9 @@ export function newAgent() {
  * @param {{ counted: Record<string, number> }} state
  * @param {Agent} seen changed in place
  * @param {Json} record
+ * @param {import("./types.js").CallAt | null} [at] where the record is in the file, when the reader knows
  */
-export function addAgentRecord(state, seen, record) {
+export function addAgentRecord(state, seen, record, at = null) {
   if (record.type === "user") {
     // The same result marking as for a turn: the subagent is one turn of its own.
     markResults({ tool_index: seen.tool_index, turns: [seen] }, record);
@@ -56,6 +58,8 @@ export function addAgentRecord(state, seen, record) {
     const tool = pyStr(block.name);
     const args = asRecord(or(block.input, {}));
     const callId = pyStr(block.id);
+    // Even the handback is a call a row can open, though it is not shown as one of the subagent's work.
+    if (at !== null) seen.call_at[callId] = at;
     if (tool === HANDBACK) {
       // its report, not a piece of its work
       seen.ended = true;
@@ -87,9 +91,10 @@ export function agentMeta(text) {
  * @param {{ counted: Record<string, number> }} state
  * @param {Agent} seen changed in place
  * @param {readonly string[]} lines
+ * @param {import("./types.js").Placed} [placed] where `lines` are in the file
  */
-export function feedAgent(state, seen, lines) {
-  for (const line of lines) {
+export function feedAgent(state, seen, lines, placed) {
+  for (const [index, line] of lines.entries()) {
     const record = parseRecord(line);
     if (record === null) continue;
     // Not the first record: the transcript opens with attachments copied from the session, which keep
@@ -97,7 +102,7 @@ export function feedAgent(state, seen, lines) {
     if (seen.start === null && (record.type === "user" || record.type === "assistant")) {
       seen.start = epochSeconds(record.timestamp);
     }
-    addAgentRecord(state, seen, record);
+    addAgentRecord(state, seen, record, atLine(placed, index));
   }
 }
 
