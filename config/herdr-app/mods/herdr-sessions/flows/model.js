@@ -2,9 +2,9 @@
 // `claude -p` with no tools, settings or saved session, on the same account; `namer_command` in the
 // mod's settings replaces that for every session, so a local model works too.
 
-import { HostError } from "../core/errors.js";
 import { modelCommand } from "../core/model-command.js";
 import { question, tidy } from "../core/namer.js";
+import { HostError } from "../shared/errors.js";
 import { stateFolder } from "./snapshots.js";
 
 /** @import { Host } from "./host-type.js" */

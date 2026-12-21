@@ -8,8 +8,8 @@
 // `state_dir` is where snapshots and the namer's memory are kept, by default `~/.local/state/herdr-sessions`
 // (the Python helper took `$XDG_STATE_HOME` for it, which a mod cannot read).
 
+import { isRecord } from "../shared/json.js";
 import { ConfigurationError } from "./errors.js";
-import { isRecord } from "./json.js";
 import { isWindows } from "./resume.js";
 
 export const SETTINGS_FILE = "herdr-sessions.json";

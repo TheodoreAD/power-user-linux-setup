@@ -3,8 +3,8 @@
 // real flow against it and returns what the Python printed and did: the lines, the herdr-app calls,
 // the files. The fakes answer only what the scenario scripted, and throw on anything else.
 
-import { parseIsoInstant } from "../../../config/herdr-app/mods/herdr-sessions/core/iso-time.js";
-import { HostError } from "../../../config/herdr-app/mods/herdr-sessions/core/errors.js";
+import { parseIsoInstant } from "../../../config/herdr-app/mods/herdr-sessions/shared/iso-time.js";
+import { HostError } from "../../../config/herdr-app/mods/herdr-sessions/shared/errors.js";
 import { question } from "../../../config/herdr-app/mods/herdr-sessions/core/namer.js";
 import { nameTabs } from "../../../config/herdr-app/mods/herdr-sessions/flows/name-tabs.js";
 import { pendingRestore } from "../../../config/herdr-app/mods/herdr-sessions/flows/pending.js";

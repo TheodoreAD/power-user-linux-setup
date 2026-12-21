@@ -2,9 +2,9 @@
 // are checked as they come in, because a reply of another shape would otherwise fail somewhere far
 // from here with an error about `undefined`.
 
-import { HostError } from "../core/errors.js";
-import { isRecord } from "../core/json.js";
 import { SCREEN_LINES, screenText } from "../core/namer.js";
+import { HostError } from "../shared/errors.js";
+import { isRecord } from "../shared/json.js";
 
 /** @import { Host } from "./host-type.js" */
 /** @import { Terminal } from "../core/snapshot.js" */

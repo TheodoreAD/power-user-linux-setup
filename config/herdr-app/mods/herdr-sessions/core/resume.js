@@ -2,9 +2,9 @@
 // line typed into a pane that survived, and which saved panes are due either. What the machine
 // has (the platform, the user's shell, which transcripts exist) comes in as parameters.
 
-import { getOr, isRecord } from "./json.js";
-import { descendsFrom } from "./process-tree.js";
-import { baseName } from "./text.js";
+import { getOr, isRecord } from "../shared/json.js";
+import { descendsFrom } from "../shared/process-tree.js";
+import { baseName } from "../shared/text.js";
 
 /** A terminal reporting one of these is doing something; typing into it would answer or interrupt. */
 const BUSY_STATES = new Set(["working", "blocked"]);

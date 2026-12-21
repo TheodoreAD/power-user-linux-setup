@@ -1,9 +1,10 @@
 // Claude Code's own files under `~/.claude`: its record of each session that runs, and the transcripts.
 
-import { liveSessions } from "../core/process-tree.js";
+import { liveSessions } from "../shared/process-tree.js";
 
-/** @import { Host, ProcessTable } from "./host-type.js" */
-/** @import { ClaudeSession } from "../core/process-tree.js" */
+/** @import { Host } from "./host-type.js" */
+/** @import { ProcessTable } from "../shared/os-types.js" */
+/** @import { ClaudeSession } from "../shared/process-tree.js" */
 
 /**
  * @param {Host} host

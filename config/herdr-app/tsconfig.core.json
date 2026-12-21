@@ -1,6 +1,6 @@
 {
-  "// why": "The pure parts of the mods, checked with strictNullChecks on, which tsconfig.json turns off for the app's own views (they assign state in init). Code that touches no Herdr API has no such excuse, and an `undefined` that was not guarded is the commonest bug there. Every mod's core/ is here, and herdr-sessions' flows/; add a mod's pure folders once they are annotated; nothing may leave. A mod's host.js is the one file that imports Herdr, and stays in the other passes.",
+  "// why": "The pure parts of the mods, checked with strictNullChecks on, which tsconfig.json turns off for the app's own views (they assign state in init). Code that touches no Herdr API has no such excuse, and an `undefined` that was not guarded is the commonest bug there. Every mod's core/ and its copies of shared/ are here, and herdr-sessions' flows/; add a mod's pure folders once they are annotated; nothing may leave. A mod's host.js is the one file that imports Herdr, and stays in the other passes.",
   "extends": "./tsconfig.json",
   "compilerOptions": { "strictNullChecks": true, "noImplicitAny": true, "types": [] },
-  "include": ["types/*.d.ts", "mods/*/core/**/*.js", "mods/herdr-sessions/flows/**/*.js"]
+  "include": ["types/*.d.ts", "mods/*/core/**/*.js", "mods/*/shared/**/*.js", "mods/herdr-sessions/flows/**/*.js"]
 }

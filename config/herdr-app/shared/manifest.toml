@@ -5,7 +5,30 @@
 # source. `tests/unit/test_herdr_shared.py` (in `inv quality.precommit`) fails on a copy that differs
 # from its source, a copy that is missing, and a module that no entry lists. See tasks/herdr_shared.py.
 
-[modules]
+[modules."errors.js"]
+mods = ["herdr-sessions", "session-panel"]
+
+[modules."iso-time.js"]
+mods = ["herdr-sessions", "session-panel"]
+
+[modules."json.js"]
+mods = ["herdr-sessions", "session-panel"]
+
+[modules."os-access.js"]
+mods = ["herdr-sessions", "session-panel"]
+
+[modules."os-commands.js"]
+mods = ["herdr-sessions", "session-panel"]
+
+[modules."os-types.js"]
+mods = ["herdr-sessions", "session-panel"]
+
+[modules."process-tree.js"]
+mods = ["herdr-sessions", "session-panel"]
+
+[modules."text.js"]
+mods = ["herdr-sessions", "session-panel"]
+
 # Written into three upstream mods by `inv herdr.install-mods` instead; named here so that it is not
 # mistaken for a module with no entry.
 [deployed-elsewhere]
