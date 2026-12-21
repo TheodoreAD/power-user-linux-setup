@@ -176,6 +176,20 @@ Things the port must design around, each measured:
   `init` does run for real, so side effects sit behind `checking()`. Tests therefore run on Node
   against fakes, not in the app.
 
+**A mod cannot import outside its own folder** (probed 2026-12-21 with a UI-less mod and a dynamic
+`import()`): `../../shared/x.js` and a sibling mod's `../other/x.js` both fail with "resolves
+outside the application directory". So code two mods need is **copied into each of them**, which is
+what `shared/creature.js` already does at deploy time (`tasks/herdr.py` writes it into three
+upstream mods' `views/`). For our own mods the copies must also exist in the repo, or the tests and
+`tsc` cannot resolve the import. The design that follows from the user's rule on generated files
+(the generator and its output land together, the check runs in the gate, early, never gitignored):
+**`config/herdr-app/shared/` holds the single source of each shared module; a repo task writes a
+committed copy under every consumer mod's own `shared/` folder, and the gate fails on a copy that
+differs from its source.** Edit the source, never a copy; a header on each copy says so. The modules
+both the session panel and `herdr-sessions` need are the OS command builders (stat, list, read from
+an offset, the process table), the ISO time parser, the error classes and the JSON guards, all pure
+and all already in `herdr-sessions/core/`.
+
 **The mod engine is QuickJS, not V8.** Herdr's `Cargo.toml` (read in the research clone of
 `herdrdev/herdr-app`, 2026-12-21) builds the shell on `rquickjs` over `quickjs-jit`, with LLRT's
 Node-like modules, and the app's own `AGENTS.md` says there are no Node APIs and no `setTimeout`.
