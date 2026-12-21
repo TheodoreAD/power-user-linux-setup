@@ -173,40 +173,40 @@ showed). Consecutive because a replay cannot reorder: a later commit builds on a
 row becomes one pull request into `develop`, squash-merged, with a description sealed by the
 pr-scribe skill and marked as replayed history.
 
-| **#** | **Dates**                | **Commits** | **Title**                                                                                                                             | **Where the lines are**                                | **First commit** |
-| ----- | ------------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ---------------- |
-| 1     | 2026-11-27               | 3           | Seed Herdr's settings and install the Estro layout and its mods from reviewed commits                                                 | layouts 47%, tasks 27%                                 | `45187df`        |
-| 2     | 2026-11-28               | 3           | herdr-sessions: save every two minutes, restore from the palette, and install this repo's own mods                                    | herdr-sessions 62%, tasks 17%                          | `c2a5ce2`        |
-| 3     | 2026-11-28 to 2026-11-30 | 5           | docs/herdr.md for Linux and Windows, and Restore once by itself after a boot                                                          | docs 92%, herdr-sessions 5%                            | `0dbfa5a`        |
-| 4     | 2026-12-19               | 3           | session-panel: the mod that draws the session timeline, and a Session button in Estro                                                 | session-panel 84%, docs 9%                             | `0b77cff`        |
-| 5     | 2026-12-19 to 2026-12-20 | 12          | session-panel: a Plans tab, with Start, ready and waiting plans, and fold arrows                                                      | session-panel 85%, docs 12%                            | `8802fb8`        |
-| 6     | 2026-12-20               | 3           | Sidebar patches: spaces grouped into projects, panels remembered by folder, renamable project headers                                 | tasks 38%, tests:unit 38%                              | `aec3976`        |
-| 7     | 2026-12-20               | 4           | The forest: mononoke themes, a pixel forest, spirit maps, a font built from them, animated agent states                               | app-config 43%, tasks 22%                              | `c12252e`        |
-| 8     | 2026-12-20               | 5           | Spirit polish, token use in the timeline, and LF line endings for patched upstream mods                                               | app-config 45%, session-panel 14%                      | `8aab6d1`        |
-| 9     | 2026-12-20               | 3           | Tooling to run a mod headless, reload one and picture a part of the window; times of day and finished plans in the panel              | tasks 42%, tests:herdr_panel 36%                       | `e80cff0`        |
-| 10    | 2026-12-20               | 6           | session-panel: the timeline as cards with an explorer, and the seed spirit                                                            | session-panel 75%, tests:unit 15%                      | `8ad7507`        |
-| 11    | 2026-12-20               | 10          | session-panel: shell commands as steps, subagents, a turn's reply first, long requests in place                                       | session-panel 72%, tests:unit 16%                      | `5e6e422`        |
-| 12    | 2026-12-20               | 7           | session-panel: what a turn cost as a creature that grows, and the status line's facts; a sidebar patch names a space on its colour    | session-panel 80%, tests:unit 9%                       | `a86e042`        |
-| 13    | 2026-12-20               | 3           | Upstream mods moved to a reviewed commit, and herdr-sessions names tabs by recent activity                                            | docs 56%, herdr-sessions 26%                           | `10822bc`        |
-| 14    | 2026-12-20               | 7           | session-panel: header pills, headed turns, level glyphs and spacing                                                                   | session-panel 82%, docs 13%                            | `76c4433`        |
-| 15    | 2026-12-20               | 9           | session-panel: the reply flows from its prompt, a longer creature ladder, even cost steps                                             | session-panel 82%, docs 8%                             | `ee98bb4`        |
-| 16    | 2026-12-20               | 7           | Creatures redrawn larger, and nine forest animals that sleep, wake and settle                                                         | app-config 76%, tests:unit 10%                         | `2c2aa6f`        |
-| 17    | 2026-12-20               | 5           | Rename mononoke to tsukimori; fireflies and kodama in the forest                                                                      | tsukimori-forest 80%, themes 8%                        | `0ae63e3`        |
-| 18    | 2026-12-20 to 2026-12-21 | 6           | A JavaScript gate: Biome, JSDoc types and tsc --checkJs, installed from a lockfile (a lockfile and a reformat make most of the lines) | app-config 91%, session-panel 6%                       | `ebb5d8a`        |
-| 19    | 2026-12-21               | 5           | Forest sprites step at 550 ms; the JavaScript gate becomes repo-tasks'                                                                | tsukimori-forest 57%, tests:unit 18%                   | `ff14532`        |
-| 20    | 2026-12-21               | 6           | session-panel: the shell-command core in JavaScript, held to the Python by golden files                                               | tests:herdr_mods 96%, session-panel 4%                 | `ac1ebe6`        |
-| 21    | 2026-12-21               | 9 (1 merge) | herdr-sessions: the JavaScript port, with no Python helper                                                                            | tests:herdr_mods 89%, herdr-sessions 10%               | `591c84f`        |
-| 22    | 2026-12-21               | 2           | Shared modules: one source, a committed copy in each mod, and the gate on them                                                        | herdr-sessions 35%, shared 26%                         | `db34f4e`        |
-| 23    | 2026-12-21               | 8 (1 merge) | tsukimori-toolbar replaces upstream Better Tabs                                                                                       | tests:herdr_mods 72%, tsukimori-toolbar 26%            | `dadda28`        |
-| 24    | 2026-12-21               | 7 (1 merge) | session-panel: the data layer in JavaScript with no Python and no uv, and the pure core of tsukimori-sidebar beside it                | session-panel 40%, tests:herdr_mods 27%                | `c054d16`        |
-| 25    | 2026-12-21               | 6 (1 merge) | tsukimori-sidebar replaces upstream Better Sidebar                                                                                    | tsukimori-sidebar 65%, tests:herdr_mods 30%            | `41962bf`        |
-| 26    | 2026-12-21               | 8           | Work in slices: a transcript is parsed with a pause before any slice can pass the engine's limit                                      | session-panel 30%, tests:herdr_mods 26%                | `b21d8ad`        |
-| 27    | 2026-12-21               | 2           | Docs: working on the mods moves into the herdr-mods skill; dead patch history dropped                                                 | docs 67%, contributing 33%                             | `a4f6e88`        |
-| 28    | 2026-12-21               | 9           | session-panel: reads through herdr-core with a line cursor, and the panel stays up while it re-reads                                  | session-panel 44%, tests:herdr_mods 40%                | `16d69f8`        |
-| 29    | 2026-12-21               | 2           | Docs: the keep, cut and add decisions get a home in contributing/                                                                     | contributing 96%, docs 2%                              | `9d52fd9`        |
-| 30    | 2026-12-21               | 3           | Tests: the architecture rules once, one view harness, and the integration tier                                                        | tests:herdr_mods 80%, tests:herdr_mods_integration 19% | `b8f177d`        |
-| 31    | 2026-12-21               | 4           | No shell: the engine's own fs, a shared append reader, a namer on a line cursor                                                       | herdr-sessions 34%, session-panel 25%                  | `e124a2b`        |
-| 32    | 2026-12-21               | 2           | Tests: herdr-sessions over real files, and this repo's mods checked by the real herdr-app                                             | tests:herdr_mods_integration 82%, tests:unit 18%       | `7356cce`        |
+| **#** | **Dates**                | **Commits** | **Title**                                                              | **Where the lines are**                                | **First commit** |
+| ----- | ------------------------ | ----------- | ---------------------------------------------------------------------- | ------------------------------------------------------ | ---------------- |
+| 1     | 2026-11-27               | 3           | Seed Herdr's settings; install the Estro layout and mods from pins     | layouts 47%, tasks 27%                                 | `45187df`        |
+| 2     | 2026-11-28               | 3           | herdr-sessions: save every two minutes, restore from the palette       | herdr-sessions 62%, tasks 17%                          | `c2a5ce2`        |
+| 3     | 2026-11-28 to 2026-11-30 | 5           | docs/herdr.md for Linux and Windows; Restore once after a boot         | docs 92%, herdr-sessions 5%                            | `0dbfa5a`        |
+| 4     | 2026-12-19               | 3           | session-panel: the session timeline, and a Session button in Estro     | session-panel 84%, docs 9%                             | `0b77cff`        |
+| 5     | 2026-12-19 to 2026-12-20 | 12          | session-panel: a Plans tab with Start, ready and waiting plans         | session-panel 85%, docs 12%                            | `8802fb8`        |
+| 6     | 2026-12-20               | 3           | Sidebar patches: projects, panels kept by folder, renamable headers    | tasks 38%, tests:unit 38%                              | `aec3976`        |
+| 7     | 2026-12-20               | 4           | The forest: themes, pixel forest, spirit font, animated agent states   | app-config 43%, tasks 22%                              | `c12252e`        |
+| 8     | 2026-12-20               | 5           | Spirit polish, token use in the timeline, LF line endings for patches  | app-config 45%, session-panel 14%                      | `8aab6d1`        |
+| 9     | 2026-12-20               | 3           | Tooling: run a mod headless, reload one, picture a part of the window  | tasks 42%, tests:herdr_panel 36%                       | `e80cff0`        |
+| 10    | 2026-12-20               | 6           | session-panel: the timeline as cards with an explorer, a seed spirit   | session-panel 75%, tests:unit 15%                      | `8ad7507`        |
+| 11    | 2026-12-20               | 10          | session-panel: commands as steps, subagents, replies first             | session-panel 72%, tests:unit 16%                      | `5e6e422`        |
+| 12    | 2026-12-20               | 7           | session-panel: a turn's cost as a growing creature; status facts       | session-panel 80%, tests:unit 9%                       | `a86e042`        |
+| 13    | 2026-12-20               | 3           | Upstream mods at a reviewed commit; herdr-sessions names tabs          | docs 56%, herdr-sessions 26%                           | `10822bc`        |
+| 14    | 2026-12-20               | 7           | session-panel: header pills, headed turns, level glyphs and spacing    | session-panel 82%, docs 13%                            | `76c4433`        |
+| 15    | 2026-12-20               | 9           | session-panel: replies flow from prompts; a longer creature ladder     | session-panel 82%, docs 8%                             | `ee98bb4`        |
+| 16    | 2026-12-20               | 7           | Creatures redrawn larger; nine forest animals that sleep and wake      | app-config 76%, tests:unit 10%                         | `2c2aa6f`        |
+| 17    | 2026-12-20               | 5           | Rename mononoke to tsukimori; fireflies and kodama in the forest       | tsukimori-forest 80%, themes 8%                        | `0ae63e3`        |
+| 18    | 2026-12-20 to 2026-12-21 | 6           | A JavaScript gate: Biome, JSDoc types and tsc from a lockfile          | app-config 91%, session-panel 6%                       | `ebb5d8a`        |
+| 19    | 2026-12-21               | 5           | Forest sprites step at 550 ms; the JavaScript gate becomes repo-tasks' | tsukimori-forest 57%, tests:unit 18%                   | `ff14532`        |
+| 20    | 2026-12-21               | 6           | session-panel: the shell-command core in JS, held to Python by goldens | tests:herdr_mods 96%, session-panel 4%                 | `ac1ebe6`        |
+| 21    | 2026-12-21               | 9 (1 merge) | herdr-sessions: the JavaScript port, with no Python helper             | tests:herdr_mods 89%, herdr-sessions 10%               | `591c84f`        |
+| 22    | 2026-12-21               | 2           | Shared modules: one source, a synced copy in each mod, with a gate     | herdr-sessions 35%, shared 26%                         | `db34f4e`        |
+| 23    | 2026-12-21               | 8 (1 merge) | tsukimori-toolbar replaces upstream Better Tabs                        | tests:herdr_mods 72%, tsukimori-toolbar 26%            | `dadda28`        |
+| 24    | 2026-12-21               | 7 (1 merge) | session-panel data layer in JavaScript; the sidebar core beside it     | session-panel 40%, tests:herdr_mods 27%                | `c054d16`        |
+| 25    | 2026-12-21               | 6 (1 merge) | tsukimori-sidebar replaces upstream Better Sidebar                     | tsukimori-sidebar 65%, tests:herdr_mods 30%            | `41962bf`        |
+| 26    | 2026-12-21               | 8           | Parse transcripts in slices that pause before the engine's limit       | session-panel 30%, tests:herdr_mods 26%                | `b21d8ad`        |
+| 27    | 2026-12-21               | 2           | Docs: mod work moves into the herdr-mods skill; old patch history goes | docs 67%, contributing 33%                             | `a4f6e88`        |
+| 28    | 2026-12-21               | 9           | session-panel: read via herdr-core with a line cursor, stay on screen  | session-panel 44%, tests:herdr_mods 40%                | `16d69f8`        |
+| 29    | 2026-12-21               | 2           | Docs: the keep, cut and add decisions get a home in contributing/      | contributing 96%, docs 2%                              | `9d52fd9`        |
+| 30    | 2026-12-21               | 3           | Tests: architecture rules once, one view harness, integration tier     | tests:herdr_mods 80%, tests:herdr_mods_integration 19% | `b8f177d`        |
+| 31    | 2026-12-21               | 4           | No shell: the engine's fs, a shared append reader, a line-cursor namer | herdr-sessions 34%, session-panel 25%                  | `e124a2b`        |
+| 32    | 2026-12-21               | 2           | Tests: herdr-sessions over real files; mods checked by herdr-app       | tests:herdr_mods_integration 82%, tests:unit 18%       | `7356cce`        |
 
 - **Sizes** run from 2 to 12 commits (bundle 5, the Plans tab, is the biggest). Merge them or split
   them by moving a start hash; nothing else changes.
@@ -229,6 +229,47 @@ pr-scribe skill and marked as replayed history.
   as the "minimal CI, then strict" decision already says. The release PR then carries the final
   state into `main`. "The first mod" needs no decision: it is `herdr-sessions`, bundle 2, since
   history says so. (decided 2026-12-21, by the recommended direction and awaiting the user's veto)]
+
+## Rehearsal of the replay on two throwaway repositories, 2026-12-22
+
+All 32 bundles were replayed as squash-merged pull requests into a `develop` cut from a seed commit
+on `main`, once in each of two public throwaway repositories (pr-scribe's
+`--synthetic --from-commits`, `describe`, `seal`, `check`, `open`, `merge`), a script outside the
+repo doing the cherry-picks. The second run is the clean one: 32 squash commits on `develop`, no
+merge commits, the tree equal to the extraction's tip except the four seed files, about 70 API
+calls, the core rate limit at 4927 of 5000 afterwards. What it found, each of which changes the real
+replay:
+
+- **A title is at most 72 characters, and 25 of the 32 were longer.** They are shortened in the
+  table above; the detail belongs in the summary.
+- **A `Plan:` trailer names a plan the new repository does not track**, because plans do not move,
+  and the check refuses it. The replay drops the line from each description's trailers; the old
+  history still carries it.
+- **A bare `Co-Authored-By: Claude <noreply@anthropic.com>` is refused** (no model or version). The
+  replay drops those and, when none is left, signs with the model that runs it.
+- **A bundle holding a merged feature branch (21, 23, 24, 25) cannot be cherry-picked in order**:
+  its side commits clash with the mainline commits replayed before it (add/add, and modify/delete in
+  24). The fallback keeps every commit's message and ends with one commit that sets the tree to the
+  original merge result. **That commit must keep the seed files**: the first version reset to the
+  extraction's tree and deleted `LICENSE`, `README.md`, `.gitattributes` and `.gitignore` in bundle
+  21, and its own "tree matches" check agreed because it compared against a tree that never had
+  them. The check is now "the tree differs from the original only by the seed files", and it is the
+  assertion to keep.
+- **`--from-commits` makes unreadable descriptions**: it pastes every commit body into the summary,
+  and bundle 21 came out at 413 lines. The squash message already carries the bodies for an agent
+  reading `git log`; the description a reviewer opens needs a short summary instead.
+- **With no workflow in the repository, `merge` says so and merges on the description alone.** That
+  is right for the replay and wrong the day the minimal CI exists, so the replay runs before it.
+
+[DECISION: The real replay writes a short summary by hand for each bundle (a paragraph of what it
+adds, why it is a stretch of its own, what to skip), and keeps the commit bodies in the squash
+message only. The script is not in the repo yet; it moves to `scripts/` with tests when the replay
+is approved, since the scratchpad is not durable. (recommended 2026-12-22, awaiting the user's
+veto)]
+
+The two throwaway repositories stay public, with the 32 replayed pull requests each (the first also
+holds the earlier trial's), and one unpublished draft release in the first. The token cannot delete
+a repository, so removing them is the owner's.
 
 ## Where this conflicts, and what is recommended
 
