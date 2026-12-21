@@ -108,8 +108,8 @@ The no-shell reader (step 1 of `plans/2026-12-21-herdr-no-shell-launches.md`) is
    integration tier folder. The `shared/` copies and the per-mod sync were reviewed and left: a mod
    cannot import outside its folder, and `test_herdr_shared.py` already fails on drift. The two Host
    fakes are not done (see step 5 and the move plan).
-5. [ ] Finish the no-shell plan: poll gating on Herdr's agent status, registry match by folder,
-       native `unlink`, the same reader in `herdr-sessions`.
+5. [x] Finish the no-shell plan (done and descoped in writing, 2026-12-21): poll gating on Herdr's
+       agent status, registry match by folder, native `unlink`, the same reader in `herdr-sessions`.
 6. [ ] The move to the new repo, with the cherry-picks. Nothing is published until the user has seen
        the name and the personal-details scan.
 7. [ ] `/code-review high` of the result; fold the lessons into the `herdr-mods-taudelta` and the

@@ -190,21 +190,29 @@ repo.
       `herdr-app
       check`, syncing the shared modules, the outline and the screenshot, and
       deploying into an app home. Needs the user's go-ahead at the time to change repo-tasks.
-- [ ] The no-shell plan (`plans/2026-12-21-herdr-no-shell-launches.md`): steps 2 to 5 (poll gating
-      on Herdr's agent status, registry match by folder, native `unlink`) and the same transcript
-      reader in `herdr-sessions` (it still starts shell commands). Or descope them to issues, in
-      writing.
-- [~] The module-structure review (step 4 of `plans/2026-12-21-herdr-tests-structure-and-move.md`),
-  so the layout of `core`/`flows`/`views`/`shared` is the one the new repo starts its life with.
-  Done 2026-12-21: the four architecture tests are one `support/architecture.js`, the sidebar and
-  toolbar view harness is one `support/view-world.js` with one `gpui-kit` stand-in, and the 14.5 s
-  real-`hc` test is the integration tier (`tests/herdr_mods_integration/`). Left: the two Host fakes
-  (`memory-files.js`, `tests/herdr_panel/session-host.mjs`) become one Host over a real temporary
-  folder, which is the same work as the `herdr-sessions` integration tests below.
-- [ ] The integration tier for `herdr-sessions`, and a test that builds a mod from its `RECIPE.md`'s
-      checks ("Done when") if that is feasible, since the recipe is the second install path.
-- [ ] The History tab's listing (`history.js`), the one remaining shell launch on a path that needs
-      file times (decide: keep, or sort without times).
+- [x] The no-shell plan (`plans/2026-12-21-herdr-no-shell-launches.md`), done 2026-12-21 and
+      descoped in writing there: native `unlink`/`mkdir` and the shared line-cursor reader in
+      `herdr-sessions` are built; poll gating, the registry match by folder and `hcCall` are not,
+      each with its reason ("State, end of 2026-12-21"); a shell is started only for a transcript
+      over 64 MB, for the process table on a cache miss, and for `hc connect`. Still open there: a
+      live count of launches per poll in the app, and retiring it.
+- [x] The module-structure review (step 4 of `plans/2026-12-21-herdr-tests-structure-and-move.md`),
+      so the layout of `core`/`flows`/`views`/`shared` is the one the new repo starts its life with.
+      Done 2026-12-21: the four architecture tests are one `support/architecture.js`, the sidebar
+      and toolbar view harness is one `support/view-world.js` with one `gpui-kit` stand-in, and the
+      14.5 s real-`hc` test is the integration tier (`tests/herdr_mods_integration/`). The two Host
+      fakes stay, decided: `memory-files.js` is the model of `hc` that the unit tests read through,
+      checked against the real program by the panel's integration test (its `SHAPES` block), and
+      `tests/herdr_panel/session-host.mjs` is already a Host over real files for the headless run.
+- [~] The integration tier for `herdr-sessions` is built
+  (`tests/herdr_mods_integration/
+      herdr-sessions/`, real files, real `hc`, the real shell
+  above 64 MB), and a gate test loads each own mod deployed into a scratch app home with the real
+  `herdr-app check` (`tests/unit/test_herdr_deployed_mods.py`). Left: a test that builds a mod from
+  its `RECIPE.md`'s checks ("Done when") if that is feasible, since the recipe is the second install
+  path; it waits for the recipes to exist.
+- [x] The History tab's listing: removed 2026-12-21 (nothing drew it, and file times are the one
+      thing a mod cannot get without a launch); `core/history.js` stays for the tab.
 - [ ] The Python wrappers that bind the JavaScript to this repo's pytest (`test_herdr_mods.py`,
       `test_js.py`, `test_session_panel_ui.py`) are replaced by the repo-tasks tasks above, in the
       new repo's gate; here they stay until the files are deleted.
