@@ -302,18 +302,15 @@ own, the sidebar looks as it did.
 
 A space stays in its project across a reboot: the choice is kept by space and by folder, because
 Restore recreates a lost space under a new id. A new space opened in that folder joins the same
-project. The narrow sidebar rail shows no headers.
-
-This is Better Sidebar plus a patch (`config/herdr-app/patches/better-sidebar-projects.patch`) and
-two files of this repo's (`config/herdr-app/additions/better-sidebar/`). `inv herdr.install-mods`
-adds the patch to a sidebar that lacks it, installed earlier or not, and leaves one it does not fit.
+project. This is part of the [Tsukimori sidebar](#tsukimori-sidebar), which reads the projects the
+upstream mod kept once, so a machine that had some keeps them.
 
 The tab bar of the Estro layout is the [Tsukimori toolbar](#tsukimori-toolbar), this repo's own mod,
 and has no tabs: the sidebar already lists every tab of every space, so a strip above the terminal
 only repeated it. Switch tabs from the sidebar. Better Tabs is no longer installed, and its three
 patches are gone; a machine that has it can delete `~/.config/herdr-app/mods/better-tabs`. A space
-is named by its folder, whole, on a muted chip in the space's colour, where Better Sidebar draws a
-square with the initial. A project's header is a divider: its name between two lines, with no fill.
+is named by its folder, whole, on a muted chip in the space's colour. A project's header is a
+divider: its name between two lines, with no fill.
 
 ## Tsukimori toolbar
 
@@ -356,6 +353,81 @@ state and its own local storage. Its logic is in `core/` (pure, tested on Node, 
 QuickJS-ng) and `flows/` (tested against a fake host); `host.js` is the only file that imports
 Herdr. What the tests cannot show is how it looks and feels: the width the bar estimates for a
 button (about 7 px a character plus padding, a guess), the drag, the theme.
+
+## Tsukimori sidebar
+
+The lists on the left of the Estro layout (`config/herdr-app/mods/tsukimori-sidebar/`), replacing
+Better Sidebar and the three patches this setup laid over it. A layout places one copy per block and
+its `view` prop says which part: `lists` (the Estro default: **Spaces**, **Agents** and **Projects**
+tabs), `spaces` or `agents` alone, `footer`, `panel-toggle`.
+
+- **Spaces** lists this computer's spaces. A space's name sits on a faint wash of its colour, with
+  its branch (not `main`, `master` or a repeat of the name; "detached" for a detached HEAD), `↑n ↓m`
+  from its upstream, and its PR. A worktree hangs under the open main space of its repository. Under
+  each space its tabs hang as a tree: a tab with an agent is that agent's row (sub-agents beneath),
+  any other tab a row of its own with its program's icon, a tab put away shows nothing. Pinned
+  agents sit in a group above every space. The buttons beside the tabs choose **Manual** (Herdr's
+  order, the one dragging changes) or **Recent** (where something last changed state, a main space
+  and its worktrees moving together), and open a new space. Drag a space onto another row to move it
+  and its worktrees there (Herdr's own order is moved to match, so the number keys pick what the
+  list shows), or onto a project's header. The list scrolls the shown space into view when something
+  else shows it, not after a click in the list.
+- **Agents** are gathered by the grouping buttons: **priority** (needs you, done, working, idle),
+  **space**, **main space** (a worktree's agents with its main checkout's) or **project**. A row is
+  the tab's name (or, by the `agentName` setting, the terminal's live title), how long ago the agent
+  changed state, a pin, and the live sub-agents beneath it. A sub-agent that is kept shows once,
+  under its parent. The order the rows are drawn in is the order next-agent follows.
+- **Pull requests.** Once a minute per checkout (and at once when its branch changes) `gh` is asked
+  for the PRs whose head is the branch, through every remote of the repository, so a fork's PR
+  appears and a stranger's fork of the same branch name does not. A branch with open PRs shows all
+  of them (the newest, then `+N` with the others in the tooltip); one with none shows the latest
+  closed or merged. The icon and colour are the state (open, draft, merged, closed, conflicts,
+  checks failed, changes requested, ready to merge); hold Cmd or Ctrl and click the number to open
+  it. Without `gh`, or with `gh` signed out, one notice at the top says so (with `gh auth login` to
+  copy), and no row says anything; any other failure keeps the last answer for that branch and says
+  "PR may be stale", or "PR unavailable" when there was none. Only github.com remotes are asked; a
+  GitLab remote is recognised, and its adapter is the one place a second forge would go
+  (`flows/forge.js`).
+- **Other machines** get a header (state, a ⚠ when its agents stop at logout, "rebuilt · Connect" to
+  replace the profile of a machine whose core was rebuilt, the login command to copy) and fold. A
+  machine whose layout is still loading shows "Loading…", and one whose layout cannot be read shows
+  "Unavailable" rather than offering a new space there, which would fail.
+- **Footer** has Settings, with a dot while an update is waiting for a restart, and Add machine.
+  **Panel toggle** hides and shows the right panel (`props.target`, `panel` by default), and so does
+  the command `tsukimori-sidebar.toggle-panel`, which the mod's `keys.json` binds to
+  Cmd/Ctrl+Shift+B as Better Sidebar's did.
+
+Settings are in the repo's `mods/tsukimori-sidebar/mod.json` under `settings` (schema:
+`mod.schema.json`; the installer copies the file over the installed one):
+
+- `pullRequests` (default `true`): `false` never runs `gh`.
+- `agentName` (`"tab"` or `"title"`): what an agent's row is called.
+- `git.retryAfter` (default `"15s"`): how long a checkout that could change quietly waits before git
+  is asked again while the window is in front.
+- `sort.spaces` (`"manual"`, `"recent"`) and `sort.agents` (`"priority"`, `"space"`, `"main-space"`,
+  `"project"`): where the lists start. The choice made in the list's own buttons wins once made.
+
+Shared state: it writes `space.colors` (Herdr's own menus read it; every space gets the least used
+of six hues), `tsukimori-sidebar.projects`, `tsukimori-sidebar.spaces-sort`,
+`tsukimori-sidebar.agents-sort` and `tsukimori-sidebar.space-parents`, and reads `pane-heads` and
+`mod-icons`. The projects of the upstream mod (`better-sidebar.projects`) are read as a fallback and
+never written. Local storage (the stamps of when each tab and agent changed, which machines are
+folded, the last tab) starts fresh.
+
+What replaces which patch: `better-sidebar-projects.patch` and its two added files are the Projects
+tab and the project headers, now native; `better-sidebar-names.patch` is the name on a wash of the
+space's colour; `better-sidebar-creatures.patch` is the spirit as the status mark, imported from
+`views/creature.js`, which `inv herdr.install-mods` copies from `shared/creature.js` as it does for
+Better Changes. Not built: the compact rail under 160 px, the `branch.<name>.herdr-pr` override,
+grouping agents by name prefix, sorting spaces by name, and a `combined: false` layout of the two
+lists one above the other (the `spaces` and `agents` views serve that).
+
+It runs `git` (ref reads, on the space's own machine), `gh pr list` (read-only) and `hc machine`
+(`ls`, and `rm` and `add` for the repair you ask for), writes only Herdr's shared state and its own
+local storage, and runs nothing at load or while `herdr-app check` loads it. Its logic is in `core/`
+(pure, tested on Node, QuickJS and QuickJS-ng) and `flows/` (against a fake host); `host.js` is the
+only file that imports Herdr. What the tests cannot show is how it looks and feels: rows lining up,
+the tree lines meeting, the drag, the spirits' size next to the text.
 
 ## Tsukimori forest
 
@@ -412,8 +484,9 @@ moves:
 The pictures are 13 × 13 maps in `config/herdr-app/creatures.txt`. `inv herdr.render-creatures`
 turns them into a colour font, committed under the `tsukimori-forest` mod, which Herdr animates
 natively: no timer and no script runs per frame. `config/herdr-app/shared/creature.js` picks the
-letters, and one patch each swaps it into Better Sidebar and Better Changes
-(`config/herdr-app/patches/*-creatures.patch`).
+letters. A patch swaps it into Better Changes
+(`config/herdr-app/patches/better-changes-creatures.patch`), and the Tsukimori sidebar imports it as
+written; `inv herdr.install-mods` copies it into each one's `views/` folder.
 
 - **Restart Herdr after the font changes.** It loads each font file once.
 - **A letter's stated left bearing is where its outline starts**, or a renderer slides it there:
@@ -446,8 +519,7 @@ The JavaScript is formatted, linted and type-checked by the repo's gate (`inv qu
 by `inv quality.check`): Biome, and `tsc --checkJs` against copies of Herdr's own type files. Types
 are JSDoc comments, so the files stay plain JavaScript that Herdr loads as they are, with no build
 step. Every mod of this repo's and `shared/` are fully annotated and held to `noImplicitAny`
-(`config/herdr-app/tsconfig.strict.json`). `additions/` is checked by Biome only: it imports files
-that exist only inside the upstream mods, so it needs them vendored first. See
+(`config/herdr-app/tsconfig.strict.json`). See
 [CONTRIBUTING.md](https://github.com/TheodoreAD/power-user-linux-setup/blob/master/CONTRIBUTING.md)
 for the tasks.
 
@@ -488,22 +560,21 @@ updated on every run. The layout is seeded: a machine that has it keeps its copy
 `layouts/estro.json` and re-run to take a newer one. Branch PR's Go helper is built with
 `GOTOOLCHAIN=local`.
 
-| **Mod**                | **What it does**                                                            | **Review verdict**                                                                                                                                                                                                                                                |
-| ---------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **better-sidebar**     | Spaces with branch, PR status icon and number, nested worktrees             | Safe. Runs `git`/`gh` read-only, at most once a minute per checkout. github.com remotes only                                                                                                                                                                      |
-| **tsukimori-toolbar**  | The bar: new tab, draggable panel buttons, the ⋮ menu, panel memory         | This repo's own, JavaScript. Only Herdr's own commands; reads its own `mod.json`                                                                                                                                                                                  |
-| **better-files**       | File browser, Markdown preview, hand a file to an agent                     | Safe, minor: Markdown previews load remote pictures (below)                                                                                                                                                                                                       |
-| **better-changes**     | Git panel: stage, unstage, commit, amend, history, diffs                    | Safe. No discard/reset/push. "Stage all" doesn't confirm                                                                                                                                                                                                          |
-| **better-config**      | One settings dialog for every mod                                           | Safe, minor: the same quoting bug on mod folder names; writes backups to `~/.config/herdr-mods/`                                                                                                                                                                  |
-| **better-icons**       | VS Code Material icons for the other mods, shipped, nothing downloaded      | Safe                                                                                                                                                                                                                                                              |
-| **branch-pr**          | The current branch's PR: blockers, checks, threads, merge, "Fix with agent" | Caveats: hands PR comments and CI logs to an agent (prompt injection from anyone who can comment); comments post in one click; merges confirm first                                                                                                               |
-| **issues** (jankeesvw) | GitHub issues for the focused terminal's repo                               | Caveats: buttons act on GitHub as you; reads the focused terminal's last 300 lines every 3s for `#123` references (local only)                                                                                                                                    |
-| **herdr-sessions**     | Saves spaces and Claude sessions, restores them after a reboot (above)      | This repo's own, JavaScript. Runs `hc`, `herdr-app do`, `powershell.exe` or `sh` (file and process reads) and `claude -p` (naming); reads Claude's session records and transcripts; writes `~/.local/state/herdr-sessions/`, tab names and the spaces it restores |
+| **Mod**                | **What it does**                                                                | **Review verdict**                                                                                                                                                                                                                                                |
+| ---------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **tsukimori-sidebar**  | Spaces with branch, PR badge, worktrees, projects; agents; footer; panel toggle | This repo's own, JavaScript. Runs `git` and `gh pr list` read-only, at most once a minute per checkout, and `hc machine` (its repair removes and re-adds a machine only when asked). github.com remotes only                                                      |
+| **tsukimori-toolbar**  | The bar: new tab, draggable panel buttons, the ⋮ menu, panel memory             | This repo's own, JavaScript. Only Herdr's own commands; reads its own `mod.json`                                                                                                                                                                                  |
+| **better-files**       | File browser, Markdown preview, hand a file to an agent                         | Safe, minor: Markdown previews load remote pictures (below)                                                                                                                                                                                                       |
+| **better-changes**     | Git panel: stage, unstage, commit, amend, history, diffs                        | Safe. No discard/reset/push. "Stage all" doesn't confirm                                                                                                                                                                                                          |
+| **better-config**      | One settings dialog for every mod                                               | Safe, minor: the same quoting bug on mod folder names; writes backups to `~/.config/herdr-mods/`                                                                                                                                                                  |
+| **better-icons**       | VS Code Material icons for the other mods, shipped, nothing downloaded          | Safe                                                                                                                                                                                                                                                              |
+| **branch-pr**          | The current branch's PR: blockers, checks, threads, merge, "Fix with agent"     | Caveats: hands PR comments and CI logs to an agent (prompt injection from anyone who can comment); comments post in one click; merges confirm first                                                                                                               |
+| **issues** (jankeesvw) | GitHub issues for the focused terminal's repo                                   | Caveats: buttons act on GitHub as you; reads the focused terminal's last 300 lines every 3s for `#123` references (local only)                                                                                                                                    |
+| **herdr-sessions**     | Saves spaces and Claude sessions, restores them after a reboot (above)          | This repo's own, JavaScript. Runs `hc`, `herdr-app do`, `powershell.exe` or `sh` (file and process reads) and `claude -p` (naming); reads Claude's session records and transcripts; writes `~/.local/state/herdr-sessions/`, tab names and the spaces it restores |
 
-The shortcuts Better Sidebar, Better Files and Better Config offer in `keys.json` are not merged on
-purpose: once `keys.json` is edited, Herdr treats the whole file as yours and stops adding new
-default shortcuts on updates. Everything works from the toolbar. `Ctrl+Shift+L` switches back to the
-`main` layout.
+The shortcuts Better Files and Better Config offer in `keys.json` are not merged on purpose: once
+`keys.json` is edited, Herdr treats the whole file as yours and stops adding new default shortcuts
+on updates. Everything works from the toolbar. `Ctrl+Shift+L` switches back to the `main` layout.
 
 ### One local edit, made on a fresh copy only
 
@@ -523,8 +594,8 @@ default shortcuts on updates. Everything works from the toolbar. `Ctrl+Shift+L` 
 - **jankeesvw issues: remote images don't load on Windows.** The mod expects
   `C:/Program Files/Git/bin/sh.exe`, which scoop's git doesn't have. Left as is: loading them would
   act as a tracking pixel.
-- **GitHub Enterprise isn't supported** by Better Sidebar: `git/pr-status.js` only accepts
-  `github.com` remotes, so `GH_HOST` doesn't help.
+- **GitHub Enterprise isn't supported** by the Tsukimori sidebar's PR badge: only `github.com`
+  remotes are asked about, so `GH_HOST` doesn't help.
 
 The upstream reports and the fork-or-patch decision for these are a plan of their own.
 
