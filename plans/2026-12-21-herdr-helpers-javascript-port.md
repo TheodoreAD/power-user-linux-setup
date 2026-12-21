@@ -43,7 +43,10 @@ What follows from it:
   question as an argument instead (`claude -p "<question>"`), which has a length limit per OS to
   check.
 - **`exec` takes no environment**, so `HERDR_NAMER_COMMAND` style overrides are read with the mod's
-  own settings, not the process environment.
+  own settings, not the process environment. That override today takes "the question on standard
+  input and prints the name" (`namer.py`'s docstring); with no stdin it becomes a command that takes
+  the question as its last argument, a **documented change of the override's contract**, recorded
+  when the namer is ported.
 
 ## Inventory
 
