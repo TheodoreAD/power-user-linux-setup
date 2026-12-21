@@ -2580,5 +2580,5 @@ method = "skill"
 platforms = ["linux", "windows"]
 tags = ["dev"]
 skills = [
-  { source = "npx", repo = "TheodoreAD/agent-skills", description = "Every cross-project convention skill this machine uses: storage-tech defaults per use case, invoke task naming, MCP server shipping, authoring and redeploying a skill, plans/ lifecycle, the *-polite-mcp conventions, Python design defaults, the shared research library, the session Bash audit, and what to persist from a session and where." },
+  { source = "npx", repo = "TheodoreAD/agent-skills", description = "Every cross-project convention skill this machine uses: storage-tech defaults per use case, invoke task naming, MCP server shipping, authoring and redeploying a skill, plans/ lifecycle, the *-polite-mcp conventions, Python and JavaScript design defaults and test conventions, the shared research library, the session Bash audit, and what to persist from a session and where." },
 ]
