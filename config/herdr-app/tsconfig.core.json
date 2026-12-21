@@ -1,0 +1,6 @@
+{
+  "// why": "The pure parts of a mod, checked with strictNullChecks on, which tsconfig.json turns off for the app's own views (they assign state in init). Code that touches no Herdr API has no such excuse, and an `undefined` that was not guarded is the commonest bug there. Add a mod's core/ and flows/ here once they are annotated; nothing may leave. The mod's host.js is the one file that imports Herdr, and stays in the other passes.",
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "strictNullChecks": true, "noImplicitAny": true, "types": [] },
+  "include": ["mods/herdr-sessions/core/**/*.js", "mods/herdr-sessions/flows/**/*.js"]
+}
