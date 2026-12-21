@@ -313,6 +313,12 @@ a repository, so removing them is the owner's.
    CI. But the topic `herdr-mod` is what lists it, so **add the topic last**, when the final state
    and its recipes are in, never during the replay: half-evolved states must not be listed or
    installed.
+   - [DECISION: The repository never gets the topic `herdr-mod` or `herdr-layout`, and is never
+     submitted or registered anywhere Herdr scrapes, until the owner says they are very satisfied
+     with it. A first release, a finished README and green CI are not that signal. Every step that
+     reaches the topic, in this plan or a later one, waits for that word. (the owner, 2026-12-22:
+     "not add the tags that make herdr scrape and enroll the repo until we are very satisfied with
+     it")]
 3. **"Not tested after each PR" vs. the quality rules.** Acceptable for the replay, with two
    conditions. The squash commit still has to say what it is (see "Pull request descriptions"), and
    the final state has to pass the whole strict gate before the repo is announced. Intermediate
@@ -633,9 +639,11 @@ tags are the only thing that would have to change.
    question, not this one's.
 10. **First release.** Release PR `develop` to `main`, a tag, a GitHub Release, the version scheme
     settled (calendar like this repo's tags, or semantic). Then check by following the guide's own
-    install steps in a scratch app home (`HERDR_APP_HOME`); **then** add the topic `herdr-mod` (and
-    `herdr-layout` for the layout), watch for the listing, see whether the catalogue's "Updated"
-    date follows `main`, and consider a PR to `awesome-herdr`. Record what was learned in the skill.
+    install steps in a scratch app home (`HERDR_APP_HOME`); **then, only once the owner says they
+    are very satisfied** (the decision under "Public from the start vs. the catalogue"), add the
+    topic `herdr-mod` (and `herdr-layout` for the layout), watch for the listing, see whether the
+    catalogue's "Updated" date follows `main`, and consider a PR to `awesome-herdr`. Record what was
+    learned in the skill.
 11. **Site.** The Zensical site and its generated pages, as PRs of the new repo.
 12. **Close the loop here.** `inv herdr.install-mods` takes the tsukimori mods from the new repo at
     a pinned tag; delete the moved files and tests from this repo in their own commits; retire this
