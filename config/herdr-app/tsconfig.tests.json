@@ -12,6 +12,8 @@
     "../../tests/herdr_mods/**/*.js",
     "mods/herdr-sessions/core/**/*.js",
     "mods/herdr-sessions/shared/**/*.js",
-    "mods/herdr-sessions/flows/**/*.js"
+    "mods/herdr-sessions/flows/**/*.js",
+    "mods/session-panel/core/**/*.js",
+    "mods/session-panel/shared/**/*.js"
   ]
 }
