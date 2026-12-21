@@ -1,11 +1,11 @@
 // The command lines this mod asks the operating system to run that the session panel does not: a request
-// to herdr-core piped to `hc connect`, a folder made and files removed. The ones both mods need (a file's
+// to herdr-core piped to `hc connect`. The ones both mods need (a file's
 // size and time, a read from an offset, the process table) are in shared/os-commands.js, with the
 // rules every Windows script here follows. Each builder returns `{ command, args }` for the host's
 // `exec`; each parser reads what it printed. They are pure, so the lines are tested as strings.
 
 import { isRecord } from "../shared/json.js";
-import { osFamily, powershell, psQuote, UTF8_OUT, winPath } from "../shared/os-commands.js";
+import { osFamily, powershell, psQuote, UTF8_OUT } from "../shared/os-commands.js";
 
 /** @import { CommandLine } from "../shared/os-commands.js" */
 
@@ -74,32 +74,4 @@ export function parseRpcReplies(text, requests) {
     }
     return reply.result;
   });
-}
-
-/**
- * Creates a folder and its parents.
- * @param {string} platform
- * @param {string} dir
- * @returns {CommandLine}
- */
-export function makeDirCommand(platform, dir) {
-  if (osFamily(platform) === "windows") {
-    return powershell(`New-Item -ItemType Directory -Force -Path ${psQuote(winPath(dir))} | Out-Null`);
-  }
-  return { command: "mkdir", args: ["-p", "--", dir] };
-}
-
-/**
- * Deletes files, and says nothing about one that is already gone.
- * @param {string} platform
- * @param {readonly string[]} paths
- * @returns {CommandLine}
- */
-export function removeFilesCommand(platform, paths) {
-  if (osFamily(platform) === "windows") {
-    return powershell(
-      `Remove-Item -LiteralPath ${paths.map((p) => psQuote(winPath(p))).join(",")} -Force -ErrorAction SilentlyContinue`,
-    );
-  }
-  return { command: "rm", args: ["-f", "--", ...paths] };
 }

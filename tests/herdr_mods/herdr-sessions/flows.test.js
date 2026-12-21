@@ -136,10 +136,8 @@ test("every program the access layer starts has a deadline", async () => {
   await access.readFrom("/p", 0, 10);
   await access.processTable();
   await access.listJsonl("/d");
-  await access.makeDir("/d");
-  await access.removeFiles(["/a"]);
 
-  assert.equal(ran.length, 6);
+  assert.equal(ran.length, 4);
   assert.ok(ran.every((one) => typeof one.timeout === "number" && one.timeout > 0));
 });
 
@@ -164,14 +162,6 @@ test("a process table without a boot time is an error, and with one gives the pa
     [1, 0],
     [5, 1],
   ]);
-});
-
-test("removing no files runs nothing", async () => {
-  const { access, ran } = accessAnswering();
-
-  await access.removeFiles([]);
-
-  assert.equal(ran.length, 0);
 });
 
 test("a reply of herdr-core with an error is a host error naming the method", async () => {

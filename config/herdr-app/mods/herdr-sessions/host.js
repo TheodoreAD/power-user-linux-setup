@@ -5,10 +5,11 @@
 
 // Herdr's engine names its built-in modules without the `node:` prefix (types/gpui-kit.d.ts declares them so).
 // biome-ignore lint/style/useNodejsImportProtocol: see above
-import { exists, readdir } from "fs/promises";
+import { exists, mkdir, readdir, unlink } from "fs/promises";
 import { exec, hc, home, readTextFile, writeTextFile } from "herdr";
 // biome-ignore lint/style/useNodejsImportProtocol: see above
 import process from "process";
+import { createFileActions } from "./flows/file-actions.js";
 import { createOsActions } from "./flows/os-actions.js";
 import { HostError } from "./shared/errors.js";
 import { isRecord } from "./shared/json.js";
@@ -77,5 +78,6 @@ export function createHost(sleep) {
     exists: (path) => exists(path),
     ...createOsAccess(run, platform, hc),
     ...createOsActions(run, platform),
+    ...createFileActions({ mkdir, unlink, exists }),
   };
 }

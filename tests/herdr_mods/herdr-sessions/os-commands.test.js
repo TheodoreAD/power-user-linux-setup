@@ -5,9 +5,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   asciiJson,
-  makeDirCommand,
   parseRpcReplies,
-  removeFilesCommand,
   rpcCommand,
 } from "../../../config/herdr-app/mods/herdr-sessions/core/action-commands.js";
 import {
@@ -59,8 +57,6 @@ test("every other Windows script uses single quotes only, so the one -Command ar
     listJsonlCommand("win32", "C:/a b"),
     readFromCommand("win32", "C:/a b/c", 5, 7),
     processTableCommand("win32"),
-    makeDirCommand("win32", "C:/a b"),
-    removeFilesCommand("win32", ["C:/a b/c"]),
   ];
   for (const line of lines) assert.ok(!script(line).includes('"'), script(line));
 });
@@ -97,8 +93,6 @@ test("a path reaches a POSIX script as an argument and is never part of the scri
     for (const line of [
       readFromCommand(platform, evil, 0, 1),
       listJsonlCommand(platform, evil),
-      makeDirCommand(platform, evil),
-      removeFilesCommand(platform, [evil]),
     ]) {
       assert.ok(!(line.args[1] ?? "").includes("pwned"), JSON.stringify(line));
       assert.ok(line.args.includes(evil), JSON.stringify(line));
@@ -167,11 +161,6 @@ test("a missing reply or an error reply is an error naming the method", () => {
     () => parseRpcReplies('{"id":0,"error":{"message":"no"}}', [{ method: "terminal.read" }]),
     /terminal\.read.*no/u,
   );
-});
-
-test("a file that is already gone is not an error when removing", () => {
-  assert.deepEqual(removeFilesCommand("linux", ["/a", "/b"]), { command: "rm", args: ["-f", "--", "/a", "/b"] });
-  assert.ok(script(removeFilesCommand("win32", ["C:/a"])).includes("-ErrorAction SilentlyContinue"));
 });
 
 test("a listing by extension is the listing of transcripts with another extension in it", () => {
