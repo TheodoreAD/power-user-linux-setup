@@ -77,13 +77,13 @@ def test_namespace_publishes_repo_tasks_javascript_install():
 
 def test_import_repo_tasks_modules_returns_real_modules_when_available():
     modules = tasks._import_repo_tasks_modules()
-    assert len(modules) == 11
+    assert len(modules) == 12
     assert all(module is not None for module in modules)
 
 
 def test_import_repo_tasks_modules_degrades_to_all_none_when_missing():
     result = tasks._import_repo_tasks_modules(simulate_missing=True)
-    assert result == (None,) * 11
+    assert result == (None,) * 12
 
 
 def test_namespace_publishes_repo_tasks_doctor_as_a_dev_only_task():
@@ -92,6 +92,14 @@ def test_namespace_publishes_repo_tasks_doctor_as_a_dev_only_task():
     repo to examine, does not ship it."""
     assert "doctor" in tasks.namespace.task_names
     assert tasks.util.is_dev_only(tasks.namespace.tasks["doctor"])
+
+
+def test_namespace_publishes_repo_tasks_help_as_the_default_dev_only_task():
+    """`inv help` is what a bare `inv` prints: the daily commands, then every area. It is published at
+    the root and is the root's default, and dev-only like `doctor`, so `spowse` does not ship it."""
+    assert "help" in tasks.namespace.task_names
+    assert tasks.namespace.default == "help"
+    assert tasks.util.is_dev_only(tasks.namespace.tasks["help"])
 
 
 def test_runner_is_installed_with_report_mode_when_the_env_var_is_set(monkeypatch: pytest.MonkeyPatch):

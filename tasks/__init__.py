@@ -59,7 +59,7 @@ def _import_repo_tasks_modules(simulate_missing: bool = False):
     directly and testably instead, with no need to fake an import failure via sys.modules
     patching."""
     if simulate_missing:
-        return None, None, None, None, None, None, None, None, None, None, None
+        return None, None, None, None, None, None, None, None, None, None, None, None
     try:
         from repo_tasks import (  # noqa: PLC0415
             agents,
@@ -71,15 +71,18 @@ def _import_repo_tasks_modules(simulate_missing: bool = False):
             doctor,
             javascript,
             quality,
+            tasklist,
             testing,
             typecheck,
         )
     except ImportError:
-        return None, None, None, None, None, None, None, None, None, None, None
-    return agents, ci, configs, deps, dev_env, docs, doctor, javascript, quality, testing, typecheck
+        return None, None, None, None, None, None, None, None, None, None, None, None
+    return agents, ci, configs, deps, dev_env, docs, doctor, javascript, quality, tasklist, testing, typecheck
 
 
-agents, ci, configs, deps, dev_env, docs, doctor, javascript, quality, testing, typecheck = _import_repo_tasks_modules()
+agents, ci, configs, deps, dev_env, docs, doctor, javascript, quality, tasklist, testing, typecheck = (
+    _import_repo_tasks_modules()
+)
 
 
 def _configure_runner(ns: Collection, simulate_missing: bool = False) -> bool:
@@ -221,5 +224,13 @@ if doctor is not None:
     # plain attribute on the function, set here because the function is repo_tasks', not ours.
     namespace.add_task(doctor.doctor)
     _ = util.dev_only(doctor.doctor.body)
+if tasklist is not None:
+    # `inv help`, and what a bare `inv` runs: the daily commands first, then every area in whole
+    # sentences (`--all` for everything). It is repo_tasks' own `default=True` task, so adding it
+    # to the root here is what makes the bare command useful in a repo that builds its own
+    # Collection. Dev-only for the same reason as `doctor`: the daily commands it names are this
+    # checkout's gate, and the `spowse` shim has no checkout.
+    namespace.add_task(tasklist.show)
+    _ = util.dev_only(tasklist.show.body)
 
 _configure_runner(namespace)
