@@ -16,9 +16,9 @@
 /** @typedef {{ tab: string, cwd: string | null }} PaneInfo what the toolbar reads of a pane */
 
 /**
- * @typedef {object} OverlaySpec a popup of this mod (the ⋮ menu)
+ * @typedef {object} OverlaySpec a popup of this mod (the ⋮ menu), or a dialog when it has no place to open at
  * @property {string} mod
- * @property {"popup"} kind
+ * @property {"popup" | "dialog"} kind
  * @property {number} width
  * @property {number} height
  * @property {{ x: number, y: number }} [at] window pixels; the pointer's place when absent

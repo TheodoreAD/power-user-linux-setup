@@ -100,9 +100,12 @@ export class ToolbarView {
     const zoom = host.zoom();
     const model = toolbarModel(host, this.buttons, this.width);
     const at = menuAnchor(this.moreBounds, this.barBounds, this.settings.menuWidth * zoom);
+    // A bar's place is only measured when the pointer crosses it, so a menu opened first from the keyboard
+    // has no anchor, and a popup with none opens at the pointer, which can be anywhere. Centered, it is at
+    // least where the eye is.
     host.openOverlay({
       mod: MOD_NAME,
-      kind: "popup",
+      kind: at === undefined ? "dialog" : "popup",
       width: this.settings.menuWidth,
       height: menuHeight(model.overflow.length),
       ...(at === undefined ? {} : { at }),

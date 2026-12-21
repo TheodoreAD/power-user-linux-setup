@@ -219,6 +219,25 @@ test("a command arriving by key reaches every button, and the ⋮", async (t) =>
   assert.equal(fake.overlays.length, 1);
 });
 
+test("the ⋮ opened from the keyboard before the pointer has crossed the bar is centered, not left at the pointer", async (t) => {
+  const { fake, world } = await toolbar(t);
+  fake.sendCommand("overflow");
+  await world.settle();
+  const [opened] = fake.overlays;
+  assert.equal(opened?.kind, "dialog", "with no anchor measured, a popup would open wherever the pointer is");
+  assert.equal("at" in (opened ?? {}), false);
+});
+
+test("the ⋮ opened from the keyboard after the pointer crossed it is a popup under it", async (t) => {
+  const { fake, render, world } = await toolbar(t);
+  const more = byId(render(), "toolbar-more");
+  fire(more, "on_mouse_move", { position: at(1010), bounds: { x: 1000, y: 10, width: 26, height: 26 } }, world.cx);
+  fake.sendCommand("overflow");
+  await world.settle();
+  assert.equal(fake.overlays[0]?.kind, "popup");
+  assert.deepEqual(fake.overlays[0]?.at, { x: 786, y: 42 });
+});
+
 test("a command that fails does not end the keyboard's loop", async (t) => {
   const { fake, world } = await toolbar(t);
   fake.world.failRun = () => new TypeError("a bug in a handler");
