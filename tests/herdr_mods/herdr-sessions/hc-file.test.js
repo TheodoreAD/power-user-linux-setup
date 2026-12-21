@@ -1,5 +1,5 @@
 // What `hc file read` printed, read as the answers the transcript reader acts on. The strings are what the
-// real program printed (tests/herdr_mods/session-panel/integration.test.js checks them against it).
+// real program printed (tests/herdr_mods_integration/session-panel/integration.test.js checks them against it).
 import assert from "node:assert/strict";
 import test from "node:test";
 import { completeLines, hcFileArgs, parseHcFile } from "../../../config/herdr-app/mods/herdr-sessions/shared/hc-file.js";

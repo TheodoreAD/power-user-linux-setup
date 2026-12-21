@@ -13,6 +13,7 @@
   },
   "include": [
     "../../tests/herdr_mods/**/*.js",
+    "../../tests/herdr_mods_integration/**/*.js",
     "mods/herdr-sessions/core/**/*.js",
     "mods/herdr-sessions/shared/**/*.js",
     "mods/herdr-sessions/flows/**/*.js",

@@ -4,6 +4,8 @@
 // rest read transcripts the way the app does and ask for the answers the panel is built on.
 //
 // Skipped where `hc` is not installed (a machine without Herdr, CI): the unit tests still run there.
+// This is the integration tier (`inv javascript.test --tier integration`, `integration-dirs` in
+// repo-tasks.toml): 14 s of real processes against a suite of 3 s without them, so the gate does not run it.
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -13,7 +15,7 @@ import { callFlow } from "../../../config/herdr-app/mods/session-panel/flows/cal
 import { createStore } from "../../../config/herdr-app/mods/session-panel/flows/store.js";
 import { powershell } from "../../../config/herdr-app/mods/session-panel/shared/os-commands.js";
 import { loadSession, readAppended } from "../../../config/herdr-app/mods/session-panel/flows/transcripts.js";
-import { hcAnswer } from "../support/memory-files.js";
+import { hcAnswer } from "../../herdr_mods/support/memory-files.js";
 import { createRealHost, execute, hcAvailable } from "./support/real-host.js";
 
 const available = await hcAvailable();

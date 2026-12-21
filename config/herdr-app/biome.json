@@ -8,6 +8,7 @@
       "shared/**/*.js",
       "additions/**/*.js",
       "../../tests/herdr_mods/**/*.js",
+      "../../tests/herdr_mods_integration/**/*.js",
       "!**/node_modules",
       "!types"
     ]

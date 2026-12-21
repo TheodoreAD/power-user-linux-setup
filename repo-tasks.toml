@@ -25,3 +25,6 @@ roots = ["config/herdr-app"]
 # The Node tests of the mods, run by `javascript.test` as a step of the gate. Named, never found: the
 # folder also holds runners and support modules that are not tests.
 test-dirs = ["tests/herdr_mods"]
+# The slow tier: real processes and the real `hc`, 14 s against the unit tier's 3. `inv javascript.test
+# --tier integration` runs it, and the gate does not.
+integration-dirs = ["tests/herdr_mods_integration"]
