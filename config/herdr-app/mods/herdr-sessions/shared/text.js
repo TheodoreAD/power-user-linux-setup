@@ -111,15 +111,33 @@ export function lengthOf(text) {
 }
 
 /**
- * How many bytes the text takes as UTF-8, which is what a file offset counts.
+ * How many bytes the text takes as UTF-8, which is what a file offset counts. A lone surrogate counts
+ * as three, as an encoder writes its replacement character.
+ *
+ * Walking the text one code point at a time (`for (const point of text)`) makes a string per
+ * character, and in Herdr's engine a few million of them is past the half second after which a
+ * running script is stopped without a word (see `docs/herdr.md`, "A script that runs too long"). So
+ * the text is taken as it is, one byte a character, and only the runs of characters above ASCII,
+ * which are few in a transcript, are looked at.
  * @param {string} text
  * @returns {number}
  */
 export function utf8Length(text) {
-  let bytes = 0;
-  for (const point of text) {
-    const code = point.codePointAt(0) ?? 0;
-    bytes += code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
+  let bytes = text.length;
+  const runs = /[\u0080-\uffff]+/g;
+  for (let found = runs.exec(text); found !== null; found = runs.exec(text)) {
+    const run = found[0];
+    for (let i = 0; i < run.length; i++) {
+      const code = run.charCodeAt(i);
+      if (code < 0x800) {
+        bytes += 1; // two bytes, one counted
+      } else {
+        const next = run.charCodeAt(i + 1); // NaN past the end
+        const pair = code >= 0xd800 && code <= 0xdbff && next >= 0xdc00 && next <= 0xdfff;
+        bytes += 2; // three bytes for one character, or four for a pair of two
+        if (pair) i += 1;
+      }
+    }
   }
   return bytes;
 }
