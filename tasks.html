@@ -2789,8 +2789,24 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 <td>Interactive wizard for ~/.config/power-user-linux-setup/identity.toml: pick simple (one name/email, one projects directory</td>
 </tr>
 <tr>
+<td><code>inv javascript.audit</code></td>
+<td>Check each declared root&rsquo;s locked dependencies for known advisories and for registry signatures.</td>
+</tr>
+<tr>
+<td><code>inv javascript.coverage</code></td>
+<td>Report line, branch and function coverage of the JavaScript tests (Node&rsquo;s own, no package).</td>
+</tr>
+<tr>
 <td><code>inv javascript.install</code></td>
 <td>Install each declared root&rsquo;s tools from its <code>package-lock.json</code> into its own <code>node_modules/</code>.</td>
+</tr>
+<tr>
+<td><code>inv javascript.lock-check</code></td>
+<td>Check each declared root&rsquo;s <code>package.json</code> and <code>package-lock.json</code> agree, offline.</td>
+</tr>
+<tr>
+<td><code>inv javascript.test</code></td>
+<td>Run the JavaScript tests of one tier with <code>node --test</code>: the unit tier is a step of the gate.</td>
 </tr>
 <tr>
 <td><code>inv js.pull-types</code></td>
