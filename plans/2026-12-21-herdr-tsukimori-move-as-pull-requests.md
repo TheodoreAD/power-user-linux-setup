@@ -158,6 +158,63 @@ README next to the layout's entry; whether that counts as "prominent" is the one
 alternative, a layout that is not a copy (written from scratch against Herdr's layout schema), would
 remove the obligation; the user has not been asked.
 
+## The bundle table, draft of 2026-12-21 (to edit before any pull request exists)
+
+The 174 commits of the extraction (paths not yet renamed, authors rewritten to the login) in 32
+consecutive bundles, by topic with the time window as tie-breaker. Consecutive because a replay
+cannot reorder: a later commit builds on an earlier one. Each row becomes one pull request into
+`develop`, squash-merged, with a description sealed by the pr-scribe skill and marked as replayed
+history.
+
+| **#** | **Dates**                | **Commits** | **Merges** | **Title**                                                                                               | **First commit** |
+| ----- | ------------------------ | ----------- | ---------- | ------------------------------------------------------------------------------------------------------- | ---------------- |
+| 1     | 2026-11-27               | 3           |            | Seed Herdr's settings and install the Estro layout and its mods from reviewed commits                   | `45187df`        |
+| 2     | 2026-11-28               | 3           |            | herdr-sessions: save every two minutes, restore from the palette, and install this repo's own mods      | `c2a5ce2`        |
+| 3     | 2026-11-28 to 2026-11-30 | 5           |            | docs/herdr.md for Linux and Windows, and Restore once by itself after a boot                            | `0dbfa5a`        |
+| 4     | 2026-12-19               | 3           |            | session-panel: the mod that draws the session timeline, and a Session button in Estro                   | `0b77cff`        |
+| 5     | 2026-12-19 to 2026-12-20 | 12          |            | session-panel: a Plans tab, with Start, ready and waiting plans, and fold arrows                        | `8802fb8`        |
+| 6     | 2026-12-20               | 3           |            | Sidebar: spaces grouped into projects, panels remembered by folder, renamable project headers           | `aec3976`        |
+| 7     | 2026-12-20               | 4           |            | The forest: mononoke themes, a pixel forest, spirit maps, a font built from them, animated agent states | `c12252e`        |
+| 8     | 2026-12-20               | 5           |            | Spirit polish, token use in the timeline, and LF line endings for patched upstream mods                 | `8aab6d1`        |
+| 9     | 2026-12-20               | 3           |            | session-panel: times of day and finished plans; running a mod headless, reloading one, picturing a part | `e80cff0`        |
+| 10    | 2026-12-20               | 6           |            | session-panel: the timeline as cards with an explorer, and the seed spirit                              | `8ad7507`        |
+| 11    | 2026-12-20               | 10          |            | session-panel: shell commands as steps, subagents, a turn's reply first, long requests in place         | `5e6e422`        |
+| 12    | 2026-12-20               | 7           |            | session-panel: what a turn cost as a creature that grows, and the status line's facts                   | `a86e042`        |
+| 13    | 2026-12-20               | 3           |            | Upstream mods moved to a reviewed commit, and herdr-sessions names tabs by recent activity              | `10822bc`        |
+| 14    | 2026-12-20               | 7           |            | session-panel: header pills, headed turns, level glyphs and spacing                                     | `76c4433`        |
+| 15    | 2026-12-20               | 9           |            | session-panel: the reply flows from its prompt, a longer creature ladder, even cost steps               | `ee98bb4`        |
+| 16    | 2026-12-20               | 7           |            | Creatures redrawn larger, and nine forest animals that sleep, wake and settle                           | `2c2aa6f`        |
+| 17    | 2026-12-20               | 5           |            | Rename mononoke to tsukimori; fireflies and kodama in the forest                                        | `0ae63e3`        |
+| 18    | 2026-12-20 to 2026-12-21 | 6           |            | A JavaScript gate: Biome, JSDoc types, tsc --checkJs, installed from a lockfile                         | `ebb5d8a`        |
+| 19    | 2026-12-21               | 5           |            | Forest sprites step at 550 ms; the JavaScript gate becomes repo-tasks'                                  | `ff14532`        |
+| 20    | 2026-12-21               | 6           |            | session-panel: the shell-command core in JavaScript, held to the Python by golden files                 | `ac1ebe6`        |
+| 21    | 2026-12-21               | 9           | 1          | herdr-sessions: the JavaScript port, with no Python helper                                              | `591c84f`        |
+| 22    | 2026-12-21               | 2           |            | Shared modules: one source, a committed copy in each mod, and the gate on them                          | `db34f4e`        |
+| 23    | 2026-12-21               | 8           | 1          | tsukimori-toolbar replaces upstream Better Tabs                                                         | `dadda28`        |
+| 24    | 2026-12-21               | 7           | 1          | session-panel: the data layer in JavaScript, with no Python and no uv                                   | `c054d16`        |
+| 25    | 2026-12-21               | 6           | 1          | tsukimori-sidebar replaces upstream Better Sidebar                                                      | `41962bf`        |
+| 26    | 2026-12-21               | 8           |            | Work in slices: a transcript is parsed with a pause before any slice can pass the engine's limit        | `b21d8ad`        |
+| 27    | 2026-12-21               | 2           |            | Docs: working on the mods moves into the herdr-mods skill; dead patch history dropped                   | `a4f6e88`        |
+| 28    | 2026-12-21               | 9           |            | session-panel: reads through herdr-core with a line cursor, and the panel stays up while it re-reads    | `16d69f8`        |
+| 29    | 2026-12-21               | 2           |            | Docs: keep-cut-add decisions get a home; the plans for moving Herdr here retire                         | `9d52fd9`        |
+| 30    | 2026-12-21               | 3           |            | Tests: the architecture rules once, one view harness, and the integration tier                          | `b8f177d`        |
+| 31    | 2026-12-21               | 4           |            | No shell: the engine's own fs, a shared append reader, a namer on a line cursor                         | `e124a2b`        |
+| 32    | 2026-12-21               | 2           |            | Tests: herdr-sessions over real files, and this repo's mods checked by the real herdr-app               | `7356cce`        |
+
+- **Sizes** run from 2 to 12 commits (bundle 5, the Plans tab, is the biggest). Merge them or split
+  them by moving a start hash; nothing else changes.
+- **Four commits are merges** (bundles 21, 23, 24, 25: the feature branches of the JavaScript
+  ports). A squash replay cannot carry a merge commit, and does not need to: the branch's own
+  commits are already in the bundle, in order.
+- **The hashes belong to the scratch clone.** They are stable while only new commits are added at
+  the end, and all change at the layout rename or if the path list or the name callback changes, so
+  the bundles are anchored by title and position and the hashes are re-read then.
+- **Dates.** A squash commit gets the merge date. Each description states the original dates (a
+  range per row above), since the history of "when" is otherwise lost.
+- **Not yet decided**: whether the first bundle also carries the licence, README and CI scaffolding
+  (it should: the repository needs them before the first pull request, and they are not in the
+  extracted history), and which bundle is "the first mod". Both are for the user.
+
 ## Where this conflicts, and what is recommended
 
 1. **Default branch: not decided; the user asked for a proper think.** The user's reasoning: if
@@ -554,6 +611,7 @@ dates and sizes look the way they do.
 
 - The name and the first rules of the PR-description skill (see the package above), and where in the
   push process its optional check sits.
-- The bundle table, once the extraction exists.
+- The bundle table: drafted above; its two open points (the scaffolding in the first bundle, and
+  which is the first mod) are for the user.
 - The security audit and which scanners to run in CI (Snyk's free tier and others): its own
   research.
