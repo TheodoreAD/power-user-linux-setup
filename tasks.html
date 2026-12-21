@@ -2343,7 +2343,7 @@
   
 
 
-<h1 id="task-index">Task index</h1>
+<h1 id="task-index">Task index<a class="headerlink" href="#task-index" title="Permanent link">&para;</a></h1>
 <p>Every command this repo publishes, with what it does. <code>inv --list</code> prints the same thing on a
 machine that already has PULSE installed; this page is for the rest of the time — deciding whether
 something exists before you clone, or finding the name of the task you half-remember.</p>
@@ -2359,7 +2359,7 @@ modify anything.</p>
 <p>Not every task is meant for everyday use. The ones a normal machine actually needs are in
 <a href="index.html">index.md</a>&rsquo;s quick start and maintenance sections; the rest exist for a specific situation
 — a corporate proxy, a WSL distro, a container build, a docs edit.</p>
-<h2 id="two-entry-points-and-where-you-are-decides-which">Two entry points, and where you are decides which</h2>
+<h2 id="two-entry-points-and-where-you-are-decides-which">Two entry points, and where you are decides which<a class="headerlink" href="#two-entry-points-and-where-you-are-decides-which" title="Permanent link">&para;</a></h2>
 <p>The same tasks are reachable two ways. They are one task set, not two commands:</p>
 <table>
 <thead>
@@ -2585,8 +2585,12 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 <td>Ensure this project&rsquo;s pyproject.toml declares every quality-tooling dependency repo-tasks needs (sourced from repo-tasks&rsquo; own dependency-groups.quality</td>
 </tr>
 <tr>
+<td><code>inv configs.migrate</code></td>
+<td>Move this repo&rsquo;s ruff, dprint, Biome and pyrefly files from the old shape, where each was shipped whole and overwritten by every pull, to the layered one: the repo&rsquo;s own file extends the base in…</td>
+</tr>
+<tr>
 <td><code>inv configs.pull</code></td>
-<td>Materialize ruff.toml/pyrightconfig.json/dprint.json/pytest.ini/zizmor.yml/.editorconfig (and biome-base.json, where this repo declares a JavaScript root) from the canonical source into this repo&rsquo;s…</td>
+<td>Materialize the shipped configs from the canonical source into this repo.</td>
 </tr>
 <tr>
 <td><code>inv deploy.all</code></td>
@@ -2691,6 +2695,10 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 <tr>
 <td><code>inv docs.serve</code></td>
 <td>Serve the docs site locally with live reload (zensical serve).</td>
+</tr>
+<tr>
+<td><code>inv doctor</code></td>
+<td>Check this checkout is set up for repo-tasks, one line per question, with a fix beside each problem.</td>
 </tr>
 <tr>
 <td><code>inv fonts.check</code></td>
@@ -2873,6 +2881,10 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 <td>Fix, then every step of check, then build the docs site — the one command to run before considering a change done, with no need to know or invoke the individual tools.</td>
 </tr>
 <tr>
+<td><code>inv quality.related</code></td>
+<td>The gate with its test step narrowed to what the change can affect: every step of <code>check</code>, with <code>test.unit</code> swapped for <code>test.related</code>, not added to it, so the unit tier is paid once.</td>
+</tr>
+<tr>
 <td><code>inv quality.shell-check</code></td>
 <td>Run shellcheck against every *.sh file in the repo.</td>
 </tr>
@@ -2989,6 +3001,10 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 <td>Run everything in the integration tier that isn&rsquo;t smoke (<code>-m "not smoke"</code>) — the broad, slower half.</td>
 </tr>
 <tr>
+<td><code>inv test.related</code></td>
+<td>Run the unit tests this change makes relevant, instead of all of them.</td>
+</tr>
+<tr>
 <td><code>inv test.smoke</code></td>
 <td>Run the fast, happy-path slice of the integration tier (<code>-m smoke</code>) — enough to know the system is wired up at all.</td>
 </tr>
@@ -3088,7 +3104,7 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 </table>
 <!-- /PULSE::task-index -->
 
-<h2 id="see-also">See also</h2>
+<h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="configuration.html">How it works</a> — what <code>inv setup</code> runs, in order</li>
 <li><a href="updating.html">Updating and removing</a> — the tasks worth running after setup</li>
