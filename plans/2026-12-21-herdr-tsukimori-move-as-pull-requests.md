@@ -110,13 +110,27 @@ the same commit with and without it).
 - Every author and committer email is the GitHub noreply address.
 - **Every commit carries the real name as author and committer name** (348 identity lines), paired
   with the noreply address. The earlier finding covered the email only.
-- [NEEDS CLARIFICATION: leave the author name as it is, as "past history is not sanitised" would
-  say, or rewrite it to the GitHub login in the same extraction (a `--name-callback`, free now and
-  impossible after the first push)?]
-- [NEEDS CLARIFICATION: where do the roughly 70 SVG icons under the three mods' `icons/` come from,
-  and under what licence? Their names (`grip-vertical`, `panel-right`, `pull-request`) read like a
-  public icon set. The font `tsukimori-spirits.ttf` is built by `tasks/creature_font.py`, so it is
-  ours.]
+- [DECISION: Rewrite to the GitHub login, in the extraction (a --name-callback) and from now on
+  everywhere: the global git user.name here is the login (2026-12-21), and the win-configs README
+  bootstrap defaults to it (commit 30529b5). Published history of other repos is left as it is.
+  Re-run on a fresh clone gave 174 commits, all 348 identity lines the login with the noreply
+  address, and 0 hits for the real name. (decided 2026-12-21)]
+  - The question as it stood: leave the author name as it is, as "past history is not sanitised"
+    would say, or rewrite it to the GitHub login in the same extraction (a `--name-callback`, free
+    now and impossible after the first push)?
+- [DECISION: Ours, except one. 68 of the 69 SVGs match nothing among 22,041 third-party SVGs on this
+  machine (Remix, Material, game-icons, Godot and every installed upstream mod), and the sidebar mod
+  commit says "icons/ are original 16px strokes". The exception is layouts/estro-issues.svg with
+  layouts/estro.json: the Estro layout of munza/herdr-mods, Apache-2.0 with a NOTICE file
+  (docs/herdr.md says so). They need a THIRD-PARTY-NOTICES entry with the Apache-2.0 text, the
+  upstream NOTICE content, and a statement that estro.json was changed; or they stay out of the new
+  repo and are seeded from upstream at install. The font is built by tasks/creature_font.py and is
+  ours. Lucide, Tabler, Feather and Octicons were not among the files compared. (decided
+  2026-12-21)]
+  - The question as it stood: where do the roughly 70 SVG icons under the three mods' `icons/` come
+    from, and under what licence? Their names (`grip-vertical`, `panel-right`, `pull-request`) read
+    like a public icon set. The font `tsukimori-spirits.ttf` is built by `tasks/creature_font.py`,
+    so it is ours.
 
 ## Where this conflicts, and what is recommended
 
