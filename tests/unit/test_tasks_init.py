@@ -77,37 +77,45 @@ def test_namespace_publishes_repo_tasks_javascript_install():
 
 def test_import_repo_tasks_modules_returns_real_modules_when_available():
     modules = tasks._import_repo_tasks_modules()
-    assert len(modules) == 10
+    assert len(modules) == 11
     assert all(module is not None for module in modules)
 
 
 def test_import_repo_tasks_modules_degrades_to_all_none_when_missing():
     result = tasks._import_repo_tasks_modules(simulate_missing=True)
-    assert result == (None,) * 10
+    assert result == (None,) * 11
 
 
-def test_report_mode_configures_the_namespace_when_the_env_var_is_set(monkeypatch: pytest.MonkeyPatch):
+def test_namespace_publishes_repo_tasks_doctor_as_a_dev_only_task():
+    """`inv doctor` reports on the dev checkout (venv, lock, layered configs, runner wiring), so it is
+    published unnested beside `configure`, and marked dev-only so the `spowse` shim, which has no
+    repo to examine, does not ship it."""
+    assert "doctor" in tasks.namespace.task_names
+    assert tasks.util.is_dev_only(tasks.namespace.tasks["doctor"])
+
+
+def test_runner_is_installed_with_report_mode_when_the_env_var_is_set(monkeypatch: pytest.MonkeyPatch):
     """Exporting REPO_TASKS_RUN_REPORT is not sufficient on its own — repo_tasks swaps the runner on
     its own collection, which this repo does not use — so the wiring here is the whole mechanism, and
     its absence is silent: the gate just keeps printing stock invoke output."""
     monkeypatch.setenv("REPO_TASKS_RUN_REPORT", "1")
     collection = Collection()
-    assert tasks._configure_report_mode(collection) is True
-    assert collection.configuration()["runners"]["local"] is not None
+    assert tasks._configure_runner(collection) is True
+    assert collection.configuration()["runners"]["local"].__name__ == "ReportingLocal"
 
 
-def test_report_mode_leaves_the_namespace_alone_when_the_env_var_is_unset(monkeypatch: pytest.MonkeyPatch):
-    """Stock invoke for a human at a terminal and for CI: the departure is opt-in, and off means the
-    collection is not touched at all rather than configured with a passthrough."""
+def test_runner_is_installed_as_the_failure_note_when_the_env_var_is_unset(monkeypatch: pytest.MonkeyPatch):
+    """Stock invoke for a human at a terminal and for CI is kept, plus one closing line naming the
+    command that failed and its exit code: report mode is the opt-in, the failure line is not."""
     monkeypatch.delenv("REPO_TASKS_RUN_REPORT", raising=False)
     collection = Collection()
-    assert tasks._configure_report_mode(collection) is False
-    assert "runners" not in collection.configuration()
+    assert tasks._configure_runner(collection) is False
+    assert collection.configuration()["runners"]["local"].__name__ == "FailureNoteLocal"
 
 
-def test_report_mode_degrades_when_repo_tasks_is_missing(monkeypatch: pytest.MonkeyPatch):
+def test_runner_degrades_when_repo_tasks_is_missing(monkeypatch: pytest.MonkeyPatch):
     """bootstrap.sh's zero-install path, where the variable can be set and repo_tasks is absent."""
     monkeypatch.setenv("REPO_TASKS_RUN_REPORT", "1")
     collection = Collection()
-    assert tasks._configure_report_mode(collection, simulate_missing=True) is False
+    assert tasks._configure_runner(collection, simulate_missing=True) is False
     assert "runners" not in collection.configuration()

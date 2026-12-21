@@ -1,14 +1,16 @@
-# The type-checking profile every repo in the family inherits, shipped by `configs.pull` and byte-
-# identical in every consumer. A repo never edits this file: its own `pyrefly.toml` sits beside it,
-# says `extends = "pyrefly-base.toml"`, and carries what differs per repo (its trees, its Python
-# floor, a rule it lowers locally). See repo-tasks' contributing/type-checker-selection.md for why
-# pyrefly, and what was measured to get this shape.
+# The type-checking profile every repo in the family inherits, shipped by `configs.pull` to
+# `.repo-tasks/pyrefly-base.toml` and byte-identical in every consumer. A repo never edits this file:
+# its own `pyrefly.toml` at the root says `extends = ".repo-tasks/pyrefly-base.toml"` and carries what
+# differs per repo (its trees, its Python floor, a rule it lowers locally). See repo-tasks'
+# contributing/type-checker-selection.md for why pyrefly, and contributing/config-layering.md for why
+# this file lives in `.repo-tasks/`.
 #
-# The two files must sit in the same directory. Measured on pyrefly 1.5.3: the `[[sub-config]]` tier
-# below resolves its `matches` against the base's own folder, so a base in another directory never
-# applies it to the consumer's `tests/` and every untyped fixture becomes an error, with no message.
-# A child that declares a `[[sub-config]]` of its own replaces this file's list outright, so it must
-# restate the tests tier below.
+# Written for its own directory. Measured on pyrefly 1.5.3 (2026-12-21): the `[[sub-config]]` tier
+# below resolves its `matches` against the base's own folder, so `tests/**` written here never applies
+# to the consumer's `tests/` and every untyped fixture becomes an error, with no message; it is
+# `../tests/**` from `.repo-tasks/`. The same holds for any path key, and `project-includes` is why
+# none is here. A child that declares a `[[sub-config]]` of its own replaces this file's list
+# outright, so it must restate the tests tier below, written for the child's own directory.
 #
 # It carries no `project-includes` and no `python-version`, which differ per repo.
 
@@ -72,7 +74,7 @@ not-required-key-access = "error"
 # tests violate on purpose. Without the `no-any-return` kinds an untyped fixture parameter, which
 # pyrefly counts as `Any`, makes every fixture that returns it an error.
 [[sub-config]]
-matches = "tests/**"
+matches = "../tests/**"
 
 [sub-config.errors]
 implicit-any-parameter = "ignore"

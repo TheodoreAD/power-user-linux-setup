@@ -15,11 +15,14 @@ activation. Tests live in `tests/unit/`; there is deliberately no integration ti
 This repo lints/formats Python with [ruff](https://docs.astral.sh/ruff/) and formats
 JSON/TOML/Markdown/YAML/Dockerfile with [dprint](https://dprint.dev/), both declared in the `dev`
 dependency group. `ruff.toml`/`pyrightconfig.json`/`dprint.json`/`pytest.ini`/`.editorconfig` are
-all committed, but no longer hand-maintained here — they're pulled from
-[`repo-tasks`](https://github.com/TheodoreAD/repo-tasks)'s canonical copies (`inv configs.pull`),
-same as every other repo in the family. `inv configs.diff` checks for drift without writing
-anything; a genuine local tuning here gets promoted back into `repo-tasks`' shipped baseline via
-that repo's own `inv configs.promote` (see
+all committed. `pytest.ini`, `pyrightconfig.json` and `.editorconfig` are still pulled whole from
+[`repo-tasks`](https://github.com/TheodoreAD/repo-tasks)'s canonical copies (`inv configs.pull`).
+Ruff, dprint, pyrefly and Biome are **layered** (since repo-tasks v0.12.0): the shipped profile is
+`.repo-tasks/<tool>-base.*`, rewritten by a pull and never edited here, and the root `ruff.toml`,
+`dprint.json`, `pyrefly.toml` and `config/herdr-app/biome.json` extend it and hold only this repo's
+own choices. `inv doctor` asks each tool what it loaded, and `inv configs.migrate` moved this repo,
+once. `inv configs.diff` checks for drift without writing anything; a genuine local tuning here gets
+promoted back into `repo-tasks`' shipped baseline via that repo's own `inv configs.promote` (see
 [`contributing/repo-family-architecture.md`](contributing/repo-family-architecture.md), and
 [`contributing/quality-tooling.md`](contributing/quality-tooling.md) for why each tool is tuned the
 way it is). `dprint.json` still lists its plugins in `[packages.dprint]` in `setup.toml` too — keep
@@ -55,12 +58,12 @@ gate failure on lock drift can be re-run on its own to see what it objected to.
 **The JavaScript is in the same gate.** `config/herdr-app/` holds the Herdr mods' JavaScript, and
 `quality.fix`, `quality.check` and `quality.precommit` each run a step for it (repo-tasks'
 `quality.js-apply` and `quality.js-check`, for the root `repo-tasks.toml` declares under
-`[javascript] roots`; `biome.json` there extends the shipped `biome-base.json`). Biome formats and
-lints; `tsc --checkJs` type-checks, in two passes: `tsconfig.json` checks every file with
-`noImplicitAny` off, and `tsconfig.strict.json` lists the files whose parameters are all annotated
-(JSDoc, the JavaScript counterpart of Python's type hints) and checks those with it on. **Annotate a
-file, then add it to the strict list; nothing leaves it.** Both tools are npm packages pinned by
-`config/herdr-app/package-lock.json`, so one command installs them, and nothing is global:
+`[javascript] roots`; `biome.json` there extends the shipped `.repo-tasks/biome-base.json`). Biome
+formats and lints; `tsc --checkJs` type-checks, in two passes: `tsconfig.json` checks every file
+with `noImplicitAny` off, and `tsconfig.strict.json` lists the files whose parameters are all
+annotated (JSDoc, the JavaScript counterpart of Python's type hints) and checks those with it on.
+**Annotate a file, then add it to the strict list; nothing leaves it.** Both tools are npm packages
+pinned by `config/herdr-app/package-lock.json`, so one command installs them, and nothing is global:
 
 ```shell
 inv javascript.install   # once after cloning (and when the lockfile changes): npm ci into node_modules/

@@ -1,7 +1,7 @@
 # This repo's type-checking config. Owned by this repo: `configs.pull` never rewrites it. The shipped
-# profile it inherits is `pyrefly-base.toml`, beside it and byte-identical in every repo, so a profile
+# profile it inherits is `.repo-tasks/pyrefly-base.toml`, byte-identical in every repo, so a profile
 # change reaches this repo through a pull and a local choice stays here.
-extends = "pyrefly-base.toml"
+extends = ".repo-tasks/pyrefly-base.toml"
 
 # This repo's own trees, as top-level globs. `inv configs.check-include` reports tracked Python none
 # of them covers.

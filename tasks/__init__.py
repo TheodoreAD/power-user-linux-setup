@@ -39,6 +39,7 @@ from . import (
     system,
     tools,
     upgrade,
+    util,
     verify,
     windows,
     wsl,
@@ -58,7 +59,7 @@ def _import_repo_tasks_modules(simulate_missing: bool = False):
     directly and testably instead, with no need to fake an import failure via sys.modules
     patching."""
     if simulate_missing:
-        return None, None, None, None, None, None, None, None, None, None
+        return None, None, None, None, None, None, None, None, None, None, None
     try:
         from repo_tasks import (  # noqa: PLC0415
             agents,
@@ -67,29 +68,34 @@ def _import_repo_tasks_modules(simulate_missing: bool = False):
             deps,
             dev_env,
             docs,
+            doctor,
             javascript,
             quality,
             testing,
             typecheck,
         )
     except ImportError:
-        return None, None, None, None, None, None, None, None, None, None
-    return agents, ci, configs, deps, dev_env, docs, javascript, quality, testing, typecheck
+        return None, None, None, None, None, None, None, None, None, None, None
+    return agents, ci, configs, deps, dev_env, docs, doctor, javascript, quality, testing, typecheck
 
 
-agents, ci, configs, deps, dev_env, docs, javascript, quality, testing, typecheck = _import_repo_tasks_modules()
+agents, ci, configs, deps, dev_env, docs, doctor, javascript, quality, testing, typecheck = _import_repo_tasks_modules()
 
 
-def _configure_report_mode(ns: Collection, simulate_missing: bool = False) -> bool:
-    """Turn on repo_tasks' agent output mode — one folded line per command, output replayed whole on
-    failure, a verdict line at the end — when REPO_TASKS_RUN_REPORT is set, which
-    [packages.claude-code]'s zshenv snippet exports for agent shells and nothing else.
+def _configure_runner(ns: Collection, simulate_missing: bool = False) -> bool:
+    """Install repo_tasks' runner on this namespace, and say whether agent output mode is on.
 
-    Exporting the variable is NOT sufficient on its own, which is the whole reason this exists:
-    repo_tasks swaps the runner on its own `ns`, and this repo never uses that Collection — it builds
-    the one below. So every consumer with its own namespace repeats this line or silently stays on
-    stock invoke. Observed 2026-09-05: with the export live and this call absent, the gate printed
-    stock output and nothing anywhere said the mode was off.
+    With REPO_TASKS_RUN_REPORT set (which [packages.claude-code]'s zshenv snippet exports for agent
+    shells and nothing else) every command folds to one line, output is replayed whole on failure,
+    and a verdict line closes the run. With it unset the runner is still installed, as repo_tasks'
+    failure note: the last line of a failed `echo=True` command says which command failed and its
+    exit code, where stock invoke ends in a traceback and no verdict.
+
+    Calling it is NOT optional, which is the whole reason this exists: repo_tasks swaps the runner
+    on its own `ns`, and this repo never uses that Collection — it builds the one below. So every
+    consumer with its own namespace repeats this call or silently stays on stock invoke. Observed
+    2026-09-05: with the export live and this call absent, the gate printed stock output and
+    nothing anywhere said the mode was off. `inv doctor` now checks for exactly that.
 
     Imported here rather than in `_import_repo_tasks_modules` above so the module keeps its real
     type: that helper's Nones-or-modules return widens to Any under basedpyright, which is harmless
@@ -102,10 +108,7 @@ def _configure_report_mode(ns: Collection, simulate_missing: bool = False) -> bo
         from repo_tasks import runner  # noqa: PLC0415
     except ImportError:
         return False
-    if not runner.enabled():
-        return False
-    ns.configure({"runners": {"local": runner.ReportingLocal}})
-    return True
+    return runner.configure(ns)
 
 
 namespace = Collection(
@@ -211,4 +214,12 @@ if typecheck is not None:
     # has to be runnable on its own here too.
     _add_borrowed(typecheck)
 
-_configure_report_mode(namespace)
+if doctor is not None:
+    # `inv doctor`: what is wrong with this checkout, with the fix beside each finding. It reports on
+    # the dev checkout (the venv, the lock, the layered configs, the runner wiring above), so it is
+    # marked dev-only and stays out of the `spowse` shim, which has no repo to examine. The mark is a
+    # plain attribute on the function, set here because the function is repo_tasks', not ours.
+    namespace.add_task(doctor.doctor)
+    _ = util.dev_only(doctor.doctor.body)
+
+_configure_runner(namespace)

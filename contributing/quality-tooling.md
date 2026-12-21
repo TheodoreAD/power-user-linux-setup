@@ -34,9 +34,9 @@ change only. `dprint.json` already worked this way.
 
 ## Type checking: basedpyright, `recommended` — not `strict`
 
-**The gate runs pyrefly since 2026-12-13**, with the profile repo-tasks ships (`pyrefly-base.toml`,
-`pyrefly.toml`), because basedpyright went into maintenance mode. Why pyrefly and not ty is in
-repo-tasks'
+**The gate runs pyrefly since 2026-12-13**, with the profile repo-tasks ships
+(`.repo-tasks/pyrefly-base.toml`, `pyrefly.toml`), because basedpyright went into maintenance mode.
+Why pyrefly and not ty is in repo-tasks'
 [`contributing/type-checker-selection.md`](https://github.com/TheodoreAD/repo-tasks/blob/main/contributing/type-checker-selection.md).
 basedpyright stays installed for editors, so what follows still describes `pyrightconfig.json`.
 
