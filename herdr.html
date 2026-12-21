@@ -2989,10 +2989,10 @@ project. This is part of the <a href="#tsukimori-sidebar">Tsukimori sidebar</a>,
 upstream mod kept once, so a machine that had some keeps them.</p>
 <p>The tab bar of the Estro layout is the <a href="#tsukimori-toolbar">Tsukimori toolbar</a>, this repo&rsquo;s own mod,
 and has no tabs: the sidebar already lists every tab of every space, so a strip above the terminal
-only repeated it. Switch tabs from the sidebar. Better Tabs is no longer installed, and its three
-patches are gone; a machine that has it can delete <code>~/.config/herdr-app/mods/better-tabs</code>. A space
-is named by its folder, whole, on a muted chip in the space&rsquo;s colour. A project&rsquo;s header is a
-divider: its name between two lines, with no fill.</p>
+only repeated it. Switch tabs from the sidebar. Better Tabs is not used; a machine that still has it
+can delete <code>~/.config/herdr-app/mods/better-tabs</code>. A space is named by its folder, whole, on a muted
+chip in the space&rsquo;s colour. A project&rsquo;s header is a divider: its name between two lines, with no
+fill.</p>
 <h2 id="tsukimori-toolbar">Tsukimori toolbar</h2>
 <p>The bar above the terminal in the Estro layout (<code>config/herdr-app/mods/tsukimori-toolbar/</code>),
 replacing Better Tabs. It draws, left to right: the <strong>+</strong> (Herdr&rsquo;s new-tab menu), a gap, the panel
@@ -3034,9 +3034,9 @@ Herdr. What the tests cannot show is how it looks and feels: the width the bar e
 button (about 7 px a character plus padding, a guess), the drag, the theme.</p>
 <h2 id="tsukimori-sidebar">Tsukimori sidebar</h2>
 <p>The lists on the left of the Estro layout (<code>config/herdr-app/mods/tsukimori-sidebar/</code>), replacing
-Better Sidebar and the three patches this setup laid over it. A layout places one copy per block and
-its <code>view</code> prop says which part: <code>lists</code> (the Estro default: <strong>Spaces</strong>, <strong>Agents</strong> and <strong>Projects</strong>
-tabs), <code>spaces</code> or <code>agents</code> alone, <code>footer</code>, <code>panel-toggle</code>.</p>
+Better Sidebar. A layout places one copy per block and its <code>view</code> prop says which part: <code>lists</code> (the
+Estro default: <strong>Spaces</strong>, <strong>Agents</strong> and <strong>Projects</strong> tabs), <code>spaces</code> or <code>agents</code> alone, <code>footer</code>,
+<code>panel-toggle</code>.</p>
 <ul>
 <li><strong>Spaces</strong> lists this computer&rsquo;s spaces. A space&rsquo;s name sits on a faint wash of its colour, with
   its branch (not <code>main</code>, <code>master</code> or a repeat of the name; &ldquo;detached&rdquo; for a detached HEAD), <code>↑n ↓m</code>
@@ -3090,14 +3090,12 @@ of six hues), <code>tsukimori-sidebar.projects</code>, <code>tsukimori-sidebar.s
 <code>mod-icons</code>. The projects of the upstream mod (<code>better-sidebar.projects</code>) are read as a fallback and
 never written. Local storage (the stamps of when each tab and agent changed, which machines are
 folded, the last tab) starts fresh.</p>
-<p>What replaces which patch: <code>better-sidebar-projects.patch</code> and its two added files are the Projects
-tab and the project headers, now native; <code>better-sidebar-names.patch</code> is the name on a wash of the
-space&rsquo;s colour; <code>better-sidebar-creatures.patch</code> is the spirit as the status mark of each session (a
-tab or an agent, never of a space: a space row carries none), imported from <code>views/creature.js</code>,
-which <code>inv herdr.install-mods</code> copies from <code>shared/creature.js</code> as it does for Better Changes. Not
-built: the compact rail under 160 px, the <code>branch.&lt;name&gt;.herdr-pr</code> override, grouping agents by name
-prefix, sorting spaces by name, and a <code>combined: false</code> layout of the two lists one above the other
-(the <code>spaces</code> and <code>agents</code> views serve that).</p>
+<p>The spirit is the status mark of each session (a tab or an agent, never of a space: a space row
+carries none), imported from <code>views/creature.js</code>, which <code>inv herdr.install-mods</code> copies from
+<code>shared/creature.js</code> as it does for Better Changes. Not built: the compact rail under 160 px, the
+<code>branch.&lt;name&gt;.herdr-pr</code> override, grouping agents by name prefix, sorting spaces by name, and a
+<code>combined: false</code> layout of the two lists one above the other (the <code>spaces</code> and <code>agents</code> views serve
+that).</p>
 <p>It runs <code>git</code> (ref reads, on the space&rsquo;s own machine), <code>gh pr list</code> (read-only) and <code>hc machine</code>
 (<code>ls</code>, and <code>rm</code> and <code>add</code> for the repair you ask for), writes only Herdr&rsquo;s shared state and its own
 local storage, and runs nothing at load or while <code>herdr-app check</code> loads it. Its logic is in <code>core/</code>
@@ -3162,8 +3160,9 @@ written; <code>inv herdr.install-mods</code> copies it into each one&rsquo;s <co
 <li><strong>Colours are the built-in themes&rsquo;</strong> (<code>graphite</code>, <code>ink</code>, <code>moss</code>, <code>paper</code>), baked into the font: a
   custom theme&rsquo;s state colours don&rsquo;t reach the creatures.</li>
 <li><strong>Without the <code>tsukimori-forest</code> mod</strong> there is no font, and the marks show as missing letters.</li>
-<li><strong>To go back to the plain marks</strong>, delete the two patched mods&rsquo; folders, drop their <code>-creatures</code>
-  lines from <code>tasks/herdr.py</code>, and run <code>inv herdr.install-mods</code>.</li>
+<li><strong>To go back to the plain marks</strong>, delete the <code>better-changes</code> folder, drop its <code>-creatures</code> patch
+  from <code>tasks/herdr.py</code>, take <code>tsukimori-sidebar</code> out of <code>_CREATURE_MODS</code>, and run
+  <code>inv herdr.install-mods</code>.</li>
 </ul>
 <h2 id="working-on-this-repos-mods">Working on this repo&rsquo;s mods</h2>
 <p>How to build, test, probe and deploy these mods is the <code>herdr-mods-taudelta</code> skill in
