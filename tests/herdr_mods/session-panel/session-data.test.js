@@ -7,9 +7,10 @@ import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 import { describeFailures, runGolden } from "../golden-runner.js";
 import { coreFunctions } from "./core-functions.js";
+import { flowFunctions } from "./flow-functions.js";
 
 const GOLDEN = new URL("./golden/", import.meta.url);
-const functions = coreFunctions;
+const functions = { ...coreFunctions, ...flowFunctions };
 
 for (const file of readdirSync(GOLDEN).filter((name) => name.endsWith(".json")).sort()) {
   /** @type {{ module: string, cases: import("../golden-runner.js").GoldenCase[] }} */
