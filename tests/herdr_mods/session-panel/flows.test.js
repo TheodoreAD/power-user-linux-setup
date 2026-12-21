@@ -6,7 +6,8 @@ import test from "node:test";
 import { addReport } from "../../../config/herdr-app/mods/session-panel/core/call-details.js";
 import { createPanelService } from "../../../config/herdr-app/mods/session-panel/flows/service.js";
 import { createStore } from "../../../config/herdr-app/mods/session-panel/flows/store.js";
-import { CHUNK_BYTES, loadSession, readAppended, SLICE_MS } from "../../../config/herdr-app/mods/session-panel/flows/transcripts.js";
+import { CHUNK_BYTES, loadSession, readAppended } from "../../../config/herdr-app/mods/session-panel/flows/transcripts.js";
+import { SLICE_MS } from "../../../config/herdr-app/mods/session-panel/shared/slices.js";
 import { HostError } from "../../../config/herdr-app/mods/session-panel/shared/errors.js";
 import { CACHE, HOME, answer, createFakeHost } from "./support/fake-host.js";
 
