@@ -24,6 +24,15 @@ list, and `fetch` does not read `file://`. Herdr's own `hc file read --offset N 
 returns `{first, last, lines, text}` (total lines, and the lines from N, 8 MB at most, `--on` a
 remote machine).
 
+## Correction, same day: hc file read cannot read the big transcripts
+
+`hc file read` refuses a file over 64 MB ("is over 64 MB"). The transcripts here are 516 MB, 267 MB
+and (a subagent's) 164 MB, so step 1 below cannot rest on it alone. The options, for the user:
+`curl.exe` as the one reader (bytes, any size, `-I` for size and time, several files per launch, 17
+to 33 ms, a program every supported OS ships, one dependency), or `hc file read` up to 64 MB with
+`curl` above it (two paths and the dependency anyway). Recommended: `curl` only, one code path.
+Steps 2 to 6 are unaffected. Read this before the Design section.
+
 ## Design
 
 Today: `shared/os-commands.js` builds `sh` and PowerShell lines; `shared/os-access.js` runs them
