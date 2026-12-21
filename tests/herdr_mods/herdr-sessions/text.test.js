@@ -6,6 +6,7 @@ import {
   splitTextLinesKeepEnds,
   stripEnd,
   utf8Length,
+  utf8LengthPortable,
 } from "../../../config/herdr-app/mods/herdr-sessions/shared/text.js";
 
 /** What a file offset counts, from the encoder every runtime has. */
@@ -42,11 +43,16 @@ test("the bytes a text takes as UTF-8 are what an encoder writes, at every width
     "x\ud83d", // a high surrogate at the very end
     "\u00e9".repeat(1000) + "z".repeat(1000) + "\u20ac".repeat(1000),
   ];
-  for (const text of samples) assert.equal(utf8Length(text), encodedLength(text), JSON.stringify(text.slice(0, 20)));
+  for (const text of samples) {
+    const label = JSON.stringify(text.slice(0, 20));
+    assert.equal(utf8Length(text), encodedLength(text), label);
+    assert.equal(utf8LengthPortable(text), encodedLength(text), `portable: ${label}`);
+  }
 });
 
 test("a transcript-sized text is counted without walking it a character at a time", () => {
   // Four million characters in one string, a few of them above ASCII, as a transcript chunk is.
   const text = `${"x".repeat(4_000_000)}\u00e9\u{1f600}${"y".repeat(10)}\u20ac`;
   assert.equal(utf8Length(text), encodedLength(text));
+  assert.equal(utf8LengthPortable(text), encodedLength(text));
 });

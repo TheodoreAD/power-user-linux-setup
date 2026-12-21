@@ -114,31 +114,42 @@ export function lengthOf(text) {
  *
  * Walking the text one code point at a time (`for (const point of text)`) makes a string per
  * character, and in Herdr's engine a few million of them is past the half second after which a
- * running script is stopped without a word (see `docs/herdr.md`, "A script that runs too long"). So
- * the text is taken as it is, one byte a character, and only the runs of characters above ASCII,
- * which are few in a transcript, are looked at.
+ * running script is stopped without a word (see `docs/herdr.md`, "A script that runs too long").
+ * So the engine counts it: Herdr's has a global `Buffer` written in Rust (2 ms for two megabytes,
+ * measured in the running app, where a character-by-character count of the same text is over a
+ * second), as Node does. Where there is none, as in the QuickJS the tests run, the portable count
+ * below does the same.
  * @param {string} text
  * @returns {number}
  */
 export function utf8Length(text) {
-  let bytes = text.length;
-  const runs = /[\u0080-\uffff]+/g;
-  for (let found = runs.exec(text); found !== null; found = runs.exec(text)) {
-    const run = found[0];
-    for (let i = 0; i < run.length; i++) {
-      const code = run.charCodeAt(i);
-      if (code < 0x800) {
-        bytes += 1; // two bytes, one counted
-      } else {
-        const next = run.charCodeAt(i + 1); // NaN past the end
-        const pair = code >= 0xd800 && code <= 0xdbff && next >= 0xdc00 && next <= 0xdfff;
-        bytes += 2; // three bytes for one character, or four for a pair of two
-        if (pair) i += 1;
-      }
-    }
-  }
-  return bytes;
+  const native = /** @type {{ Buffer?: { byteLength?: (text: string, encoding: "utf8") => number } }} */ (globalThis)
+    .Buffer;
+  return typeof native?.byteLength === "function" ? native.byteLength(text, "utf8") : utf8LengthPortable(text);
 }
+
+/**
+ * `utf8Length` for an engine with no `Buffer`: the engine's own `replace`, a pass for each width,
+ * does all its work natively, and how many characters a pass removes is how many it matched. It
+ * takes about 40 ms a megabyte in QuickJS, so it is the fallback and not the way.
+ * @param {string} text
+ * @returns {number}
+ */
+export function utf8LengthPortable(text) {
+  if (!NON_ASCII.test(text)) return text.length;
+  const unpaired = text.replace(SURROGATE_PAIR, "");
+  const pairChars = text.length - unpaired.length; // two characters, four bytes: two more than counted
+  const lone = unpaired.length - unpaired.replace(SURROGATE, "").length; // three bytes: two more
+  const wide = text.length - text.replace(TWO_BYTES, "").length; // one more
+  const three = text.length - text.replace(THREE_BYTES, "").length; // two more
+  return text.length + wide + 2 * three + pairChars + 2 * lone;
+}
+
+const NON_ASCII = /[\u0080-\uffff]/;
+const TWO_BYTES = /[\u0080-\u07ff]/g;
+const THREE_BYTES = /[\u0800-\ud7ff\ue000-\uffff]/g;
+const SURROGATE_PAIR = /[\ud800-\udbff][\udc00-\udfff]/g;
+const SURROGATE = /[\ud800-\udfff]/g;
 
 /**
  * Python's `text[:limit]`: the first `limit` code points, never half of a surrogate pair.
