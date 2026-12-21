@@ -25,7 +25,7 @@
           "id": "sidebar-lists",
           "type": "block",
           "content": {
-            "mod": "better-sidebar",
+            "mod": "tsukimori-sidebar",
             "props": {
               "view": "lists"
             }
@@ -46,7 +46,7 @@
           "id": "sidebar-footer",
           "type": "block",
           "content": {
-            "mod": "better-sidebar",
+            "mod": "tsukimori-sidebar",
             "props": {
               "view": "footer"
             }
@@ -161,7 +161,7 @@
                 "px": 36
               },
               "content": {
-                "mod": "better-sidebar",
+                "mod": "tsukimori-sidebar",
                 "props": {
                   "view": "panel-toggle"
                 }

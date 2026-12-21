@@ -172,7 +172,6 @@ def test_install_mods_adds_the_later_patches_once_and_only_where_they_fit(app_ho
     patches = [patch for _mod, patch in herdr._ADDED_PATCHES]
     assert [len(context.applied(patch)) for patch in patches] == [applied] * len(patches)
     assert ("delete" in capsys.readouterr().out) is (not fits and not patched)
-    assert (app_home / "mods" / "better-sidebar" / "views" / "projects.js").is_file()
 
 
 @pytest.mark.parametrize("autocrlf", ["false", "true"])
@@ -254,3 +253,25 @@ def test_the_toolbar_is_deployed_whole_and_better_tabs_is_not_installed():
     layout = (herdr._REPO_ROOT / "config" / "herdr-app" / "layouts" / "estro.json").read_text(encoding="utf-8")
     assert '"mod": "tsukimori-toolbar"' in layout
     assert "better-tabs" not in layout
+
+
+def test_the_sidebar_is_deployed_whole_with_the_spirit_and_better_sidebar_is_not_installed():
+    """The layout's lists, footer and panel toggle are this repo's own mod, which every run deploys with
+    its icons and the shared spirit beside its views; the upstream one it replaced, and the patches and
+    added files that went with it, are gone."""
+    files = herdr.managed_files()
+    deployed = {m.path.relative_to(herdr.MODS_DIR).as_posix() for m in files if herdr.MODS_DIR in m.path.parents}
+
+    assert {
+        "tsukimori-sidebar/mod.json",
+        "tsukimori-sidebar/main.js",
+        "tsukimori-sidebar/icons/pull-request.svg",
+        "tsukimori-sidebar/views/creature.js",
+    } <= deployed
+    assert "tsukimori-sidebar" in herdr.own_mod_names()
+    assert "better-sidebar" not in herdr.mod_names()
+    assert all(mod != "better-sidebar" for mod, _patch in herdr._ADDED_PATCHES)
+    assert not (herdr._REPO_ROOT / "config" / "herdr-app" / "additions").exists()
+    layout = (herdr._REPO_ROOT / "config" / "herdr-app" / "layouts" / "estro.json").read_text(encoding="utf-8")
+    assert layout.count('"mod": "tsukimori-sidebar"') == 3
+    assert "better-sidebar" not in layout
