@@ -105,12 +105,13 @@ export async function evaluateModule(engine, source, globals = {}) {
  * @param {Engine} input.engine
  * @param {string} input.root the repository root (or a copy of the folders the tables load), absolute, `/` separators
  * @param {readonly GoldenCase[]} input.cases
+ * @param {string} [input.functionsModule] the module, under tests/herdr_mods, that exports `coreFunctions`
  * @returns {Promise<Outcome[]>}
  */
-export async function runGoldenUnderQuickJs({ engine, root, cases }) {
+export async function runGoldenUnderQuickJs({ engine, root, cases, functionsModule = "herdr-sessions/core-functions.js" }) {
   const source = `
     import { runGoldenSync } from ${JSON.stringify(`${root}/tests/herdr_mods/golden-runner.js`)};
-    import { coreFunctions } from ${JSON.stringify(`${root}/tests/herdr_mods/herdr-sessions/core-functions.js`)};
+    import { coreFunctions } from ${JSON.stringify(`${root}/tests/herdr_mods/${functionsModule}`)};
     globalThis.RESULT = JSON.stringify(runGoldenSync({ cases: JSON.parse(globalThis.CASES), functions: coreFunctions }));
   `;
   const text = await evaluateModule(engine, source, { CASES: JSON.stringify(cases) });
