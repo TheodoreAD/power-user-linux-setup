@@ -118,24 +118,3 @@ The no-shell reader (step 1 of `plans/2026-12-21-herdr-no-shell-launches.md`) is
        scanning, static analysis, supply-chain checks), and what is credible to a user who installs
        code that runs in their terminal app. Research, written up in the dev vault.
 9. [ ] Close-out: retire this plan and the ones it lands, per plan-conveyor.
-
-## Owed to the skills (found while retiring the Herdr plans, 2026-12-21)
-
-Each is a fact or pitfall that no skill or doc holds yet; put it where it belongs when the skills
-are next edited (`herdr-mods-taudelta` unless noted), then delete the line.
-
-- **`line_height`**: a bare number is a multiple of the text size, so pixel-art glyphs drew eight
-  rows low; give pixels as `"22px"` (`api-facts.md`).
-- **One flat translucent disc for a glow reads as a grey ball**: two nested rings, the inner
-  brighter, fading towards the edge (art note, `api-facts.md` or drop).
-- **A colour font (COLR), not an ordinary font tinted by `text_color`**, for pixel art on Windows:
-  ClearType puts red and blue fringes on every pixel edge. The cost is that state colours are baked
-  in for the built-in themes (`api-facts.md`; `docs/herdr.md` has it for this repo).
-- **A program that draws its own 24-bit colours ignores a theme**: Claude Code's dark theme on a
-  light Herdr theme shows pale bullets and a dark diff block.
-- **A wrapper test that runs `node --test` from pytest is replaced by repo-tasks'
-  `javascript.test`** (v0.14.0): `javascript-testing-conventions-taudelta`, "Run time", should say
-  so, and name the `[javascript] test-dirs` key.
-- **`javascript.test` names the slowest files**: the first run of it here showed
-  `integration.test.js` at 14.5 s of a 15 s suite, which is the signal to move a file into the
-  integration tier.
