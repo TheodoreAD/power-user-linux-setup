@@ -1,3 +1,6 @@
+# Replaced by core/shell-layout.js (plans/2026-12-21-herdr-helpers-javascript-port.md), which the golden
+# files in tests/herdr_mods/session-panel/golden/ hold to this file's answers. The panel runs this one until
+# session_data.py is ported; delete it in the commit that makes the panel call the JavaScript.
 """A PowerShell or bash command laid out for reading, for the session panel to draw.
 
 `layout(command, powershell)` returns a list of lines. A line of the command is
