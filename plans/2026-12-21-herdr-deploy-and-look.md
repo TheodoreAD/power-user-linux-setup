@@ -103,3 +103,68 @@ Do the pass once, report the first failing number, fix, repeat. When all 23 pass
 and `plans/2026-12-21-herdr-helpers-javascript-port.md`, set
 `plans/2026-12-21-herdr-rewrite-sidebar-and-tabs-keep-cut-add.md` to landed, and start the
 `herdr-tsukimori` repo.
+
+## Checks owed from plans retired 2026-12-21
+
+The plans for moving Herdr here, the restore fix, projects in the sidebar and the mononoke theme all
+landed in code. What none of them could show without the running app or a reboot is here, so each of
+those plans could retire. Their decisions are in `docs/herdr.md`; the keep, cut and add verdicts of
+the rewrite are in `contributing/herdr-keep-cut-add.md`.
+
+### After a Windows reboot (from the restore and projects plans)
+
+The user, 2026-12-13: "windows restarted and again claude didn't resume when herdr restarted". The
+fix (a session record counts as running only when its pid runs and its `startedAt` is since this
+boot, 60 s of slack) is in `herdr-sessions/shared/process-tree.js` and has had no reboot since.
+
+1. At the next reboot: stop the elevated server if it blocks Herdr (`hc server stop` from an
+   administrator PowerShell), open Herdr, accept Restore, and check that every session comes back in
+   its own tab with `claude --resume <its id>`, with no duplicate spaces.
+2. Check that spaces recreated by Restore come back in their **projects** and with their open panel
+   (the assignment is kept by space id, else by folder).
+3. If a session does not come back, list `~/.claude/sessions/` **before** starting any `claude`, and
+   keep the dialog's text. A dry run after any `claude` has started does not reproduce it, because
+   the first one removes the leftover records.
+
+[NEEDS CLARIFICATION: why do the spaces need recreating at all? On 2026-11-30 they survived with the
+same terminal addresses. On 2026-12-14 the elevated server was stopped with `hc server stop` before
+Herdr opened, which may be part of it.]
+
+[DEFERRED: have Restore keep what it did and why in the state folder, so a failure does not have to
+be reconstructed from timestamps.]
+
+[DEFERRED: how project headers and machine headers nest. No other machine is added on this PC, so it
+matters first on the Linux controller.]
+
+[UNVERIFIED: in the running app, folding a project header, a reboot with projects, and a remote
+machine's project headers.]
+
+[UNVERIFIED: the forest and the spirits on the light appearance and in a narrow sidebar, and the
+idle cost of the forest's redraw (about 1.8 a second, not measured). The state "needs you" and
+"done" on the creatures in the live window.]
+
+### On the Linux machine (from the move plan)
+
+The first list was written for the Python helper, which is gone: the commands it drove are palette
+entries now. What still only the Linux machine can show, nothing of it run there since the port:
+
+1. `inv herdr.install-mods` and `herdr-app status` (`errors: []`), then the Estro layout switched on
+   (the installed copy is seeded, so an old one keeps naming the old mods).
+2. **Save sessions now**, then **List saved sessions**: the number of Claude sessions listed equals
+   the panes running Claude. A miss means the process-tree walk (`/proc`) did not reach `claude`
+   from the pane's shell.
+3. **Restore sessions** on a copy of a snapshot with one space renamed `restore-test`: the space and
+   its splits appear, the Claude pane resumes its session, and after `/exit` the pane stays a shell.
+4. Resuming into a **surviving pane** without a reboot (a scratch terminal from `hc run --bg zsh`):
+   `claude --resume <id>` is typed in the session's folder, and a pane already running Claude is
+   left alone.
+5. The **real reboot**: two Claude panes in two spaces, wait for a save, reboot. The Restore dialog
+   opens by itself once, both sessions come back in their folders, and closing and reopening the
+   window does not ask again.
+6. **Better Files on Linux**: Open, Show in Finder and Open in editor on a file. The code says all
+   three fail (macOS commands on every non-Windows OS, `files/shell.js`); if so, the line in
+   `docs/herdr.md` stops saying "not yet tried", and a patch using `xdg-open` is a candidate for the
+   upstream-or-fork decision in `2026-11-27-herdr-mods-enterprise-patch-and-upstream-reports.md`.
+   [UNVERIFIED: that a recovered pane's terminal address survives a Linux reboot as herdr-core's
+   docs say ("a lost terminal gets a shell in its last folder, with the same address"). It held on
+   Windows on 2026-11-30. Linux has not been rebooted with the fix.]

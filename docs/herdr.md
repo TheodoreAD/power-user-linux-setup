@@ -312,6 +312,9 @@ fill.
 
 ## Tsukimori toolbar
 
+What the toolbar and the sidebar deliberately leave out of the upstream mods they replaced, and why,
+is in `contributing/herdr-keep-cut-add.md`.
+
 The bar above the terminal in the Estro layout (`config/herdr-app/mods/tsukimori-toolbar/`),
 replacing Better Tabs. It draws, left to right: the **+** (Herdr's new-tab menu), a gap, the panel
 buttons (Files, Changes, PRs, Issues, Session), the **⋮**, and the window's own buttons where the
