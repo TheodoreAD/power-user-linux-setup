@@ -159,6 +159,12 @@ block, no blank line inside it — git reads only that last unbroken block as tr
 - `Verified: <command or probe>` — what was run that proves the change.
 - `Not-verified: <what> (<why>)` — a part that was not proven. The risk the next session inherits.
 
+**Every trailer is one unwrapped line, however long.** A continuation line that is not indented ends
+the block, and git then parses none of the trailers above or below it, `Co-Authored-By:` included.
+Shorten the text instead, and check a commit with
+`git log -1 --format=%B | git interpret-trailers
+--parse`, which must print every one.
+
 The body still explains; a trailer is the line a query finds.
 
 **Stage each commit's paths immediately before that commit**, never ahead of time. `git commit`

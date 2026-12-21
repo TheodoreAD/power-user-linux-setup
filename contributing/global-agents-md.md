@@ -2489,6 +2489,13 @@ other than Claude Code writes its own model. **Not measured:** whether the expli
 gap; re-run the count (`git log --since=7.days --format=%b`, trailers matched per commit) after a
 week. Commits already made were not rewritten.
 
+**The same measurement found a second, silent failure.** A trailer line wrapped onto a continuation
+that is not indented ends git's trailer block, and git then parses none of the trailers in the
+message: the commit that first carried this rule wrapped its Rejected: and Not-verified: lines, and
+`git interpret-trailers --parse` printed nothing, Co-Authored-By: included. 3 of 174 commits in this
+repo that week had that shape. So the rule now says every trailer is one unwrapped line and names
+the one-command check. Nothing mechanical enforces it, for the reason above.
+
 ## About to change code, or re-decide something, whose reason you don't know
 
 Admitted 2026-11-25 with the trailers above, chosen by the user. Trailers are written for this
