@@ -1,0 +1,12 @@
+# Which of this repo's Herdr mods hold a copy of each module in this folder.
+#
+# A mod cannot import outside its own folder, so a module two mods need exists once here, the source,
+# and `inv herdr.sync-shared` writes it under `mods/<mod>/shared/` with a header saying to edit the
+# source. `tests/unit/test_herdr_shared.py` (in `inv quality.precommit`) fails on a copy that differs
+# from its source, a copy that is missing, and a module that no entry lists. See tasks/herdr_shared.py.
+
+[modules]
+# Written into three upstream mods by `inv herdr.install-mods` instead; named here so that it is not
+# mistaken for a module with no entry.
+[deployed-elsewhere]
+files = ["creature.js"]

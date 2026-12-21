@@ -26,7 +26,7 @@ from typing import cast
 from invoke import Context, task
 from invoke.exceptions import Exit
 
-from . import creature_font, deploy, herdr_preview, util
+from . import creature_font, deploy, herdr_preview, herdr_shared, util
 
 _REPO_ROOT = Path(__file__).parent.parent
 APP_HOME = Path.home() / ".config" / "herdr-app"
@@ -223,6 +223,26 @@ def render_creatures(c: Context):
 
 
 # --- working on a mod of this repo's ----------------------------------------------------------
+
+
+@task
+@util.dev_only
+def sync_shared(_c: Context):
+    """Write the copies of `config/herdr-app/shared/` that each mod of this repo's holds.
+
+    A mod cannot import outside its own folder, so code two mods need is copied into each, under
+    `mods/<mod>/shared/`, as `shared/manifest.toml` lists. Edit the source, run this, and commit
+    the copies with it: `tests/unit/test_herdr_shared.py` (part of `inv quality.precommit`) fails on
+    a copy that differs. A standalone command, never run by the gate itself.
+    """
+    try:
+        changed = herdr_shared.sync()
+    except ValueError as error:
+        raise Exit(f"[herdr] {error}") from error
+    for path in changed:
+        what = "wrote" if path.is_file() else "removed"
+        print(f"[herdr] {what} {path.relative_to(_REPO_ROOT).as_posix()}")
+    print(f"[herdr] {len(changed)} copies changed" if changed else "[herdr] every copy matches its source")
 
 
 @task(help={"mod": "a folder under config/herdr-app/mods"})
