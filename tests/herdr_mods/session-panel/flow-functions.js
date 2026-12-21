@@ -10,6 +10,7 @@ import { sessionFlow } from "../../../config/herdr-app/mods/session-panel/flows/
 import { createStore } from "../../../config/herdr-app/mods/session-panel/flows/store.js";
 import { loadSession } from "../../../config/herdr-app/mods/session-panel/flows/transcripts.js";
 import { CACHE, HOME, answer, createFakeHost } from "./support/fake-host.js";
+import { asPython, portStamp, pythonStamp } from "./support/python-shape.js";
 
 /** @import { FunctionTable } from "../golden-runner.js" */
 /** @import { FakeOptions } from "./support/fake-host.js" */
@@ -53,7 +54,7 @@ async function loads(files, steps, kept) {
       else if (how === "old-version") fs.set(path, JSON.stringify({ ...JSON.parse(fs.get(path) ?? "{}"), version: 12 }));
     } else if (step.load) {
       if (!kept) store = createStore(options);
-      states.push(copy(await loadSession(host, store, `${HOME}/${step.load}`)));
+      states.push(asPython(copy(await loadSession(host, store, `${HOME}/${step.load}`))));
     }
   }
   return states;
@@ -107,8 +108,10 @@ export const flowFunctions = {
     /** @type {Record<string, unknown>} */ env,
   ) => {
     const { host } = createFakeHost(sessionWorld(files, env));
-    const asked = request.transcript ? { ...request, transcript: `${HOME}/${request.transcript}` } : request;
-    return sessionFlow(host, createStore(), asked);
+    const known = request.known === undefined ? {} : { known: portStamp(request.known) };
+    const asked = { ...request, ...known, ...(request.transcript ? { transcript: `${HOME}/${request.transcript}` } : {}) };
+    const reply = await sessionFlow(host, createStore(), asked);
+    return typeof reply.stamp === "string" ? { ...reply, stamp: pythonStamp(reply.stamp) } : reply;
   },
 
   historyFlow: async (

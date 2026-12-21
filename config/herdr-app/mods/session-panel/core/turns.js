@@ -20,7 +20,7 @@ import { countUsage, noTokens, TOKENS } from "./usage.js";
 
 /** @import { Json, ResultSink, SessionState, Turn } from "./types.js" */
 
-export const CACHE_VERSION = 13;
+export const CACHE_VERSION = 14; // 14: a line cursor beside the byte offset, for reading through herdr-core
 export const HOUR = 3600;
 const REPLY_CHARS = 2000;
 const EARLIER_REPLIES = 20; // of a turn, newest kept, each cut shorter than the last reply
@@ -31,6 +31,8 @@ export function emptyState() {
   return {
     version: CACHE_VERSION,
     offset: 0,
+    lines: 0,
+    big: false,
     turns: [],
     tool_index: {},
     titles: {},

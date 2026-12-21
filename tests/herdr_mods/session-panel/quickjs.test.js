@@ -72,7 +72,8 @@ test("a construct only V8 has passes on Node and fails under QuickJS, in a scrat
     for (const folder of ["core", "shared"]) {
       cpSync(new URL(`${mod}/${folder}`, REPO), join(scratch, mod, folder), { recursive: true });
     }
-    for (const file of ["golden-runner.js", "package.json", "session-panel/core-functions.js"]) {
+    mkdirSync(join(scratch, "tests/herdr_mods/session-panel/support"), { recursive: true });
+    for (const file of ["golden-runner.js", "package.json", "session-panel/core-functions.js", "session-panel/support/python-shape.js"]) {
       cpSync(new URL(`tests/herdr_mods/${file}`, REPO), join(scratch, "tests/herdr_mods", file));
     }
     writeFileSync(join(scratch, "config/herdr-app/package.json"), '{ "type": "module" }');

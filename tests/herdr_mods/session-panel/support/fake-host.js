@@ -3,8 +3,8 @@
 // throws on anything else, so a flow that asks for something it should not fails loudly instead of
 // getting something plausible. It is typed as `Host`, so a change to the contract fails the type check.
 
-import { Buffer } from "node:buffer";
 import { HostError } from "../../../../config/herdr-app/mods/session-panel/shared/errors.js";
+import { memoryFileAccess } from "../../support/memory-files.js";
 
 /** @import { Host } from "../../../../config/herdr-app/mods/session-panel/flows/host-type.js" */
 /** @import { ExecResult } from "../../../../config/herdr-app/mods/session-panel/shared/os-types.js" */
@@ -21,6 +21,8 @@ export const CACHE = `${HOME}/.local/share/herdr/data/session-panel`;
  * @property {number} [now] epoch milliseconds
  * @property {number} [offsetMinutes]
  * @property {string} [platform]
+ * @property {number} [bigAt] a file larger than this many bytes is one `hc file read` refuses
+ * @property {number} [callBytes] the most text one `hc file read` returns
  * @property {(command: string, args: string[], options: { cwd?: string, timeout?: number } | undefined) => ExecResult | undefined} [run]
  *   answers a program, or returns nothing to say it cannot start
  */
@@ -43,15 +45,13 @@ export function createFakeHost(options = {}) {
   /** @type {number[]} */
   const pauses = [];
 
-  /** @param {string} path */
-  const bytes = (path) => Buffer.from(files.get(path) ?? "", "utf8");
-  /** @param {string} path */
-  const modified = (path) => (mtimes.get(path) ?? 1_766_000_000) * 1000;
-  /**
-   * @param {string} dir
-   * @returns {string[]} the paths of every file below it
-   */
-  const below = (dir) => [...files.keys()].filter((path) => path.startsWith(`${dir.replace(/\/$/u, "")}/`));
+  const access = memoryFileAccess(files, {
+    mtimes,
+    bigAt: options.bigAt,
+    callBytes: options.callBytes,
+    record: (what) => reads.push(what),
+    failure: (message) => new HostError(message),
+  });
 
   /** @type {Host["run"]} */
   const run = async (command, args, runOptions) => {
@@ -72,31 +72,11 @@ export function createFakeHost(options = {}) {
     },
     run,
     readText: async (path) => files.get(path) ?? null,
-    listDir: async (path) => [...new Set(below(path).map((file) => file.slice(path.replace(/\/$/u, "").length + 1).split("/")[0] ?? ""))].sort(),
-    exists: async (path) => files.has(path) || below(path).length > 0,
     readCache: async (name) => files.get(`${CACHE}/${name}`) ?? null,
     writeCache: async (name, text) => {
       files.set(`${CACHE}/${name}`, text);
     },
-    statFile: async (path) => (files.has(path) ? { mtimeMs: modified(path), size: bytes(path).length } : undefined),
-    readFrom: async (path, offset, count) => {
-      if (!files.has(path)) throw new HostError(`reading ${path} failed (exit 2)`);
-      reads.push(`${path} ${offset} ${count}`);
-      return bytes(path).subarray(offset, offset + count).toString("utf8");
-    },
-    listJsonl: async (dir, extension = "jsonl") => {
-      const prefix = `${dir.replace(/\/$/u, "")}/`;
-      return below(dir)
-        .filter((path) => !path.slice(prefix.length).includes("/") && path.endsWith(`.${extension}`))
-        .map((path) => ({ mtimeMs: modified(path), size: bytes(path).length, name: path.slice(prefix.length) }))
-        .sort((a, b) => b.mtimeMs - a.mtimeMs);
-    },
-    listTree: async (dir) => {
-      const prefix = `${dir.replace(/\/$/u, "")}/`;
-      return below(dir)
-        .filter((path) => path.endsWith(".jsonl"))
-        .map((path) => ({ mtimeMs: modified(path), size: bytes(path).length, name: path.slice(prefix.length) }));
-    },
+    ...access,
     processTable: async () => ({ parents: options.parents ?? new Map(), bootMs: options.bootMs ?? 0 }),
   };
   return { host, files, mtimes, reads, runs, clock, pauses };

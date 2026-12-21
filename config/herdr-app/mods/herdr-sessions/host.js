@@ -75,7 +75,7 @@ export function createHost(sleep) {
     },
     listDir: async (path) => ((await exists(path)) ? readdir(path) : []),
     exists: (path) => exists(path),
-    ...createOsAccess(run, platform),
+    ...createOsAccess(run, platform, hc),
     ...createOsActions(run, platform),
   };
 }

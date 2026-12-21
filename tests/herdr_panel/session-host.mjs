@@ -96,6 +96,22 @@ export function createHost() {
         closeSync(handle);
       }
     },
+    // What `hc file read` answers (shared/hc-file.js), for the small files of a scenario: all the lines from
+    // `fromLine` in one answer, a last line with no break given without one.
+    readLines: async (path, fromLine) => {
+      let text;
+      try {
+        text = readFileSync(path, "utf8");
+      } catch {
+        return { kind: "missing" };
+      }
+      const lines = text === "" ? [] : text.split("\n");
+      if (lines.at(-1) === "") lines.pop();
+      const total = lines.length;
+      if (fromLine > total && !(total === 0 && fromLine === 1)) return { kind: "past-end", total };
+      const given = lines.slice(fromLine - 1);
+      return { kind: "lines", first: fromLine, last: total, total, text: given.join("\n") + (text.endsWith("\n") && given.length > 0 ? "\n" : "") };
+    },
     listJsonl: async (dir, extension = "jsonl") => {
       try {
         return readdirSync(dir, { withFileTypes: true })

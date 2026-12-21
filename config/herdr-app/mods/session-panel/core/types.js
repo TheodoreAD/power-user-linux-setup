@@ -66,7 +66,10 @@
 /**
  * A subagent: how far its transcript was read and what it did.
  * @typedef {object} Agent
- * @property {number} offset
+ * @property {number} offset bytes of its transcript that are in
+ * @property {number} lines complete lines of it that are in
+ * @property {boolean} big herdr-core refused the file as too large, so it is read by byte range
+ * @property {number} quiet reads in a row that found nothing new
  * @property {Tokens} tokens
  * @property {number | null} start
  * @property {number | null} end
@@ -96,6 +99,8 @@
  * @typedef {object} SessionState
  * @property {number} version
  * @property {number} offset bytes of the transcript that are in
+ * @property {number} lines complete lines of it that are in
+ * @property {boolean} big herdr-core refused the file as too large, so it is read by byte range
  * @property {Turn[]} turns
  * @property {ToolIndex} tool_index
  * @property {Record<string, string>} titles

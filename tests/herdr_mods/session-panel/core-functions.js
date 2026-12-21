@@ -67,6 +67,7 @@ import {
 } from "../../../config/herdr-app/mods/session-panel/core/tool-calls.js";
 import { lengthOf } from "../../../config/herdr-app/mods/session-panel/shared/text.js";
 import { emptyState, feed, markResults } from "../../../config/herdr-app/mods/session-panel/core/turns.js";
+import { asPython, pythonStamp } from "./support/python-shape.js";
 import {
   addTokens,
   countUsage,
@@ -130,37 +131,38 @@ export const coreFunctions = {
   newCall,
 
   // turns
-  emptyState,
+  emptyState: () => asPython(emptyState()),
   feed: (/** @type {string[]} */ lines) => {
     const state = emptyState();
     feed(state, lines);
-    return state;
+    return asPython(state);
   },
   feedMore: (/** @type {SessionState} */ state, /** @type {string[]} */ lines) => {
     feed(state, lines);
-    return state;
+    return asPython(state);
   },
   markResults: (/** @type {SessionState} */ state, /** @type {Json} */ record) => {
     markResults(state, record);
-    return state;
+    return asPython(state);
   },
 
   // subagents
-  newAgent,
+  newAgent: () => asPython(newAgent()),
   addAgentRecord: (
     /** @type {SessionState} */ state,
     /** @type {Parameters<typeof addAgentRecord>[1]} */ seen,
     /** @type {Json} */ record,
   ) => {
     addAgentRecord(state, seen, record);
-    return [state.counted, seen];
+    return [state.counted, asPython(seen)];
   },
 
   // present
   shorten,
   present,
   tokenCounts,
-  stampOf,
+  stampOf: (/** @type {SessionState} */ state, /** @type {string} */ session, /** @type {number} */ limit) =>
+    pythonStamp(stampOf(state, session, limit)),
   changedFiles,
   shownCall,
 

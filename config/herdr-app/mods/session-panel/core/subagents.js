@@ -18,6 +18,9 @@ export const HANDBACK = "SubagentHandback";
 export function newAgent() {
   return {
     offset: 0,
+    lines: 0,
+    big: false,
+    quiet: 0,
     tokens: noTokens(),
     start: null,
     end: null,

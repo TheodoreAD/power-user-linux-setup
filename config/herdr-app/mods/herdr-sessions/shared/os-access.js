@@ -6,6 +6,7 @@
 // real command printed.
 
 import { HostError } from "./errors.js";
+import { hcFileArgs, parseHcFile } from "./hc-file.js";
 import {
   listFilesCommand,
   listTreeCommand,
@@ -18,6 +19,7 @@ import {
 } from "./os-commands.js";
 import { parseProcessTable } from "./process-tree.js";
 
+/** @import { HcFileAnswer } from "./hc-file.js" */
 /** @import { ExecResult, FileStat, ListedFile, OsHost, ProcessTable, Run } from "./os-types.js" */
 
 /** Every program started here has this long, because a call with no deadline can hold the mod forever. */
@@ -41,10 +43,20 @@ export function succeeded(result, what) {
 /**
  * @param {Run} run
  * @param {string} platform
+ * @param {(args: string[]) => Promise<ExecResult>} hc herdr-core's CLI, which the app runs for a mod
  * @returns {OsHost}
  */
-export function createOsAccess(run, platform) {
+export function createOsAccess(run, platform, hc) {
   return {
+    /**
+     * @param {string} path
+     * @param {number} fromLine from 1
+     * @returns {Promise<HcFileAnswer>}
+     */
+    async readLines(path, fromLine) {
+      return parseHcFile(await hc(hcFileArgs(path, fromLine)));
+    },
+
     /**
      * @param {string} path
      * @returns {Promise<FileStat | undefined>} undefined when the file is missing

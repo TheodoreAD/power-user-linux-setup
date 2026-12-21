@@ -6,7 +6,14 @@ import test from "node:test";
 import { addReport } from "../../../config/herdr-app/mods/session-panel/core/call-details.js";
 import { createPanelService } from "../../../config/herdr-app/mods/session-panel/flows/service.js";
 import { createStore } from "../../../config/herdr-app/mods/session-panel/flows/store.js";
-import { CHUNK_BYTES, loadSession, readAppended } from "../../../config/herdr-app/mods/session-panel/flows/transcripts.js";
+import { newAgent } from "../../../config/herdr-app/mods/session-panel/core/subagents.js";
+import {
+  CHUNK_BYTES,
+  dueForRead,
+  FINISHED_RECHECK,
+  loadSession,
+  readAppended,
+} from "../../../config/herdr-app/mods/session-panel/flows/transcripts.js";
 import { SLICE_MS } from "../../../config/herdr-app/mods/session-panel/shared/slices.js";
 import { HostError } from "../../../config/herdr-app/mods/session-panel/shared/errors.js";
 import { CACHE, HOME, answer, createFakeHost } from "./support/fake-host.js";
@@ -30,125 +37,195 @@ const prompt = (text, n) =>
 const reply = (n, id) =>
   `${JSON.stringify({ type: "assistant", timestamp: `2026-12-19T10:00:${String(n).padStart(2, "0")}.500Z`, message: { id, model: "claude-sonnet-5-5", content: [{ type: "text", text: `done ${n}` }], usage: { input_tokens: 10, output_tokens: 5 } } })}\n`;
 
-test("a poll of a transcript that has not grown reads nothing of it", async () => {
-  const fake = createFakeHost({ files: { [TRANSCRIPT]: prompt("hello", 1) + reply(2, "m1") } });
-  const store = createStore();
-  await loadSession(fake.host, store, TRANSCRIPT);
-  const before = fake.reads.length;
-  await loadSession(fake.host, store, TRANSCRIPT);
-  assert.equal(fake.reads.length, before, "no read of the transcript the second time");
-});
+/**
+ * The two ways a transcript is read, which must give the same answers: through herdr-core's own reader,
+ * and by byte range for a file it refuses. A behaviour is written once and runs for each row, the
+ * equivalent of `pytest.mark.parametrize`. `options` is for the fake host (`bigAt: 0` makes every file
+ * one `hc file read` refuses), `resumes` says what the second read of a file that grew asked for, and
+ * `cutFirstAnswer` makes the first answer end part way through a line, as a cut read does.
+ * @type {{ name: string, options: { bigAt?: number }, resumes: (bytes: number, lines: number) => string,
+ *   cutFirstAnswer: (host: import("../../../config/herdr-app/mods/session-panel/flows/host-type.js").Host, at: number) => void }[]}
+ */
+const READERS = [
+  {
+    name: "through herdr-core",
+    options: {},
+    resumes: (_bytes, lines) => `lines ${TRANSCRIPT} ${lines + 1}`,
+    cutFirstAnswer: (host, at) => {
+      const real = host.readLines;
+      let cut = true;
+      host.readLines = async (path, from) => {
+        const got = await real(path, from);
+        const now = cut;
+        cut = false;
+        return now && got.kind === "lines" ? { ...got, text: got.text.slice(0, at) } : got;
+      };
+    },
+  },
+  {
+    name: "by byte range",
+    options: { bigAt: 0 },
+    resumes: (bytes) => `bytes ${TRANSCRIPT} ${bytes} ${CHUNK_BYTES}`,
+    cutFirstAnswer: (host, at) => {
+      const real = host.readFrom;
+      let cut = true;
+      host.readFrom = async (path, offset, count) => {
+        const got = await real(path, offset, count);
+        const now = cut;
+        cut = false;
+        return now ? got.slice(0, at) : got;
+      };
+    },
+  },
+];
 
-test("a transcript that grows is read from where it ended, and a half written line waits", async () => {
-  const first = prompt("hello", 1);
-  const fake = createFakeHost({ files: { [TRANSCRIPT]: first } });
-  const store = createStore();
-  await loadSession(fake.host, store, TRANSCRIPT);
-  const half = reply(2, "m1").slice(0, 40);
-  fake.files.set(TRANSCRIPT, first + half);
-  const waiting = await loadSession(fake.host, store, TRANSCRIPT);
-  assert.equal(waiting.offset, Buffer.byteLength(first), "the offset stays at the last whole line");
-  assert.equal(waiting.turns[0]?.reply, "");
-  fake.files.set(TRANSCRIPT, first + reply(2, "m1"));
-  const done = await loadSession(fake.host, store, TRANSCRIPT);
-  assert.equal(done.turns[0]?.reply, "done 2");
-  assert.deepEqual(fake.reads.at(-1)?.split(" ").slice(1, 2), [String(Buffer.byteLength(first))]);
-});
+/**
+ * @param {string} text
+ * @param {{ bigAt?: number, callBytes?: number }} [options]
+ */
+const hostWith = (text, options = {}) => createFakeHost({ files: { [TRANSCRIPT]: text }, ...options });
 
-test("a run that starts with nothing in memory continues from what the last one wrote down", async () => {
-  const fake = createFakeHost({ files: { [TRANSCRIPT]: prompt("hello", 1) + reply(2, "m1") } });
-  await loadSession(fake.host, createStore({ persistEveryMs: 0 }), TRANSCRIPT);
-  assert.ok(fake.files.has(`${CACHE}/s1.json`));
-  const reads = fake.reads.length;
-  const state = await loadSession(fake.host, createStore(), TRANSCRIPT);
-  assert.equal(fake.reads.length, reads, "nothing of the transcript is read again");
-  assert.equal(state.turns.length, 1);
-});
+/** @returns {import("../../../config/herdr-app/mods/session-panel/flows/transcripts.js").Cursor} */
+const fromStart = () => ({ offset: 0, lines: 0, big: false });
 
-test("a changed parse is written out at most once in the time asked for", async () => {
-  const fake = createFakeHost({ files: { [TRANSCRIPT]: prompt("hello", 1) } });
-  const store = createStore({ persistEveryMs: 15_000 });
-  await loadSession(fake.host, store, TRANSCRIPT);
-  const first = fake.files.get(`${CACHE}/s1.json`);
-  fake.files.set(TRANSCRIPT, prompt("hello", 1) + reply(2, "m1"));
-  fake.clock.now += 5000;
-  await loadSession(fake.host, store, TRANSCRIPT);
-  assert.equal(fake.files.get(`${CACHE}/s1.json`), first, "five seconds on, still the first write");
-  fake.files.set(TRANSCRIPT, prompt("hello", 1) + reply(2, "m1") + prompt("again", 3));
-  fake.clock.now += 11_000;
-  await loadSession(fake.host, store, TRANSCRIPT);
-  assert.notEqual(fake.files.get(`${CACHE}/s1.json`), first);
-});
-
-test("a file read in pieces is cut at line ends, and a line longer than a piece is read whole", async () => {
-  const long = "x".repeat(CHUNK_BYTES + 100);
-  const text = `${JSON.stringify({ a: 1 })}\n${JSON.stringify({ long })}\n${JSON.stringify({ b: 2 })}\n`;
-  const fake = createFakeHost({ files: { [TRANSCRIPT]: text } });
-  /** @type {string[]} */
-  const lines = [];
-  const end = await readAppended(fake.host, TRANSCRIPT, 0, Buffer.byteLength(text), (more) => lines.push(...more));
-  assert.equal(end, Buffer.byteLength(text));
-  assert.deepEqual(lines.filter(Boolean).map((line) => Object.keys(JSON.parse(line))[0]), ["a", "long", "b"]);
-});
-
-test("a load that has a budget stops at it and the next poll goes on", async () => {
-  const body = Array.from({ length: 30 }, (_, n) => prompt(`question ${n} ${"y".repeat(300_000)}`, n % 60)).join("");
-  const fake = createFakeHost({ files: { [TRANSCRIPT]: body } });
-  const store = createStore({ loadBytes: CHUNK_BYTES });
-  const first = await loadSession(fake.host, store, TRANSCRIPT);
-  assert.ok(first.offset < Buffer.byteLength(body) && first.turns.length > 0);
-  let state = first;
-  for (let i = 0; i < 5 && state.offset < Buffer.byteLength(body); i++) state = await loadSession(fake.host, store, TRANSCRIPT);
-  assert.equal(state.offset, Buffer.byteLength(body));
-  assert.equal(state.turns.length, 30);
-});
-
-test("a long parse is cut into slices, and the script pauses before one can pass the engine's limit", async () => {
-  // Herdr's engine stops a script that runs half a second without a host call, and says nothing. A fake clock
-  // stands for the engine's speed: every piece handed to the parser costs 25 ms.
-  const pieceCostMs = 25;
-  const body = Array.from({ length: 200 }, (_, n) => prompt(`question ${n} ${"z".repeat(10_000)}`, n % 60)).join("");
-  const fake = createFakeHost({ files: { [TRANSCRIPT]: body } });
-  const started = fake.clock.now;
-  /** @type {string[]} */
-  const lines = [];
-  const end = await readAppended(fake.host, TRANSCRIPT, 0, Buffer.byteLength(body), (more) => {
-    lines.push(...more);
-    fake.clock.now += pieceCostMs;
+for (const reader of READERS) {
+  test(`a poll of a transcript that has not grown asks once at most and takes nothing, ${reader.name}`, async () => {
+    const fake = hostWith(prompt("hello", 1) + reply(2, "m1"), reader.options);
+    const store = createStore();
+    const first = await loadSession(fake.host, store, TRANSCRIPT);
+    const before = fake.reads.length;
+    const again = await loadSession(fake.host, store, TRANSCRIPT);
+    assert.ok(fake.reads.length - before <= 1, "one question to the file, or none");
+    assert.equal(again.offset, first.offset);
+    assert.equal(again.turns.length, 1);
   });
-  assert.equal(end, Buffer.byteLength(body), "all of it was read");
-  assert.equal(lines.length, 200, "no line was lost or doubled by the cutting");
-  const marks = [started, ...fake.pauses, fake.clock.now];
-  const longest = Math.max(...marks.slice(1).map((mark, i) => mark - (marks[i] ?? mark)));
-  assert.ok(fake.pauses.length >= 5, `it paused ${fake.pauses.length} times`);
-  assert.ok(longest <= SLICE_MS + pieceCostMs, `the longest stretch without a pause was ${longest} ms`);
+
+  test(`a transcript that grows is read from where it ended, and a half written line waits, ${reader.name}`, async () => {
+    const first = prompt("hello", 1);
+    const fake = hostWith(first, reader.options);
+    const store = createStore();
+    await loadSession(fake.host, store, TRANSCRIPT);
+    fake.files.set(TRANSCRIPT, first + reply(2, "m1").slice(0, 40));
+    const waiting = await loadSession(fake.host, store, TRANSCRIPT);
+    assert.equal(waiting.offset, Buffer.byteLength(first), "the cursor stays at the last whole line");
+    assert.equal(waiting.lines, 1);
+    assert.equal(waiting.turns[0]?.reply, "");
+    fake.files.set(TRANSCRIPT, first + reply(2, "m1"));
+    const done = await loadSession(fake.host, store, TRANSCRIPT);
+    assert.equal(done.turns[0]?.reply, "done 2");
+    assert.equal(done.lines, 2);
+    assert.equal(fake.reads.at(-1), reader.resumes(Buffer.byteLength(first), 1));
+  });
+
+  test(`a run that starts with nothing in memory continues from what the last one wrote down, ${reader.name}`, async () => {
+    const fake = hostWith(prompt("hello", 1) + reply(2, "m1"), reader.options);
+    await loadSession(fake.host, createStore({ persistEveryMs: 0 }), TRANSCRIPT);
+    assert.ok(fake.files.has(`${CACHE}/s1.json`));
+    const reads = fake.reads.length;
+    const state = await loadSession(fake.host, createStore(), TRANSCRIPT);
+    assert.ok(fake.reads.length - reads <= 1, "at most the one question whether it grew");
+    assert.equal(state.turns.length, 1);
+    assert.equal(state.lines, 2);
+  });
+
+  test(`a file is cut at line ends, and a line longer than a piece is read whole, ${reader.name}`, async () => {
+    const long = "x".repeat(CHUNK_BYTES + 100);
+    const text = `${JSON.stringify({ a: 1 })}\n${JSON.stringify({ long })}\n${JSON.stringify({ b: 2 })}\n`;
+    const fake = hostWith(text, reader.options);
+    const cursor = fromStart();
+    /** @type {string[]} */
+    const lines = [];
+    await readAppended(fake.host, TRANSCRIPT, cursor, (more) => lines.push(...more));
+    assert.deepEqual(cursor.offset, Buffer.byteLength(text));
+    assert.equal(cursor.lines, 3);
+    assert.deepEqual(lines.filter(Boolean).map((line) => Object.keys(JSON.parse(line))[0]), ["a", "long", "b"]);
+  });
+
+  test(`a load that has a budget stops at it and the next poll goes on, ${reader.name}`, async () => {
+    const body = Array.from({ length: 30 }, (_, n) => prompt(`question ${n} ${"y".repeat(300_000)}`, n % 60)).join("");
+    const fake = hostWith(body, reader.options);
+    const store = createStore({ loadBytes: CHUNK_BYTES });
+    let state = await loadSession(fake.host, store, TRANSCRIPT);
+    assert.ok(state.offset < Buffer.byteLength(body) && state.turns.length > 0, "the first load did not take it all");
+    for (let i = 0; i < 6 && state.offset < Buffer.byteLength(body); i++) state = await loadSession(fake.host, store, TRANSCRIPT);
+    assert.equal(state.offset, Buffer.byteLength(body));
+    assert.equal(state.turns.length, 30);
+  });
+
+  test(`a long parse is cut into slices, and the script pauses before one can pass the engine's limit, ${reader.name}`, async () => {
+    // Herdr's engine stops a script that runs half a second without a host call, and says nothing. A fake clock
+    // stands for the engine's speed: every piece handed to the parser costs 25 ms.
+    const pieceCostMs = 25;
+    const body = Array.from({ length: 200 }, (_, n) => prompt(`question ${n} ${"z".repeat(10_000)}`, n % 60)).join("");
+    const fake = hostWith(body, reader.options);
+    const started = fake.clock.now;
+    const cursor = fromStart();
+    /** @type {string[]} */
+    const lines = [];
+    await readAppended(fake.host, TRANSCRIPT, cursor, (more) => {
+      lines.push(...more);
+      fake.clock.now += pieceCostMs;
+    });
+    assert.equal(cursor.offset, Buffer.byteLength(body), "all of it was read");
+    assert.equal(lines.length, 200, "no line was lost or doubled by the cutting");
+    const marks = [started, ...fake.pauses, fake.clock.now];
+    const longest = Math.max(...marks.slice(1).map((mark, i) => mark - (marks[i] ?? mark)));
+    assert.ok(fake.pauses.length >= 5, `it paused ${fake.pauses.length} times`);
+    assert.ok(longest <= SLICE_MS + pieceCostMs, `the longest stretch without a pause was ${longest} ms`);
+  });
+
+  test(`a parse cut into pieces is the parse of the whole, and bytes are counted, not characters, ${reader.name}`, async () => {
+    const body = Array.from({ length: 120 }, (_, n) => prompt(`question ${n} ${"é".repeat(2_000)}`, n % 60)).join("");
+    const state = await loadSession(hostWith(body, reader.options).host, createStore(), TRANSCRIPT);
+    assert.equal(state.offset, Buffer.byteLength(body));
+    assert.equal(state.turns.length, 120);
+  });
+
+  test(`a transcript with fewer lines than were read was replaced, and is read again from its start, ${reader.name}`, async () => {
+    const fake = hostWith(prompt("a", 1) + prompt("b", 2) + prompt("c", 3), reader.options);
+    const store = createStore();
+    assert.equal((await loadSession(fake.host, store, TRANSCRIPT)).turns.length, 3);
+    fake.files.set(TRANSCRIPT, prompt("new", 9));
+    const state = await loadSession(fake.host, store, TRANSCRIPT);
+    assert.deepEqual([state.turns.length, state.lines], [1, 1]);
+  });
+}
+
+test("a file herdr-core reads in several calls is read to its end", async () => {
+  const body = Array.from({ length: 12 }, (_, n) => prompt(`q${n} ${"w".repeat(2_000)}`, n)).join("");
+  const fake = hostWith(body, { callBytes: 5_000 });
+  const state = await loadSession(fake.host, createStore(), TRANSCRIPT);
+  assert.equal(state.turns.length, 12);
+  assert.ok(fake.reads.filter((read) => read.startsWith("lines")).length >= 4, "one call returned a few lines only");
 });
 
-test("a parse that is cut into pieces is the parse of the whole", async () => {
-  const body = Array.from({ length: 120 }, (_, n) => prompt(`question ${n} ${"é".repeat(2_000)}`, n % 60)).join("");
-  const sliced = createFakeHost({ files: { [TRANSCRIPT]: body } });
-  const state = await loadSession(sliced.host, createStore(), TRANSCRIPT);
-  assert.equal(state.offset, Buffer.byteLength(body), "the offset counts bytes, though the text is multibyte");
-  assert.equal(state.turns.length, 120);
+test("a file that grows past what herdr-core will read goes on by byte range from exactly where it was", async () => {
+  const small = prompt("one", 1) + prompt("two", 2);
+  const fake = hostWith(small, { bigAt: Buffer.byteLength(small) + 50 });
+  const store = createStore();
+  const first = await loadSession(fake.host, store, TRANSCRIPT);
+  assert.equal(first.big, false);
+  fake.files.set(TRANSCRIPT, small + prompt("three", 3) + prompt("four", 4));
+  const state = await loadSession(fake.host, store, TRANSCRIPT);
+  assert.equal(state.big, true);
+  assert.deepEqual([state.turns.length, state.lines], [4, 4]);
+  assert.equal(state.offset, Buffer.byteLength(small + prompt("three", 3) + prompt("four", 4)));
+  assert.equal(fake.reads.at(-1)?.startsWith("bytes"), true, "the last read was by byte range");
+  fake.files.set(TRANSCRIPT, `${fake.files.get(TRANSCRIPT)}${prompt("five", 5)}`);
+  assert.equal((await loadSession(fake.host, store, TRANSCRIPT)).turns.length, 5, "and it keeps going that way");
 });
 
-test("an answer that is cut ends the pass at the last whole line it holds", async () => {
+test("an answer that is cut ends the pass at the last whole line it holds, whichever way it was read", async () => {
   const text = prompt("a", 1) + prompt("b", 2);
-  const fake = createFakeHost({ files: { [TRANSCRIPT]: text } });
-  const real = fake.host.readFrom;
-  let cut = true;
-  fake.host.readFrom = async (path, offset, count) => {
-    const got = await real(path, offset, count);
-    const shown = cut ? got.slice(0, prompt("a", 1).length + 20) : got;
-    cut = false;
-    return shown;
-  };
-  const state = await loadSession(fake.host, createStore({ loadBytes: 1 }), TRANSCRIPT);
-  assert.equal(state.turns.length, 1, "the half line is not read");
-  assert.equal(state.offset, Buffer.byteLength(prompt("a", 1)));
-  assert.equal((await loadSession(fake.host, createStore(), TRANSCRIPT)).turns.length, 2, "the next pass goes on from there");
+  for (const reader of READERS) {
+    const fake = hostWith(text, reader.options);
+    reader.cutFirstAnswer(fake.host, prompt("a", 1).length + 20);
+    const state = await loadSession(fake.host, createStore({ loadBytes: 1 }), TRANSCRIPT);
+    assert.equal(state.turns.length, 1, `${reader.name}: the half line is not read`);
+    assert.equal(state.offset, Buffer.byteLength(prompt("a", 1)));
+    assert.equal((await loadSession(fake.host, createStore(), TRANSCRIPT)).turns.length, 2, `${reader.name}: the next pass goes on from there`);
+  }
 });
-
 test("a transcript that is gone is an error the service names, and drops what it kept", async () => {
   const fake = createFakeHost({ files: { [TRANSCRIPT]: prompt("a", 1) } });
   const service = createPanelService(fake.host);
@@ -313,11 +390,28 @@ test("history lists a folder's sessions newest first with whether one runs", asy
 
 test("a host that fails is an error the service reports, never a rejection", async () => {
   const fake = createFakeHost({ files: { [TRANSCRIPT]: prompt("go", 1) } });
-  fake.host.statFile = async () => {
-    throw new HostError("stat: cannot start");
+  fake.host.readLines = async () => {
+    throw new HostError("hc: cannot start");
   };
-  assert.deepEqual(await createPanelService(fake.host).session({ id: "s1" }), { error: "stat: cannot start" });
+  assert.deepEqual(await createPanelService(fake.host).session({ id: "s1" }), { error: "hc: cannot start" });
 });
+
+/** @param {Partial<import("../../../config/herdr-app/mods/session-panel/core/types.js").Agent>} changes */
+const agentWith = (changes) => ({ ...newAgent(), call: "t1", lines: 5, ...changes });
+
+for (const { name, agent, running, poll, due } of [
+  { name: "one never read", agent: agentWith({ call: null, lines: 0 }), running: false, poll: 3, due: true },
+  { name: "one that is running, every poll", agent: agentWith({ ended: false }), running: true, poll: 3, due: true },
+  { name: "one that ended, not on an ordinary poll", agent: agentWith({ ended: true }), running: false, poll: 3, due: false },
+  { name: "one that ended, again every twentieth poll", agent: agentWith({ ended: true }), running: false, poll: FINISHED_RECHECK * 2, due: true },
+  { name: "one that changed lately, every poll", agent: agentWith({ quiet: 2 }), running: false, poll: 3, due: true },
+  { name: "one that has not changed for a while, not on an ordinary poll", agent: agentWith({ quiet: 3 }), running: false, poll: 3, due: false },
+  { name: "one that has not changed for a while, now and then", agent: agentWith({ quiet: 9 }), running: false, poll: 16, due: true },
+]) {
+  test(`a subagent's file is asked about only when it is due: ${name}`, () => {
+    assert.equal(dueForRead(agent, running, poll), due);
+  });
+}
 
 test("addReport marks a background subagent still at work as not done", () => {
   /** @type {Record<string, unknown>} */

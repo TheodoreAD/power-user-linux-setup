@@ -21,6 +21,8 @@ const KEPT_SESSIONS = 8;
  * @property {Map<string, { at: number, value: unknown }>} memo answers that stay good for a while
  * @property {number} persistEveryMs
  * @property {number} loadBytes
+ * @property {number} polls how many sessions' loads this run has made, which paces the looks at
+ *   subagents that are done or quiet
  */
 
 /**
@@ -36,6 +38,7 @@ export function createStore(options = {}) {
     memo: new Map(),
     persistEveryMs: options.persistEveryMs ?? PERSIST_MS,
     loadBytes: options.loadBytes ?? LOAD_BYTES,
+    polls: 0,
   };
 }
 

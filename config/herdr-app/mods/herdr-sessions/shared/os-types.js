@@ -4,6 +4,8 @@
 // system can say of a file or of the machine's processes. Types and nothing else; each mod's own
 // flows/host-type.js adds what only it asks of Herdr.
 
+/** @import { HcFileAnswer } from "./hc-file.js" */
+
 /**
  * @typedef {object} ExecResult
  * @property {number} code
@@ -41,6 +43,10 @@
  * @property {(path: string) => Promise<FileStat | undefined>} statFile undefined when the file is missing
  * @property {(path: string, offset: number, count: number) => Promise<string>} readFrom
  *   at most `count` bytes from byte `offset`, as text
+ * @property {(path: string, fromLine: number) => Promise<HcFileAnswer>} readLines herdr-core's own reader:
+ *   the file's line count and the text from line `fromLine` (from 1), with no program of ours launched
+ *   (`hc file read`, see hc-file.js). It refuses a file over 64 MB (`too-big`), which then goes through
+ *   `readFrom`.
  * @property {(dir: string, extension?: string) => Promise<ListedFile[]>} listJsonl the `*.jsonl` files (or those
  *   with another extension, given without the dot) directly in a folder, newest first; none when it is absent
  * @property {(dir: string) => Promise<ListedFile[]>} listTree every `*.jsonl` anywhere below a folder, by its

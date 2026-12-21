@@ -6,7 +6,7 @@ import { addReport, readCalls, reportOf } from "../core/call-details.js";
 import { pyStr } from "../core/python.js";
 import { agentMeta } from "../core/subagents.js";
 import { transcriptOf } from "./sessions.js";
-import { readAppended, subagentFiles } from "./transcripts.js";
+import { readAppended, subagentFiles, TranscriptGone } from "./transcripts.js";
 
 /** @import { Json } from "../core/types.js" */
 /** @import { Host } from "./host-type.js" */
@@ -20,8 +20,11 @@ import { readAppended, subagentFiles } from "./transcripts.js";
  * @returns {Promise<void>}
  */
 async function eachLine(host, path, onLines) {
-  const stat = await host.statFile(path);
-  if (stat !== undefined) await readAppended(host, path, 0, stat.size, onLines);
+  try {
+    await readAppended(host, path, { offset: 0, lines: 0, big: false }, onLines);
+  } catch (error) {
+    if (!(error instanceof TranscriptGone)) throw error; // a file that is not there has no lines
+  }
 }
 
 /**

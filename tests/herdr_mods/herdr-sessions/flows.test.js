@@ -126,7 +126,7 @@ function accessAnswering(answer = {}) {
     ran.push({ command, args, timeout: options?.timeout });
     return { code: answer.code ?? 0, stdout: answer.stdout ?? "", stderr: answer.stderr ?? "" };
   };
-  return { access: { ...createOsAccess(run, "linux"), ...createOsActions(run, "linux") }, ran };
+  return { access: { ...createOsAccess(run, "linux", async () => { throw new Error("unscripted hc"); }), ...createOsActions(run, "linux") }, ran };
 }
 
 test("every program the access layer starts has a deadline", async () => {

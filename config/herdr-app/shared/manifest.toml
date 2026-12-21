@@ -11,6 +11,9 @@ mods = ["herdr-sessions", "session-panel"]
 [modules."errors.js"]
 mods = ["herdr-sessions", "session-panel"]
 
+[modules."hc-file.js"]
+mods = ["herdr-sessions", "session-panel"]
+
 [modules."iso-time.js"]
 mods = ["herdr-sessions", "session-panel"]
 
