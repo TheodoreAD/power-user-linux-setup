@@ -1024,6 +1024,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#tsukimori-sidebar" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Tsukimori sidebar
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#tsukimori-forest" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2509,6 +2520,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#tsukimori-sidebar" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Tsukimori sidebar
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#tsukimori-forest" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2963,16 +2985,14 @@ Projects tab. Removing a project closes nothing: its spaces go back to Main. Wit
 own, the sidebar looks as it did.</p>
 <p>A space stays in its project across a reboot: the choice is kept by space and by folder, because
 Restore recreates a lost space under a new id. A new space opened in that folder joins the same
-project. The narrow sidebar rail shows no headers.</p>
-<p>This is Better Sidebar plus a patch (<code>config/herdr-app/patches/better-sidebar-projects.patch</code>) and
-two files of this repo&rsquo;s (<code>config/herdr-app/additions/better-sidebar/</code>). <code>inv herdr.install-mods</code>
-adds the patch to a sidebar that lacks it, installed earlier or not, and leaves one it does not fit.</p>
+project. This is part of the <a href="#tsukimori-sidebar">Tsukimori sidebar</a>, which reads the projects the
+upstream mod kept once, so a machine that had some keeps them.</p>
 <p>The tab bar of the Estro layout is the <a href="#tsukimori-toolbar">Tsukimori toolbar</a>, this repo&rsquo;s own mod,
 and has no tabs: the sidebar already lists every tab of every space, so a strip above the terminal
 only repeated it. Switch tabs from the sidebar. Better Tabs is no longer installed, and its three
 patches are gone; a machine that has it can delete <code>~/.config/herdr-app/mods/better-tabs</code>. A space
-is named by its folder, whole, on a muted chip in the space&rsquo;s colour, where Better Sidebar draws a
-square with the initial. A project&rsquo;s header is a divider: its name between two lines, with no fill.</p>
+is named by its folder, whole, on a muted chip in the space&rsquo;s colour. A project&rsquo;s header is a
+divider: its name between two lines, with no fill.</p>
 <h2 id="tsukimori-toolbar">Tsukimori toolbar<a class="headerlink" href="#tsukimori-toolbar" title="Permanent link">&para;</a></h2>
 <p>The bar above the terminal in the Estro layout (<code>config/herdr-app/mods/tsukimori-toolbar/</code>),
 replacing Better Tabs. It draws, left to right: the <strong>+</strong> (Herdr&rsquo;s new-tab menu), a gap, the panel
@@ -3012,6 +3032,77 @@ state and its own local storage. Its logic is in <code>core/</code> (pure, teste
 QuickJS-ng) and <code>flows/</code> (tested against a fake host); <code>host.js</code> is the only file that imports
 Herdr. What the tests cannot show is how it looks and feels: the width the bar estimates for a
 button (about 7 px a character plus padding, a guess), the drag, the theme.</p>
+<h2 id="tsukimori-sidebar">Tsukimori sidebar<a class="headerlink" href="#tsukimori-sidebar" title="Permanent link">&para;</a></h2>
+<p>The lists on the left of the Estro layout (<code>config/herdr-app/mods/tsukimori-sidebar/</code>), replacing
+Better Sidebar and the three patches this setup laid over it. A layout places one copy per block and
+its <code>view</code> prop says which part: <code>lists</code> (the Estro default: <strong>Spaces</strong>, <strong>Agents</strong> and <strong>Projects</strong>
+tabs), <code>spaces</code> or <code>agents</code> alone, <code>footer</code>, <code>panel-toggle</code>.</p>
+<ul>
+<li><strong>Spaces</strong> lists this computer&rsquo;s spaces. A space&rsquo;s name sits on a faint wash of its colour, with
+  its branch (not <code>main</code>, <code>master</code> or a repeat of the name; &ldquo;detached&rdquo; for a detached HEAD), <code>↑n ↓m</code>
+  from its upstream, and its PR. A worktree hangs under the open main space of its repository. Under
+  each space its tabs hang as a tree: a tab with an agent is that agent&rsquo;s row (sub-agents beneath),
+  any other tab a row of its own with its program&rsquo;s icon, a tab put away shows nothing. Pinned
+  agents sit in a group above every space. The buttons beside the tabs choose <strong>Manual</strong> (Herdr&rsquo;s
+  order, the one dragging changes) or <strong>Recent</strong> (where something last changed state, a main space
+  and its worktrees moving together), and open a new space. Drag a space onto another row to move it
+  and its worktrees there (Herdr&rsquo;s own order is moved to match, so the number keys pick what the
+  list shows), or onto a project&rsquo;s header. The list scrolls the shown space into view when something
+  else shows it, not after a click in the list.</li>
+<li><strong>Agents</strong> are gathered by the grouping buttons: <strong>priority</strong> (needs you, done, working, idle),
+  <strong>space</strong>, <strong>main space</strong> (a worktree&rsquo;s agents with its main checkout&rsquo;s) or <strong>project</strong>. A row is
+  the tab&rsquo;s name (or, by the <code>agentName</code> setting, the terminal&rsquo;s live title), how long ago the agent
+  changed state, a pin, and the live sub-agents beneath it. A sub-agent that is kept shows once,
+  under its parent. The order the rows are drawn in is the order next-agent follows.</li>
+<li><strong>Pull requests.</strong> Once a minute per checkout (and at once when its branch changes) <code>gh</code> is asked
+  for the PRs whose head is the branch, through every remote of the repository, so a fork&rsquo;s PR
+  appears and a stranger&rsquo;s fork of the same branch name does not. A branch with open PRs shows all
+  of them (the newest, then <code>+N</code> with the others in the tooltip); one with none shows the latest
+  closed or merged. The icon and colour are the state (open, draft, merged, closed, conflicts,
+  checks failed, changes requested, ready to merge); hold Cmd or Ctrl and click the number to open
+  it. Without <code>gh</code>, or with <code>gh</code> signed out, one notice at the top says so (with <code>gh auth login</code> to
+  copy), and no row says anything; any other failure keeps the last answer for that branch and says
+  &ldquo;PR may be stale&rdquo;, or &ldquo;PR unavailable&rdquo; when there was none. Only github.com remotes are asked; a
+  GitLab remote is recognised, and its adapter is the one place a second forge would go
+  (<code>flows/forge.js</code>).</li>
+<li><strong>Other machines</strong> get a header (state, a ⚠ when its agents stop at logout, &ldquo;rebuilt · Connect&rdquo; to
+  replace the profile of a machine whose core was rebuilt, the login command to copy) and fold. A
+  machine whose layout is still loading shows &ldquo;Loading…&rdquo;, and one whose layout cannot be read shows
+  &ldquo;Unavailable&rdquo; rather than offering a new space there, which would fail.</li>
+<li><strong>Footer</strong> has Settings, with a dot while an update is waiting for a restart, and Add machine.
+  <strong>Panel toggle</strong> hides and shows the right panel (<code>props.target</code>, <code>panel</code> by default), and so does
+  the command <code>tsukimori-sidebar.toggle-panel</code>, which the mod&rsquo;s <code>keys.json</code> binds to
+  Cmd/Ctrl+Shift+B as Better Sidebar&rsquo;s did.</li>
+</ul>
+<p>Settings are in the repo&rsquo;s <code>mods/tsukimori-sidebar/mod.json</code> under <code>settings</code> (schema:
+<code>mod.schema.json</code>; the installer copies the file over the installed one):</p>
+<ul>
+<li><code>pullRequests</code> (default <code>true</code>): <code>false</code> never runs <code>gh</code>.</li>
+<li><code>agentName</code> (<code>"tab"</code> or <code>"title"</code>): what an agent&rsquo;s row is called.</li>
+<li><code>git.retryAfter</code> (default <code>"15s"</code>): how long a checkout that could change quietly waits before git
+  is asked again while the window is in front.</li>
+<li><code>sort.spaces</code> (<code>"manual"</code>, <code>"recent"</code>) and <code>sort.agents</code> (<code>"priority"</code>, <code>"space"</code>, <code>"main-space"</code>,
+  <code>"project"</code>): where the lists start. The choice made in the list&rsquo;s own buttons wins once made.</li>
+</ul>
+<p>Shared state: it writes <code>space.colors</code> (Herdr&rsquo;s own menus read it; every space gets the least used
+of six hues), <code>tsukimori-sidebar.projects</code>, <code>tsukimori-sidebar.spaces-sort</code>,
+<code>tsukimori-sidebar.agents-sort</code> and <code>tsukimori-sidebar.space-parents</code>, and reads <code>pane-heads</code> and
+<code>mod-icons</code>. The projects of the upstream mod (<code>better-sidebar.projects</code>) are read as a fallback and
+never written. Local storage (the stamps of when each tab and agent changed, which machines are
+folded, the last tab) starts fresh.</p>
+<p>What replaces which patch: <code>better-sidebar-projects.patch</code> and its two added files are the Projects
+tab and the project headers, now native; <code>better-sidebar-names.patch</code> is the name on a wash of the
+space&rsquo;s colour; <code>better-sidebar-creatures.patch</code> is the spirit as the status mark, imported from
+<code>views/creature.js</code>, which <code>inv herdr.install-mods</code> copies from <code>shared/creature.js</code> as it does for
+Better Changes. Not built: the compact rail under 160 px, the <code>branch.&lt;name&gt;.herdr-pr</code> override,
+grouping agents by name prefix, sorting spaces by name, and a <code>combined: false</code> layout of the two
+lists one above the other (the <code>spaces</code> and <code>agents</code> views serve that).</p>
+<p>It runs <code>git</code> (ref reads, on the space&rsquo;s own machine), <code>gh pr list</code> (read-only) and <code>hc machine</code>
+(<code>ls</code>, and <code>rm</code> and <code>add</code> for the repair you ask for), writes only Herdr&rsquo;s shared state and its own
+local storage, and runs nothing at load or while <code>herdr-app check</code> loads it. Its logic is in <code>core/</code>
+(pure, tested on Node, QuickJS and QuickJS-ng) and <code>flows/</code> (against a fake host); <code>host.js</code> is the
+only file that imports Herdr. What the tests cannot show is how it looks and feels: rows lining up,
+the tree lines meeting, the drag, the spirits&rsquo; size next to the text.</p>
 <h2 id="tsukimori-forest">Tsukimori forest<a class="headerlink" href="#tsukimori-forest" title="Permanent link">&para;</a></h2>
 <p>A small pixel-art forest at the foot of the Estro sidebar: trees, moss, pools of a stream and
 fireflies, on whatever colour the theme gives the sidebar, with a second, paler set for light mode.
@@ -3059,8 +3150,9 @@ moves:</p>
 <p>The pictures are 13 × 13 maps in <code>config/herdr-app/creatures.txt</code>. <code>inv herdr.render-creatures</code>
 turns them into a colour font, committed under the <code>tsukimori-forest</code> mod, which Herdr animates
 natively: no timer and no script runs per frame. <code>config/herdr-app/shared/creature.js</code> picks the
-letters, and one patch each swaps it into Better Sidebar and Better Changes
-(<code>config/herdr-app/patches/*-creatures.patch</code>).</p>
+letters. A patch swaps it into Better Changes
+(<code>config/herdr-app/patches/better-changes-creatures.patch</code>), and the Tsukimori sidebar imports it as
+written; <code>inv herdr.install-mods</code> copies it into each one&rsquo;s <code>views/</code> folder.</p>
 <ul>
 <li><strong>Restart Herdr after the font changes.</strong> It loads each font file once.</li>
 <li><strong>A letter&rsquo;s stated left bearing is where its outline starts</strong>, or a renderer slides it there:
@@ -3095,8 +3187,7 @@ or <code>tsukimori-forest.shake</code> does what a click would.</p>
 by <code>inv quality.check</code>): Biome, and <code>tsc --checkJs</code> against copies of Herdr&rsquo;s own type files. Types
 are JSDoc comments, so the files stay plain JavaScript that Herdr loads as they are, with no build
 step. Every mod of this repo&rsquo;s and <code>shared/</code> are fully annotated and held to <code>noImplicitAny</code>
-(<code>config/herdr-app/tsconfig.strict.json</code>). <code>additions/</code> is checked by Biome only: it imports files
-that exist only inside the upstream mods, so it needs them vendored first. See
+(<code>config/herdr-app/tsconfig.strict.json</code>). See
 <a href="https://github.com/TheodoreAD/power-user-linux-setup/blob/master/CONTRIBUTING.md">CONTRIBUTING.md</a>
 for the tasks.</p>
 <h2 id="themes">Themes<a class="headerlink" href="#themes" title="Permanent link">&para;</a></h2>
@@ -3138,9 +3229,9 @@ updated on every run. The layout is seeded: a machine that has it keeps its copy
 </thead>
 <tbody>
 <tr>
-<td><strong>better-sidebar</strong></td>
-<td>Spaces with branch, PR status icon and number, nested worktrees</td>
-<td>Safe. Runs <code>git</code>/<code>gh</code> read-only, at most once a minute per checkout. github.com remotes only</td>
+<td><strong>tsukimori-sidebar</strong></td>
+<td>Spaces with branch, PR badge, worktrees, projects; agents; footer; panel toggle</td>
+<td>This repo&rsquo;s own, JavaScript. Runs <code>git</code> and <code>gh pr list</code> read-only, at most once a minute per checkout, and <code>hc machine</code> (its repair removes and re-adds a machine only when asked). github.com remotes only</td>
 </tr>
 <tr>
 <td><strong>tsukimori-toolbar</strong></td>
@@ -3184,10 +3275,9 @@ updated on every run. The layout is seeded: a machine that has it keeps its copy
 </tr>
 </tbody>
 </table>
-<p>The shortcuts Better Sidebar, Better Files and Better Config offer in <code>keys.json</code> are not merged on
-purpose: once <code>keys.json</code> is edited, Herdr treats the whole file as yours and stops adding new
-default shortcuts on updates. Everything works from the toolbar. <code>Ctrl+Shift+L</code> switches back to the
-<code>main</code> layout.</p>
+<p>The shortcuts Better Files and Better Config offer in <code>keys.json</code> are not merged on purpose: once
+<code>keys.json</code> is edited, Herdr treats the whole file as yours and stops adding new default shortcuts
+on updates. Everything works from the toolbar. <code>Ctrl+Shift+L</code> switches back to the <code>main</code> layout.</p>
 <h3 id="one-local-edit-made-on-a-fresh-copy-only">One local edit, made on a fresh copy only<a class="headerlink" href="#one-local-edit-made-on-a-fresh-copy-only" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Better Changes shows 100 files</strong>, not 1000. The panel draws every row at once and Herdr cuts off
@@ -3206,8 +3296,8 @@ default shortcuts on updates. Everything works from the toolbar. <code>Ctrl+Shif
 <li><strong>jankeesvw issues: remote images don&rsquo;t load on Windows.</strong> The mod expects
   <code>C:/Program Files/Git/bin/sh.exe</code>, which scoop&rsquo;s git doesn&rsquo;t have. Left as is: loading them would
   act as a tracking pixel.</li>
-<li><strong>GitHub Enterprise isn&rsquo;t supported</strong> by Better Sidebar: <code>git/pr-status.js</code> only accepts
-  <code>github.com</code> remotes, so <code>GH_HOST</code> doesn&rsquo;t help.</li>
+<li><strong>GitHub Enterprise isn&rsquo;t supported</strong> by the Tsukimori sidebar&rsquo;s PR badge: only <code>github.com</code>
+  remotes are asked about, so <code>GH_HOST</code> doesn&rsquo;t help.</li>
 </ul>
 <p>The upstream reports and the fork-or-patch decision for these are a plan of their own.</p>
 <h3 id="uninstalling">Uninstalling<a class="headerlink" href="#uninstalling" title="Permanent link">&para;</a></h3>
