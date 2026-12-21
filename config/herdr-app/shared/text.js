@@ -114,7 +114,7 @@ export function lengthOf(text) {
  *
  * Walking the text one code point at a time (`for (const point of text)`) makes a string per
  * character, and in Herdr's engine a few million of them is past the half second after which a
- * running script is stopped without a word (see `docs/herdr.md`, "A script that runs too long").
+ * running script is stopped without a word (the `herdr-mods-taudelta` skill, "engine-and-limits").
  * So the engine counts it: Herdr's has a global `Buffer` written in Rust (2 ms for two megabytes,
  * measured in the running app, where a character-by-character count of the same text is over a
  * second), as Node does. Where there is none, as in the QuickJS the tests run, the portable count
