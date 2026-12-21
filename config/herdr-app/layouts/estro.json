@@ -79,9 +79,8 @@
               "id": "tabs",
               "type": "block",
               "content": {
-                "mod": "better-tabs",
+                "mod": "tsukimori-toolbar",
                 "props": {
-                  "tabs": false,
                   "rememberPanels": {
                     "container": "panel",
                     "stack": "panel-body"
