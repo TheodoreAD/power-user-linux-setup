@@ -48,9 +48,10 @@ The no-shell reader (step 1 of `plans/2026-12-21-herdr-no-shell-launches.md`) is
   14.8 s (a step of the gate already), `test_herdr_mods.py` 5.1 s, and eight `install_mods` tests
   about 3 s each: each copies about 800 files into `tmp_path`, 1.4 ms per file open on this
   filesystem (cProfile: 2.4 of 3.5 s in `_io.open`).
-- **Done:** `pytest-xdist` added to the dev group (repo-tasks then runs the unit tier `-n auto
-  --dist worksteal` by itself), and the duplicate gate test removed. Unit tier **77 s to 17 s**; the
-  whole gate about **55 s to 31 s**, same tests.
+- **Done:** `pytest-xdist` added to the dev group (repo-tasks then runs the unit tier
+  `-n auto
+  --dist worksteal` by itself), and the duplicate gate test removed. Unit tier **77 s to
+  17 s**; the whole gate about **55 s to 31 s**, same tests.
 - Not done, and why: the `install_mods` copies could be made cheaper (fewer files per test, one copy
   shared read-only), but at 17 s on 20 workers the gain is small and each test would share state.
 
@@ -73,15 +74,34 @@ The no-shell reader (step 1 of `plans/2026-12-21-herdr-no-shell-launches.md`) is
   answers against the shapes `tests/herdr_mods/support/memory-files.js` models. `tests/herdr_panel/`
   (headless harness, `inv herdr.outline`) is the start of this.
 
+## Also done in this stretch (2026-12-21)
+
+- **Opening a call was slow** (the user: "whenever i expand a command or file diff, the Reading...
+  text shows for a few seconds"). Cause: `callFlow` read the whole transcript from line 1 for every
+  click. Fix (`3500eea`): the parse records `call_at` ([line, byte]) per call and a row opens from
+  there and stops at its result. On this session's real 36 MB transcript: 150 to 215 ms, two `hc`
+  calls, no shells, early, middle or late call. Still whole-file: a background Agent call's report
+  (`addReports`) and the parse itself the first time.
+- **Herdr is current**: app 0.1.21 has no update to download, core 0.1.23 is up to date (checked
+  with `app.check_updates`, `app.download_update`, `app.update_core`).
+- Skills updated and re-installed (agent-skills `ae1d6c2`): `hc` stderr contract, which PowerShell,
+  positions for opening, fakes checked against the real program, the pytest-to-node:test mapping.
+- Still on the machine, not yet moved to native calls: `findTranscript` and the `facts.js` snapshot
+  listing start a shell when the store has no kept path; the agent-skills gate takes 121 s serial
+  and could take xdist the same way.
+
 ## Steps
 
 1. [x] Measure the Python suite's slowest tests and the gate step by step; record the numbers here.
-2. [x] Decide what to change in the runner: xdist for pytest (done), nothing for `node --test`. Still
-       to do: write the learning into `javascript-testing-conventions-taudelta` (a wrapper test that
-       repeats a gate step is waste; node's own runner is parallel already; measure per file before
-       adding selection).
-3. [ ] Integration tier for the mods: a marked tier outside the fast default, per the repo's
-       convention, covering the manual checks listed above.
+2. [x] Decide what to change in the runner: xdist for pytest (done), nothing for `node --test`.
+       Still to do: write the learning into `javascript-testing-conventions-taudelta` (a wrapper
+       test that repeats a gate step is waste; node's own runner is parallel already; measure per
+       file before adding selection).
+3. [~] Integration tier for the mods. Done: `tests/herdr_mods/session-panel/integration.test.js` and
+   `support/real-host.js` (real files, real `hc`, the real shell; the fake checked against the real
+   `hc`; a 65 MB file; the PowerShell 5.1 pin). It found that a real `hc` prints errors on stderr.
+   Still to do: the same for `herdr-sessions`, a deploy-into-a-scratch-app-home test with
+   `herdr-app check`, and the headless render (`tests/herdr_panel/`) as a test in the gate.
 4. [ ] Review the module structure: `shared/` copies, `flows/` against `core/` against `views/`, the
        two Host fakes, the per-mod sync. Adjust where it decouples and simplifies; keep each change
        its own commit with the gate green.
