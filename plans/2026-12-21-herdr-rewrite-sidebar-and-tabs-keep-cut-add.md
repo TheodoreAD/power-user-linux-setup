@@ -103,6 +103,47 @@ Not built, and why:
 Unverified until the app shows it: how a drag feels, the width the bar estimates per button (7 px a
 character plus padding, a guess), the theme, and `herdr-app do tsukimori-toolbar.button:files`.
 
+### Built: `tsukimori-sidebar` (branch `port-sidebar-core`, not yet deployed or seen running)
+
+Every Keep, Keep-simplified and Add row of the better-sidebar table is built in
+`config/herdr-app/mods/tsukimori-sidebar/` (`docs/herdr.md`, "Tsukimori sidebar", has what it does
+and its settings), except the ones listed below. The layout's three sidebar blocks load it; upstream
+Better Sidebar, its three patches, `additions/` and `_SIDEBAR_PATCH` are removed, and
+`_CREATURE_MODS` is `("better-changes", "tsukimori-sidebar")`, so the deploy copies
+`shared/creature.js` into the new mod's `views/`. The forge seam is `core/forge.js` (detection by
+remote host) with `flows/forge.js` (the GitHub adapter); a GitLab remote is recognised and has no
+adapter yet, so it shows no badge and no noise. Shared state: `tsukimori-sidebar.projects` (the old
+`better-sidebar.projects` is read as a fallback and never written), `tsukimori-sidebar.spaces-sort`,
+`tsukimori-sidebar.agents-sort`, `tsukimori-sidebar.space-parents`, and `space.colors` for Herdr's
+own menus.
+
+Not built, and why:
+
+- **Sort by name and the `combined` setting.** Ask rows, and recommended cut; the `spaces` and
+  `agents` views serve a stacked layout if one is ever wanted.
+- **Cut rows** (the compact rail, the `herdr-pr` override, name-prefix grouping) are out, as
+  decided.
+- **The Mod settings icon in the footer.** There is no settings mod yet (see below).
+- **The upstream's pins in local storage.** The agents' pins are Herdr's own now (`terminal.pin`);
+  nothing is carried over from the old mod's storage, which starts fresh, as the toolbar's did.
+- **Right-click menus.** The row has none of its own: the plan took them to be Herdr's `menu` mod's.
+  Whether Herdr opens that menu over this mod's rows is not known until the app shows it.
+- **Ahead/behind only for the selected space.** It is drawn for every row instead: the reads are
+  already made for every checkout, so limiting the badge saved nothing.
+- **Upstream's tuning whose reason is not visible**, kept as named constants with the upstream
+  values and not explained: the 250 ms tick that looks for new work (`TICK_MS`, `views/lists.js`),
+  six git reads at once (`AT_ONCE`), the 15 s fallback re-read, the one-second window after a press
+  in which a change of the shown space does not scroll (`CLICK_WINDOW_MS`) and the 10 s git timeout.
+  They are measured by nothing here; change them when the running app says so. The `Rail` geometry
+  and the one-second retry of `nest()` were not carried over (the rows have fixed heights, and the
+  nesting is recomputed on every draw). Added without a row: **grouped by project** for the agents
+  list, a **"Unavailable"** placeholder for a machine whose layout cannot be read (upstream would
+  offer "New space there", which fails), and a **Projects tab** with add, rename and remove.
+
+Unverified until the app shows it: how any row looks and lines up, the tree lines, the drag onto a
+row or a header, the spirit's size beside the text, whether `cx.write_to_clipboard` and
+`cx.open_url` act as the declarations say, and `herdr-app do tsukimori-sidebar.toggle-panel`.
+
 ## Not decided here, because it decides the shape
 
 - **A settings mod** (upstream's better-config, 1,304 lines, a UI to edit each mod's `settings`
@@ -121,4 +162,5 @@ character plus padding, a guess), the theme, and `herdr-app do tsukimori-toolbar
    state, remote machines) is built on the same host-call seam.
 2. The toolbar mod (smallest; settles the conventions on real code). Built, see above.
 3. The sidebar: data layer and core first, with tests, then the three views (spaces, agents, lists).
+   Built, see above.
 4. Remove the upstream copies, the seven patches, `_ADDED_PATCHES` and the pins.
