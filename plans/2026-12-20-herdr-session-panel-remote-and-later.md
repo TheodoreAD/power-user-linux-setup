@@ -24,6 +24,20 @@ there too.]
   and has no screen. `Lamb-Yang/herdr-sessions` does this.
 - A narrow icon rail that folds the right-hand stack away, as `riyhs/herdr-tool-rail` does.
 - "Recently finished" sits under every open plan, so it is far down in a repo with many.
+- **Bring back a per-model avatar on each session row in the left pane, without disturbing the
+  creatures.** The user (2026-12-21), who means to run four providers side by side — Claude, Gemini,
+  Codex and Copilot — and wants to tell them apart at a glance in the sidebar. The creature already
+  shows the session's _state_ (working, needs you, done), so the avatar has to carry a different
+  thing, the _provider_, and sit beside the creature rather than replace or recolour it. Open design
+  points, none decided: where on the row it fits next to name, creature and age without widening the
+  pane; whether it is a small glyph or a colour (`core/colours.js` already has an `AVATAR_COLOURS`
+  table and `core/agents.js` already recognises each provider's own status mark, so detection may
+  exist for all four); what a session of an unrecognised provider shows; and whether the same mark
+  belongs on the tab and in the session list or only in the sidebar. Check the history for what the
+  earlier avatars were and why they went before drawing new ones, and judge any picture on a render,
+  as the creature art was.
+- [NEEDS CLARIFICATION: how were the old model avatars shown, and is a glyph beside the creature
+  acceptable, or must the provider be signalled without taking any width?]
 
 ## Not yet seen
 
