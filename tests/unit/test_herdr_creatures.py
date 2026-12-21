@@ -178,12 +178,18 @@ def test_each_shake_of_the_seed_spirit_deals_the_creatures_anew(tmp_path):
 
 
 def test_every_mod_that_imports_the_spirits_gets_the_module():
+    """A patched upstream mod imports it by its patch, one of this repo's own mods as written."""
     patched = {
         mod
         for mod, patch in herdr._ADDED_PATCHES
         if 'from "./creature.js"' in (herdr._REPO_ROOT / patch).read_text(encoding="utf-8")
     }
+    own = {
+        mod.name
+        for mod in herdr._OWN_MODS_DIR.iterdir()
+        if any('from "./creature.js"' in view.read_text(encoding="utf-8") for view in (mod / "views").glob("*.js"))
+    }
     deployed = {m.path.parent.parent.name for m in herdr.managed_files() if m.path.name == "creature.js"}
 
-    assert patched == set(herdr._CREATURE_MODS)
-    assert deployed == patched
+    assert patched | own == set(herdr._CREATURE_MODS)
+    assert deployed == patched | own

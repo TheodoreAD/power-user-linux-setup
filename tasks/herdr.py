@@ -45,7 +45,6 @@ _MUNZA = _Source(
     commit="35425e69d48523e8d90cfb7611524b0af8827e24",
     mods=(
         "better-icons/mods/better-icons",
-        "better-sidebar/mods/better-sidebar",
         "better-files/mods/better-files",
         "better-changes/mods/better-changes",
         "better-config/mods/better-config",
@@ -64,20 +63,15 @@ _BRANCH_PR = "branch-pr"
 _BRANCH_PR_HELPER = "branch-pr/helper"
 
 _MOD_ATTRIBUTES = "config/herdr-app/mods-gitattributes"
-# Project grouping in the sidebar: the patch wires it in, and the files it imports are under
-# `config/herdr-app/additions/<mod>/`, so they are readable, testable and redeployed when changed.
-_SIDEBAR_PATCH = "config/herdr-app/patches/better-sidebar-projects.patch"
 # Added to a mod that lacks them, however long ago it was installed.
 _ADDED_PATCHES = (
-    ("better-sidebar", _SIDEBAR_PATCH),
-    # Agent states as forest spirits: each patch swaps the mod's marks for `shared/creature.js`.
-    ("better-sidebar", "config/herdr-app/patches/better-sidebar-creatures.patch"),
-    # A space's name on its colour, where upstream draws a square with its initial.
-    ("better-sidebar", "config/herdr-app/patches/better-sidebar-names.patch"),
+    # Agent states as forest spirits: the patch swaps the mod's marks for `shared/creature.js`.
     ("better-changes", "config/herdr-app/patches/better-changes-creatures.patch"),
 )
+# Where `shared/creature.js` is copied to as `views/creature.js` on deploy: a mod that is patched to
+# import it, and this repo's own sidebar, which imports it as written.
 _CREATURE_JS = "config/herdr-app/shared/creature.js"
-_CREATURE_MODS = ("better-sidebar", "better-changes")
+_CREATURE_MODS = ("better-changes", "tsukimori-sidebar")
 # The spirits' pixel maps, and the font `render-creatures` builds from them for the mods.
 _CREATURE_MAPS = "config/herdr-app/creatures.txt"
 # Herdr loads a font file once: a changed font shows after it restarts.
@@ -104,7 +98,7 @@ def own_mod_names() -> list[str]:
 
 def managed_files() -> list[deploy.Managed]:
     """The Estro layout and its Issues icon, this repo's themes, every file of its own mods, and the
-    files it adds to upstream mods.
+    shared spirit copied into each mod that draws one.
 
     The layout is CONFIG_FILE, so seeded rather than owned: a layout is something a person
     rearranges in the app, and an edit made there is theirs to keep, not drift to report. A machine
@@ -153,18 +147,7 @@ def managed_files() -> list[deploy.Managed]:
         )
         for mod in _CREATURE_MODS
     ]
-    additions = _REPO_ROOT / "config" / "herdr-app" / "additions"
-    added = [
-        deploy.Managed(
-            path=MODS_DIR / file.relative_to(additions),
-            package="herdr-app",
-            source=file.relative_to(_REPO_ROOT).as_posix(),
-            mechanism=deploy.Mechanism.MANAGED_FILE,
-        )
-        for file in sorted(additions.rglob("*"))
-        if file.is_file()
-    ]
-    return layouts + themes + own + added + shared
+    return layouts + themes + own + shared
 
 
 def _limit_changes(mod_json: Path) -> None:
@@ -311,9 +294,9 @@ def install_mods(c: Context):
 
     Upstream mods come from the reviewed commits. Start Herdr once first, so it creates its config
     folder. Never replaces an upstream mod that is already there: delete that mod's folder to
-    reinstall it. Better Sidebar gets the project grouping, and it and Better Changes show agent
-    states as forest spirits, each patched in if not there yet. This repo's own mods
-    (`config/herdr-app/mods/`, the toolbar among them) are updated on every run. Afterwards, switch
+    reinstall it. Better Changes shows agent states as forest spirits, patched in if not there yet. This
+    repo's own mods (`config/herdr-app/mods/`, the toolbar and the sidebar among them) are updated on
+    every run, with the spirit copied in beside their views. Afterwards, switch
     to the layout with `herdr-app do layout.switch '{"name":"estro"}'`.
     """
     if not MODS_DIR.is_dir():
@@ -346,7 +329,7 @@ def install_mods(c: Context):
     for managed in managed_files():
         managed.path.parent.mkdir(parents=True, exist_ok=True)
         deploy.deploy(managed)
-    # After the deploy: the patched sidebar imports the added files, and Herdr reloads on each write.
+    # After the deploy: the patched mod imports the spirit deployed above, and Herdr reloads on each write.
     _add_patches(c)
     for name in [*mod_names(), *own_mod_names()]:
         c.run(f"herdr-app check {MODS_DIR / name}")
