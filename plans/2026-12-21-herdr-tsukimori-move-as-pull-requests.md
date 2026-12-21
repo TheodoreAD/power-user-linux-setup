@@ -294,6 +294,84 @@ entries (`mod.json` `palette`) for what has no key, test that no shipped key col
 own defaults (read from the installed `keys.json`), and list them on the site and in each recipe's
 "Watch out".
 
+## Work package: PR descriptions and release notes as a skill with code behind it
+
+The user, 2026-12-21: "the point is to have many prs, both small and large, so we can test our skill
+at writing pr descriptions and commit messages and titles that help make git history awesome for
+agents." The audience is "not me, but some agent or human reviewer that needs to make sure
+everything makes sense and not review things that would just waste time", and "usable in a very
+serious setting, like an enterprise with high value customers where the scrutiny is high". It
+becomes "an optional part of the gating and push process we have with our skills in general, perhaps
+linked to repo tasks, but not necessarily." Approval given: "modify any repo you need from here to
+get to your goals" (repo-tasks and agent-skills included). "We'll have to talk a lot more about
+this", so this section is the start of that conversation, not its end.
+
+**What a description holds, in this order** (the user's list, plus what a serious reviewer needs):
+
+1. **Summary**: what changed and why, in the words a reader would search for.
+2. **Breaking changes**: explicit, with "None" written out when there are none, and the semver level
+   the change implies.
+3. **Configuration changes and user actions**: required, then recommended; what a consumer does on
+   their side, in order, and how to roll back.
+4. **What the reviewer should look for, and what they can skip**: risk hotspots (a new capability, a
+   permission or key change, deleted tests, a large generated diff) first; formatting-only, lockfile
+   and generated files named as safe to skip, with the command that regenerates them.
+5. **A table of what changed**, one row per kind, with files and lines: **business logic** (code,
+   and comments or docs separately), **infra and deploy** (containers, manifests), **scripts and
+   tasks**, **CI**, **generated code and docs**, **tests**, **configuration and data**,
+   **dependencies and lockfiles**; each split by **shipped** (reaches a consumer) against **dev-time
+   or CI-time**. More categories as the repos need them.
+6. **Verification**: what was run and what was not, never claimed beyond what ran.
+7. **Trailers** in the commit rules' form (`Co-Authored-By`, `Plan`, `Verified`, `Not-verified`,
+   `Rejected`), and a **machine-readable block** (a fenced JSON or YAML section) carrying the same
+   facts for agents: impact level, breaking items, config keys touched, categories and counts.
+
+**What the code does and what the agent writes.** The deterministic parts are computed, so they are
+never wrong or forgotten: the change table from the diff and per-repo path rules (a small config in
+the repo, with sensible defaults); detection of candidates for breaking changes (a removed or
+renamed export, mod or layout name, shared-state key, command or setting, a changed default key
+binding, a bumped minimum Herdr version, a changed schema) and for configuration changes; the
+hotspots; the semver level. The agent writes the summary, the reasons, the user actions and the
+reviewer notes, **and the code checks the result**: every section present, "None" stated, the
+declared impact not lower than the detected one (a removed public name with "not breaking" fails),
+the table totals equal to the diff, trailers on one line. A checker is the gate; a generator is a
+convenience.
+
+**Where it lives.** A skill in `agent-skills` (name in the family's style) with its Python under the
+skill's `scripts/`, plus thin wrappers in repo-tasks (`pr.describe`, `pr.check`, `release.notes`) so
+a repo gets it from the shared composite and writes no scripting of its own. Optional by design: a
+repo opts in in `repo-tasks.toml`; the checker can run as a step of the push process the skills
+already define, and in CI as a check on the pull request.
+
+**Squash message.** The PR description is the source of truth, but a `git log` read by an agent
+should not carry tables. So the merge task (`gh pr merge --squash` with an explicit subject and body
+file) writes the **commit-worthy subset** (summary, breaking changes, configuration and actions,
+trailers) and the full description stays on the PR. This refines "squash message = PR title and
+body" in the order of work: the repo's squash default is the PR title and a message that the tool
+supplies.
+
+**Release notes.** The same structure, aggregated over the PRs since the last tag: breaking changes
+first, configuration and actions to take, then features and fixes, then **every artifact the CI
+built for consumers** (images, packages, per-mod archives with checksums, an index file, SBOM and
+build provenance), with how to verify each, aside from the Pages site. The semver bump is proposed
+from the PRs' declared impact and checked against the detected one.
+
+**Order.** After repo-tasks and before the replay: the replay's 25 to 40 pull requests are the first
+real test of the skill and its checker, their descriptions generated by it from the old commits
+(labelled as synthetic where the "what to look for" part is reconstructed), and what they show is
+fed back into the skill before the first real release.
+
+## Semver (settled, with the contract written down)
+
+The user: "let's keep semver ... semver signals breaking changes in a more well known way". No
+objection. What has to be written down, since it is what the checker detects: **the public surface
+of a mods repo is the mod and layout names, the commands and palette entries a mod exposes, the keys
+it binds, its settings keys, the shared-state keys other mods read, and the minimum Herdr version in
+the recipe.** A change to any of those is breaking (major once at 1.0.0). Start at `0.1.0`: before
+1.0.0 a minor may break, which is honest while the PR window is still being designed, and `1.0.0` is
+cut when the surface is declared frozen. Calendar versions stay available if this proves wrong; the
+tags are the only thing that would have to change.
+
 ## The work, in order (all to be done in the clean session)
 
 1. **Decisions.** The questions at the end, answered.
@@ -352,15 +430,29 @@ beat and what it cost; then the trailers on single lines (`Co-Authored-By`, `Pla
 invented. The first PR says the history that follows is replayed from another repo, which is why
 dates and sizes look the way they do.
 
-## Questions still open
+## Questions settled (2026-12-21)
 
-1. **Branch model**: A (`main` default and only releases, `develop` for PRs; recommended) or B
-   (trunk, a release per merge)? The analysis is under "Where this conflicts", item 1.
-2. **Plans**: no `plans/` folder in the new repo, open plans routed to the private store
-   (recommended)?
-3. **How many pull requests**, and who names the bundles: an automatic proposal for the user to edit
-   (recommended), or the user's own grouping.
-4. **Licence** for the new repo (MIT like the other repos?), and whether the art (creatures, icons,
-   fonts) is all the user's or third-party.
-5. **The version scheme** for releases (calendar tags like this repo's, or semantic).
-6. **Approval to change repo-tasks** (the JavaScript batteries) when the clean session starts.
+1. **Branch model: A** (`main` is the default and only releases, `develop` takes the pull requests,
+   a guard fails a pull request into `main` that is not a release or hotfix).
+2. **Plans go to the central store.** "this kind of work touches many other repos and the redaction
+   can become a bother, i want to be able to plan dogfooding my private repos to this project." The
+   new repo has no `plans/` folder; open Herdr plans are routed to the store for that repo with
+   plan-conveyor. Consequence for the PR window: it must show pull requests of private repos too,
+   and link to plans in the store, so the dogfooding is a requirement of the design and not an
+   afterthought.
+3. **Bundles: proposed by me, none edited by the user.** "propose bundles that make sense as a
+   feature, or that arrive at some recognizable checkpoint ... many prs, both small and large." The
+   proposal is a table of bundles with their size and why that boundary, produced in the clean
+   session and mixing small fixes and large features on purpose.
+4. **Licence: MIT.** The art needs no notices: "the creatures and the forest are everyone's
+   friends".
+5. **Version scheme: semver**, see above.
+6. **repo-tasks and any other repo may be changed** to reach these goals.
+
+## Still to settle in the clean session
+
+- The name and the first rules of the PR-description skill (see the package above), and where in the
+  push process its optional check sits.
+- The bundle table, once the extraction exists.
+- The security audit and which scanners to run in CI (Snyk's free tier and others): its own
+  research.
