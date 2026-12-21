@@ -2343,7 +2343,7 @@
   
 
 
-<h1 id="task-index">Task index<a class="headerlink" href="#task-index" title="Permanent link">&para;</a></h1>
+<h1 id="task-index">Task index</h1>
 <p>Every command this repo publishes, with what it does. <code>inv --list</code> prints the same thing on a
 machine that already has PULSE installed; this page is for the rest of the time — deciding whether
 something exists before you clone, or finding the name of the task you half-remember.</p>
@@ -2359,7 +2359,7 @@ modify anything.</p>
 <p>Not every task is meant for everyday use. The ones a normal machine actually needs are in
 <a href="index.html">index.md</a>&rsquo;s quick start and maintenance sections; the rest exist for a specific situation
 — a corporate proxy, a WSL distro, a container build, a docs edit.</p>
-<h2 id="two-entry-points-and-where-you-are-decides-which">Two entry points, and where you are decides which<a class="headerlink" href="#two-entry-points-and-where-you-are-decides-which" title="Permanent link">&para;</a></h2>
+<h2 id="two-entry-points-and-where-you-are-decides-which">Two entry points, and where you are decides which</h2>
 <p>The same tasks are reachable two ways. They are one task set, not two commands:</p>
 <table>
 <thead>
@@ -2418,7 +2418,7 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 <tbody>
 <tr>
 <td><code>inv agents.install-skills</code></td>
-<td>Install this repo&rsquo;s own skills, authored in skills/<name>/, for every agent: one copy per skill in .agents/skills/ and a link per skill in .claude/skills/ for Claude Code, through the <code>skills</code> CLI.</td>
+<td>Install this repo&rsquo;s own skills, authored in skills/<name>/, for every agent.</td>
 </tr>
 <tr>
 <td><code>inv ai.check-rule-prerequisites</code></td>
@@ -2578,15 +2578,15 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 </tr>
 <tr>
 <td><code>inv configs.diff</code></td>
-<td>Show what <code>configs.pull</code> would change, plus any repo-tasks-quality entry this project&rsquo;s dependency-groups.dev is missing or declares without the manifest&rsquo;s version constraint, without writing…</td>
+<td>Show what <code>configs.pull</code> would change, without writing anything.</td>
 </tr>
 <tr>
 <td><code>inv configs.ensure-deps</code></td>
-<td>Ensure this project&rsquo;s pyproject.toml declares every quality-tooling dependency repo-tasks needs (sourced from repo-tasks&rsquo; own dependency-groups.quality</td>
+<td>Ensure this project&rsquo;s pyproject.toml declares every quality-tooling dependency repo-tasks needs.</td>
 </tr>
 <tr>
 <td><code>inv configs.migrate</code></td>
-<td>Move this repo&rsquo;s ruff, dprint, Biome and pyrefly files from the old shape, where each was shipped whole and overwritten by every pull, to the layered one: the repo&rsquo;s own file extends the base in…</td>
+<td>Move this repo&rsquo;s ruff, dprint, Biome and pyrefly files to the layered shape.</td>
 </tr>
 <tr>
 <td><code>inv configs.pull</code></td>
@@ -2634,7 +2634,7 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 </tr>
 <tr>
 <td><code>inv dev-env.setup</code></td>
-<td>Run once after cloning: create/refresh .venv, let direnv auto-activate it, install the repo&rsquo;s own skills from skills/ for every agent, and the tools of each declared JavaScript root (a no-op where…</td>
+<td>Run once after cloning: create or refresh .venv and let direnv auto-activate it.</td>
 </tr>
 <tr>
 <td><code>inv devcontainer.check</code></td>
@@ -2747,6 +2747,10 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 <tr>
 <td><code>inv gnome.update</code></td>
 <td>Update all gext-managed GNOME Shell extensions.</td>
+</tr>
+<tr>
+<td><code>inv help</code></td>
+<td>List the commands worth knowing first, then every area, each in a sentence that is not cut off.</td>
 </tr>
 <tr>
 <td><code>inv herdr.install-mods</code></td>
@@ -2866,7 +2870,7 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 </tr>
 <tr>
 <td><code>inv quality.js-check</code></td>
-<td>Check the JavaScript without changing it: Biome&rsquo;s lint and format check, then <code>tsc --checkJs</code> once per <code>tsconfig*.json</code> in each root declared in <code>repo-tasks.toml</code>&rsquo;s <code>\[javascript\] roots</code>.</td>
+<td>Check the JavaScript without changing it.</td>
 </tr>
 <tr>
 <td><code>inv quality.lint-apply</code></td>
@@ -2878,11 +2882,11 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 </tr>
 <tr>
 <td><code>inv quality.precommit</code></td>
-<td>Fix, then every step of check, then build the docs site — the one command to run before considering a change done, with no need to know or invoke the individual tools.</td>
+<td>Fix what can be fixed, run every check, and build the docs site: the command to run before a change is done.</td>
 </tr>
 <tr>
 <td><code>inv quality.related</code></td>
-<td>The gate with its test step narrowed to what the change can affect: every step of <code>check</code>, with <code>test.unit</code> swapped for <code>test.related</code>, not added to it, so the unit tier is paid once.</td>
+<td>Run the gate with its test step narrowed to what the change can affect.</td>
 </tr>
 <tr>
 <td><code>inv quality.shell-check</code></td>
@@ -3104,7 +3108,7 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 </table>
 <!-- /PULSE::task-index -->
 
-<h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
+<h2 id="see-also">See also</h2>
 <ul>
 <li><a href="configuration.html">How it works</a> — what <code>inv setup</code> runs, in order</li>
 <li><a href="updating.html">Updating and removing</a> — the tasks worth running after setup</li>
