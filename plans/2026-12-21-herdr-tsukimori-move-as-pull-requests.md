@@ -277,6 +277,67 @@ The two throwaway repositories stay public, with the 32 replayed pull requests e
 holds the earlier trial's), and one unpublished draft release in the first. The token cannot delete
 a repository, so removing them is the owner's.
 
+## CI, protection and release rehearsed, 2026-12-22
+
+In the second throwaway repository, after the 32 bundles: a minimal CI and a release guard added as
+a pull request, branch protection on both branches, then four release pull requests. What it found:
+
+- **A workflow runs on the pull request that adds it** (`pull_request` reads the merge ref), so the
+  CI pull request is its own first test. A green `check` took 5 s.
+- **`merge` does what the plan needs.** It refused a red check (`checks failed on <sha>: check`,
+  exit 2), and with a running check it printed "waiting on check" and merged after 26 to 30 s.
+- **The guard works**: a pull request into `main` from an ordinary branch showed
+  `mergeable=MERGEABLE state=BLOCKED` with the guard red; one from `release/*` merged.
+- **A squash-merged release breaks the next one.** The squash commit on `main` is not an ancestor of
+  `develop`, so the merge base stays the seed commit and release 0.2.0 came out `CONFLICTING`
+  (`DIRTY`) as soon as `develop` touched a file `main` already held. A plain back-merge of `main`
+  into `develop` conflicts for the same reason; only `git merge -s ours origin/main` (keep
+  `develop`'s tree, record `main` as a parent) worked, and it is a pull request of its own after
+  every release.
+- **A release merged with a merge commit needs none of that.** Release 0.2.1 merged with
+  `gh pr merge --merge`, `develop` ended 0 ahead and 1 behind with equal trees, and the next release
+  pull request was `MERGEABLE`.
+- **Strict "require branches to be up to date" on `main` leaves that next release `BEHIND`**, since
+  `main` holds the previous merge commit. Require the checks on `main` without `strict`; the release
+  branch is the state that `develop`'s checks already ran on.
+- **A rollup description grows with every bundle.** 36 pull requests made 599 lines and 35 KiB
+  against GitHub's 65,536-character body limit, and the real repository adds three pull requests
+  before its first release. Not a problem for the first release, a limit to watch.
+- **Head branches pile up** (49 remote branches after the replay) until "automatically delete head
+  branches" is on, and `release/0.1.0` was still there after its merge with it on.
+- **The seed's `.gitattributes` earns its place**: the CRLF check passed on a Windows checkout only
+  because `* text=auto eol=lf` normalises on commit.
+- **Name the guard job `guard`.** Its required-check context is the job's name, and the rehearsal's
+  was a sentence.
+
+[DECISION: Release pull requests into `main` are merged with a merge commit and every other pull
+request is squashed, on the branch model's recommendation A, so the repository allows both methods
+and a ruleset limits each branch to its own (to verify: `allowed_merge_methods` per branch). `main`
+requires its checks without `strict`. This departs from "squash-only", which the rehearsal shows
+breaks the second release. (recommended 2026-12-22, awaiting the user's veto)]
+
+`pr-scribe merge` only squashes, so a `--method merge` is owed to it; filed with the other
+agent-skills findings.
+
+## Plans named in the replayed history, 2026-12-22
+
+The owner's rule: a plan is not mentioned in a commit unless the repository tracks it. The new
+repository tracks none. In the extraction, 82 of 174 commits carry a `Plan:` trailer, 19 prose lines
+name `plans/<file>.md` (`plans/` was mentioned in 86 messages in all), across 15 distinct plans of
+which 9 are already deleted from the source repository. The replay already drops the trailer from
+each description. The squash commits still carry the prose, and the tree has a few: three
+`os-commands.js` comments and one line of `contributing/herdr-keep-cut-add.md`.
+
+[DECISION: The extraction rewrites it out: a `Plan:` trailer line is removed from every message, and
+a prose `plans/<file>.md` becomes "a plan of the repository this was extracted from". This is done
+in the same re-extraction as the layout rename, since the hashes change then anyway, and the three
+comments and the one doc line are reworded in a pull request of the new repository. (the owner,
+2026-12-22: "the plans we use should not be mentioned in the commits unless they are in the repo")]
+
+How a plan that gets deleted is cited, whether a repository should name its work tracker in a
+setting, and whether plans need an id: not decided here, filed as its own design for `agent-skills`
+(`work-tracker-references-and-retired-plans`).
+
 ## Where this conflicts, and what is recommended
 
 1. **Default branch: not decided; the user asked for a proper think.** The user's reasoning: if
