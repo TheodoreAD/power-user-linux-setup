@@ -499,36 +499,13 @@ written; `inv herdr.install-mods` copies it into each one's `views/` folder.
 
 ## Working on this repo's mods
 
-Three tasks make a loop that needs no clicking and no full-size screenshots:
-
-```shell
-inv herdr.outline                                  # the session panel as text, on this session
-inv herdr.outline --click call-row- --ids          # …after clicking, with what else can be clicked
-inv herdr.reload-mod --mod session-panel           # put one mod into the running app, print errors
-inv herdr.shot --region panel                      # a cropped, scaled picture of the window
-```
-
-A mod cannot import from outside its own folder, so what two mods both need (the process tree, the
-OS commands, Claude Code's session files, text helpers that behave as Python's do) is written once
-in `config/herdr-app/shared/`, listed in `shared/manifest.toml` with the mods that use it, and
-`inv herdr.sync-shared` writes a marked copy into each of those mods' own `shared/` folder. Edit the
-source, never a copy; the gate's `tests/unit/test_herdr_shared.py` fails on a copy that has drifted,
-is missing, or belongs to a module the manifest does not list.
-
-`outline` runs the mod's own code under node with stand-ins for Herdr's modules
-(`tests/herdr_panel/`), over the panel's real data layer (only `host.js`, the one file that imports
-Herdr, is swapped for one that reads the files with node), and checks every builder method against
-the running app's `gpui-kit.d.ts`. `tests/unit/test_session_panel_ui.py` drives the same harness. To
-act in the real window, a mod listens with `nextCommand()`, so `herdr-app do session-panel.unfold`
-or `tsukimori-forest.shake` does what a click would.
-
-The JavaScript is formatted, linted and type-checked by the repo's gate (`inv quality.js-check`, run
-by `inv quality.check`): Biome, and `tsc --checkJs` against copies of Herdr's own type files. Types
-are JSDoc comments, so the files stay plain JavaScript that Herdr loads as they are, with no build
-step. Every mod of this repo's and `shared/` are fully annotated and held to `noImplicitAny`
-(`config/herdr-app/tsconfig.strict.json`). See
-[CONTRIBUTING.md](https://github.com/TheodoreAD/power-user-linux-setup/blob/master/CONTRIBUTING.md)
-for the tasks.
+How to build, test, probe and deploy these mods is the `herdr-mods-taudelta` skill in
+[agent-skills](https://github.com/TheodoreAD/agent-skills), installed with the rest by
+`inv ai.install-skills`. Its `references/power-user-linux-setup.md` has this repo's layout and tasks
+(`inv herdr.outline`, `herdr.reload-mod`, `herdr.shot`, `herdr.sync-shared`, the JavaScript gate),
+and its `references/engine-and-limits.md` the one thing that cannot be seen from a test: Herdr's
+engine ends a script that runs about half a second without a pause, with no error. Nothing about
+working on the mods is written here a second time.
 
 ## Themes
 

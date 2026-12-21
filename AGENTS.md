@@ -322,10 +322,18 @@ silently before, and only this live check sees it.
 
 ## Herdr mods
 
-Before changing a mod under `config/herdr-app/mods/` or `shared/`, use the loop in
-[`docs/herdr.md`](docs/herdr.md), "Working on this repo's mods": `inv herdr.outline` shows the
-session panel as text, `herdr.reload-mod` loads one mod into the running app and `herdr.shot` takes
-a cropped picture. **What one mod tells another** (`setShared`) is checked only in the running app.
+Before changing a mod under `config/herdr-app/mods/` or `shared/`, load the `herdr-mods-taudelta`
+skill (from `agent-skills`, installed by `inv ai.install-skills`) and read its
+`references/power-user-linux-setup.md` for this repo's layout and tasks: `inv herdr.outline` shows
+the session panel as text, `herdr.reload-mod` loads one mod into the running app and `herdr.shot`
+takes a cropped picture. **What one mod tells another** (`setShared`) is checked only in the running
+app.
+
+**The rule that fires while you edit any mod: no stretch of script may run longer than about 300 ms
+without a pause.** Herdr's engine ends one at roughly half a second with no error, and a task that
+sets `busy` first then never clears it. Parsing, splitting or walking anything that grows with a
+transcript goes through `shared/slices.js`'s `eachPiece` and the Host's `pause`. A Node test cannot
+see this; the skill's `engine-and-limits.md` has the numbers and what it looks like in the app.
 
 **The panel and a picture of it show the focused terminal's session**, which may be another of the
 user's, a private one included. Don't switch their tabs to get a picture, and put nothing seen there

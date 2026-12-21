@@ -115,32 +115,13 @@ What the user settled over the looks of 2026-12-20. A new element follows these 
 
 Judge a change on a picture of the running app (`inv herdr.shot`), not on the headless outline.
 
-## Testing
+## Testing, and what it has met
 
-`tests/herdr_panel/` renders a mod under node; see "Working on this repo's mods" in
-[docs/herdr.md](../docs/herdr.md). `herdr-app check` alone sees only the first render, before any
-data. The harness cannot tell how something looks, or what two mods do together: a shake of the seed
+How to test a mod, probe the running app and read Claude Code's transcripts, with every trap found
+doing it (the engine's half-second limit, `hc send --if idle`, one record per block of an answer,
+the hash that dealt only eight casts), is the `herdr-mods-taudelta` skill in `agent-skills`. The
+headless harness cannot tell how something looks, or what two mods do together: a shake of the seed
 spirit passed there while the sidebar's creatures never changed.
-
-## Traps
-
-- **`hc send --if idle` refuses a finished agent.** `hc` keeps calling it `done` after it has been
-  looked at, while the app shows `idle`. Start checks the app's status itself and sends without
-  `--if`.
-- **The app's `terminals()` records have no `agent` field**, though `hc ls --json` records do. Start
-  takes its target from `agents()`.
-- **A theme's green and amber can be too pale to tell apart.** The ready dot is a fixed green, and a
-  plan waiting for answers is a hollow ring, so shape says it too.
-- **The low bits of an FNV hash depend only on the low bits of its input.** `hash % 8` picked each
-  creature, so a salt could deal only 8 different casts, one of them the old one. `creature.js`
-  mixes the salted hash before taking it.
-- **A background subagent's tool result arrives at its launch** and says only that it was launched.
-  Its report is in its own transcript under `<session>/subagents/`, and whether it still runs is in
-  the `.meta.json` beside it.
-- **A subagent's transcript opens with attachments copied from the session**, keeping their times.
-  Its clock starts at its first `user` or `assistant` record.
-- **One model call writes a transcript record per block of its answer**, each repeating its token
-  usage. Counted per record, a session reads about three times too high.
 
 ## Choices the user made
 
@@ -152,9 +133,3 @@ spirit passed there while the sidebar's creatures never changed.
 - Only the focused terminal's repo, repo and store plans, unscoped ideas left out.
 - No inbox of blocked and done agents: the sidebar's Agents tab sorted by priority already is one.
 - Open panels stay per space, not per agent, so switching agents does not resize the reading area.
-
-## Testing Start without a click or a real agent
-
-`hc run --bg` a script that prints `ESC ]7501;state=done:app=probe-agent ESC \` and writes the line
-it reads to a file, then call the mod's `start()` from a temporary block in `tick` with `target()`
-pointed at that terminal. The line arrives through the mod's own `exec`.
