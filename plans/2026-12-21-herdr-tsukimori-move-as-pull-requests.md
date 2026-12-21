@@ -118,19 +118,45 @@ the same commit with and without it).
   - The question as it stood: leave the author name as it is, as "past history is not sanitised"
     would say, or rewrite it to the GitHub login in the same extraction (a `--name-callback`, free
     now and impossible after the first push)?
-- [DECISION: Ours, except one. 68 of the 69 SVGs match nothing among 22,041 third-party SVGs on this
-  machine (Remix, Material, game-icons, Godot and every installed upstream mod), and the sidebar mod
-  commit says "icons/ are original 16px strokes". The exception is layouts/estro-issues.svg with
-  layouts/estro.json: the Estro layout of munza/herdr-mods, Apache-2.0 with a NOTICE file
-  (docs/herdr.md says so). They need a THIRD-PARTY-NOTICES entry with the Apache-2.0 text, the
-  upstream NOTICE content, and a statement that estro.json was changed; or they stay out of the new
-  repo and are seeded from upstream at install. The font is built by tasks/creature_font.py and is
-  ours. Lucide, Tabler, Feather and Octicons were not among the files compared. (decided
-  2026-12-21)]
+- [DECISION: Our code and icons are ours; one file is a derivative. Icons: 68 of the 69 SVGs match
+  nothing among 22,041 third-party SVGs on this machine, and none of 68 shares geometry with any of
+  the 1,284 SVGs in `munza/herdr-mods` (the sidebar commit says "icons/ are original 16px strokes").
+  Code: against the two upstream mods they replace, 15 of 694 substantive lines of the sidebar and 3
+  of 293 of the toolbar are shared, and the ones inspected are `git rev-parse` and `rev-list`
+  invocations, one builder idiom and two sort-option entries, so API usage and not copying. The
+  derivative is `layouts/estro.json`: 12 values changed and 25 added against upstream's
+  `estro/layouts/estro.json` (commit `35425e6`, 2026-11-26), which is Apache-2.0 with a `NOTICE`
+  file, Copyright 2026 Tawsif Aqib. It needs a notice (draft below). `layouts/estro-issues.svg` is
+  not upstream's (upstream uses `mods/branch-issue/icons/issue.svg`); an earlier note here called it
+  identical to a third-party file, and that match was our own deployed copy. The font is built by
+  `tasks/creature_font.py`. Lucide, Tabler, Feather and Octicons were not among the files compared.
+  (decided 2026-12-21)]
   - The question as it stood: where do the roughly 70 SVG icons under the three mods' `icons/` come
     from, and under what licence? Their names (`grip-vertical`, `panel-right`, `pull-request`) read
     like a public icon set. The font `tsukimori-spirits.ttf` is built by `tasks/creature_font.py`,
     so it is ours.
+
+### Third-party notice for the Estro layout (draft for the new repo's `THIRD-PARTY-NOTICES.md`)
+
+> **Estro layout**: `layouts/estro.json` is derived from `estro/layouts/estro.json` in
+> <https://github.com/munza/herdr-mods> (commit `35425e6`), Copyright 2026 Tawsif Aqib, licensed
+> under the Apache License, Version 2.0 (the full text is in `LICENSES/Apache-2.0.txt`). **This copy
+> has been changed**: the sidebar and tab-bar slots point to `tsukimori-sidebar` and
+> `tsukimori-toolbar` instead of `better-sidebar` and `better-tabs`, the sidebar footer is its own
+> block, a forest slot and a Session panel button are added, the issues button uses
+> `layouts/estro-issues.svg` and the `issues` mod, and the status line is a row. The upstream notice
+> reads, in part: "Herdr Mods — Better Changes, Better Files, Better Sidebar, Better Tabs, Branch
+> PR, and Branch Issue. Copyright 2026 Tawsif Aqib." That layout was itself cloned from Herdr
+> Desktop's `main` layout, <https://github.com/herdrdev/herdr-app>, Apache License 2.0. The mods the
+> layout names are installed from their own repositories at pinned commits and are not redistributed
+> here.
+
+Apache-2.0 section 4 asks for four things: a copy of the licence, a prominent notice on each changed
+file, the upstream attribution notices that pertain to the derivative, and the licence kept on the
+original parts. A JSON layout has no comment syntax, so the notice sits in this file and in the
+README next to the layout's entry; whether that counts as "prominent" is the one judgement call. The
+alternative, a layout that is not a copy (written from scratch against Herdr's layout schema), would
+remove the obligation; the user has not been asked.
 
 ## Where this conflicts, and what is recommended
 
