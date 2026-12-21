@@ -92,6 +92,18 @@ export function parseStat(text) {
 }
 
 /**
+ * A PowerShell pipeline stage that keeps only the files whose extension is exactly this one. Windows
+ * PowerShell 5.1 matches `-Filter` and `-Include` wildcards against a file's short (8.3) name too, so
+ * `*.jsonl` also returned every `.meta.json` beside the transcripts: 83 files for 41 of them, and a
+ * PowerShell launched per poll for each extra one (measured 2026-12-21 in the running app, about 7 s).
+ * @param {string} extension without the dot
+ * @returns {string}
+ */
+function exactExtension(extension) {
+  return `Where-Object { $_.Extension -ieq ${psQuote(`.${extension}`)} }`;
+}
+
+/**
  * The files of a folder that end in `.extension`, newest first, one `modified-ms size name` per line.
  * @param {string} platform
  * @param {string} dir
@@ -102,7 +114,7 @@ export function listFilesCommand(platform, dir, extension) {
   switch (osFamily(platform)) {
     case "windows":
       return powershell(
-        `${UTF8_OUT}Get-ChildItem -LiteralPath ${psQuote(winPath(dir))} -Filter *.${extension} -File | Sort-Object LastWriteTimeUtc -Descending | ForEach-Object { '{0} {1} {2}' -f ([DateTimeOffset]$_.LastWriteTimeUtc).ToUnixTimeMilliseconds(), $_.Length, $_.Name }`,
+        `${UTF8_OUT}Get-ChildItem -LiteralPath ${psQuote(winPath(dir))} -Filter *.${extension} -File | ${exactExtension(extension)} | Sort-Object LastWriteTimeUtc -Descending | ForEach-Object { '{0} {1} {2}' -f ([DateTimeOffset]$_.LastWriteTimeUtc).ToUnixTimeMilliseconds(), $_.Length, $_.Name }`,
       );
     case "macos":
       return {
@@ -163,7 +175,7 @@ export function listTreeCommand(platform, dir) {
   switch (osFamily(platform)) {
     case "windows":
       return powershell(
-        `${UTF8_OUT}$r=${psQuote(winPath(dir).replace(/\\+$/u, ""))};if(Test-Path -LiteralPath $r){Get-ChildItem -LiteralPath $r -Recurse -File -Include *.jsonl | ForEach-Object { '{0} {1} {2}' -f ([DateTimeOffset]$_.LastWriteTimeUtc).ToUnixTimeMilliseconds(), $_.Length, $_.FullName.Substring($r.Length+1).Replace('\\','/') }}`,
+        `${UTF8_OUT}$r=${psQuote(winPath(dir).replace(/\\+$/u, ""))};if(Test-Path -LiteralPath $r){Get-ChildItem -LiteralPath $r -Recurse -File -Include *.jsonl | ${exactExtension("jsonl")} | ForEach-Object { '{0} {1} {2}' -f ([DateTimeOffset]$_.LastWriteTimeUtc).ToUnixTimeMilliseconds(), $_.Length, $_.FullName.Substring($r.Length+1).Replace('\\','/') }}`,
       );
     case "macos":
       return {

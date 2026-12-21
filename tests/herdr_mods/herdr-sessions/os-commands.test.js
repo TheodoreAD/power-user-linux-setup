@@ -182,6 +182,16 @@ test("a listing by extension is the listing of transcripts with another extensio
   assert.ok(script(listFilesCommand("win32", "C:/d", "json")).includes("-Filter *.json "));
 });
 
+test("a Windows listing keeps only files whose extension is exactly the one asked for", () => {
+  // PowerShell 5.1 matches `*.jsonl` against 8.3 short names too and also returned every `.meta.json`
+  // beside the transcripts, which made the session panel launch PowerShell for each one on every poll.
+  const flat = script(listFilesCommand("win32", "C:/d", "jsonl"));
+  assert.ok(flat.includes("-Filter *.jsonl -File | Where-Object { $_.Extension -ieq '.jsonl' } | Sort-Object"));
+  const tree = script(listTreeCommand("win32", "C:/d"));
+  assert.ok(tree.includes("-Include *.jsonl | Where-Object { $_.Extension -ieq '.jsonl' } | ForEach-Object"));
+  assert.ok(script(listFilesCommand("win32", "C:/d", "json")).includes("$_.Extension -ieq '.json' }"));
+});
+
 test("a tree listing walks the folder, takes its path as an argument and prints paths relative to it", () => {
   const linux = listTreeCommand("linux", "/home/me/.claude/projects/p/s1/subagents");
   assert.equal(linux.command, "sh");
