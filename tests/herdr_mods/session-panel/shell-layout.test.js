@@ -1,6 +1,6 @@
 // The shell-command helpers of the session panel (`core/shell-layout.js` and what it is built from).
-// First the golden files `golden/generate.py` wrote from `shell_layout.py`, which the JavaScript must
-// match case for case; then the behaviour the Python's own tests described, and the lexer's edge cases.
+// First the golden files written from `shell_layout.py` (since deleted, with its generator: the commit
+// before the panel's switch has both), which the JavaScript must match case for case; then the behaviour the Python's own tests described, and the lexer's edge cases.
 //
 // Run under Node (V8); the mods run in QuickJS, so a pass here proves the logic and not the engine.
 
@@ -58,7 +58,7 @@ function runCases(module, cases) {
 
 // One test per file: thirteen thousand registered tests would drown the report, and a failing case is
 // named in the message.
-// The files `generate.py` wrote; the others in the folder are `generate_session_data.py`'s.
+// The files written from `shell_layout.py`; the others in the folder are `session_data.py`'s (session-data.test.js).
 const shellFiles = new Set([
   "python-lexer.json",
   "script-blocks.json",

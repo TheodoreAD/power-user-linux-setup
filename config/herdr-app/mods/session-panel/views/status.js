@@ -1,5 +1,5 @@
 // The header's two rows: what the session did and where it stands, then what it runs on and what is
-// running out. It holds what the status line holds. The helper's `facts` says what is known; the rest
+// running out. It holds what the status line holds. The service's `facts` says what is known; the rest
 // simply isn't there.
 //
 // Everything stands in a pill with what it belongs to. Numbers have one colour and their units a

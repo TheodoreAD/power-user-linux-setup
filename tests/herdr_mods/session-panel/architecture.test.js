@@ -55,7 +55,7 @@ test("core/ imports nothing from flows/ or the host, and flows/ never imports ho
 test("the session panel's own views never reach into the data layer except through the service", () => {
   for (const file of ALL.filter((name) => name.startsWith("views/") || name === "main.js")) {
     for (const [, from] of text(file).matchAll(/^import[^;]*?from\s+"(\.[^"]*(?:core|flows|shared)\/[^"]+)"/gmu)) {
-      assert.ok(/flows\/service\.js$|core\/shell-layout\.js$/u.test(from ?? ""), `${file} imports ${from}`);
+      assert.ok(/flows\/service\.js$|core\/(shell-layout|polling)\.js$/u.test(from ?? ""), `${file} imports ${from}`);
     }
   }
 });

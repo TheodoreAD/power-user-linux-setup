@@ -1,4 +1,4 @@
-// A shell command laid out by the helper (`shell_layout.py`): one chip per step of a chain, the
+// A shell command laid out by core/shell-layout.js: one chip per step of a chain, the
 // operator that joins it in the gutter, and scripts and messages as blocks of their own.
 
 import { h_flex, v_flex } from "gpui-base";
@@ -293,7 +293,7 @@ function body(panel, t, key, block) {
     const label = open ? "⌃ fewer" : `⋯ ${rows.length - INLINE_ROWS + block.cut} more lines`;
     box.child(toggle(t, `${key}-more`, label, (cx) => panel.toggle(key, open, cx)));
   }
-  // Past what the helper sends, only a window has it.
+  // Past what the service sends, only a window has it.
   if (open && block.cut > 0)
     box.child(
       div().text_size(10.5).text_color(t.dim).child(`${block.cut} lines past these: copy the command for all of it`),

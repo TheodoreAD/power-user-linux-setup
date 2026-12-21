@@ -1,7 +1,8 @@
-// The port against the Python it replaces: every golden case (what `session_data.py` answered for some
-// arguments, written by golden/generate_session_data.py) is run through the real JavaScript. One test
-// per file: thousands of registered tests would drown the report, and a failing case is named in the
-// message.
+// The port against the Python it replaced: every golden case (what `session_data.py` answered for some
+// arguments) is run through the real JavaScript. The files are frozen records: the Python and its generator
+// were deleted when the panel switched to this code, and the commit before that one has both, should a
+// case ever need regenerating. One test per file: thousands of registered tests would drown the report,
+// and a failing case is named in the message.
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
@@ -17,7 +18,7 @@ for (const file of readdirSync(GOLDEN).filter((name) => name.endsWith(".json")).
   const golden = JSON.parse(readFileSync(new URL(file, GOLDEN), "utf8"));
   const cases = golden.cases.filter((one) => one.fn in functions);
   if (cases.length === 0) continue;
-  test(`${file}: ${cases.length} cases match session_data.py`, async () => {
+  test(`${file}: ${cases.length} cases as session_data.py answered them`, async () => {
     const outcomes = await runGolden({ cases, functions });
     assert.ok(
       outcomes.every((outcome) => outcome.ok),

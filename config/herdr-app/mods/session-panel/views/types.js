@@ -1,4 +1,4 @@
-// The shapes of what session_data.py prints, and of what the views pass between them. Types only:
+// The shapes of what the data service answers (flows/service.js), and of what the views pass between them. Types only:
 // every other file here imports them as `import("./types.js").Turn`, and nothing imports this at run
 // time.
 
@@ -8,7 +8,7 @@
 /** A coloured piece of a command or pattern: its role (`cmd`, `flag`, `str`, `rx`, ...) and its text. */
 /** @typedef {[role: string, text: string]} Piece */
 
-/** Token counts, as `counts()` in the helper sends them. */
+/** Token counts, as `tokenCounts()` in core/present.js makes them. */
 /** @typedef {{ in: number, write: number, read: number, out: number }} Tokens */
 
 /** What a tool call was about: the kind picks its icon, its colour and its section of the tree. */
@@ -96,7 +96,7 @@
  */
 
 /**
- * The helper's `session` answer. An unchanged session is its `stamp` alone, with the rest of what
+ * The service's `session` answer. An unchanged session is its `stamp` alone, with the rest of what
  * the panel already holds kept.
  * @typedef {object} SessionData
  * @property {string} session
@@ -134,7 +134,7 @@
 /** @typedef {[sign: string, text: string]} DiffRow */
 
 /**
- * A call in full, from the helper's `call` answer.
+ * A call in full, from the service's `call` answer.
  * @typedef {object} CallDetail
  * @property {string} id
  * @property {string} tool
@@ -171,7 +171,7 @@
 /** @typedef {{ counts: Record<string, number>, plans: Plan[], finished?: FinishedPlan[] }} Plans */
 
 /**
- * What `answer()` makes of a helper run: its data, or the words for why there is none.
+ * What `answer()` makes of the service's reply: its data, or the words for why there is none.
  * @template T
  * @typedef {{ data?: T, message?: string }} Answer
  */

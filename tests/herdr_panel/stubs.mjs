@@ -1,7 +1,6 @@
 // Stand-ins for Herdr's `gpui-kit`, `gpui-base` and `herdr` modules, so a mod's own code runs under
 // node. An element records what was called on it; nothing is drawn. What a mod reads from Herdr
 // comes from `globalThis.scenario` (harness.mjs).
-import { execFileSync } from "node:child_process";
 
 export const unknown = new Set(); // builder methods Herdr's type file doesn't declare
 export const host = { clipboard: null, overlays: [], notices: [], shared: new Map(), pending: [], timers: [], commands: [] };
@@ -68,18 +67,8 @@ export const setShared = (key, value) => {
 // A mod waits here for its next command; the harness's `command` step answers.
 export const nextCommand = () => new Promise((resolve) => host.commands.push(resolve));
 
-// The mod runs its helper through `uv run … <script> <args>`. Here the script runs directly, on the
-// scenario's Python, and "the session under this pid" is the scenario's transcript.
-export async function exec(command, args) {
-  if (command !== "uv") return { code: 0, stdout: "", stderr: "" };
-  const from = args.findIndex((a) => a.endsWith(".py"));
-  const given = args.slice(from);
-  const pid = given.indexOf("--pid");
-  if (pid >= 0) given.splice(pid, 2, "--transcript", s().transcript);
-  try {
-    const stdout = execFileSync(s().python, given, { encoding: "utf8", maxBuffer: 1 << 26 });
-    return { code: 0, stdout, stderr: "" };
-  } catch (e) {
-    return { code: e.status ?? 1, stdout: String(e.stdout ?? ""), stderr: String(e.stderr ?? e) };
-  }
+// The panel starts one program of its own sake, `hc send`, and nothing here runs it. What it reads of the
+// machine comes through its host.js, which the harness swaps (tests/herdr_panel/session-host.mjs).
+export async function exec() {
+  return { code: 0, stdout: "", stderr: "" };
 }
