@@ -49,8 +49,22 @@ using pull requests with").
 - **The files that would move are clean of** the OS username, the computer name, a Gmail address and
   the real name (tree and commit messages). Home paths found are test fixtures (`/home/test`,
   `/home/tester`, `C:\Users\someone`). The GitHub login appears in URLs, which is public by nature.
-- **Five private repos of the user's are named** in plans and docs that would move (13, 7, 6, 6 and
-  3 files). Naming a private repo in a public one is a decision, not an accident; see question 4.
+- **Private repos named in what would move: three, in few places.** An earlier count in this plan
+  ("13, 7, 6, 6 and 3 files") was wrong: it counted the whole `plans/` folder. Counted over only the
+  code, tests, docs and the 15 Herdr plans: `ataraxia` in 2 plans (a pixel-art inspiration; one is
+  today's tests plan), `nexus` in 3 plans (where a finding was raised), `hekate` in 1 plan (today's,
+  as the source of the PR flow). `freshful-polite-mcp` and `ingesta` appear in none. In commit
+  messages of those paths: 1 mention of `ataraxia`, 1 of `hekate`. With plans retired first (below)
+  most of these go away on their own; the rest is two commit messages and a few sentences.
+- **What herdr.dev actually records** (read from its public pages, 2026-12-21). One catalogue entry
+  per mod folder, named `<owner>/<repo>--<folder>` (a repo with many mods is many entries). An entry
+  shows the recipe's description, the owner, **"Updated <date>"**, a link to `RECIPE.md` and the
+  files, and one install instruction: "Read ~/.config/herdr-app/AGENTS.md, then add this mod:
+  herdr.dev/mods/<owner>/<name>". No version, tag or release is shown, so Herdr does not honour
+  releases as far as the page says. It warns the person that agents read every file, that mods
+  "aren't reviewed by Herdr" and to "check what it runs and which keys it changes". The only way to
+  pin is a GitHub folder URL with a tag in it (`.../tree/<tag>/mods/<name>`), which the guide allows
+  ("or a folder on GitHub").
 - **hekate's pull-request flow** (private repo, read 2026-12-21): default branch `develop`, released
   trunk `main`; features squash-merged by PR (merge commits and rebase off, head branch deleted); CI
   on `pull_request` and push to `main` only; the security audit is its own workflow that calls
@@ -75,12 +89,36 @@ using pull requests with").
 
 ## Where this conflicts, and what is recommended
 
-1. **Default branch.** hekate's default is `develop`. Herdr's install path, and the catalogue, read
-   the default branch, so a person adding `herdr.dev/mods/<owner>/herdr-tsukimori` would get
-   whatever is on `develop`. Recommended: **`main` is the default and is what gets released; PRs
-   squash into it** (trunk-based, repo-tasks' `trunkflow.cut` for releases), or gitflow with `main`
-   still the default and every PR opened with `--base develop`. Trunk-based is simpler for a repo
-   this size and removes a merge step that carries nothing. The replay is the same either way.
+1. **Default branch: not decided; the user asked for a proper think.** The user's reasoning: if
+   Herdr always takes the latest `main` and ignores releases, then `main` must be sacred, and every
+   merge to it should be a release, unless something can make Herdr take only the latest tag; if
+   not, work on `develop` until a release is decided. Nothing found makes Herdr take a tag (see
+   "What herdr.dev actually records"), so the premise holds. The two models that satisfy it:
+   - **A. `main` is the default and is only ever a release; `develop` is where PRs land.** A merge
+     into `main` is a release by construction (one merge, one tag, one GitHub Release), so "a
+     release for every `main` merge" is free. repo-tasks already has
+     `gitflow.release-start/finish/finalize` and `hotfix-*`. Costs, and what answers each: (1)
+     GitHub opens pull requests against the default branch, so a PR must be opened with
+     `--base develop`: the tasks do that, a template says so, and a small workflow fails any PR into
+     `main` whose head is not a `release/*` or `hotfix/*` branch; (2) "Fixes #n" only closes an
+     issue when it merges into the default branch, so issues close at the release (which is when a
+     user can have the fix), by the release PR body listing them; (3) Dependabot and scanners look
+     at the default branch, so Dependabot is pointed at `develop` (`target-branch`) and the scanning
+     workflows run on both; (4) a visitor browsing GitHub sees the last release, so the README says
+     development happens on `develop`; (5) a hotfix branches from `main`, merges to `main`, and is
+     back-merged to `develop` (tasks exist). None of these is a blocker; (1) is the one that needs
+     the guard, because it fails silently otherwise.
+   - **B. Trunk-based: PRs squash into `main`, a tag and a GitHub Release on every merge.** Simplest
+     history and no guard, but `main` is then where work happens, so it is only sacred if every
+     merge is strictly gated, the batch-and-decide release the user described is gone (each merge
+     ships to whoever asks Herdr next), and the replay must not auto-release dozens of half-evolved
+     states.
+   - **Recommendation: A.** It matches what the user said they want (work on `develop` until a
+     release is decided), makes `main` literally the published state, and leaves the replay
+     untouched: PRs go into `develop`, `main` stays at the first commit, and one release PR carries
+     the final state. To confirm before step 5: whether the catalogue's "Updated" date moves with
+     pushes to `develop` (it should not if it follows the default branch); watch it once the topic
+     is on.
 2. **Public from the start vs. the catalogue.** Public is fine, and gives branch protection and free
    CI. But the topic `herdr-mod` is what lists it, so **add the topic last**, when the final state
    and its recipes are in, never during the replay: half-evolved states must not be listed or
@@ -109,12 +147,46 @@ using pull requests with").
    mods). Order matters: the new repo must have a tag with the final state before anything is
    deleted here.
 
+## What the user decided (2026-12-21)
+
+- **Test runner: a repo-tasks consumer, and repo-tasks gets a JavaScript test task.** "i'd like repo
+  tasks to be equipped with absolutely everything needed as it has for python, it should be
+  'batteries included', so we minimize the amount of custom scripting code in each repo." Approval
+  to plan the change; implementing it in repo-tasks is its own release (v0.14) in the clean session.
+- **Contribution policy, in the README from the first commit.** "most people will contribute by
+  asking things in the github issues that we implement/respond to with agents ... i don't want to
+  review code, and all the proposals need to go through my private skills/plans/other knowledge
+  infrastructure." Nobody minds invoke. See "Contributing by issue" for what has to be true to do
+  this safely.
+- **A site built with Zensical**, drawing on this repo's docs site and the `repo-pitch` skill, which
+  gets improved while the site is built. "come up with everything the site should have based on the
+  notion we are making the best UX possible for a full-agentic dev approach."
+- **Keyboard shortcuts** for the mods: "we also need to think about keyboard shortcuts for our
+  stuff, i completely forgot about that."
+- **Plans: retire what can be retired before the move**, as a separate pass ("we should retire
+  anything we can for cleanliness before the move, on a separate note").
+- **Private repo names: rewrite them** (leaning), which of them is now a short list (see above).
+- **Past history is not sanitised** (the old Gmail address; settled above).
+- **The repo is public from the start.** Branch model: the user asked for a proper think; the
+  analysis and the recommendation (A) are item 1 under "Where this conflicts".
+
 ## Must be finished before the move (anything that would change a quality gate)
 
-The point of the user's last sentence: the replay ends at "today's code" plus whatever is landed
-first, so unfinished work either gets in before the move or is written down as an issue of the new
+The point of the user's instruction: the replay ends at "today's code" plus whatever is landed
+first, so unfinished work either lands before the move or is written down as an issue of the new
 repo.
 
+- [ ] **repo-tasks, batteries included for JavaScript** (a repo-tasks release the new repo's gate
+      depends on, so it comes first): a `javascript.test` task (`node --test` over the declared test
+      directories, a slow-file report), its gate step, coverage (Node's built-in), a dependency
+      audit (npm's audit or OSV against `package-lock.json`, the JavaScript counterpart of
+      `uv audit
+      --locked`), a lockfile-in-sync check, an install check, version bump and tag
+      for a `package.json` repo in `gitflow` and `trunkflow`, the docs tasks it already has. What
+      stays Herdr-specific and therefore local to the new repo, as a thin `tasks/herdr.py`:
+      `herdr-app
+      check`, syncing the shared modules, the outline and the screenshot, and
+      deploying into an app home. Needs the user's go-ahead at the time to change repo-tasks.
 - [ ] The no-shell plan (`plans/2026-12-21-herdr-no-shell-launches.md`): steps 2 to 5 (poll gating
       on Herdr's agent status, registry match by folder, native `unlink`) and the same transcript
       reader in `herdr-sessions` (it still starts shell commands). Or descope them to issues, in
@@ -125,64 +197,151 @@ repo.
       checks ("Done when") if that is feasible, since the recipe is the second install path.
 - [ ] The History tab's listing (`history.js`), the one remaining shell launch on a path that needs
       file times (decide: keep, or sort without times).
-- [ ] What replaces the Python wrappers that bind the JavaScript to this repo's pytest
-      (`test_herdr_mods.py`, `test_js.py`, `test_session_panel_ui.py`): a JavaScript test task in
-      repo-tasks, or an `npm test`. See question 3.
-- [ ] `RECIPE.md` and `preview.png` for every mod and layout that is to be listed (six parts each;
-      what each runs and reads, listed exactly), a README, a licence, third-party notices for any
-      art or fonts that are not ours (check the creature font and icons).
+- [ ] The Python wrappers that bind the JavaScript to this repo's pytest (`test_herdr_mods.py`,
+      `test_js.py`, `test_session_panel_ui.py`) are replaced by the repo-tasks tasks above, in the
+      new repo's gate; here they stay until the files are deleted.
+- [ ] A **capability manifest** per mod, checked by a test (see "Contributing by issue" and the
+      security notes), and `RECIPE.md` and `preview.png` for every mod and layout that is to be
+      listed (six parts each; what each runs, reads and binds, listed exactly), a README, a licence,
+      third-party notices for any art or fonts that are not ours (check the creature font and
+      icons).
+- [ ] The keyboard-shortcut scheme designed (see below), since the recipes must say which keys a mod
+      changes and the catalogue asks people to check exactly that.
 - [ ] The docs in `docs/herdr.md` and `contributing/session-panel.md` absorbed into the skills or
-      the new repo's README, as the user asked ("the docs ... should generally end up absorbed into
-      skills"), and the AGENTS.md rule about not looking at the user's other sessions removed (the
-      user said it no longer applies).
-- [ ] Plans retired or carried over: the 15 Herdr plans here, per plan-conveyor (each either
-      migrated to the new repo's `plans/` after the sanitising pass, or retired with its content
-      placed).
+      the new repo's README and site, as the user asked ("the docs ... should generally end up
+      absorbed into skills"), and the AGENTS.md rule about not looking at the user's other sessions
+      removed (the user said it no longer applies).
+- [ ] **The plan-retirement pass** (separate commit series, before extraction). The 15 Herdr plans
+      are 8 `idea`, 5 `in-progress` and 3 `planned` (this plan and the two measuring plans among
+      them). Each is retired per plan-conveyor with its content placed (skill, docs, or the new
+      repo's issues), or kept open. Why keep plans out of the new repo at all: its proposals are
+      meant to go through the user's private plans infrastructure, a public `plans/` folder would
+      carry working notes and names that the extraction then has to clean, and a plan's
+      add-and-retire pair is churn in a replayed history. Recommended: the new repo has **no
+      `plans/` folder**; the few plans still open after the pass are routed to the private plans
+      store for that repo (plan-conveyor supports a repo that cannot hold `plans/`), and extraction
+      lists only the paths that exist at the tip, so retired plans are left out of the filtered
+      history.
 - [ ] Dropped, not blocking: xdist for the agent-skills suite (measured 2026-12-21: slower than
-      serial and two tests collided on `git config`); its time is mostly git processes. A durations
-      run is the next step if it is worth doing.
+      serial, two tests collided on `git config`); its time is `git` processes in the plan-store and
+      plan-sync tests, which a durations run showed at 4 to 11 s each.
+
+## Work packages that came with the answers
+
+### Contributing by issue (README, SECURITY.md, issue forms)
+
+The README says from the first commit: contributions are requests in GitHub issues, answered and
+implemented by agents under the owner's private planning; pull requests from outside are not
+reviewed as code and are closed or used as a specification; the maintainer does not read diffs. That
+is a legitimate policy and it has one serious consequence to design for:
+
+- **Prompt injection.** An issue is text from a stranger that an agent with write access will read.
+  So: an agent never acts on an issue until the owner has labelled it (a label only the owner can
+  apply is the gate), treats its text as data (never as commands to run), runs without secrets in
+  its environment, cannot merge, and every change still passes the strict gate. Written in
+  SECURITY.md and in the policy.
+- **"I do not read code" needs a backstop that is not reading.** The mods are "trusted JavaScript
+  with command and network access" and Herdr does not review them. So a **capability manifest** is
+  checked mechanically: each mod declares what it may run (`exec`/`hc` and which programs), read
+  (which folders), reach over the network, and bind (keys); a static check fails the build when the
+  code uses a capability that is not declared (a new `exec` call, a new import of `fetch`, a path
+  outside the declared folders). That is what lets an installing agent, and a person, trust the list
+  in the recipe, and it is the most credible thing the repo can show.
+- **Issue forms** (bug, idea, question), with the fields an agent needs and a person does not mind
+  giving: the mod, Herdr app and core versions, the OS, the output of `herdr-app status`.
+
+### The site (Zensical, GitHub Pages)
+
+Built from the same sources as the repo, with generated pages checked for drift
+(`docs.generate-check`), so it cannot go stale. What it holds, for an agent-first workflow:
+
+1. **Home**: the pitch (the `repo-pitch` skill), a screenshot, and the install instruction as one
+   copyable line: "Read ~/.config/herdr-app/AGENTS.md, then add this mod: herdr.dev/mods/...".
+2. **Gallery**: each mod and layout with its preview, what you see, how each agent status looks.
+3. **Install, update, remove, pin**: the prompts to give an agent, including pinning to a tag with a
+   GitHub folder URL, since Herdr itself never updates a copied mod.
+4. **Trust**: per mod, a table generated from the capability manifest (runs, reads, network, keys),
+   the audit results and dates, the dependency lock and SBOM, how to verify (`herdr-app check`), how
+   to rebuild from the recipe.
+5. **Keyboard shortcuts**: generated from the shipped `keys.json`, with the conflicts against
+   Herdr's defaults checked and shown, and how to merge them.
+6. **Ask for something**: how issues work, what the labels mean, what is answered by whom.
+7. **For agents**: a page per mod in plain Markdown, `llms.txt` and `llms-full.txt`, a
+   machine-readable index (`mods.json`: mods, versions, capabilities, keys, the Herdr versions each
+   was tested on), stable URLs.
+8. **Compatibility**: tested Herdr app and core versions, Windows, Linux and macOS status, with what
+   was verified and what was not.
+9. **Releases and changelog**: generated from the squash commits and PR descriptions.
+10. **Performance**: the launches-per-poll and open-a-row numbers, and why they matter on Windows.
+11. **Troubleshooting**: the failures that say nothing, in a user's words.
+12. **Roadmap**: the PR window as the next major feature, and what is planned.
+13. **Policy pages**: contributing, security reporting, licence and third-party notices.
+
+The `repo-pitch` skill is improved while doing this (what a project page and README must carry for
+an agent reader), which is also the first user of the skill's own guidance.
+
+### Keyboard shortcuts
+
+What Herdr does: `keys.json` has sections (`global`, `terminal`, `layout:<name>`, others), an action
+is `command` or `command:arg`, and a mod ships the keys it expects in its own `keys.json`, which the
+person's agent merges, asking before replacing a key the person uses. Herdr's defaults and the
+user's own already take `alt-1..9`, `alt-h/j/k/l`, `alt-shift-h/j/k/l`, `ctrl-1..9`,
+`ctrl-shift-b/n/t/k/p/o/e/w`, `alt-up/down`, `ctrl-tab` and more. Plan: inventory every command each
+mod exposes (the toolbar's `next-panel`, `previous-panel`, `button:*`, the session panel's actions,
+the sidebar's), propose one scheme (a modifier family that Herdr does not use, the same shape on
+Windows and macOS), ship it as a `keys.json` per mod and a `layout:estro` section, add palette
+entries (`mod.json` `palette`) for what has no key, test that no shipped key collides with Herdr's
+own defaults (read from the installed `keys.json`), and list them on the site and in each recipe's
+"Watch out".
 
 ## The work, in order (all to be done in the clean session)
 
-1. **Decisions.** The questions below, answered.
-2. **Extraction, local only.** Install `git-filter-repo` through `setup.toml`. Clone this repo to a
-   scratch directory (never filter in place). Filter to the Herdr paths (the moved set is listed in
-   the decisions), rename paths to the new layout, `--replace-text` for any private repo name that
-   is to go (to a shape: "a private sibling repo"), drop what is not to move. Keep each original
-   commit message: they already carry the body and trailers the commit rules require.
-3. **Scan before anything leaves the machine.** `plans.py scan --mode history` over the extracted
+1. **Decisions.** The questions at the end, answered.
+2. **repo-tasks.** The JavaScript batteries, released, as a separate piece of work with its own
+   plan.
+3. **Cleanliness here.** The plan-retirement pass, the module-structure review, the remaining
+   no-shell work and the other items of the checklist above.
+4. **Extraction, local only.** Install `git-filter-repo` through `setup.toml`. Clone this repo to a
+   scratch directory (never filter in place). Filter to the Herdr paths that exist at the tip,
+   rename paths to the new layout, `--replace-text` for any private repo name that is to go (to a
+   shape: "a private sibling repo"), drop what is not to move. Keep each original commit message:
+   they already carry the body and trailers the commit rules require.
+5. **Scan before anything leaves the machine.** `plans.py scan --mode history` over the extracted
    repo, plus a count-only grep for the OS username, the computer name, Gmail, the real name, home
    paths and the private repo names (patterns built from the environment, not typed into a file).
-   Show the user the result before step 5.
-4. **Bundle.** Group the filtered history into pull requests by topic and time (target 25 to 40,
+   Show the user the result before step 7.
+6. **Bundle.** Group the filtered history into pull requests by topic and time (target 25 to 40,
    each a coherent step: setup and seeding, the first mods, shared code, the Python port, the
-   session panel pieces, tests, each plan's work). Produce a table (bundle, commits, title) for the
-   user to edit before any PR exists.
-5. **Create the repo** `TheodoreAD/herdr-tsukimori`, public, default branch `main`, squash-merge
-   only with the squash message set to the PR title and body (so a PR description with trailers
-   becomes the commit), head branches deleted on merge, no topic yet, a licence. Branch protection
-   (a PR is required, force pushes off, the final required check) is switched on **after** the
-   replay, not during.
-6. **Replay.** For each bundle: a branch with that bundle's commits on top of `main`, a PR with a
-   description in the form below, then a squash merge. Scripted; one task, saved with the extraction
-   notes, not a throwaway. Open each PR as the real tooling would (repo-tasks'
-   `gitflow.feature-finish` in PR mode, or `gh pr create`), so the PR window has realistic data.
-7. **CI, in two layers.** Layer one, from the first PR: one minimal workflow, informational only
+   session panel pieces, tests). Produce a table (bundle, commits, title) for the user to edit
+   before any PR exists.
+7. **Create the repo** `TheodoreAD/herdr-tsukimori`, public, with `main` the default branch (model A
+   if confirmed) and `develop` created from the first commit; squash-merge only, with the squash
+   message set to the PR title and body (so a PR description with trailers becomes the commit), head
+   branches deleted on merge, no topic yet, a licence, the README policy, SECURITY.md, issue forms.
+   Branch protection (a PR is required, force pushes off, the final required check) is switched on
+   **after** the replay, not during.
+8. **Replay.** For each bundle: a branch with that bundle's commits on top of `develop`, a PR into
+   `develop` with a description in the form below, then a squash merge. Scripted; one task, saved
+   with the extraction notes, not a throwaway. Open each PR as the real tooling would (repo-tasks'
+   `gitflow.feature-finish` in PR mode), so the PR window has realistic data. Nothing is released
+   during the replay.
+9. **CI, in two layers.** Layer one, from the first PR: one minimal workflow, informational only
    (Node tests and Biome, `continue-on-error`), `permissions: contents: read`, least privilege, so
    the PR shows checks without blocking. Layer two, in the last PRs: the strict gate as blocking,
-   the security workflow (repo-tasks' reusable audit pinned to a commit, plus a JavaScript
-   dependency audit), zizmor and actionlint, pinned actions, branch protection on, then Dependabot
-   reconsidered for a repo that takes pull requests. The tool survey (Snyk's free tier and others)
-   is the security plan's job, not this one's.
-8. **Releases and Herdr.** Decide the version scheme; cut the first release from the final state;
-   write the README's install line (the person asks their agent to add the mod from
-   `herdr.dev/mods/...`); check by following the guide's own install steps in a scratch app home
-   (`HERDR_APP_HOME`); **then** add the topic `herdr-mod` (and `herdr-layout` for the layout), and
-   watch for the listing; consider a PR to `awesome-herdr`. How a tag relates to the catalogue is
-   not documented; find out by doing it once and record it in the skill.
-9. **Close the loop here.** `inv herdr.install-mods` takes the tsukimori mods from the new repo at a
-   pinned tag; delete the moved files and tests from this repo in their own commits; retire plans;
-   update AGENTS.md and docs; the skill gets what was learned.
+   the base-branch guard, the capability-manifest check, the security workflow (repo-tasks' reusable
+   audit pinned to a commit, plus the JavaScript dependency audit), zizmor and actionlint, pinned
+   actions, branch protection on, and Dependabot (pointed at `develop`) reconsidered for a repo that
+   takes pull requests. Which scanners to add (Snyk's free tier and others) is the security plan's
+   question, not this one's.
+10. **First release.** Release PR `develop` to `main`, a tag, a GitHub Release, the version scheme
+    settled (calendar like this repo's tags, or semantic). Then check by following the guide's own
+    install steps in a scratch app home (`HERDR_APP_HOME`); **then** add the topic `herdr-mod` (and
+    `herdr-layout` for the layout), watch for the listing, see whether the catalogue's "Updated"
+    date follows `main`, and consider a PR to `awesome-herdr`. Record what was learned in the skill.
+11. **Site.** The Zensical site and its generated pages, as PRs of the new repo.
+12. **Close the loop here.** `inv herdr.install-mods` takes the tsukimori mods from the new repo at
+    a pinned tag; delete the moved files and tests from this repo in their own commits; retire this
+    plan; update AGENTS.md and docs; the skills get what was learned.
 
 ## Pull request descriptions (so the squash commits are good)
 
@@ -193,18 +352,15 @@ beat and what it cost; then the trailers on single lines (`Co-Authored-By`, `Pla
 invented. The first PR says the history that follows is replayed from another repo, which is why
 dates and sizes look the way they do.
 
-## Questions for the user (to settle before step 2)
+## Questions still open
 
-1. Default branch and flow: `main` default with trunk-based PRs (recommended), or gitflow with
-   `develop` as hekate has it?
-2. ~~The Gmail address~~ Settled by the user: the past is not sanitised, in the old repos or the new
-   one (and the moved history has none anyway). The private repo names stay a question for the new
-   repo only (see 4).
-3. How the new repo runs its tests and gate: a repo-tasks consumer with a new JavaScript test task
-   in repo-tasks (family convention, needs the user's approval to change repo-tasks), or `npm`
-   scripts only?
-4. Which of the five private repo names may stay by name in the public repo, if any.
-5. How many pull requests, and who names the bundles: automatic proposal for the user to edit
+1. **Branch model**: A (`main` default and only releases, `develop` for PRs; recommended) or B
+   (trunk, a release per merge)? The analysis is under "Where this conflicts", item 1.
+2. **Plans**: no `plans/` folder in the new repo, open plans routed to the private store
+   (recommended)?
+3. **How many pull requests**, and who names the bundles: an automatic proposal for the user to edit
    (recommended), or the user's own grouping.
-6. Licence for the new repo, and whether the art (creatures, icons, fonts) is all ours.
-7. Is the replay to include the 15 Herdr plans, or only code, tests and docs?
+4. **Licence** for the new repo (MIT like the other repos?), and whether the art (creatures, icons,
+   fonts) is all the user's or third-party.
+5. **The version scheme** for releases (calendar tags like this repo's, or semantic).
+6. **Approval to change repo-tasks** (the JavaScript batteries) when the clean session starts.
