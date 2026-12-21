@@ -22,3 +22,6 @@ unchecked = ["plans*"]
 # tree's own package.json can never join the gate.
 [javascript]
 roots = ["config/herdr-app"]
+# The Node tests of the mods, run by `javascript.test` as a step of the gate. Named, never found: the
+# folder also holds runners and support modules that are not tests.
+test-dirs = ["tests/herdr_mods"]
