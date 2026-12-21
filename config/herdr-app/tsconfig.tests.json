@@ -8,5 +8,11 @@
     "lib": ["ES2023"],
     "paths": { "quickjs-emscripten-core": ["./node_modules/quickjs-emscripten-core/dist/index.d.ts"] }
   },
-  "include": ["../../tests/herdr_mods/**/*.js", "mods/herdr-sessions/core/**/*.js", "mods/herdr-sessions/flows/**/*.js"]
+  "include": [
+    "../../tests/herdr_mods/**/*.js",
+    "mods/herdr-sessions/core/**/*.js",
+    "mods/herdr-sessions/flows/**/*.js",
+    "mods/tsukimori-toolbar/core/**/*.js",
+    "mods/tsukimori-toolbar/flows/**/*.js"
+  ]
 }

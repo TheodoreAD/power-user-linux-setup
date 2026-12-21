@@ -77,6 +77,32 @@ buttons. So the rewrite is a **toolbar** mod, not a tab bar, and is far smaller 
 | **Add: drag a tab in the sidebar tree to reorder it**                                                | Ask         | The strip had it. Worth it only if the user misses it; Herdr may already offer reorder.                                                                                                         |
 | **Add: a keyboard way to reach every panel button**                                                  | Add         | The toolbar is mouse-only today.                                                                                                                                                                |
 
+### Built: `tsukimori-toolbar` (branch `port-toolbar`, not yet deployed or seen running)
+
+Every Keep row and the one Add row of the table above is built, in
+`config/herdr-app/mods/tsukimori-toolbar/` (`docs/herdr.md`, "Tsukimori toolbar", has what it does
+and its settings). The layout's `tabs` block loads it, and upstream Better Tabs and its three
+patches are removed. The arrangement is saved in Herdr's shared state under
+`tsukimori-toolbar.arrangement` as `{ "<layout>": { "order": [ids], "hidden": [ids] } }`.
+
+Not built, and why:
+
+- **Dragging a button back out of the ⋮ menu.** Upstream keeps the drag in shared state with a 15 s
+  timeout so one popup can hand it to the bar; the pin on a row does the same job in one click.
+- **Per-button palette entries.** A palette entry in `mod.json` is static, so a button defined in
+  `props.buttons` cannot add one; every button has the command `tsukimori-toolbar.button:<id>`
+  instead, and three generic entries (⋮, next panel, previous panel) are in the palette. No key is
+  bound: the user's `keys.json` is not edited.
+- **Carrying over the old remembered panels.** Better Tabs kept them in its own local storage; the
+  new memory starts empty.
+- **The macOS traffic-light inset** is coded (`core/window-controls.js`) but untestable here.
+- **Hover-gap retargeting and `fitHeight`** of the upstream: the drop slot comes from the hovered
+  button's own bounds and the pointer, so a gap between buttons needs no rule of its own.
+- **"Add: drag a tab in the sidebar tree"** is an Ask row and was not built.
+
+Unverified until the app shows it: how a drag feels, the width the bar estimates per button (7 px a
+character plus padding, a guess), the theme, and `herdr-app do tsukimori-toolbar.button:files`.
+
 ## Not decided here, because it decides the shape
 
 - **A settings mod** (upstream's better-config, 1,304 lines, a UI to edit each mod's `settings`
@@ -93,6 +119,6 @@ buttons. So the rewrite is a **toolbar** mod, not a tab bar, and is far smaller 
 1. The port of the Python helpers to JavaScript, if the probes allow it
    (`plans/2026-12-20-herdr-setup-shape-and-maintenance.md`); the sidebar's data layer (git, PR
    state, remote machines) is built on the same host-call seam.
-2. The toolbar mod (smallest; settles the conventions on real code).
+2. The toolbar mod (smallest; settles the conventions on real code). Built, see above.
 3. The sidebar: data layer and core first, with tests, then the three views (spaces, agents, lists).
 4. Remove the upstream copies, the seven patches, `_ADDED_PATCHES` and the pins.

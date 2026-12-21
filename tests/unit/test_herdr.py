@@ -120,14 +120,14 @@ def test_install_mods_clones_each_source_at_its_reviewed_commit(app_home):
 
 def test_install_mods_leaves_an_existing_mod_and_its_edits_alone(app_home):
     """Never replace a mod that is there: it may carry the person's own settings or changes."""
-    for name in ("better-tabs", "better-changes", "branch-pr"):
+    for name in ("better-files", "better-changes", "branch-pr"):
         (app_home / "mods" / name).mkdir()
         (app_home / "mods" / name / "mine").write_text("kept\n", encoding="utf-8")
     context = _Recorder(app_home / "mods")
 
     herdr.install_mods(context)
 
-    for name in ("better-tabs", "better-changes", "branch-pr"):
+    for name in ("better-files", "better-changes", "branch-pr"):
         folder = app_home / "mods" / name
         files = sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file())
         # The spirits' module is a new file beside the mod's own, inert unless a patch imports it.
@@ -239,3 +239,18 @@ def test_the_patch_and_layout_sources_are_in_the_repo():
         assert (herdr._REPO_ROOT / patch).is_file()
     for managed in herdr.managed_files():
         assert managed.src.is_file()
+
+
+def test_the_toolbar_is_deployed_whole_and_better_tabs_is_not_installed():
+    """The layout's bar is this repo's own mod, which every run deploys with its icons; the upstream
+    one it replaced is neither installed nor patched."""
+    files = herdr.managed_files()
+    deployed = {m.path.relative_to(herdr.MODS_DIR).as_posix() for m in files if herdr.MODS_DIR in m.path.parents}
+
+    assert {"tsukimori-toolbar/mod.json", "tsukimori-toolbar/main.js", "tsukimori-toolbar/icons/plus.svg"} <= deployed
+    assert "tsukimori-toolbar" in herdr.own_mod_names()
+    assert "better-tabs" not in herdr.mod_names()
+    assert all(mod != "better-tabs" for mod, _patch in herdr._ADDED_PATCHES)
+    layout = (herdr._REPO_ROOT / "config" / "herdr-app" / "layouts" / "estro.json").read_text(encoding="utf-8")
+    assert '"mod": "tsukimori-toolbar"' in layout
+    assert "better-tabs" not in layout

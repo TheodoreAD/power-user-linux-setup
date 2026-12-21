@@ -308,21 +308,54 @@ This is Better Sidebar plus a patch (`config/herdr-app/patches/better-sidebar-pr
 two files of this repo's (`config/herdr-app/additions/better-sidebar/`). `inv herdr.install-mods`
 adds the patch to a sidebar that lacks it, installed earlier or not, and leaves one it does not fit.
 
-Which panel a space had open is remembered by folder as well as by space, so it also comes back
-after a reboot (`config/herdr-app/patches/better-tabs-panel-memory.patch`, added the same way).
+The tab bar of the Estro layout is the [Tsukimori toolbar](#tsukimori-toolbar), this repo's own mod,
+and has no tabs: the sidebar already lists every tab of every space, so a strip above the terminal
+only repeated it. Switch tabs from the sidebar. Better Tabs is no longer installed, and its three
+patches are gone; a machine that has it can delete `~/.config/herdr-app/mods/better-tabs`. A space
+is named by its folder, whole, on a muted chip in the space's colour, where Better Sidebar draws a
+square with the initial. A project's header is a divider: its name between two lines, with no fill.
 
-**The tab bar has no tabs.** The sidebar already lists every tab of every space, so the strip above
-the terminal only repeated it. The Estro layout gives Better Tabs `"tabs": false`
-(`config/herdr-app/patches/better-tabs-no-strip.patch`, added the same way), and the bar keeps what
-only it carries: the **+** for a new tab, the panel buttons (Files, Changes, PRs, Issues, Session)
-and the window controls. Switch tabs from the sidebar, or with the keys and the mouse wheel over the
-bar. What goes with the strip is dragging a tab to reorder it, its close button and its right-click
-menu. To bring it back, delete `"tabs": false` from the `tabs` block of `layouts/estro.json`: the
-patch leaves Better Tabs as it was when the prop is absent.
+## Tsukimori toolbar
 
-A space is named by its folder, whole, on a muted chip in the space's colour, where Better Sidebar
-draws a square with the initial. A project's header is a divider: its name between two lines, with
-no fill.
+The bar above the terminal in the Estro layout (`config/herdr-app/mods/tsukimori-toolbar/`),
+replacing Better Tabs. It draws, left to right: the **+** (Herdr's new-tab menu), a gap, the panel
+buttons (Files, Changes, PRs, Issues, Session), the **⋮**, and the window's own buttons where the
+layout has to draw them (minimise, maximise or restore, close; Windows and Linux with no title bar).
+
+- **Panel buttons** show or hide their panel, and the one on show is selected. **Hold a button and
+  move** (400 ms and 12 px by default) to drag it: a line shows the gap it will land in, and the
+  order is saved on release. A quicker press is a click. Drop it on the **⋮** to hide it.
+- **The ⋮** lists what is hidden and what has no room on the bar. A click on a row does what the
+  button does; the **pin** puts the button back, at the front of the bar. The arrow keys, Enter and
+  Escape work in the menu. A button that has no room stays reachable from here, never lost.
+- **Every button by keyboard.** The mod answers a command per button,
+  `tsukimori-toolbar.button:<id>` (`button:files`, `button:session`, ...), and
+  `tsukimori-toolbar.overflow` (opens the ⋮), `tsukimori-toolbar.next-panel` and
+  `tsukimori-toolbar.previous-panel` (cycles the panels in the bar's order). The last three are in
+  the command palette. Bind keys to them in `keys.json`; this repo does not edit that file (see the
+  note below the mods table).
+- **Which panel each space had open is remembered**, by space and by folder, so it comes back after
+  a reboot, when Restore recreates a space under a new id. A space seen for the first time has its
+  panel closed. The memory is the layout's `rememberPanels` prop (`{ container, stack }`, or `false`
+  to turn it off); it starts empty, nothing is carried over from Better Tabs.
+- **The buttons are the layout's `buttons` prop**: `id`, `label`, `icon` (a bundled name, `file` or
+  `changes`, or an svg path under the app folder), `tooltip`, `group` (a separator shows between
+  groups), `when` (a node that must be present) and `action`: `panel` (`container`, `stack`,
+  `target`) or `command` (`name`, `args`). An unusable definition is left out and logged by name.
+  The arrangement is saved in Herdr's shared state under `tsukimori-toolbar.arrangement`, as
+  `{ "<layout>": { "order": ["<id>", ...], "hidden": ["<id>", ...] } }`: by button id, per layout,
+  so a button added or removed later does not disturb it.
+
+Two settings, in the repo's `mods/tsukimori-toolbar/mod.json` under `settings` (its schema is
+`mod.schema.json`; the installer copies the file over the installed one, so a change made only to
+the installed copy shows as drift): `drag.delay` (how long a press waits before it can drag; a
+number of ms or `"400ms"`, `"1s"`) and `menu.width` (px, default 240).
+
+It runs only Herdr's own commands, reads its own `mod.json`, and writes nothing but Herdr's shared
+state and its own local storage. Its logic is in `core/` (pure, tested on Node, QuickJS and
+QuickJS-ng) and `flows/` (tested against a fake host); `host.js` is the only file that imports
+Herdr. What the tests cannot show is how it looks and feels: the width the bar estimates for a
+button (about 7 px a character plus padding, a guess), the drag, the theme.
 
 ## Tsukimori forest
 
@@ -363,12 +396,12 @@ from that file.
 
 ## Agent states as forest spirits
 
-An agent's state mark is a small animated creature instead of a spinner, ring or dot: in the
-sidebar, on tabs and in pane headers. The session panel's header has none: the window's own title
-already shows it. There are nine (fox, fawn, bird, snail, hedgehog, mushroom, frog, sprout, owl),
-each with an outline of its own, and each agent gets one from its address and the seed spirit's last
-shake, so it is the same one everywhere it shows. The colour is still the state's, and so are the
-pose and the way it moves:
+An agent's state mark is a small animated creature instead of a spinner, ring or dot: in the sidebar
+and in pane headers. The session panel's header has none: the window's own title already shows it.
+There are nine (fox, fawn, bird, snail, hedgehog, mushroom, frog, sprout, owl), each with an outline
+of its own, and each agent gets one from its address and the seed spirit's last shake, so it is the
+same one everywhere it shows. The colour is still the state's, and so are the pose and the way it
+moves:
 
 - **Working** — circles by a pixel.
 - **Needs you** — wide-eyed, pacing to and fro and turning about, in the colour for it. It replaces
@@ -379,7 +412,7 @@ pose and the way it moves:
 The pictures are 13 × 13 maps in `config/herdr-app/creatures.txt`. `inv herdr.render-creatures`
 turns them into a colour font, committed under the `tsukimori-forest` mod, which Herdr animates
 natively: no timer and no script runs per frame. `config/herdr-app/shared/creature.js` picks the
-letters, and one patch each swaps it into Better Sidebar, Better Tabs and Better Changes
+letters, and one patch each swaps it into Better Sidebar and Better Changes
 (`config/herdr-app/patches/*-creatures.patch`).
 
 - **Restart Herdr after the font changes.** It loads each font file once.
@@ -389,7 +422,7 @@ letters, and one patch each swaps it into Better Sidebar, Better Tabs and Better
 - **Colours are the built-in themes'** (`graphite`, `ink`, `moss`, `paper`), baked into the font: a
   custom theme's state colours don't reach the creatures.
 - **Without the `tsukimori-forest` mod** there is no font, and the marks show as missing letters.
-- **To go back to the plain marks**, delete the three patched mods' folders, drop their `-creatures`
+- **To go back to the plain marks**, delete the two patched mods' folders, drop their `-creatures`
   lines from `tasks/herdr.py`, and run `inv herdr.install-mods`.
 
 ## Working on this repo's mods
@@ -458,7 +491,7 @@ updated on every run. The layout is seeded: a machine that has it keeps its copy
 | **Mod**                | **What it does**                                                            | **Review verdict**                                                                                                                                                                                                                                                |
 | ---------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **better-sidebar**     | Spaces with branch, PR status icon and number, nested worktrees             | Safe. Runs `git`/`gh` read-only, at most once a minute per checkout. github.com remotes only                                                                                                                                                                      |
-| **better-tabs**        | Draggable, wrapping tabs plus the panel toolbar                             | Safe. Only Herdr's own commands                                                                                                                                                                                                                                   |
+| **tsukimori-toolbar**  | The bar: new tab, draggable panel buttons, the ⋮ menu, panel memory         | This repo's own, JavaScript. Only Herdr's own commands; reads its own `mod.json`                                                                                                                                                                                  |
 | **better-files**       | File browser, Markdown preview, hand a file to an agent                     | Safe, minor: Markdown previews load remote pictures (below)                                                                                                                                                                                                       |
 | **better-changes**     | Git panel: stage, unstage, commit, amend, history, diffs                    | Safe. No discard/reset/push. "Stage all" doesn't confirm                                                                                                                                                                                                          |
 | **better-config**      | One settings dialog for every mod                                           | Safe, minor: the same quoting bug on mod folder names; writes backups to `~/.config/herdr-mods/`                                                                                                                                                                  |
