@@ -1,0 +1,6 @@
+{
+  "// why": "The tests of the mods (../../tests/herdr_mods), which run under Node and so need Node's own types. Those clash with the ones Herdr declares for its engine (both declare `fs/promises`, `process` and `Buffer`), so this pass loads Herdr's types for no file: the code under test reaches the host only through the Host contract, and the one file that imports Herdr (a mod's host.js) is not imported by a test.",
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "strictNullChecks": true, "noImplicitAny": true, "types": ["node"], "lib": ["ES2023"] },
+  "include": ["../../tests/herdr_mods/**/*.js", "mods/herdr-sessions/core/**/*.js", "mods/herdr-sessions/flows/**/*.js"]
+}
