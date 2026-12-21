@@ -143,10 +143,16 @@ as an inconsistency: a plan filed into the plans store commits as `<repo>: <what
 body, because a filed plan _is_ its own description. `gh pr create --body` and `gh issue comment`
 get the full rule, not the exception.
 
-**Then the trailers, which make the history searchable by the next agent.** Each is written only
-when its condition holds, one per line, in the final block together with `Co-Authored-By:` and no
-blank line inside it — git reads only that last unbroken block as trailers:
+**Then the trailers, which make the history searchable by the next agent.** The first is written on
+every commit an agent makes; the rest only when their condition holds. One per line, in the final
+block, no blank line inside it — git reads only that last unbroken block as trailers:
 
+- `Co-Authored-By: <model and version> <noreply address>` — **always**, naming the model you are
+  running, as your own system prompt or harness names it (`Claude Sonnet 5.5`, never a bare
+  `Claude`), with that vendor's no-reply address (`noreply@anthropic.com` for Claude). Never copied
+  from `git log`, which shows what another session ran. A subagent that commits writes its own, and
+  a different harness writes its own model, which is what makes the history say who wrote what. The
+  message is built by hand (a here-string), so no harness adds this one for you.
 - `Plan: plans/<file>.md` — the commit carries out a plan tracked in this repo. Never a store-held
   plan.
 - `Rejected: <approach> (<reason>)` — an alternative was weighed and dropped. One line each.

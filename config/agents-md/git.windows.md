@@ -7,6 +7,9 @@ git commit -m @'
 Subject line
 
 Body: what changed, by name; then what it is for, what it beat, what it cost.
+
+Verified: the command that proves it
+Co-Authored-By: <your model and version> <noreply@vendor.example>
 '@ -- path/one path/two
 ```
 

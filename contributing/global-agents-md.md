@@ -2469,6 +2469,26 @@ own heading because its trigger is different and fires while editing code, not w
 The one-block constraint is git's, not ours: a blank line inside the block, or a trailer above the
 body's last paragraph, and git reads none of them.
 
+### The `Co-Authored-By:` trailer is stated outright, 2026-12-21
+
+The rule only ever mentioned the trailer in passing (as what a body must not consist of, and as the
+neighbour of the four above), and nothing said to write it. Measured over the seven days to
+2026-12-21 across the six personal repos with commits: **1,012 commits, 745 with the trailer.** The
+misses were a pattern, not noise. In `power-user-linux-setup` 124 of 173 carried it and **49 did not
+— every one from 2026-12-20 and 2026-12-21**, the days the messages were written as here-strings
+passed to `-m`, which bypass whatever a harness adds to a message it builds itself. Of the 745, 55
+named no model (`Claude <noreply@anthropic.com>`: 8 here, 47 in `ataraxia`), which says nothing once
+a second model or harness commits to the same repo. `repo-tasks` showed 0 of 14, including commits
+written by subagents.
+
+Criterion 4 classes it as an **omission**, which takes a structural slot: the trailer block, now
+with the trailer first and always, and the PowerShell example carrying it so the shape is in front
+of the writer. No `commit-msg` hook and no harness `attribution` setting, for the reason in
+"Proposing an enforcement mechanism for agent behavior" and because the point is that a harness
+other than Claude Code writes its own model. **Not measured:** whether the explicit rule closes the
+gap; re-run the count (`git log --since=7.days --format=%b`, trailers matched per commit) after a
+week. Commits already made were not rewritten.
+
 ## About to change code, or re-decide something, whose reason you don't know
 
 Admitted 2026-11-25 with the trailers above, chosen by the user. Trailers are written for this
