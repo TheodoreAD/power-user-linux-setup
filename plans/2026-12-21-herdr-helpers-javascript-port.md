@@ -1,5 +1,5 @@
 ---
-status: idea
+status: in-progress
 updated: 2026-12-21
 ---
 
@@ -15,6 +15,25 @@ The decision and its reasons are in `plans/2026-12-20-herdr-setup-shape-and-main
 everything"). This plan is the inventory of what is ported and how it is checked. The three probes
 (file mtime and size, a read from an offset, the process tree) were run against the real app and all
 passed: see "Probe results" below.
+
+## State, 2026-12-21: ported and merged, not yet seen running
+
+All four Python helpers are gone from the repo: `namer.py`, `sources.py`, `herdr_sessions.py`,
+`shell_layout.py` and `session_data.py`, with their generators. What replaced them is in
+`config/herdr-app/mods/herdr-sessions/` and `session-panel/` (`core/` pure, `flows/` over a Host,
+`host.js` the one Herdr import), the single-source `config/herdr-app/shared/` with its
+`inv herdr.sync-shared` and a gate test against drift, about 4,250 golden cases written from the
+Python before it was deleted, and a QuickJS runner over the pure goldens under two QuickJS builds.
+The differences from the Python are in the merge commits' bodies (offset-less timestamps are null;
+statusline snapshots under `~/.cache/claude-status`; the retired-plans cache is in memory).
+
+**What is not proven:** neither mod has been loaded into the running app (the sessions mod renames
+tabs and restores spaces, the panel shows private sessions); `host.js` has met only
+`herdr-app
+check` and fakes; the Plans tab has not met a real `plans.py`; macOS command strings are
+asserted as text only. This plan stays `in-progress` until a person has watched both mods in the
+app, then it is retired with its remaining content migrated (the probe table below is the part worth
+keeping).
 
 ## What the mod API gives, read from `herdr.d.ts` 2026-12-21
 
