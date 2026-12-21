@@ -1,0 +1,6 @@
+{
+  "// why": "The pure `core/` modules of the mods, checked with strictNullChecks on: tsconfig.json turns it off because a view assigns its state in `init`, and nothing in a `core/` module does, so the exception does not reach them. A module that imports nothing from the host belongs here.",
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "strictNullChecks": true, "noImplicitAny": true },
+  "include": ["types/*.d.ts", "mods/*/core/**/*.js"]
+}
