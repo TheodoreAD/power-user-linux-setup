@@ -253,8 +253,9 @@ replay:
   original merge result. **That commit must keep the seed files**: the first version reset to the
   extraction's tree and deleted `LICENSE`, `README.md`, `.gitattributes` and `.gitignore` in bundle
   21, and its own "tree matches" check agreed because it compared against a tree that never had
-  them. The check is now "the tree differs from the original only by the seed files", and it is the
-  assertion to keep.
+  them. The check is now "the tree differs from the original only by the seed files, and every seed
+  file is still there": the second half is needed because a file missing from both sides leaves no
+  diff, which a test proves by removing the line that restores them.
 - **`--from-commits` makes unreadable descriptions**: it pastes every commit body into the summary,
   and bundle 21 came out at 413 lines. The squash message already carries the bodies for an agent
   reading `git log`; the description a reviewer opens needs a short summary instead.
@@ -263,9 +264,14 @@ replay:
 
 [DECISION: The real replay writes a short summary by hand for each bundle (a paragraph of what it
 adds, why it is a stretch of its own, what to skip), and keeps the commit bodies in the squash
-message only. The script is not in the repo yet; it moves to `scripts/` with tests when the replay
-is approved, since the scratchpad is not durable. (recommended 2026-12-22, awaiting the user's
-veto)]
+message only. (recommended 2026-12-22, awaiting the user's veto)]
+
+The script is `scripts/herdr_replay.py`, with `tests/unit/test_herdr_replay.py`, and is deleted with
+the move like `scripts/herdr_extract.py`. It reads this table for the titles and first commits, so
+the table stays the one source; `--check` validates titles and boundaries and writes nothing;
+`--setup` makes the seed commit (`--seed-dir` takes the real files); the git half is tested offline
+and the publishing half is the rehearsed pr-scribe calls. The summaries written by hand are not
+wired in yet: today it still uses `--from-commits`.
 
 The two throwaway repositories stay public, with the 32 replayed pull requests each (the first also
 holds the earlier trial's), and one unpublished draft release in the first. The token cannot delete
