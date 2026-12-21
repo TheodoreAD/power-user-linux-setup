@@ -6,7 +6,10 @@
     "noImplicitAny": true,
     "types": ["node"],
     "lib": ["ES2023"],
-    "paths": { "quickjs-emscripten-core": ["./node_modules/quickjs-emscripten-core/dist/index.d.ts"] }
+    "paths": {
+      "quickjs-emscripten-core": ["./node_modules/quickjs-emscripten-core/dist/index.d.ts"],
+      "gpui-kit": ["../../tests/herdr_mods/support/stubs/gpui-kit/index.js"]
+    }
   },
   "include": [
     "../../tests/herdr_mods/**/*.js",

@@ -38,7 +38,7 @@ async function toolbar(/** @type {import("node:test").TestContext} */ t, options
 }
 
 const BUTTONS = ["button-files", "button-changes", "button-prs", "button-issues", "button-session"];
-const buttonIds = (/** @type {import("./support/stubs/gpui-kit/index.js").Node} */ tree) => idsOf(tree).filter((id) => id.startsWith("button-"));
+const buttonIds = (/** @type {import("./support/view-world.js").Node} */ tree) => idsOf(tree).filter((id) => id.startsWith("button-"));
 const at = (/** @type {number} */ x, /** @type {number} */ y = 15) => ({ x, y });
 
 test("the bar draws the +, the five panel buttons in the layout's order and the ⋮", async (t) => {
