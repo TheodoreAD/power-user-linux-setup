@@ -358,7 +358,10 @@ function turnStats(t, turn, running) {
   const count = (kind) => turn.calls.filter((c) => c.kind === kind).length;
   const commands = count("shell");
   const subagents = count("agent");
-  const failed = turn.calls.filter((c) => c.failed).length;
+  // A failed command is shown beside the count of commands it is part of; a failed edit or read has no
+  // such neighbour, so those stay together further on.
+  const failedCommands = turn.calls.filter((c) => c.failed && c.kind === "shell").length;
+  const failedOthers = turn.calls.filter((c) => c.failed && c.kind !== "shell").length;
   const added = turn.files.reduce((n, f) => n + f.added, 0);
   const removed = turn.files.reduce((n, f) => n + f.removed, 0);
   const k = turn.tokens;
@@ -381,6 +384,18 @@ function turnStats(t, turn, running) {
     stats.push(fact(`t-agent-${turn.id}`, "agent", String(subagents), "Subagents", value, kindColor(t, "agent")));
   if (commands)
     stats.push(fact(`t-cmd-${turn.id}`, "terminal", String(commands), "Commands", value, kindColor(t, "shell")));
+  if (failedCommands) {
+    stats.push(
+      fact(
+        `t-cmdfail-${turn.id}`,
+        "failed",
+        String(failedCommands),
+        "Commands that failed, of those counted",
+        value,
+        t.ansi1,
+      ),
+    );
+  }
   if (turn.files.length) {
     stats.push(
       h_flex()
@@ -397,7 +412,9 @@ function turnStats(t, turn, running) {
         ),
     );
   }
-  if (failed) stats.push(fact(`t-fail-${turn.id}`, "failed", String(failed), "Calls that failed", value, t.ansi1));
+  if (failedOthers) {
+    stats.push(fact(`t-fail-${turn.id}`, "failed", String(failedOthers), "Other calls that failed", value, t.ansi1));
+  }
   if (total(k) > 0) {
     const tip = `Tokens: ${compact(k.read)} cache read, ${compact(k.write)} cache write, ${compact(k.in)} new, ${compact(k.out)} out`;
     const by = total(turn.agent_tokens) > 0 ? `; ${compact(total(turn.agent_tokens))} of them by subagents` : "";
