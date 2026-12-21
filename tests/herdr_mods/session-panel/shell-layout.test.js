@@ -33,7 +33,7 @@ const asJson = (value) => JSON.parse(JSON.stringify(value ?? null));
 
 /**
  * Runs each case of a file and says which differ, the first few with their answers.
- * @param {Record<string, (...args: never[]) => unknown>} module
+ * @param {Record<string, (...args: unknown[]) => unknown>} module
  * @param {GoldenCase[]} cases
  */
 function runCases(module, cases) {
@@ -420,11 +420,21 @@ test("a splitter puts a block's body under the line that opened it, one level in
 
 // What the Python counts as one character, and as whitespace, is not what JavaScript does.
 
+/**
+ * The text of the second word of a one-line command, as the panel would draw it.
+ * @param {string} command
+ */
+function secondWord(command) {
+  const first = layout(command, false)[0];
+  assert.ok(first && "words" in first, "the first line of a command is a step, not a block");
+  return first.words[1][0][1];
+}
+
 test("a character outside the BMP counts as one when a path is shortened", () => {
   const whole = "/".concat("😀".repeat(55)); // 56 characters, 111 UTF-16 units
   const cut = "/".concat("😀".repeat(56)); // 57 characters
-  assert.equal(layout(`echo ${whole}`, false)[0].words[1][0][1], whole);
-  assert.notEqual(layout(`echo ${cut}`, false)[0].words[1][0][1], cut);
+  assert.equal(secondWord(`echo ${whole}`), whole);
+  assert.notEqual(secondWord(`echo ${cut}`), cut);
 });
 
 test("Python's whitespace splits a word and the byte order mark does not", () => {

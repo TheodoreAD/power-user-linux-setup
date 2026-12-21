@@ -1,0 +1,126 @@
+// Text the way the Python helper measured it. Three differences between the two languages would
+// otherwise change an answer: Python's `str.split()` and `strip()` take a set of white space that is
+// not JavaScript's `\s` (it has U+001C to U+001F and U+0085 and lacks U+FEFF), Python counts and cuts
+// text in code points where JavaScript counts UTF-16 units, and Python's `\w` is Unicode where
+// JavaScript's is ASCII. Nothing here uses `Intl` or `TextDecoder`, which Herdr's mod engine lacks.
+
+const SPACE_CLASS = "\\t\\n\\v\\f\\r\\x1c-\\x1f \\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000";
+// The class is a string for the same reason as SPACE_CLASS: a literal with these control characters is refused.
+const LINE_CLASS = "\\n\\r\\v\\f\\x1c-\\x1e\\x85\\u2028\\u2029";
+const LINE_BREAK = new RegExp(`\\r\\n|[${LINE_CLASS}]`, "u");
+const SPACE_RUN = new RegExp(`[${SPACE_CLASS}]+`, "u");
+const SPACE_ENDS = new RegExp(`^[${SPACE_CLASS}]+|[${SPACE_CLASS}]+$`, "gu");
+
+/**
+ * Python's `text.split()`: the words, with no empty ones.
+ * @param {string} text
+ * @returns {string[]}
+ */
+export function splitWords(text) {
+  return text.split(SPACE_RUN).filter((word) => word !== "");
+}
+
+/**
+ * Python's `text.splitlines()` on text: it breaks at more than `\n` (also `\r`, `\v`, `\f`, `\x1c` to
+ * `\x1e`, NEL and the two Unicode separators), and a final break ends the last line, not another.
+ * @param {string} text
+ * @returns {string[]}
+ */
+export function splitTextLines(text) {
+  const lines = text.split(LINE_BREAK);
+  if (lines[lines.length - 1] === "") lines.pop();
+  return lines;
+}
+
+/**
+ * Python's `" ".join(text.split())`: white space squeezed to single spaces, the ends trimmed.
+ * @param {string} text
+ * @returns {string}
+ */
+export function squeeze(text) {
+  return splitWords(text).join(" ");
+}
+
+/**
+ * Python's `text.strip()`.
+ * @param {string} text
+ * @returns {string}
+ */
+export function stripSpace(text) {
+  return text.replace(SPACE_ENDS, "");
+}
+
+/**
+ * Python's `text.strip(chars)`: any of `chars` removed from both ends.
+ * @param {string} text
+ * @param {string} chars
+ * @returns {string}
+ */
+export function stripChars(text, chars) {
+  const drop = new Set(chars);
+  const points = Array.from(text);
+  let start = 0;
+  let end = points.length;
+  while (start < end && drop.has(points[start] ?? "")) start += 1;
+  while (end > start && drop.has(points[end - 1] ?? "")) end -= 1;
+  return points.slice(start, end).join("");
+}
+
+/**
+ * Python's `len(text)`: code points, so an emoji is one.
+ * @param {string} text
+ * @returns {number}
+ */
+export function lengthOf(text) {
+  let count = 0;
+  for (const _point of text) count += 1;
+  return count;
+}
+
+/**
+ * How many bytes the text takes as UTF-8, which is what a file offset counts.
+ * @param {string} text
+ * @returns {number}
+ */
+export function utf8Length(text) {
+  let bytes = 0;
+  for (const point of text) {
+    const code = point.codePointAt(0) ?? 0;
+    bytes += code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
+  }
+  return bytes;
+}
+
+/**
+ * Python's `text[:limit]`: the first `limit` code points, never half of a surrogate pair.
+ * @param {string} text
+ * @param {number} limit
+ * @returns {string}
+ */
+export function cut(text, limit) {
+  if (text.length <= limit) return text;
+  return Array.from(text).slice(0, limit).join("");
+}
+
+/**
+ * Python's `str(value or "")` for the values a transcript holds: text and numbers. Anything else
+ * (a list, an object, true) has no text here, where Python would print its repr.
+ * @param {unknown} value
+ * @returns {string}
+ */
+export function textOf(value) {
+  if (typeof value === "string") return value;
+  if (typeof value === "number" && value !== 0) return String(value);
+  return "";
+}
+
+/**
+ * The last part of a path, whichever separator it uses: Python's `Path(text).name`.
+ * @param {string} path
+ * @returns {string}
+ */
+export function baseName(path) {
+  const trimmed = path.replace(/[\\/]+$/u, "");
+  const cutAt = Math.max(trimmed.lastIndexOf("/"), trimmed.lastIndexOf("\\"));
+  return trimmed.slice(cutAt + 1);
+}

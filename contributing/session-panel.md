@@ -44,7 +44,8 @@ shape and no code was copied.
   whose security software inspects every new process, one long-running local server would be the
   change to make.
 - **A terminal is mapped to its session through the process tree**, with the helper of the
-  `herdr-sessions` mod beside it.
+  `herdr-sessions` mod beside it: `herdr_sessions.py`, which is all that is left of that mod's
+  Python (the mod itself is JavaScript now) and goes when the panel's helpers are ported.
 
 ## How the timeline is drawn
 

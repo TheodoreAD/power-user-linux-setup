@@ -1,50 +1,48 @@
 // Herdr sessions: saves every space, tab and split, and the Claude Code session in each pane,
 // every 2 minutes, and rebuilds them after a reboot: it offers that by itself once per boot, and
 // Restore sessions in the command palette does it any time.
-// After each save, namer.py renames the tabs whose sessions have moved on to other work; it is on
+// After each save, the tabs whose sessions have moved on to other work are renamed; that is on
 // unless turned off from the palette.
-// The work is done by herdr_sessions.py beside this file, which also runs from a terminal; its
-// docstring says what is saved and where. This mod only schedules it and shows the result.
+// The work is done by flows/ (the commands) over core/ (pure functions), through the one Host that
+// host.js builds; this file only schedules it and shows the result. Settings (the model, a namer
+// command, the state folder) are read from herdr-sessions.json in the app's folder.
 //
 // Two copies: one in the layout (a status bar block) that saves and handles the palette
-// commands, and the confirm dialog it opens, with props { dialog: true, text }.
+// commands, and the dialog it opens, with props { dialog: true, text, title, restorable }.
 
 import { h_flex, v_flex } from "gpui-base";
 import { div, View } from "gpui-kit";
-import { appHome, checking, closeOverlay, exec, nextCommand, notify, openOverlay, props, run, theme } from "herdr";
+import { appHome, checking, closeOverlay, nextCommand, notify, openOverlay, props, run, theme } from "herdr";
+import { createCommands, readSettings } from "./flows/commands.js";
+import { createHost } from "./host.js";
 
 const SAVE_EVERY_MS = 120_000;
 const NAMING_OFF = "naming-off";
 
-/** @typedef {import("herdr").ExecResult} ExecResult */
 /** @typedef {import("herdr").HexColour} HexColour */
 /** @typedef {import("gpui-kit").Context} Cx */
-/** @typedef {{ dialog?: boolean, text?: string, overlay: string }} Props What the layout or openOverlay gave this copy. */
+/**
+ * What the layout or openOverlay gave this copy.
+ * @typedef {{ dialog?: boolean, text?: string, title?: string, restorable?: boolean, overlay: string }} Props
+ */
+/** @typedef {ReturnType<typeof createCommands>} Commands */
 
 // props() is typed `any` by Herdr; it is an object, or nothing, and these are its keys.
 const viewProps = () => /** @type {Props} */ (props() ?? {});
 
-// uv picks a Python of at least the helper's floor on every OS. A bare `python` won't do: on
-// Windows it can be a PowerShell shim, which exec cannot start.
-/** @param {string[]} args */
-function helper(...args) {
-  return python("herdr_sessions.py", ...args);
-}
-
 /**
- * @param {string} file
- * @param {string[]} args
+ * @param {unknown} error
+ * @returns {string} one line saying what went wrong
  */
-function python(file, ...args) {
-  const script = `${appHome()}/mods/herdr-sessions/${file}`;
-  return exec("uv", ["run", "--no-project", "--python", ">=3.11", "--color", "never", script, ...args], {
-    timeout: 600_000,
-  });
-}
-
-/** @param {ExecResult} r */
-function firstLine(r) {
-  return (r.stderr.trim() || r.stdout.trim()).split("\n").pop() ?? `exit code ${r.code}`;
+function oneLine(error) {
+  const text = error instanceof Error ? error.message : String(error);
+  return (
+    text
+      .trim()
+      .split("\n")
+      .filter((line) => line.trim() !== "")
+      .pop() ?? "failed"
+  );
 }
 
 export default class HerdrSessions extends View {
@@ -66,6 +64,15 @@ export default class HerdrSessions extends View {
     this.busy = false;
     this.naming = false;
     if (checking()) return;
+    // The host and the settings are made once, here; a command waits for them, so a bad settings file
+    // is reported by whichever command runs first instead of stopping the mod.
+    /** @type {Promise<Commands>} */
+    this.commands = readSettingsAndBind(cx);
+    this.commands.catch((error) => {
+      this.failed = true;
+      this.label = `sessions: ${oneLine(error)}`;
+      cx.notify();
+    });
     cx.timer.every(SAVE_EVERY_MS, (cx) => this.save(cx, false));
     this.save(cx, false);
     this.offerOnce(cx);
@@ -77,6 +84,7 @@ export default class HerdrSessions extends View {
         else if (command === "restore-now") this.restore(cx);
         else if (command === "name-now") this.name(cx, true);
         else if (command === "toggle-naming") this.toggleNaming(cx);
+        else if (command === "list") this.list(cx);
       }
     });
   }
@@ -89,16 +97,23 @@ export default class HerdrSessions extends View {
     if (this.busy) return;
     this.busy = true;
     cx.spawn(async (cx) => {
-      const r = await helper("save");
+      /** @type {{ ok: boolean, message: string }} */
+      let result;
+      try {
+        const saved = await (await this.commands).save();
+        result = { ok: true, message: saved.message };
+      } catch (error) {
+        result = { ok: false, message: oneLine(error) };
+      }
       this.busy = false;
       const time = new Date().toTimeString().slice(0, 5);
-      this.failed = r.code !== 0;
-      this.label = this.failed ? `sessions: ${firstLine(r)}` : `sessions saved ${time}`;
+      this.failed = !result.ok;
+      this.label = result.ok ? `sessions saved ${time}` : `sessions: ${result.message}`;
       if (announce)
         notify({
-          title: this.failed ? "Save failed" : "Sessions saved",
-          body: firstLine(r),
-          level: this.failed ? "error" : "success",
+          title: result.ok ? "Sessions saved" : "Save failed",
+          body: result.message,
+          level: result.ok ? "success" : "error",
         });
       cx.notify();
       this.name(cx, false);
@@ -114,15 +129,22 @@ export default class HerdrSessions extends View {
     if (this.naming || (!asked && localStorage.getItem(NAMING_OFF))) return;
     this.naming = true;
     cx.spawn(async () => {
-      const r = await python("namer.py", ...(asked ? ["--force"] : []));
+      /** @type {string[]} */
+      let lines = [];
+      /** @type {unknown} */
+      let failure;
+      try {
+        lines = await (await this.commands).name(asked);
+      } catch (error) {
+        failure = error;
+      }
       this.naming = false;
-      if (r.code !== 0) console.warn(`herdr-sessions: naming: ${firstLine(r)}`);
+      if (failure !== undefined) console.warn(`herdr-sessions: naming: ${oneLine(failure)}`);
       if (!asked) return;
-      const renamed = r.stdout.split("\n").filter((l) => l.includes(" -> ")).length;
       notify({
-        title: r.code !== 0 ? "Naming failed" : "Sessions named",
-        body: r.code !== 0 ? firstLine(r) : `${renamed} renamed`,
-        level: r.code !== 0 ? "error" : "success",
+        title: failure === undefined ? "Sessions named" : "Naming failed",
+        body: failure === undefined ? `${lines.filter((l) => l.includes(" -> ")).length} renamed` : oneLine(failure),
+        level: failure === undefined ? "success" : "error",
       });
     });
   }
@@ -140,32 +162,53 @@ export default class HerdrSessions extends View {
     if (!off) this.name(cx, false);
   }
 
-  // After a boot, open the Restore dialog by itself when there is something to restore. The
-  // helper answers nonzero only once per boot, so a mod reload or a reopened window doesn't ask
+  // After a boot, open the Restore dialog by itself when there is something to restore. Pending
+  // answers more than 0 only once per boot, so a mod reload or a reopened window doesn't ask
   // again; Restore sessions in the palette still works any time.
   /** @param {Cx} cx */
   offerOnce(cx) {
     cx.spawn(async (cx) => {
-      const r = await helper("pending", "--once");
-      if (r.code === 0 && parseInt(r.stdout.trim(), 10) > 0) this.preview(cx);
+      try {
+        if ((await (await this.commands).pending()) > 0) this.preview(cx);
+      } catch (error) {
+        console.warn(`herdr-sessions: offering a restore: ${oneLine(error)}`);
+      }
     });
   }
 
   /** @param {Cx} cx */
   preview(cx) {
     cx.spawn(async () => {
-      const r = await helper("restore", "--dry-run");
-      if (r.code !== 0) {
-        notify({ title: "Nothing to restore", body: firstLine(r), level: "warning" });
-        return;
+      try {
+        const lines = await (await this.commands).preview();
+        openOverlay({
+          mod: "herdr-sessions",
+          kind: "dialog",
+          width: 620,
+          height: 460,
+          props: { dialog: true, title: "Restore sessions?", restorable: true, text: lines.join("\n") },
+        });
+      } catch (error) {
+        notify({ title: "Nothing to restore", body: oneLine(error), level: "warning" });
       }
-      openOverlay({
-        mod: "herdr-sessions",
-        kind: "dialog",
-        width: 620,
-        height: 460,
-        props: { dialog: true, text: r.stdout },
-      });
+    });
+  }
+
+  /** @param {Cx} cx */
+  list(cx) {
+    cx.spawn(async () => {
+      try {
+        const lines = await (await this.commands).list();
+        openOverlay({
+          mod: "herdr-sessions",
+          kind: "dialog",
+          width: 620,
+          height: 460,
+          props: { dialog: true, title: "Saved sessions", restorable: false, text: lines.join("\n") },
+        });
+      } catch (error) {
+        notify({ title: "Cannot list sessions", body: oneLine(error), level: "error" });
+      }
     });
   }
 
@@ -175,13 +218,22 @@ export default class HerdrSessions extends View {
     this.busy = true;
     notify({ title: "Restoring sessions", body: "Starting each terminal a moment apart", level: "info" });
     cx.spawn(async (cx) => {
-      const r = await helper("restore");
+      /** @type {string[]} */
+      let lines = [];
+      /** @type {unknown} */
+      let failure;
+      try {
+        lines = await (await this.commands).restore();
+      } catch (error) {
+        failure = error;
+      }
       this.busy = false;
-      const failures = r.stdout.split("\n").filter((l) => l.includes("failed:"));
+      const failures = lines.filter((l) => l.includes("failed:"));
+      const problem = failure !== undefined || failures.length > 0;
       notify({
-        title: r.code !== 0 || failures.length ? "Restore had problems" : "Sessions restored",
-        body: failures[0]?.trim() ?? firstLine(r),
-        level: r.code !== 0 || failures.length ? "error" : "success",
+        title: problem ? "Restore had problems" : "Sessions restored",
+        body: failure !== undefined ? oneLine(failure) : (failures[0]?.trim() ?? (lines.at(-1) ?? "").trim()),
+        level: problem ? "error" : "success",
       });
       cx.notify();
     });
@@ -189,7 +241,7 @@ export default class HerdrSessions extends View {
 
   confirm() {
     closeOverlay(viewProps().overlay);
-    run("herdr-sessions.restore-now");
+    if (viewProps().restorable) run("herdr-sessions.restore-now");
   }
 
   /** @param {Cx} _cx */
@@ -240,6 +292,12 @@ export default class HerdrSessions extends View {
         .hover((s) => s.opacity(0.88))
         .on_click(onClick)
         .child(label);
+    const buttons = h_flex()
+      .justify_end()
+      .gap(8)
+      .text_size(12)
+      .child(button("no", p.restorable ? "Cancel" : "Close", t.raised, t.foreground, () => closeOverlay(p.overlay)));
+    if (p.restorable) buttons.child(button("yes", "Restore", t.solid, t.solid_foreground, () => this.confirm()));
     return v_flex()
       .id("herdr-sessions-dialog")
       .track_focus(this.handle)
@@ -256,7 +314,13 @@ export default class HerdrSessions extends View {
       .rounded(8)
       .bg(t.popover)
       .text_size(13)
-      .child(div().text_size(15).font_semibold().text_color(t.foreground).child("Restore sessions?"))
+      .child(
+        div()
+          .text_size(15)
+          .font_semibold()
+          .text_color(t.foreground)
+          .child(p.title ?? "Sessions"),
+      )
       .child(
         v_flex()
           .id("plan")
@@ -277,13 +341,15 @@ export default class HerdrSessions extends View {
               ),
           ),
       )
-      .child(
-        h_flex()
-          .justify_end()
-          .gap(8)
-          .text_size(12)
-          .child(button("no", "Cancel", t.raised, t.foreground, () => closeOverlay(viewProps().overlay)))
-          .child(button("yes", "Restore", t.solid, t.solid_foreground, () => this.confirm())),
-      );
+      .child(buttons);
   }
+}
+
+/**
+ * @param {Cx} cx
+ * @returns {Promise<Commands>}
+ */
+async function readSettingsAndBind(cx) {
+  const host = createHost((ms) => cx.sleep(ms));
+  return createCommands(host, await readSettings(host, appHome().replaceAll("\\", "/")));
 }

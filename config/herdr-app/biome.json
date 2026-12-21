@@ -3,6 +3,13 @@
   "root": true,
   "extends": ["../../.repo-tasks/biome-base.json"],
   "files": {
-    "includes": ["mods/**/*.js", "shared/**/*.js", "additions/**/*.js", "!**/node_modules", "!types"]
+    "includes": [
+      "mods/**/*.js",
+      "shared/**/*.js",
+      "additions/**/*.js",
+      "../../tests/herdr_mods/**/*.js",
+      "!**/node_modules",
+      "!types"
+    ]
   }
 }
