@@ -173,6 +173,20 @@ Things the port must design around, each measured:
   `init` does run for real, so side effects sit behind `checking()`. Tests therefore run on Node
   against fakes, not in the app.
 
+**The mod engine is QuickJS, not V8.** Herdr's `Cargo.toml` (read in the research clone of
+`herdrdev/herdr-app`, 2026-12-21) builds the shell on `rquickjs` over `quickjs-jit`, with LLRT's
+Node-like modules, and the app's own `AGENTS.md` says there are no Node APIs and no `setTimeout`.
+Tests under `node --test` run on V8, so a green run proves the logic and not the engine:
+`Date.parse` accepts different non-ISO strings, `Intl` and `TextDecoder` are absent (confirmed by
+the probe), and a V8-only builtin or regex feature would pass here and throw in the app. So the port
+is written to a small, deliberate subset: the ISO timestamps Claude Code writes are parsed by a
+function of ours, never `Date.parse`; no `Intl`, no `TextDecoder`; regexes without lookbehind or
+named groups unless tested in QuickJS. **To close the gap, the pure `core/` modules' golden tests
+also run under QuickJS** (a pinned `quickjs` build run from a test, or `quickjs-emscripten` from
+Node), so a divergence fails the gate and not a friend's machine. That runner is not built yet and
+is the first item of the port; whether a pinned QuickJS can import the ES modules of `core/`
+unmodified is **unverified**.
+
 **`exec` does not block the UI**: a 50 ms timer kept ticking through a 4.3 s call (largest gap 74
 ms), and the app answered `herdr-app status` as fast during the call as outside it. Animation
 smoothness was inferred, not looked at. At one call per 10 s the heaviest (the Windows process
