@@ -1,5 +1,8 @@
 {
   // This repo's dprint config. Owned by this repo: `configs.pull` never rewrites it. The shipped
   // profile it extends is `.repo-tasks/dprint-base.json`; `excludes` and `plugins` here add to it.
-  "extends": ".repo-tasks/dprint-base.json"
+  "extends": ".repo-tasks/dprint-base.json",
+  // Golden files written by a script, one case per line and megabytes long: formatting them would only
+  // spread each case over many lines and move the diff of a regeneration.
+  "excludes": ["tests/herdr_mods/**/golden/*.json"]
 }
