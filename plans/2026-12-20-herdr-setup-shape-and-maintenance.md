@@ -278,3 +278,59 @@ against a deliberately bad file (exit 1).
   config extending them (repo-tasks `plans/2026-12-13-ux-pass-…`, item 4 "Overrides"). It would move
   `biome-base.json` there and change the path in `config/herdr-app/biome.json`; nothing else.]
 - [DEFERRED: `npm audit` beside `deps.audit`, and a JS test runner: neither is in the gate.]
+
+## Own everything, decided 2026-12-21
+
+The user, 2026-12-21: "do the rewrite, let's own everything. we can invest a lot more effort into
+polish." This replaces the plan's recommended direction 2 ("copy the upstream mods in at the pin")
+with "write them ourselves", in the new repo.
+
+What it replaces, measured 2026-12-21 on the installed copies (non-blank lines, our patches
+included): better-files 4,233, Branch PR 4,285 (Go helper 588), better-changes 3,534, better-sidebar
+3,185, better-config 1,304, better-tabs 1,288, herdr-issues 919, better-icons 127: about 18,900
+lines. The upstream is a month old and AI-built: `munza/herdr-mods` has 138 commits over 26 days,
+108 carrying a Claude `Co-Authored-By`, with about 11,000 lines of tests; `herdr-issues` has 10
+commits over 5 days. Notes are local (a session scratchpad); the figures above are the evidence.
+
+- [DECISION: **the upstream mods are a specification, not a dependency.** We read their behaviour
+  and their tests, write our own, and ship none of their code, so the pins, `_ADDED_PATCHES`, the
+  seven `.patch` files and the vendor branch all go. Where a rewrite reproduces something specific
+  (their test cases, the highlighter's token rules) the file says so and carries their notice.]
+- [DECISION: **per mod, a keep / cut / add list first**, as the upstream's own `AGENTS.md` does
+  ("list them as keep / cut / add with a recommendation, and let the maintainer decide before
+  building"). The user decides each list; Herdr is "an agent environment, not an IDE" is the filter
+  they applied.]
+- [DECISION: **order: the two we already patch, then the rest.** better-sidebar and better-tabs
+  first (seven patches against them, and they are the product's identity), then Changes, Files, PRs,
+  Issues, config and icons. Each rewrite lands only when it passes our tests for the behaviour it
+  replaces, with the upstream mod still loadable beside it until then, so no step leaves a machine
+  without a panel.]
+- [DECISION: **typed from the first line.** Every new file is JSDoc-annotated and listed in
+  `tsconfig.strict.json` when it is created, never later. No Go: Branch PR's helper only wraps `gh`,
+  and a mod can `exec` it directly.]
+- [OPEN: the helper language, below.]
+
+### The Python helpers, and whether Rust makes them go away
+
+Not because Herdr is Rust: a mod runs in Herdr's own JavaScript shell, and nothing in it can call
+Rust. Python is here only because we wrote the helpers in it (`session_data.py` 1,205 lines,
+`shell_layout.py` 606, `herdr_sessions.py` 540, `namer.py` 221, `sources.py` 96), run through
+`uv run` by `exec`. What a helper needs that the mod API's `fs/promises` (`readFile`, `writeFile`,
+`readdir` with a name and `isDirectory` only, `exists`, `mkdir`, `unlink`, `rmdir`) does not give:
+
+- **`stat`**: modification time and size (`session_data.py` sorts transcripts by mtime; `namer.py`
+  and `sources.py` read mtime and size).
+- **Reading from an offset**: the timeline caches a byte offset into a transcript and reads on from
+  there; `readFile` returns the whole file, and transcripts are large.
+- **The process tree** (`ps`, `sysctl kern.boottime`), which `herdr_sessions.py` uses to find what
+  is still running.
+
+So a helper stays, in some language, unless a probe shows `exec` can supply those three portably.
+Python needs a Python and uv on a friend's machine; a Rust or Go program is one binary per OS and
+nothing to install, at the price of a release pipeline per platform (Windows x64, Linux x64 and
+arm64, macOS later) and Windows SmartScreen on an unsigned download. Go is the cheaper of the two to
+cross-build; Rust the stricter. Not decided; the user has said they do not mind Rust.
+
+**To settle before choosing:** (1) can a mod read a transcript's tail and its mtime through `exec`
+on all three OSes, cheaply enough to do every second? (2) does the shell run a mod's `exec` result
+off the UI thread? (3) is a binary's first run acceptable on Windows without signing?
