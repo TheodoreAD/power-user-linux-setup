@@ -2940,17 +2940,17 @@ pane selected last, unless that agent is working or blocked. The line sends it t
 <code>clarify</code> guide (<code>plans.py guide clarify</code>), so the agent asks you the plan&rsquo;s open questions one at a
 time and records each answer as you give it. <strong>Session timeline</strong> in the command palette opens the
 panel as a dialog, which works in any layout.</p>
-<p>It needs no hook and nothing installed in Claude Code. <code>session_data.py</code> in the mod&rsquo;s folder reads
-<code>~/.claude/projects/&lt;folder&gt;/&lt;session&gt;.jsonl</code>, finds the terminal&rsquo;s session the way <code>herdr-sessions</code>
-does (so that mod must be installed beside it), and keeps its parse in
-<code>$XDG_CACHE_HOME/herdr-session-panel/</code> (default <code>~/.cache</code>), so a refresh reads only what was added.
-A call&rsquo;s full command and output are read from the transcript only when its row is opened. The
-helper also runs from a terminal, and <code>history</code> lists a folder&rsquo;s saved sessions:</p>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>python3<span class="w"> </span>~/.config/herdr-app/mods/session-panel/session_data.py<span class="w"> </span>session<span class="w"> </span>--pid<span class="w"> </span>&lt;shell<span class="w"> </span>pid&gt;
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>python3<span class="w"> </span>~/.config/herdr-app/mods/session-panel/session_data.py<span class="w"> </span>call<span class="w"> </span>--id<span class="w"> </span>&lt;session&gt;<span class="w"> </span>--call<span class="w"> </span>&lt;tool<span class="w"> </span>use<span class="w"> </span>id&gt;
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>python3<span class="w"> </span>~/.config/herdr-app/mods/session-panel/session_data.py<span class="w"> </span><span class="nb">history</span><span class="w"> </span>--cwd<span class="w"> </span>&lt;folder&gt;
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>python3<span class="w"> </span>~/.config/herdr-app/mods/session-panel/session_data.py<span class="w"> </span>plans<span class="w"> </span>--cwd<span class="w"> </span>&lt;folder&gt;
-</span></code></pre></div>
+<p>It needs no hook, nothing installed in Claude Code, and <strong>no Python and no <code>uv</code></strong>: the mod reads
+<code>~/.claude/projects/&lt;folder&gt;/&lt;session&gt;.jsonl</code> itself, in JavaScript, and finds the terminal&rsquo;s
+session the way <code>herdr-sessions</code> does (both mods share that code, see &ldquo;Working on this repo&rsquo;s
+mods&rdquo;). It keeps its parse in memory and in Herdr&rsquo;s own data folder (<code>data/session-panel/</code>), written
+at most every 15 seconds, so a refresh, or a restart, reads only what was added; a transcript is
+read in pieces of at most a megabyte, whatever its size. It reads again no sooner than every five
+seconds, later (up to half a minute) while nothing changes, and not at all while the panel is
+hidden. A call&rsquo;s full command and output are read from the transcript only when its row is opened.
+The one thing it still starts besides <code>git</code> is plan-conveyor&rsquo;s own <code>plans.py</code> for the Plans tab,
+with <code>python3</code> (<code>python</code>, then <code>py -3</code>, on Windows): without the skill or a Python, the tab is not
+there. There is no terminal command for the panel.</p>
 <p>The layout is seeded, so a machine that already has <code>layouts/estro.json</code> keeps its copy without the
 button: delete the copy and run <code>inv herdr.install-mods</code> to take the new one, or use the palette
 entry. A terminal on another machine is not supported yet.</p>
@@ -3074,16 +3074,23 @@ letters, and one patch each swaps it into Better Sidebar and Better Changes
 </ul>
 <h2 id="working-on-this-repos-mods">Working on this repo&rsquo;s mods<a class="headerlink" href="#working-on-this-repos-mods" title="Permanent link">&para;</a></h2>
 <p>Three tasks make a loop that needs no clicking and no full-size screenshots:</p>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>inv<span class="w"> </span>herdr.outline<span class="w">                                  </span><span class="c1"># the session panel as text, on this session</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>inv<span class="w"> </span>herdr.outline<span class="w"> </span>--click<span class="w"> </span>call-row-<span class="w"> </span>--ids<span class="w">          </span><span class="c1"># …after clicking, with what else can be clicked</span>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>inv<span class="w"> </span>herdr.reload-mod<span class="w"> </span>--mod<span class="w"> </span>session-panel<span class="w">           </span><span class="c1"># put one mod into the running app, print errors</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>inv<span class="w"> </span>herdr.shot<span class="w"> </span>--region<span class="w"> </span>panel<span class="w">                      </span><span class="c1"># a cropped, scaled picture of the window</span>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>inv<span class="w"> </span>herdr.outline<span class="w">                                  </span><span class="c1"># the session panel as text, on this session</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>inv<span class="w"> </span>herdr.outline<span class="w"> </span>--click<span class="w"> </span>call-row-<span class="w"> </span>--ids<span class="w">          </span><span class="c1"># …after clicking, with what else can be clicked</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>inv<span class="w"> </span>herdr.reload-mod<span class="w"> </span>--mod<span class="w"> </span>session-panel<span class="w">           </span><span class="c1"># put one mod into the running app, print errors</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>inv<span class="w"> </span>herdr.shot<span class="w"> </span>--region<span class="w"> </span>panel<span class="w">                      </span><span class="c1"># a cropped, scaled picture of the window</span>
 </span></code></pre></div>
+<p>A mod cannot import from outside its own folder, so what two mods both need (the process tree, the
+OS commands, Claude Code&rsquo;s session files, text helpers that behave as Python&rsquo;s do) is written once
+in <code>config/herdr-app/shared/</code>, listed in <code>shared/manifest.toml</code> with the mods that use it, and
+<code>inv herdr.sync-shared</code> writes a marked copy into each of those mods&rsquo; own <code>shared/</code> folder. Edit the
+source, never a copy; the gate&rsquo;s <code>tests/unit/test_herdr_shared.py</code> fails on a copy that has drifted,
+is missing, or belongs to a module the manifest does not list.</p>
 <p><code>outline</code> runs the mod&rsquo;s own code under node with stand-ins for Herdr&rsquo;s modules
-(<code>tests/herdr_panel/</code>) and its real Python helper, and checks every builder method against the
-running app&rsquo;s <code>gpui-kit.d.ts</code>. <code>tests/unit/test_session_panel_ui.py</code> drives the same harness. To act
-in the real window, a mod listens with <code>nextCommand()</code>, so <code>herdr-app do session-panel.unfold</code> or
-<code>tsukimori-forest.shake</code> does what a click would.</p>
+(<code>tests/herdr_panel/</code>), over the panel&rsquo;s real data layer (only <code>host.js</code>, the one file that imports
+Herdr, is swapped for one that reads the files with node), and checks every builder method against
+the running app&rsquo;s <code>gpui-kit.d.ts</code>. <code>tests/unit/test_session_panel_ui.py</code> drives the same harness. To
+act in the real window, a mod listens with <code>nextCommand()</code>, so <code>herdr-app do session-panel.unfold</code>
+or <code>tsukimori-forest.shake</code> does what a click would.</p>
 <p>The JavaScript is formatted, linted and type-checked by the repo&rsquo;s gate (<code>inv quality.js-check</code>, run
 by <code>inv quality.check</code>): Biome, and <code>tsc --checkJs</code> against copies of Herdr&rsquo;s own type files. Types
 are JSDoc comments, so the files stay plain JavaScript that Herdr loads as they are, with no build
@@ -3110,8 +3117,8 @@ session in the middle, a 368px right panel with Files, Changes, PRs and Issues, 
 with herdr-sessions at its right. It is installed <strong>without Branch Issue</strong> (Linear, not used) and
 with <a href="https://github.com/jankeesvw/herdr-issues">jankeesvw/herdr-issues</a> (GitHub issues) in the
 Issues slot. Better Alerts is skipped: not reviewed, and its notifications use Linux <code>notify-send</code>.</p>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>inv<span class="w"> </span>herdr.install-mods
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>herdr-app<span class="w"> </span><span class="k">do</span><span class="w"> </span>layout.switch<span class="w"> </span><span class="s1">&#39;{&quot;name&quot;:&quot;estro&quot;}&#39;</span>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>inv<span class="w"> </span>herdr.install-mods
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>herdr-app<span class="w"> </span><span class="k">do</span><span class="w"> </span>layout.switch<span class="w"> </span><span class="s1">&#39;{&quot;name&quot;:&quot;estro&quot;}&#39;</span>
 </span></code></pre></div>
 <p><code>tasks/herdr.py</code> clones each upstream source at a security-reviewed commit, never a branch:
 <code>munza/herdr-mods</code> at <code>35425e69</code> (2026-11-26, Apache-2.0, reviewed 2026-12-20) and
