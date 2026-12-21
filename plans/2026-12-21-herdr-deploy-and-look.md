@@ -99,10 +99,9 @@ opened or a tab renamed on purpose.
 
 ## Recommended direction
 
-Do the pass once, report the first failing number, fix, repeat. When all 23 pass, retire this plan
-and `plans/2026-12-21-herdr-helpers-javascript-port.md`, set
-`plans/2026-12-21-herdr-rewrite-sidebar-and-tabs-keep-cut-add.md` to landed, and start the
-`herdr-tsukimori` repo.
+Do the pass once, report the first failing number, fix, repeat. When all 23 pass, and the checks
+below that need a reboot or the Linux machine have been done, retire this plan and
+`plans/2026-12-21-herdr-helpers-javascript-port.md`, and start the `herdr-tsukimori` repo.
 
 ## Checks owed from plans retired 2026-12-21
 

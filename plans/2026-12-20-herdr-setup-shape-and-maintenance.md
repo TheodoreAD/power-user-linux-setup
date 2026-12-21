@@ -171,10 +171,9 @@ friend's machine, at the price of building and publishing binaries per OS.
   film's name was fine to keep ("isn't mononoke enough of a cultural icon that a non-commercial
   product should worry about it?"; the word is also an ordinary Japanese one for a spirit), and the
   limits stand under the new name: no film imagery, characters or logo in the art, the site or the
-  preview. What did not move: the user's own words quoted above, and
-  `plans/2026-12-02-herdr-mononoke-theme.md`, whose name is its history. A machine that had the old
-  names installed keeps them until they are deleted by hand; the salt key restarts, so each agent
-  gets one new forest.]
+  preview. What did not move: the user's own words quoted above, and the mononoke theme plan's name
+  (retired 2026-12-21, so only history has it). A machine that had the old names installed keeps
+  them until they are deleted by hand; the salt key restarts, so each agent gets one new forest.]
 
 ## How others name their repos (surveyed 2026-12-20)
 

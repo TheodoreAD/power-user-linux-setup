@@ -4,7 +4,7 @@
 installer for, on Linux and Windows alike: the layout, icon and patches in
 `config/herdr-app/`, and this repo's own mods in `config/herdr-app/mods/`. `docs/herdr.md` is the
 page for a person. It all came from win-configs' `herdr/` (first copied from 4ddc4a4, 2026-11-25),
-which now points here: plans/2026-11-28-herdr-moves-here-from-win-configs.md.
+which now points here (the plan that moved it was retired 2026-12-21; `git log` has it).
 
 The mods are third-party JavaScript running with the user's access, so they come from the two
 commits `docs/herdr.md` records as security-reviewed, never from a branch. Bump a pin

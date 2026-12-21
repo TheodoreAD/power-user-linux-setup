@@ -6,9 +6,9 @@ updated: 2026-12-19
 # Herdr ideas carried over from win-configs
 
 Three Herdr ideas, none built. win-configs' `herdr/README.md` kept them under "Ideas, not built" and
-"Follow-up plan", and `plans/2026-11-28-herdr-moves-here-from-win-configs.md` held them after the
-move. They got their own plan on 2026-12-19, at the user's request, so that retiring the move plan
-loses nothing.
+"Follow-up plan", and the plan that moved Herdr here (retired 2026-12-21) held them after the move.
+They got their own plan on 2026-12-19, at the user's request, so that retiring the move plan loses
+nothing.
 
 ## Context
 
