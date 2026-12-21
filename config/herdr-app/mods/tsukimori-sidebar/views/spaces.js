@@ -12,7 +12,7 @@ import { div } from "gpui-kit";
 import { TONE_COLOURS } from "../core/pr-status.js";
 import { FIRST_LOOK, stepReveal } from "../core/reveal.js";
 import { groupOrder } from "../core/worktrees.js";
-import { badge, groupLabel, icon, iconButton, nameChip, nested, ROW_HEIGHT, statusMark, TEXT } from "./ui.js";
+import { badge, groupLabel, icon, iconButton, nameChip, nested, ROW_HEIGHT, TEXT } from "./ui.js";
 
 /** @import { Context, Element } from "gpui-kit" */
 /** @import { PrBadge } from "../core/pr-entry.js" */
@@ -154,8 +154,8 @@ export class SpacesPanel {
    * @returns {Element}
    */
   spaceRow(row, model, t) {
+    // No spirit on a space: the spirits are the sessions', on the tabs and agents beneath it.
     const lit = row.space.active && !model.quiet(row.space);
-    const mark = row.status === "idle" ? null : row.status;
     const line = h_flex()
       .id(`space-${row.space.id}`)
       .h(ROW_HEIGHT)
@@ -176,7 +176,6 @@ export class SpacesPanel {
         this.sidebar.select(row.space.id);
         cx.notify();
       })
-      .child(statusMark(row.space.id, mark))
       .child(nameChip(row.name, row.wash, row.space.active ? t.foreground : t.muted))
       .child(
         div()

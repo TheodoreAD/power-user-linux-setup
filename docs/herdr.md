@@ -414,11 +414,12 @@ folded, the last tab) starts fresh.
 
 What replaces which patch: `better-sidebar-projects.patch` and its two added files are the Projects
 tab and the project headers, now native; `better-sidebar-names.patch` is the name on a wash of the
-space's colour; `better-sidebar-creatures.patch` is the spirit as the status mark, imported from
-`views/creature.js`, which `inv herdr.install-mods` copies from `shared/creature.js` as it does for
-Better Changes. Not built: the compact rail under 160 px, the `branch.<name>.herdr-pr` override,
-grouping agents by name prefix, sorting spaces by name, and a `combined: false` layout of the two
-lists one above the other (the `spaces` and `agents` views serve that).
+space's colour; `better-sidebar-creatures.patch` is the spirit as the status mark of each session (a
+tab or an agent, never of a space: a space row carries none), imported from `views/creature.js`,
+which `inv herdr.install-mods` copies from `shared/creature.js` as it does for Better Changes. Not
+built: the compact rail under 160 px, the `branch.<name>.herdr-pr` override, grouping agents by name
+prefix, sorting spaces by name, and a `combined: false` layout of the two lists one above the other
+(the `spaces` and `agents` views serve that).
 
 It runs `git` (ref reads, on the space's own machine), `gh pr list` (read-only) and `hc machine`
 (`ls`, and `rm` and `add` for the repair you ask for), writes only Herdr's shared state and its own
