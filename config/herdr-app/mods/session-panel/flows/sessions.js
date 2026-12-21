@@ -4,12 +4,13 @@
 
 import { present, stampOf } from "../core/present.js";
 import { asRecord, or, pyStr } from "../core/python.js";
+import { TranscriptGone } from "../shared/append-reader.js";
 import { findTranscript, runningClaudeSessions } from "../shared/claude-files.js";
 import { isRecord } from "../shared/json.js";
 import { descendsFrom } from "../shared/process-tree.js";
 import { baseName } from "../shared/text.js";
 import { readFacts } from "./facts.js";
-import { loadSession, TranscriptGone } from "./transcripts.js";
+import { loadSession } from "./transcripts.js";
 
 /** @import { Json } from "../core/types.js" */
 /** @import { Host } from "./host-type.js" */

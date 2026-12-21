@@ -14,7 +14,8 @@ import test from "node:test";
 import { callFlow } from "../../../config/herdr-app/mods/session-panel/flows/calls.js";
 import { createStore } from "../../../config/herdr-app/mods/session-panel/flows/store.js";
 import { powershell } from "../../../config/herdr-app/mods/session-panel/shared/os-commands.js";
-import { loadSession, readAppended } from "../../../config/herdr-app/mods/session-panel/flows/transcripts.js";
+import { readAppended } from "../../../config/herdr-app/mods/session-panel/shared/append-reader.js";
+import { loadSession } from "../../../config/herdr-app/mods/session-panel/flows/transcripts.js";
 import { hcAnswer } from "../../herdr_mods/support/memory-files.js";
 import { createRealHost, execute, hcAvailable } from "./support/real-host.js";
 

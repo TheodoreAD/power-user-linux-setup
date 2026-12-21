@@ -10,12 +10,13 @@
 import { addReport, readCalls, reportOf } from "../core/call-details.js";
 import { pyStr } from "../core/python.js";
 import { agentMeta } from "../core/subagents.js";
+import { readAppended, TranscriptGone, TranscriptRewritten } from "../shared/append-reader.js";
 import { DataError, HostError } from "../shared/errors.js";
 import { transcriptOf } from "./sessions.js";
-import { loadSession, readAppended, subagentFiles, TranscriptGone, TranscriptRewritten } from "./transcripts.js";
+import { loadSession, subagentFiles } from "./transcripts.js";
 
 /** @import { CallAt, Json, SessionState } from "../core/types.js" */
-/** @import { Cursor } from "./transcripts.js" */
+/** @import { Cursor } from "../shared/append-reader.js" */
 /** @import { Host } from "./host-type.js" */
 /** @import { Store } from "./store.js" */
 
