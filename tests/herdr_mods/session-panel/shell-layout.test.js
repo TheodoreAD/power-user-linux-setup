@@ -58,7 +58,20 @@ function runCases(module, cases) {
 
 // One test per file: thirteen thousand registered tests would drown the report, and a failing case is
 // named in the message.
-for (const file of readdirSync(goldenDir).filter((name) => name.endsWith(".json"))) {
+// The files `generate.py` wrote; the others in the folder are `generate_session_data.py`'s.
+const shellFiles = new Set([
+  "python-lexer.json",
+  "script-blocks.json",
+  "script-colours.json",
+  "search-patterns.json",
+  "shell-layout-extra.json",
+  "shell-layout-fuzz.json",
+  "shell-layout.json",
+  "shell-lexer.json",
+  "shell-painter.json",
+  "shell-splitter.json",
+]);
+for (const file of readdirSync(goldenDir).filter((name) => shellFiles.has(name))) {
   const golden = JSON.parse(readFileSync(`${goldenDir}${file}`, "utf8"));
   test(`${file}: ${golden.cases.length} cases match shell_layout.py`, async () => {
     const module = await import(pathToFileURL(`${modRoot}${golden.module}`).href);
