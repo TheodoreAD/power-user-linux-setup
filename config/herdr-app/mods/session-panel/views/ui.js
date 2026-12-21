@@ -1,8 +1,10 @@
-// What the panel's views share: icons, numbers, colours and the helper call.
+// What the panel's views share: icons, numbers, colours and the one data service.
 
 import { h_flex } from "gpui-base";
 import { div, svg } from "gpui-kit";
-import { appHome, exec, settings } from "herdr";
+import { settings } from "herdr";
+import { createPanelService } from "../flows/service.js";
+import { createHost } from "../host.js";
 
 export const codeFont = () => settings().font_family ?? "JetBrains Mono";
 
@@ -10,32 +12,29 @@ export const codeFont = () => settings().font_family ?? "JetBrains Mono";
 /** @param {unknown} e */
 export const errorText = (e) => String(/** @type {{ message?: unknown } | null | undefined} */ (e)?.message ?? e);
 
-// uv picks a Python of at least the helper's floor on every OS. A bare `python` won't do: on
-// Windows it can be a PowerShell shim, which exec cannot start.
-/** @param {string[]} args */
-export function helper(...args) {
-  const script = `${appHome()}/mods/session-panel/session_data.py`;
-  return exec("uv", ["run", "--no-project", "--python", ">=3.11", "--color", "never", script, ...args], {
-    timeout: 60_000,
-  });
+// What the panel reads, as one object: the transcripts, git and plan-conveyor's listing, read in this
+// mod's own JavaScript (flows/service.js) over the machine through host.js. Made at the first use, never
+// at load, so that `herdr-app check` touches nothing. The call window is another instance of the mod
+// and has a service of its own; the two share only the cache files they write.
+/** @type {ReturnType<typeof createPanelService> | null} */
+let service = null;
+
+export function panel() {
+  service ??= createPanelService(createHost());
+  return service;
 }
 
-// The helper's last line of output as an object, or the reason it gave nothing. The caller says what
-// the data is, as only it knows which command it ran: JSON.parse knows nothing of its shape.
+// What the service said as the view's data, or the reason it gave nothing. The caller says what the data
+// is, as only it knows which question it asked: nothing here knows its shape.
 /**
  * @template T
- * @param {import("herdr").ExecResult} r
+ * @param {unknown} result
  * @returns {import("./types.js").Answer<T>}
  */
-export function answer(r) {
-  try {
-    const data = JSON.parse(r.stdout.trim().split("\n").pop() || "{}");
-    if (data.error) return { message: data.error };
-    if (r.code === 0) return { data };
-  } catch (_e) {
-    // fall through to stderr
-  }
-  return { message: r.stderr.trim().split("\n").pop() || `exit code ${r.code}` };
+export function answer(result) {
+  const said = /** @type {{ error?: unknown } | null} */ (result);
+  if (said?.error) return { message: String(said.error) };
+  return { data: /** @type {T} */ (result) };
 }
 
 /**

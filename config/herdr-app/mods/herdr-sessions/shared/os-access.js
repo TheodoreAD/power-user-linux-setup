@@ -1,22 +1,24 @@
-// The parts of the Host that are an operating-system command and the reading of its answer: a file's
-// size and time, a read from an offset, the process table, a request to herdr-core, a folder made
-// and files removed. They need only a way to run a program, which is handed in, so a test hands in
-// a fake that answers with what the real command printed.
+// Copy of shared/os-access.js: edit the source, then run `inv herdr.sync-shared`
 
-import { HostError } from "../core/errors.js";
+// The parts of a Host that are an operating-system command and the reading of its answer: a file's size
+// and time, a folder's transcripts newest first, a read from an offset and the process table. They need
+// only a way to run a program, which is handed in, so a test hands in a fake that answers with what the
+// real command printed.
+
+import { HostError } from "./errors.js";
 import {
-  makeDirCommand,
-  parseRpcReplies,
+  listFilesCommand,
+  listTreeCommand,
+  parseListing,
   parseStat,
+  parseTree,
   processTableCommand,
   readFromCommand,
-  removeFilesCommand,
-  rpcCommand,
   statCommand,
-} from "../core/os-commands.js";
-import { parseProcessTable } from "../core/process-tree.js";
+} from "./os-commands.js";
+import { parseProcessTable } from "./process-tree.js";
 
-/** @import { ExecResult, FileStat, ProcessTable } from "./host-type.js" */
+/** @import { ExecResult, FileStat, ListedFile, OsHost, ProcessTable, Run } from "./os-types.js" */
 
 /** Every program started here has this long, because a call with no deadline can hold the mod forever. */
 export const COMMAND_TIMEOUT_MS = 30_000;
@@ -24,16 +26,12 @@ export const COMMAND_TIMEOUT_MS = 30_000;
 export const READ_LIMIT_BYTES = 6 * 1024 * 1024;
 
 /**
- * @typedef {(command: string, args: string[], options?: { cwd?: string, timeout?: number }) => Promise<ExecResult>} Run
- */
-
-/**
  * @param {ExecResult} result
  * @param {string} what
  * @returns {string} stdout
  * @throws {HostError} when the program failed
  */
-function succeeded(result, what) {
+export function succeeded(result, what) {
   if (result.code !== 0) {
     throw new HostError(`${what} failed (exit ${result.code}): ${result.stderr.trim() || result.stdout.trim()}`);
   }
@@ -43,6 +41,7 @@ function succeeded(result, what) {
 /**
  * @param {Run} run
  * @param {string} platform
+ * @returns {OsHost}
  */
 export function createOsAccess(run, platform) {
   return {
@@ -68,6 +67,27 @@ export function createOsAccess(run, platform) {
       return succeeded(await run(command, args, { timeout: COMMAND_TIMEOUT_MS }), `reading ${path}`);
     },
 
+    /**
+     * @param {string} dir
+     * @param {string} [extension] without the dot
+     * @returns {Promise<ListedFile[]>} the files with that extension (`jsonl` by default), newest first
+     */
+    async listJsonl(dir, extension = "jsonl") {
+      const { command, args } = listFilesCommand(platform, dir, extension);
+      const result = await run(command, args, { timeout: COMMAND_TIMEOUT_MS });
+      return result.code === 0 ? parseListing(result.stdout) : [];
+    },
+
+    /**
+     * @param {string} dir
+     * @returns {Promise<ListedFile[]>} every `*.jsonl` below it, with its path relative to it
+     */
+    async listTree(dir) {
+      const { command, args } = listTreeCommand(platform, dir);
+      const result = await run(command, args, { timeout: COMMAND_TIMEOUT_MS });
+      return result.code === 0 ? parseTree(result.stdout) : [];
+    },
+
     /** @returns {Promise<ProcessTable>} */
     async processTable() {
       const { command, args } = processTableCommand(platform);
@@ -75,33 +95,6 @@ export function createOsAccess(run, platform) {
       const { parents, bootMs } = parseProcessTable(text);
       if (bootMs === undefined) throw new HostError("the machine's boot time could not be read");
       return { parents, bootMs };
-    },
-
-    /**
-     * @param {readonly { method: string, params: Record<string, unknown> }[]} requests
-     * @returns {Promise<unknown[]>}
-     */
-    async hcCall(requests) {
-      const { command, args } = rpcCommand(platform, requests);
-      const text = succeeded(await run(command, args, { timeout: COMMAND_TIMEOUT_MS }), "hc connect");
-      try {
-        return parseRpcReplies(text, requests);
-      } catch (error) {
-        throw new HostError(error instanceof Error ? error.message : String(error), { cause: error });
-      }
-    },
-
-    /** @param {string} dir */
-    async makeDir(dir) {
-      const { command, args } = makeDirCommand(platform, dir);
-      succeeded(await run(command, args, { timeout: COMMAND_TIMEOUT_MS }), `making ${dir}`);
-    },
-
-    /** @param {readonly string[]} paths */
-    async removeFiles(paths) {
-      if (paths.length === 0) return;
-      const { command, args } = removeFilesCommand(platform, paths);
-      succeeded(await run(command, args, { timeout: COMMAND_TIMEOUT_MS }), "removing files");
     },
   };
 }

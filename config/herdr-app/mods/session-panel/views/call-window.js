@@ -1,15 +1,15 @@
-// One call in a dialog, with as much of its output as the helper gives: scrollable, selectable,
+// One call in a dialog, with as much of its output as the service gives: scrollable, selectable,
 // copyable. Opened from a call's row in the timeline.
 
 import { Editor, EditorState, h_flex, v_flex } from "gpui-base";
 import { div } from "gpui-kit";
 import { closeOverlay, theme } from "herdr";
-import { answer, codeFont, errorText, helper, icon, iconButton, KIND_ICON, kindColor } from "./ui.js";
+import { answer, codeFont, errorText, icon, iconButton, KIND_ICON, kindColor, panel } from "./ui.js";
 
 /** @typedef {{ session: string, call: string, title?: string, overlay: string }} CallProps */
 
 /**
- * What the window draws from: filled in once the helper has answered.
+ * What the window draws from: filled in once the service has answered.
  * @typedef {object} CallWin
  * @property {CallProps} props
  * @property {import("gpui-base").EditorState | null} state
@@ -40,7 +40,7 @@ export function openCallWindow(given, cx) {
     /** @type {import("./types.js").Answer<{ calls?: import("./types.js").CallDetail[] }>} */
     let result;
     try {
-      result = answer(await helper("call", "--id", given.session, "--call", given.call, "--full"));
+      result = answer(await panel().call({ id: given.session, call: [given.call], full: true }));
     } catch (e) {
       result = { message: errorText(e) };
     }

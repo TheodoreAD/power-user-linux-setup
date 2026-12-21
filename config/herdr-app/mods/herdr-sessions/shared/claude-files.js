@@ -1,12 +1,25 @@
+// Copy of shared/claude-files.js: edit the source, then run `inv herdr.sync-shared`
+
 // Claude Code's own files under `~/.claude`: its record of each session that runs, and the transcripts.
 
-import { liveSessions } from "../core/process-tree.js";
+import { liveSessions } from "./process-tree.js";
 
-/** @import { Host, ProcessTable } from "./host-type.js" */
-/** @import { ClaudeSession } from "../core/process-tree.js" */
+/** @import { ProcessTable } from "./os-types.js" */
+/** @import { ClaudeSession } from "./process-tree.js" */
 
 /**
- * @param {Host} host
+ * What reading Claude Code's files asks of a mod's Host: the home folder, text files, folders and the
+ * process table. Both mods' Hosts have all of it.
+ * @typedef {object} ClaudeHost
+ * @property {string} home the user's home directory, with `/` separators
+ * @property {(path: string) => Promise<string | null>} readText a text file of at most 1 MiB, or null if absent
+ * @property {(path: string) => Promise<string[]>} listDir the names in a folder; none when it is absent
+ * @property {(path: string) => Promise<boolean>} exists
+ * @property {() => Promise<ProcessTable>} processTable
+ */
+
+/**
+ * @param {ClaudeHost} host
  * @returns {{ sessions: string, projects: string }} the two folders of Claude Code this mod reads
  */
 export function claudeFolders(host) {
@@ -16,7 +29,7 @@ export function claudeFolders(host) {
 /**
  * Claude Code's records of its sessions, without the ones a reboot or a crash left behind, and the
  * process table and boot time they were judged against.
- * @param {Host} host
+ * @param {ClaudeHost} host
  * @param {ProcessTable} [known] a process table already read, so it is not read twice
  * @returns {Promise<{ sessions: ClaudeSession[], parents: Map<number, number>, bootMs: number }>}
  */
@@ -35,7 +48,7 @@ export async function runningClaudeSessions(host, known) {
 
 /**
  * Where a session's transcript is: `~/.claude/projects/<folder>/<session id>.jsonl`.
- * @param {Host} host
+ * @param {ClaudeHost} host
  * @param {string} sessionId
  * @returns {Promise<string | undefined>}
  */
@@ -50,7 +63,7 @@ export async function findTranscript(host, sessionId) {
 
 /**
  * Which of these sessions have a transcript.
- * @param {Host} host
+ * @param {ClaudeHost} host
  * @param {Iterable<string>} sessionIds
  * @returns {Promise<Set<string>>}
  */

@@ -1,9 +1,9 @@
 // What an agent session has been doing, read from a Claude Code transcript: one record per line of
 // JSON. The namer works on turns: what was asked, what came of it, and how many tools ran.
 
-import { parseIsoInstant } from "./iso-time.js";
-import { isRecord } from "./json.js";
-import { cut, squeeze, stripSpace, textOf } from "./text.js";
+import { parseIsoInstant } from "../shared/iso-time.js";
+import { isRecord } from "../shared/json.js";
+import { cut, squeeze, stripSpace, textOf } from "../shared/text.js";
 
 export const PROMPT_CHARS = 300;
 export const REPLY_CHARS = 160;

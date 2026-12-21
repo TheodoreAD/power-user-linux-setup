@@ -5,7 +5,7 @@
 //
 // Nothing in this file imports from Node: the QuickJS runner loads it too.
 
-import { parseIsoInstant } from "../../../config/herdr-app/mods/herdr-sessions/core/iso-time.js";
+import { parseIsoInstant } from "../../../config/herdr-app/mods/herdr-sessions/shared/iso-time.js";
 import {
   candidates,
   cleanTitle,
@@ -21,7 +21,7 @@ import {
   descendsFrom,
   liveSessions,
   parseProcessTable,
-} from "../../../config/herdr-app/mods/herdr-sessions/core/process-tree.js";
+} from "../../../config/herdr-app/mods/herdr-sessions/shared/process-tree.js";
 import { offeredThisBoot } from "../../../config/herdr-app/mods/herdr-sessions/core/restore-plan.js";
 import {
   paneLaunch,
@@ -43,7 +43,7 @@ import {
   parseLines,
   typed,
 } from "../../../config/herdr-app/mods/herdr-sessions/core/transcript.js";
-import { sameJson } from "../../../config/herdr-app/mods/herdr-sessions/core/json.js";
+import { sameJson } from "../../../config/herdr-app/mods/herdr-sessions/shared/json.js";
 
 /** @import { FunctionTable } from "../golden-runner.js" */
 

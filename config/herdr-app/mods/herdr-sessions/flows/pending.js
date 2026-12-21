@@ -4,7 +4,7 @@
 import { offeredThisBoot } from "../core/restore-plan.js";
 import { pendingWork } from "../core/resume.js";
 import { savedSessionIds } from "../core/snapshot.js";
-import { runningClaudeSessions, sessionsWithTranscript } from "./claude-files.js";
+import { runningClaudeSessions, sessionsWithTranscript } from "../shared/claude-files.js";
 import { readLayoutAndTerminals } from "./herdr-core.js";
 import { newestBefore, readSnapshot, snapshotNames, snapshotsFolder, stateFolder, takenAt } from "./snapshots.js";
 

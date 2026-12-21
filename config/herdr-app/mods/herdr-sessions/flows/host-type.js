@@ -2,34 +2,16 @@
 // one is built in host.js, the only file that imports Herdr's own modules; a test builds a fake of the
 // same shape. This file holds types and nothing else.
 
-/**
- * @typedef {object} ExecResult
- * @property {number} code
- * @property {string} stdout
- * @property {string} stderr
- */
+/** @import { OsHost, Run } from "../shared/os-types.js" */
 
 /**
- * @typedef {object} FileStat
- * @property {number} mtimeMs when the file last changed, epoch milliseconds
- * @property {number} size bytes
- */
-
-/**
- * @typedef {object} ProcessTable
- * @property {Map<number, number>} parents each running process id and its parent's
- * @property {number} bootMs when the machine started, epoch milliseconds
- */
-
-/**
- * @typedef {object} Host
+ * @typedef {object} OwnHost
  * @property {string} platform "windows", "win32", "macos", "darwin" or "linux"
  * @property {string} home the user's home directory, with `/` separators
  * @property {() => number} now epoch milliseconds
  * @property {(instant: number) => number} utcOffsetMinutes minutes east of UTC at that instant
  * @property {(ms: number) => Promise<void>} sleep
- * @property {(command: string, args: string[], options?: { cwd?: string, timeout?: number }) => Promise<ExecResult>} run
- *   a program with the user's environment and a deadline; rejects when it cannot start
+ * @property {Run} run
  * @property {(requests: readonly { method: string, params: Record<string, unknown> }[]) => Promise<unknown[]>} hcCall
  *   JSON-RPC to herdr-core: each request's result, in order; throws HostError on an error reply
  * @property {(terminal: string, text: string) => Promise<void>} hcSend
@@ -41,12 +23,10 @@
  *   writes only if the file still holds `expected` (null: it must not exist yet), atomically
  * @property {(path: string) => Promise<string[]>} listDir the names in a folder; none when it is absent
  * @property {(path: string) => Promise<boolean>} exists
- * @property {(path: string) => Promise<FileStat | undefined>} statFile undefined when the file is missing
- * @property {(path: string, offset: number, count: number) => Promise<string>} readFrom
- *   at most `count` bytes from byte `offset`, as text
- * @property {() => Promise<ProcessTable>} processTable
  * @property {(dir: string) => Promise<void>} makeDir
  * @property {(paths: readonly string[]) => Promise<void>} removeFiles
  */
+
+/** @typedef {OwnHost & OsHost} Host */
 
 export {};

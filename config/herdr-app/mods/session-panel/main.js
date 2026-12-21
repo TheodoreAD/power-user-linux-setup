@@ -8,13 +8,16 @@
 // is in progress, planned or blocked first, then the most recently updated ideas, with when each
 // was created and last updated, and under them the plans finished last.
 //
-// This mod only draws. session_data.py beside this file reads Claude Code's transcripts and
-// plan-conveyor's listing and prints the JSON; its docstring says what is read, what is cached and
-// where. It runs through uv on every OS, so the panel needs no hook and nothing installed in
-// Claude Code.
+// The panel reads Claude Code's transcripts and plan-conveyor's listing itself, in JavaScript
+// (flows/service.js over host.js, with the pure parts in core/), so it needs no Python, no uv, no hook
+// and nothing installed in Claude Code. Only the Plans tab runs something else: plan-conveyor's own
+// plans.py, which it finds with the skill and a Python on the PATH, and is hidden without them.
 //
-// Follows the focused terminal: it looks up the terminal's shell pid and asks the helper for the
+// Follows the focused terminal: it looks up the terminal's shell pid and asks the service for the
 // session running under it. A terminal on another machine is not supported yet.
+//
+// Reading is paced by core/polling.js: no sooner than every five seconds, later while nothing changes,
+// and not at all while the panel is hidden.
 
 import { h_flex, v_flex } from "gpui-base";
 import { div, View } from "gpui-kit";
@@ -31,13 +34,14 @@ import {
   theme,
   window,
 } from "herdr";
+import { nextPollDelay, POLL_MIN_MS } from "./core/polling.js";
 import { callWindowView, openCallWindow } from "./views/call-window.js";
 import { timelineView } from "./views/timeline.js";
-import { answer, errorText, helper } from "./views/ui.js";
+import { answer, errorText, panel } from "./views/ui.js";
 
 const CHECK_MS = 1500; // how often to look for a changed focus, which is cheap
-const REFRESH_MS = 4000; // how often to read the transcript again while the timeline is shown
 const PLANS_MS = 20_000; // plans change rarely, and listing them costs half a second
+const PLANS_MAX_MS = 120_000; // and not at all while they stay as they are
 const TURNS = 15; // turns drawn at first, and added by each press of "older"
 const LOCAL_TERMINAL = /^t[0-9a-z]+$/;
 const GROUPS = ["in-progress", "planned", "blocked", "idea"]; // the order plans are listed in
@@ -100,6 +104,7 @@ export default class SessionPanel extends View {
     this.copied = null; // which copy button shows its tick
     this.busy = false;
     this.last = 0;
+    this.every = POLL_MIN_MS; // the wait before the next read of the transcript, which grows while nothing changes
     /** @type {import("./views/types.js").Plans | null} */
     this.plans = null; // the plans of the focused terminal's repo
     this.plansMessage = "Focus a terminal in a repo.";
@@ -107,6 +112,7 @@ export default class SessionPanel extends View {
     this.plansFor = null; // the folder this.plans is for
     this.plansBusy = false;
     this.plansAt = 0;
+    this.plansEvery = PLANS_MS;
     /** @type {Set<string>} */
     this.openPlans = new Set(); // paths of the plans whose open questions are shown
     /** @type {string | null} */
@@ -124,9 +130,9 @@ export default class SessionPanel extends View {
       /** @type {import("./views/types.js").Answer<{ plans?: boolean }>} */
       let result;
       try {
-        result = answer(await helper("installed"));
+        result = answer(await panel().installed());
       } catch (_e) {
-        return; // no uv, say: the timeline says so itself
+        return; // the service does not reject; if it did, the tab would just stay as it was
       }
       if (!result.data) return;
       this.hasPlans = !!result.data.plans;
@@ -192,15 +198,17 @@ export default class SessionPanel extends View {
       this.limit = TURNS;
       this.details.clear();
       this.last = 0;
+      this.every = POLL_MIN_MS;
     }
     if (cwd !== this.plansFor) {
       this.plansFor = cwd;
       this.plans = null;
       this.plansAt = 0;
+      this.plansEvery = PLANS_MS;
     }
     if (this.view === "plans") {
-      if (Date.now() - this.plansAt >= PLANS_MS) this.refreshPlans(cx);
-    } else if (Date.now() - this.last >= REFRESH_MS) {
+      if (Date.now() - this.plansAt >= this.plansEvery) this.refreshPlans(cx);
+    } else if (Date.now() - this.last >= this.every) {
       this.refresh(cx);
     }
   }
@@ -213,7 +221,9 @@ export default class SessionPanel extends View {
     this.view = view;
     localStorage.setItem("view", view);
     this.last = 0;
+    this.every = POLL_MIN_MS;
     this.plansAt = 0;
+    this.plansEvery = PLANS_MS;
     cx.notify();
     this.tick(cx);
   }
@@ -236,17 +246,21 @@ export default class SessionPanel extends View {
     }
     this.busy = true;
     const limit = this.limit;
-    const known = this.data ? ["--known", this.data.stamp] : [];
+    const known = this.data?.stamp;
     cx.spawn(async (cx) => {
       /** @type {import("./views/types.js").Answer<import("./views/types.js").SessionData>} */
       let result;
       try {
-        result = answer(await helper("session", "--pid", String(terminal.pid), "--limit", String(limit), ...known));
+        result = answer(await panel().session({ pid: terminal.pid, limit, known }));
       } catch (e) {
         result = { message: errorText(e) };
       }
       this.busy = false;
       if (this.terminal === address) {
+        // Read again sooner while it changes, later while it does not (the status and facts count).
+        const before = this.data && JSON.stringify([this.data.status, this.data.facts]);
+        const after = result.data && JSON.stringify([result.data.status, result.data.facts]);
+        this.every = nextPollDelay(this.every, !result.data?.unchanged || before !== after);
         // An unchanged session comes back as its stamp alone: keep what is drawn.
         this.data =
           result.data?.unchanged && this.data
@@ -278,12 +292,18 @@ export default class SessionPanel extends View {
       /** @type {import("./views/types.js").Answer<import("./views/types.js").Plans>} */
       let result;
       try {
-        result = answer(await helper("plans", "--cwd", cwd));
+        result = answer(await panel().plans({ cwd }));
       } catch (e) {
         result = { message: errorText(e) };
       }
       this.plansBusy = false;
       if (this.plansFor === cwd) {
+        this.plansEvery = nextPollDelay(
+          this.plansEvery,
+          JSON.stringify(result.data) !== JSON.stringify(this.plans),
+          PLANS_MS,
+          PLANS_MAX_MS,
+        );
         this.plans = result.data ?? null;
         this.plansMessage = result.message ?? this.plansMessage;
       }
@@ -398,7 +418,7 @@ export default class SessionPanel extends View {
       /** @type {import("./views/types.js").Answer<{ calls?: import("./views/types.js").CallDetail[] }>} */
       let result;
       try {
-        result = answer(await helper("call", "--id", session, ...wanted.flatMap((call) => ["--call", call.id])));
+        result = answer(await panel().call({ id: session, call: wanted.map((call) => call.id) }));
       } catch (e) {
         result = { message: errorText(e) };
       }

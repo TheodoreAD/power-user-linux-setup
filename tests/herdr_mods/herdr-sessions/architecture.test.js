@@ -48,6 +48,17 @@ test("core/ imports nothing from flows/ or the host, and flows/ never imports ho
   }
 });
 
+test("shared/ holds copies of single sources, so it imports only its own siblings", () => {
+  const copies = FILES.filter((name) => name.startsWith("shared/"));
+  assert.ok(copies.length > 0);
+  for (const file of copies) {
+    assert.ok(text(file).startsWith("// Copy of shared/"), `${file} is not marked as a copy`);
+    for (const [, from] of text(file).matchAll(/^(?:import|export)[^;]*?from\s+"([^"]+)"/gmu)) {
+      assert.ok(/^\.\/[^/]+\.js$/u.test(from ?? ""), `${file} imports ${from}`);
+    }
+  }
+});
+
 test("no import cycles between the modules", () => {
   /** @type {Map<string, string[]>} */
   const graph = new Map();

@@ -1,11 +1,11 @@
 // What restoring a snapshot would do, as a list of steps each with the lines it says. The same list
 // is what a dry run prints and what a real run walks, so the dialog and the action cannot disagree.
 
-import { asMilliseconds } from "./iso-time.js";
-import { BOOT_SLACK_MS } from "./process-tree.js";
+import { asMilliseconds } from "../shared/iso-time.js";
+import { BOOT_SLACK_MS } from "../shared/process-tree.js";
+import { baseName } from "../shared/text.js";
 import { hasOwnTerminal, paneLaunch, resumesInPlace, spaceIds } from "./resume.js";
 import { summary } from "./snapshot.js";
-import { baseName } from "./text.js";
 
 /** @import { LiveTerminal, MachineEnv, SavedPane } from "./resume.js" */
 

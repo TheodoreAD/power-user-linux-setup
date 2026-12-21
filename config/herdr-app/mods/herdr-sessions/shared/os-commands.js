@@ -1,4 +1,6 @@
-// The command lines this mod asks the operating system to run, because the mod itself has no `stat`,
+// Copy of shared/os-commands.js: edit the source, then run `inv herdr.sync-shared`
+
+// The command lines the mods ask the operating system to run, because a mod itself has no `stat`,
 // no read from an offset, no process table and no way to feed a program its standard input. Each
 // builder returns `{ command, args }` for the host's `exec`; each parser reads what it printed. They
 // are pure, so the lines are tested as strings; the Windows ones were measured through a real mod
@@ -14,13 +16,11 @@
 //     with exit 0;
 //   - a file is opened with share mode `ReadWrite,Delete`, or one a program is writing cannot be read.
 
-import { isRecord } from "./json.js";
-
 /** @typedef {{ command: string, args: string[] }} CommandLine */
 
 const POWERSHELL = "powershell.exe";
 const POWERSHELL_FLAGS = ["-NoProfile", "-NonInteractive", "-Command"];
-const UTF8_OUT = "[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false);";
+export const UTF8_OUT = "[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false);";
 
 /**
  * @param {string} platform
@@ -36,7 +36,7 @@ export function osFamily(platform) {
  * @param {string} script
  * @returns {CommandLine}
  */
-function powershell(script) {
+export function powershell(script) {
   return { command: POWERSHELL, args: [...POWERSHELL_FLAGS, script] };
 }
 
@@ -45,7 +45,7 @@ function powershell(script) {
  * @param {string} text
  * @returns {string}
  */
-function psQuote(text) {
+export function psQuote(text) {
   return `'${text.replaceAll("'", "''")}'`;
 }
 
@@ -53,7 +53,7 @@ function psQuote(text) {
  * @param {string} path
  * @returns {string} the path with the separators Windows APIs expect
  */
-function winPath(path) {
+export function winPath(path) {
   return path.replaceAll("/", "\\");
 }
 
@@ -92,23 +92,24 @@ export function parseStat(text) {
 }
 
 /**
- * The `*.jsonl` files of a folder, newest first, one `modified-ms size name` per line.
+ * The files of a folder that end in `.extension`, newest first, one `modified-ms size name` per line.
  * @param {string} platform
  * @param {string} dir
+ * @param {string} extension without the dot
  * @returns {CommandLine}
  */
-export function listJsonlCommand(platform, dir) {
+export function listFilesCommand(platform, dir, extension) {
   switch (osFamily(platform)) {
     case "windows":
       return powershell(
-        `${UTF8_OUT}Get-ChildItem -LiteralPath ${psQuote(winPath(dir))} -Filter *.jsonl -File | Sort-Object LastWriteTimeUtc -Descending | ForEach-Object { '{0} {1} {2}' -f ([DateTimeOffset]$_.LastWriteTimeUtc).ToUnixTimeMilliseconds(), $_.Length, $_.Name }`,
+        `${UTF8_OUT}Get-ChildItem -LiteralPath ${psQuote(winPath(dir))} -Filter *.${extension} -File | Sort-Object LastWriteTimeUtc -Descending | ForEach-Object { '{0} {1} {2}' -f ([DateTimeOffset]$_.LastWriteTimeUtc).ToUnixTimeMilliseconds(), $_.Length, $_.Name }`,
       );
     case "macos":
       return {
         command: "sh",
         args: [
           "-c",
-          `cd "$1" 2>/dev/null || exit 0; set -- *.jsonl; [ -e "$1" ] || exit 0; stat -f '%m %z %N' -- "$@" | sort -rn`,
+          `cd "$1" 2>/dev/null || exit 0; set -- *.${extension}; [ -e "$1" ] || exit 0; stat -f '%m %z %N' -- "$@" | sort -rn`,
           "sh",
           dir,
         ],
@@ -118,7 +119,7 @@ export function listJsonlCommand(platform, dir) {
         command: "sh",
         args: [
           "-c",
-          `cd "$1" 2>/dev/null || exit 0; set -- *.jsonl; [ -e "$1" ] || exit 0; stat -c '%.3Y %s %n' -- "$@" | sort -rn`,
+          `cd "$1" 2>/dev/null || exit 0; set -- *.${extension}; [ -e "$1" ] || exit 0; stat -c '%.3Y %s %n' -- "$@" | sort -rn`,
           "sh",
           dir,
         ],
@@ -126,6 +127,15 @@ export function listJsonlCommand(platform, dir) {
   }
 }
 
+/**
+ * The `*.jsonl` files of a folder, newest first, one `modified-ms size name` per line.
+ * @param {string} platform
+ * @param {string} dir
+ * @returns {CommandLine}
+ */
+export function listJsonlCommand(platform, dir) {
+  return listFilesCommand(platform, dir, "jsonl");
+}
 /**
  * @param {string} text what `listJsonlCommand` printed
  * @returns {{ mtimeMs: number, size: number, name: string }[]}
@@ -140,6 +150,50 @@ export function parseListing(text) {
     if (stat) files.push({ ...stat, name: match[3] ?? "" });
   }
   return files;
+}
+
+/**
+ * Every `*.jsonl` file anywhere under a folder, one `modified-ms size relative/path` per line, with `/`
+ * in the path. No output when the folder is absent.
+ * @param {string} platform
+ * @param {string} dir
+ * @returns {CommandLine}
+ */
+export function listTreeCommand(platform, dir) {
+  switch (osFamily(platform)) {
+    case "windows":
+      return powershell(
+        `${UTF8_OUT}$r=${psQuote(winPath(dir).replace(/\\+$/u, ""))};if(Test-Path -LiteralPath $r){Get-ChildItem -LiteralPath $r -Recurse -File -Include *.jsonl | ForEach-Object { '{0} {1} {2}' -f ([DateTimeOffset]$_.LastWriteTimeUtc).ToUnixTimeMilliseconds(), $_.Length, $_.FullName.Substring($r.Length+1).Replace('\\','/') }}`,
+      );
+    case "macos":
+      return {
+        command: "sh",
+        args: [
+          "-c",
+          `cd "$1" 2>/dev/null || exit 0; find . -type f -name '*.jsonl' -exec stat -f '%m %z %N' -- {} +`,
+          "sh",
+          dir,
+        ],
+      };
+    default:
+      return {
+        command: "sh",
+        args: [
+          "-c",
+          `cd "$1" 2>/dev/null || exit 0; find . -type f -name '*.jsonl' -exec stat -c '%.3Y %s %n' -- {} +`,
+          "sh",
+          dir,
+        ],
+      };
+  }
+}
+
+/**
+ * @param {string} text what `listTreeCommand` printed
+ * @returns {{ mtimeMs: number, size: number, name: string }[]} the files, by path relative to the folder
+ */
+export function parseTree(text) {
+  return parseListing(text).map((file) => ({ ...file, name: file.name.replace(/^\.\//u, "") }));
 }
 
 /**
@@ -188,99 +242,4 @@ export function processTableCommand(platform) {
       `b=$(awk '/^btime/{print $2}' /proc/stat 2>/dev/null); [ -n "$b" ] || b=$(sysctl -n kern.boottime 2>/dev/null | sed -n 's/.*sec = \\([0-9]*\\).*/\\1/p'); [ -z "$b" ] || echo "boot $((b*1000))"; ps -axo pid=,ppid=`,
     ],
   };
-}
-
-/**
- * `hc connect --json` fed one JSON-RPC request per line. `exec` has no standard input, so a shell
- * pipes the requests in. Non-ASCII is escaped, because Windows PowerShell 5.1 pipes text to a program
- * in the OEM code page.
- * @param {string} platform
- * @param {readonly { method: string, params: Record<string, unknown> }[]} requests
- * @returns {CommandLine}
- */
-export function rpcCommand(platform, requests) {
-  const lines = requests.map((request, id) =>
-    asciiJson({ jsonrpc: "2.0", id, method: request.method, params: request.params }),
-  );
-  if (osFamily(platform) === "windows") {
-    // Windows PowerShell 5.1 starts what it pipes with a UTF-8 byte order mark whatever `$OutputEncoding`
-    // says (measured on this machine), and `hc` answers a first line that begins with one with a parse
-    // error. A first, empty line takes that mark; its reply has no id, and parseRpcReplies skips it.
-    return powershell(`${UTF8_OUT}@(${["", ...lines].map(psQuote).join(",")}) | hc connect --json`);
-  }
-  return { command: "sh", args: ["-c", `printf '%s\\n' "$@" | hc connect --json`, "sh", ...lines] };
-}
-
-/**
- * JSON with every character above U+007E written as an escape.
- * @param {unknown} value
- * @returns {string}
- */
-export function asciiJson(value) {
-  // Without the `u` flag, so an emoji is matched as the two UTF-16 units JSON escapes it as.
-  return JSON.stringify(value).replace(
-    /[^\u0020-\u007e]/g,
-    (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, "0")}`,
-  );
-}
-
-/**
- * The replies `hc connect` printed, matched to the requests by id.
- * @param {string} text
- * @param {readonly { method: string }[]} requests
- * @returns {unknown[]} each request's result, in order
- * @throws {Error} when a reply is missing or carries an error
- */
-export function parseRpcReplies(text, requests) {
-  /** @type {Map<number, { error?: unknown, result?: unknown }>} */
-  const replies = new Map();
-  for (const line of text.split(/\r?\n/u)) {
-    if (line.trim() === "") continue;
-    /** @type {unknown} */
-    let reply;
-    try {
-      reply = JSON.parse(line);
-    } catch (error) {
-      if (error instanceof SyntaxError) continue; // a line that is not a reply
-      throw error;
-    }
-    if (isRecord(reply) && typeof reply.id === "number") {
-      replies.set(reply.id, { error: reply.error, result: reply.result });
-    }
-  }
-  return requests.map((request, id) => {
-    const reply = replies.get(id);
-    if (reply === undefined || reply.error !== undefined) {
-      throw new Error(`hc ${request.method} failed: ${JSON.stringify(reply?.error ?? null)}`);
-    }
-    return reply.result;
-  });
-}
-
-/**
- * Creates a folder and its parents.
- * @param {string} platform
- * @param {string} dir
- * @returns {CommandLine}
- */
-export function makeDirCommand(platform, dir) {
-  if (osFamily(platform) === "windows") {
-    return powershell(`New-Item -ItemType Directory -Force -Path ${psQuote(winPath(dir))} | Out-Null`);
-  }
-  return { command: "mkdir", args: ["-p", "--", dir] };
-}
-
-/**
- * Deletes files, and says nothing about one that is already gone.
- * @param {string} platform
- * @param {readonly string[]} paths
- * @returns {CommandLine}
- */
-export function removeFilesCommand(platform, paths) {
-  if (osFamily(platform) === "windows") {
-    return powershell(
-      `Remove-Item -LiteralPath ${paths.map((p) => psQuote(winPath(p))).join(",")} -Force -ErrorAction SilentlyContinue`,
-    );
-  }
-  return { command: "rm", args: ["-f", "--", ...paths] };
 }

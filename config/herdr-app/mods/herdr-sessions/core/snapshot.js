@@ -2,10 +2,10 @@
 // Claude Code session running in each pane. This builds one from herdr-core's replies, decides
 // whether it is worth writing, and says in a line what it holds.
 
-import { getOr, isRecord, sameJson } from "./json.js";
-import { descendsFrom } from "./process-tree.js";
+import { getOr, isRecord, sameJson } from "../shared/json.js";
+import { descendsFrom } from "../shared/process-tree.js";
 
-/** @import { ClaudeSession } from "./process-tree.js" */
+/** @import { ClaudeSession } from "../shared/process-tree.js" */
 
 export const KEEP_SNAPSHOTS = 500;
 

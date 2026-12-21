@@ -273,19 +273,17 @@ pane selected last, unless that agent is working or blocked. The line sends it t
 time and records each answer as you give it. **Session timeline** in the command palette opens the
 panel as a dialog, which works in any layout.
 
-It needs no hook and nothing installed in Claude Code. `session_data.py` in the mod's folder reads
-`~/.claude/projects/<folder>/<session>.jsonl`, finds the terminal's session the way `herdr-sessions`
-does (so that mod must be installed beside it), and keeps its parse in
-`$XDG_CACHE_HOME/herdr-session-panel/` (default `~/.cache`), so a refresh reads only what was added.
-A call's full command and output are read from the transcript only when its row is opened. The
-helper also runs from a terminal, and `history` lists a folder's saved sessions:
-
-```shell
-python3 ~/.config/herdr-app/mods/session-panel/session_data.py session --pid <shell pid>
-python3 ~/.config/herdr-app/mods/session-panel/session_data.py call --id <session> --call <tool use id>
-python3 ~/.config/herdr-app/mods/session-panel/session_data.py history --cwd <folder>
-python3 ~/.config/herdr-app/mods/session-panel/session_data.py plans --cwd <folder>
-```
+It needs no hook, nothing installed in Claude Code, and **no Python and no `uv`**: the mod reads
+`~/.claude/projects/<folder>/<session>.jsonl` itself, in JavaScript, and finds the terminal's
+session the way `herdr-sessions` does (both mods share that code, see "Working on this repo's
+mods"). It keeps its parse in memory and in Herdr's own data folder (`data/session-panel/`), written
+at most every 15 seconds, so a refresh, or a restart, reads only what was added; a transcript is
+read in pieces of at most a megabyte, whatever its size. It reads again no sooner than every five
+seconds, later (up to half a minute) while nothing changes, and not at all while the panel is
+hidden. A call's full command and output are read from the transcript only when its row is opened.
+The one thing it still starts besides `git` is plan-conveyor's own `plans.py` for the Plans tab,
+with `python3` (`python`, then `py -3`, on Windows): without the skill or a Python, the tab is not
+there. There is no terminal command for the panel.
 
 The layout is seeded, so a machine that already has `layouts/estro.json` keeps its copy without the
 button: delete the copy and run `inv herdr.install-mods` to take the new one, or use the palette
@@ -436,11 +434,19 @@ inv herdr.reload-mod --mod session-panel           # put one mod into the runnin
 inv herdr.shot --region panel                      # a cropped, scaled picture of the window
 ```
 
+A mod cannot import from outside its own folder, so what two mods both need (the process tree, the
+OS commands, Claude Code's session files, text helpers that behave as Python's do) is written once
+in `config/herdr-app/shared/`, listed in `shared/manifest.toml` with the mods that use it, and
+`inv herdr.sync-shared` writes a marked copy into each of those mods' own `shared/` folder. Edit the
+source, never a copy; the gate's `tests/unit/test_herdr_shared.py` fails on a copy that has drifted,
+is missing, or belongs to a module the manifest does not list.
+
 `outline` runs the mod's own code under node with stand-ins for Herdr's modules
-(`tests/herdr_panel/`) and its real Python helper, and checks every builder method against the
-running app's `gpui-kit.d.ts`. `tests/unit/test_session_panel_ui.py` drives the same harness. To act
-in the real window, a mod listens with `nextCommand()`, so `herdr-app do session-panel.unfold` or
-`tsukimori-forest.shake` does what a click would.
+(`tests/herdr_panel/`), over the panel's real data layer (only `host.js`, the one file that imports
+Herdr, is swapped for one that reads the files with node), and checks every builder method against
+the running app's `gpui-kit.d.ts`. `tests/unit/test_session_panel_ui.py` drives the same harness. To
+act in the real window, a mod listens with `nextCommand()`, so `herdr-app do session-panel.unfold`
+or `tsukimori-forest.shake` does what a click would.
 
 The JavaScript is formatted, linted and type-checked by the repo's gate (`inv quality.js-check`, run
 by `inv quality.check`): Biome, and `tsc --checkJs` against copies of Herdr's own type files. Types

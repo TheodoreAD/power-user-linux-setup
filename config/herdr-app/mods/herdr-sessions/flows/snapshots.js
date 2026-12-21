@@ -1,9 +1,9 @@
 // The snapshot files: which there are, what one holds, and writing a new one.
 
-import { DataError } from "../core/errors.js";
-import { formatStamp, parseIsoInstant } from "../core/iso-time.js";
-import { isRecord } from "../core/json.js";
 import { KEEP_SNAPSHOTS, snapshotFileName, snapshotsToPrune, snapshotText, worthWriting } from "../core/snapshot.js";
+import { DataError } from "../shared/errors.js";
+import { formatStamp, parseIsoInstant } from "../shared/iso-time.js";
+import { isRecord } from "../shared/json.js";
 
 /** @import { Host } from "./host-type.js" */
 /** @import { Settings } from "../core/settings.js" */

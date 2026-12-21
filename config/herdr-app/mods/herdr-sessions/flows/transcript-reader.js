@@ -3,10 +3,10 @@
 // most, silently cut. So a file is read in pieces from byte offsets, each cut back to a line end, and
 // what is wanted of it is kept as it goes: the turns, and whether the person ever named the session.
 
-import { DataError } from "../core/errors.js";
-import { utf8Length } from "../core/text.js";
 import { createParser, mentionsRename, splitLines } from "../core/transcript.js";
-import { READ_LIMIT_BYTES } from "./os-access.js";
+import { DataError } from "../shared/errors.js";
+import { READ_LIMIT_BYTES } from "../shared/os-access.js";
+import { utf8Length } from "../shared/text.js";
 
 /** @import { Host } from "./host-type.js" */
 /** @import { Turn } from "../core/transcript.js" */

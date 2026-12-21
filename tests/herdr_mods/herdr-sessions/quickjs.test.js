@@ -66,15 +66,17 @@ test("a construct only V8 has passes on Node and fails under QuickJS, in a scrat
   // kind of line a Node-only test would never catch, and the reason the core runs under QuickJS.
   const scratch = mkdtempSync(join(tmpdir(), "herdr-quickjs-canary-"));
   try {
-    const core = "config/herdr-app/mods/herdr-sessions/core";
-    mkdirSync(join(scratch, core), { recursive: true });
+    const mod = "config/herdr-app/mods/herdr-sessions";
+    mkdirSync(join(scratch, mod), { recursive: true });
     mkdirSync(join(scratch, "tests/herdr_mods/herdr-sessions"), { recursive: true });
-    cpSync(new URL(core, REPO), join(scratch, core), { recursive: true });
+    for (const folder of ["core", "shared"]) {
+      cpSync(new URL(`${mod}/${folder}`, REPO), join(scratch, mod, folder), { recursive: true });
+    }
     for (const file of ["golden-runner.js", "package.json", "herdr-sessions/core-functions.js"]) {
       cpSync(new URL(`tests/herdr_mods/${file}`, REPO), join(scratch, "tests/herdr_mods", file));
     }
     writeFileSync(join(scratch, "config/herdr-app/package.json"), '{ "type": "module" }');
-    const text = join(scratch, core, "text.js");
+    const text = join(scratch, mod, "shared", "text.js");
     writeFileSync(text, `export const GROUPED = new Intl.NumberFormat("en").format(1234.5);\n${readFileSync(text, "utf8")}`);
     const cases = coreGoldens()
       .flatMap((golden) => golden.cases)

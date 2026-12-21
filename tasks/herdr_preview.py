@@ -1,9 +1,10 @@
 """Run a Herdr mod of this repo headless, to see and test what it draws without a Herdr window.
 
 The mod's folder is copied beside stand-ins for Herdr's modules (`tests/herdr_panel/`), then node
-renders it, clicks the ids asked for and returns the screen as text. The mod's own Python helper
-runs for real, over the transcript given. `inv herdr.outline` prints that for a real session, and
-`tests/unit/test_session_panel_ui.py` drives it over made-up ones.
+renders it, clicks the ids asked for and returns the screen as text. The session panel's own data
+layer runs for real, over the transcript given; only its `host.js`, the one file that imports Herdr, is
+swapped for `tests/herdr_panel/session-host.mjs`, which reads the files with node. `inv herdr.outline`
+prints that for a real session, and `tests/unit/test_session_panel_ui.py` drives it over made-up ones.
 """
 
 import json
@@ -11,7 +12,6 @@ import os
 import re
 import shutil
 import subprocess
-import sys
 from pathlib import Path
 from typing import TypedDict, cast
 
@@ -49,8 +49,9 @@ def declared_methods(type_file: Path = TYPE_FILE) -> list[str] | None:
 def prepare(root: Path, mod: str) -> Path:
     """Lay the mod out under `root` as Herdr would hold it, and return its main.js."""
     mods = root / "mods"
-    for name in {mod, "herdr-sessions", "session-panel"}:  # session-panel's helper loads that mod's
-        _ = shutil.copytree(_MODS / name, mods / name, ignore=shutil.ignore_patterns("__pycache__"))
+    _ = shutil.copytree(_MODS / mod, mods / mod, ignore=shutil.ignore_patterns("__pycache__"))
+    if (mods / mod / "host.js").is_file():  # the one file that imports Herdr, as a Host made of node's own modules
+        _ = shutil.copyfile(_HARNESS / "session-host.mjs", mods / mod / "host.js")
     for module in ("gpui-kit", "gpui-base", "herdr"):
         folder = root / "node_modules" / module
         folder.mkdir(parents=True)
@@ -80,7 +81,6 @@ def render(
         "root": root.as_posix(),
         "home": root.as_posix(),
         "main": main.as_posix(),
-        "python": sys.executable,
         "transcript": str(transcript),
         "cwd": str(_REPO_ROOT),
         "status": status,

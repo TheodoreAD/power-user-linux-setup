@@ -3,9 +3,9 @@
 // the session has moved. Only a name nobody typed is replaced: an unnamed tab, one still showing the
 // terminal's title or the agent's name, or the one set here before.
 
-import { HostError } from "../core/errors.js";
 import { CLAUDE, candidates, due, PER_RUN, parseNameState, replaceable, screenDue } from "../core/namer.js";
-import { findTranscript, runningClaudeSessions } from "./claude-files.js";
+import { findTranscript, runningClaudeSessions } from "../shared/claude-files.js";
+import { HostError } from "../shared/errors.js";
 import { readLayoutAndTerminals, readScreen } from "./herdr-core.js";
 import { askModel } from "./model.js";
 import { stateFolder } from "./snapshots.js";

@@ -2,7 +2,7 @@
 
 The panel (`config/herdr-app/mods/session-panel/`) shows the focused terminal's Claude Code session
 as a prompt timeline, and the plans of its repo. What it does is in
-[docs/herdr.md](../docs/herdr.md); what it reads is in the docstring of `session_data.py`. This is
+[docs/herdr.md](../docs/herdr.md); what it reads is in the comments of `flows/` and `core/`. This is
 what neither says.
 
 ## Constraints it was built to
@@ -12,10 +12,12 @@ what neither says.
   left to the status line: context, cache, cost, limits, model, branch and dirty count stay in
   Claude Code's status line, which follows the user to every terminal and IDE. A per-session numbers
   card was offered and dropped for that reason.
-- **It is cross-platform**: a standard-library helper, `pathlib`, an OS check where process lookup
-  differs, and nothing Windows-only without an equivalent.
-- **It needs no hook and nothing installed in Claude Code.** The mod runs the helper; Claude Code
-  does not know the panel exists.
+- **It is cross-platform**: one JavaScript data layer, with the per-OS commands (stat, a ranged
+  read, a listing, the process table) in `shared/os-commands.js` and an answer to each of them for
+  Linux, macOS and Windows, and nothing Windows-only without an equivalent.
+- **It needs no hook, no Python, no `uv` and nothing installed in Claude Code.** The mod reads
+  Claude Code's files itself; Claude Code does not know the panel exists. Only the Plans tab runs
+  another program, plan-conveyor's `plans.py`, and is absent without it and a Python.
 
 ## Built here rather than adopting herdr-over9k
 
@@ -37,15 +39,25 @@ shape and no code was copied.
 
 ## How the data reaches the mod
 
-- **The mod runs the helper on a timer; there is no server.** One panel does not justify a process
-  that has to be started, secured and kept alive. The helper reads only what a transcript gained.
-- **Through `uv run --no-project`, each time.** On Windows a bare `python` can be a PowerShell shim,
-  which a mod's `exec` cannot start. `uv` adds about 50 ms to a run of 160 to 220 ms. On a machine
-  whose security software inspects every new process, one long-running local server would be the
-  change to make.
-- **A terminal is mapped to its session through the process tree**, with the helper of the
-  `herdr-sessions` mod beside it: `herdr_sessions.py`, which is all that is left of that mod's
-  Python (the mod itself is JavaScript now) and goes when the panel's helpers are ported.
+- **The mod reads on a timer in its own JavaScript; there is no server and no helper process.** One
+  panel does not justify a process that has to be started, secured and kept alive, and it was not a
+  Python helper any longer either (ported 2026-12-21, from `session_data.py`; the golden files in
+  `tests/herdr_mods/session-panel/golden/` are what that Python answered and the JavaScript must
+  still answer). The Python started through `uv run --no-project` on each poll, 160 to 220 ms a run
+  on a machine whose security software inspects every new process; the JavaScript starts a program
+  only for what a mod cannot do itself (`stat`, a ranged read, a listing, `git`).
+- **Reading is bounded.** A mod's `readTextFile` stops at 1 MiB and `exec` cuts its output at 8 MiB
+  with exit code 0 and no warning, so a transcript is read in pieces cut at the last newline, one
+  load parses at most 64 MiB (a huge first load is spread over polls) and a line over 6 MiB is an
+  error. The parse is kept in memory and written to the app's data folder at most every 15 s, so a
+  restart continues from the last offset.
+- **Polling is paced** (`core/polling.js`): no sooner than every 5 s, doubling to 30 s while the
+  answer is unchanged, and not at all while the panel is hidden. Git's facts are cached 10 s,
+  toolchain versions 5 min, the newest status-line snapshot 30 s and the terminal-to-session mapping
+  60 s.
+- **A terminal is mapped to its session through the process tree**, with `shared/claude-files.js`
+  and `shared/process-tree.js`, which `herdr-sessions` uses too (one source each, copied by
+  `inv herdr.sync-shared`).
 
 ## How the timeline is drawn
 
@@ -54,7 +66,7 @@ and can be viewed, "an explorer feel", turns delimited in a pleasing way, and th
 only as a nice to have that leaves the theme's major colours alone.
 
 - **One entry per tool call, detail on demand.** The timeline carries each call's kind, label and
-  state; commands, outputs and diffs would be megabytes every four seconds, so `call` reads one from
+  state; commands, outputs and diffs would be megabytes every few seconds, so `call` reads one from
   the transcript when its row opens. An answer for a session that has not grown is its stamp alone.
 - **A command is labelled by its description**, which Claude Code's shell tools send and which reads
   better than the first line of a script.
@@ -62,12 +74,12 @@ only as a nice to have that leaves the theme's major colours alone.
 - **Every section starts open and a long list is cut in the middle** (the user, 2026-12-20: "an
   ellipsis, to expand when many are visible"): a turn's first commands say what it set out to do and
   its last ones where it got.
-- **A shell command is split for reading, in the helper** (`shell_layout.py`), not in the mod (the
-  user, 2026-12-20: chained commands "on separate lines", with pipes and redirects highlighted, and
-  "highlighting if it's running a python or powershell or bas script"). It is a lexer and a line
-  splitter of our own, not a shell parser: it needs no dependency, it never fails on a command cut
-  short, and being wrong costs a badly broken line, not a wrong run. The shapes it handles were
-  taken from the commands this repo's sessions really ran.
+- **A shell command is split for reading, in the data layer** (`core/shell-layout.js`), not in the
+  views (the user, 2026-12-20: chained commands "on separate lines", with pipes and redirects
+  highlighted, and "highlighting if it's running a python or powershell or bas script"). It is a
+  lexer and a line splitter of our own, not a shell parser: it needs no dependency, it never fails
+  on a command cut short, and being wrong costs a badly broken line, not a wrong run. The shapes it
+  handles were taken from the commands this repo's sessions really ran.
 - **A script tag means the command runs one**: an interpreter or a script file in command position,
   or given to a launcher or `&`. `git add x.py` and `rg python` have none.
 - **A turn's order is the reply, then subagents, then the rest** (the user, 2026-12-20: "the

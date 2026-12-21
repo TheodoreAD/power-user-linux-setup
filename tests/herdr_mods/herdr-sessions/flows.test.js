@@ -2,10 +2,11 @@
 // that answer only what a test scripted.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { HostError } from "../../../config/herdr-app/mods/herdr-sessions/core/errors.js";
-import { parseIsoInstant } from "../../../config/herdr-app/mods/herdr-sessions/core/iso-time.js";
+import { HostError } from "../../../config/herdr-app/mods/herdr-sessions/shared/errors.js";
+import { parseIsoInstant } from "../../../config/herdr-app/mods/herdr-sessions/shared/iso-time.js";
 import { listSnapshots } from "../../../config/herdr-app/mods/herdr-sessions/flows/list.js";
-import { READ_LIMIT_BYTES, createOsAccess } from "../../../config/herdr-app/mods/herdr-sessions/flows/os-access.js";
+import { READ_LIMIT_BYTES, createOsAccess } from "../../../config/herdr-app/mods/herdr-sessions/shared/os-access.js";
+import { createOsActions } from "../../../config/herdr-app/mods/herdr-sessions/flows/os-actions.js";
 import { saveSnapshot } from "../../../config/herdr-app/mods/herdr-sessions/flows/save.js";
 import { createFakeHost, createMemoryFiles } from "./support/fake-host.js";
 
@@ -115,16 +116,17 @@ test("the default state folder is under the home directory", async () => {
 
 /**
  * @param {{ code?: number, stdout?: string, stderr?: string }} [answer]
- * @returns {{ access: ReturnType<typeof createOsAccess>, ran: { command: string, args: string[], timeout?: number }[] }}
+ * @returns {{ access: ReturnType<typeof createOsAccess> & ReturnType<typeof createOsActions>, ran: { command: string, args: string[], timeout?: number }[] }}
  */
 function accessAnswering(answer = {}) {
   /** @type {{ command: string, args: string[], timeout?: number }[]} */
   const ran = [];
-  const access = createOsAccess(async (command, args, options) => {
+  /** @type {import("../../../config/herdr-app/mods/herdr-sessions/shared/os-types.js").Run} */
+  const run = async (command, args, options) => {
     ran.push({ command, args, timeout: options?.timeout });
     return { code: answer.code ?? 0, stdout: answer.stdout ?? "", stderr: answer.stderr ?? "" };
-  }, "linux");
-  return { access, ran };
+  };
+  return { access: { ...createOsAccess(run, "linux"), ...createOsActions(run, "linux") }, ran };
 }
 
 test("every program the access layer starts has a deadline", async () => {
@@ -133,10 +135,11 @@ test("every program the access layer starts has a deadline", async () => {
   await access.statFile("/p");
   await access.readFrom("/p", 0, 10);
   await access.processTable();
+  await access.listJsonl("/d");
   await access.makeDir("/d");
   await access.removeFiles(["/a"]);
 
-  assert.equal(ran.length, 5);
+  assert.equal(ran.length, 6);
   assert.ok(ran.every((one) => typeof one.timeout === "number" && one.timeout > 0));
 });
 

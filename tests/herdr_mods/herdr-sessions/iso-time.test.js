@@ -8,7 +8,7 @@ import {
   formatIso,
   formatStamp,
   parseIsoInstant,
-} from "../../../config/herdr-app/mods/herdr-sessions/core/iso-time.js";
+} from "../../../config/herdr-app/mods/herdr-sessions/shared/iso-time.js";
 
 /** @type {[string, number][]} */
 const KNOWN = [

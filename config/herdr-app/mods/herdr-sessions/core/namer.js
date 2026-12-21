@@ -3,11 +3,11 @@
 // moved enough to be named again, and tidies what a model answers. No clock and no I/O: the time
 // comes in as a parameter, and what a model is run with is the caller's.
 
-import { asMilliseconds } from "./iso-time.js";
-import { isRecord } from "./json.js";
-import { descendsFrom } from "./process-tree.js";
+import { asMilliseconds } from "../shared/iso-time.js";
+import { isRecord } from "../shared/json.js";
+import { descendsFrom } from "../shared/process-tree.js";
+import { lengthOf, splitTextLines, splitWords, squeeze, stripChars, stripSpace } from "../shared/text.js";
 import { paneEntries } from "./snapshot.js";
-import { lengthOf, splitTextLines, splitWords, squeeze, stripChars, stripSpace } from "./text.js";
 
 /** @import { Turn } from "./transcript.js" */
 /** @import { Terminal } from "./snapshot.js" */

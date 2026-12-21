@@ -2,7 +2,7 @@
 // file pins this flow to what the Python did; these say in words what must hold.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { HostError } from "../../../config/herdr-app/mods/herdr-sessions/core/errors.js";
+import { HostError } from "../../../config/herdr-app/mods/herdr-sessions/shared/errors.js";
 import { CLAUDE, PER_RUN } from "../../../config/herdr-app/mods/herdr-sessions/core/namer.js";
 import { nameTabs } from "../../../config/herdr-app/mods/herdr-sessions/flows/name-tabs.js";
 
