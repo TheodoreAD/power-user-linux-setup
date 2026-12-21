@@ -3166,31 +3166,13 @@ written; <code>inv herdr.install-mods</code> copies it into each one&rsquo;s <co
   lines from <code>tasks/herdr.py</code>, and run <code>inv herdr.install-mods</code>.</li>
 </ul>
 <h2 id="working-on-this-repos-mods">Working on this repo&rsquo;s mods</h2>
-<p>Three tasks make a loop that needs no clicking and no full-size screenshots:</p>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>inv<span class="w"> </span>herdr.outline<span class="w">                                  </span><span class="c1"># the session panel as text, on this session</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>inv<span class="w"> </span>herdr.outline<span class="w"> </span>--click<span class="w"> </span>call-row-<span class="w"> </span>--ids<span class="w">          </span><span class="c1"># …after clicking, with what else can be clicked</span>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>inv<span class="w"> </span>herdr.reload-mod<span class="w"> </span>--mod<span class="w"> </span>session-panel<span class="w">           </span><span class="c1"># put one mod into the running app, print errors</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>inv<span class="w"> </span>herdr.shot<span class="w"> </span>--region<span class="w"> </span>panel<span class="w">                      </span><span class="c1"># a cropped, scaled picture of the window</span>
-</span></code></pre></div>
-<p>A mod cannot import from outside its own folder, so what two mods both need (the process tree, the
-OS commands, Claude Code&rsquo;s session files, text helpers that behave as Python&rsquo;s do) is written once
-in <code>config/herdr-app/shared/</code>, listed in <code>shared/manifest.toml</code> with the mods that use it, and
-<code>inv herdr.sync-shared</code> writes a marked copy into each of those mods&rsquo; own <code>shared/</code> folder. Edit the
-source, never a copy; the gate&rsquo;s <code>tests/unit/test_herdr_shared.py</code> fails on a copy that has drifted,
-is missing, or belongs to a module the manifest does not list.</p>
-<p><code>outline</code> runs the mod&rsquo;s own code under node with stand-ins for Herdr&rsquo;s modules
-(<code>tests/herdr_panel/</code>), over the panel&rsquo;s real data layer (only <code>host.js</code>, the one file that imports
-Herdr, is swapped for one that reads the files with node), and checks every builder method against
-the running app&rsquo;s <code>gpui-kit.d.ts</code>. <code>tests/unit/test_session_panel_ui.py</code> drives the same harness. To
-act in the real window, a mod listens with <code>nextCommand()</code>, so <code>herdr-app do session-panel.unfold</code>
-or <code>tsukimori-forest.shake</code> does what a click would.</p>
-<p>The JavaScript is formatted, linted and type-checked by the repo&rsquo;s gate (<code>inv quality.js-check</code>, run
-by <code>inv quality.check</code>): Biome, and <code>tsc --checkJs</code> against copies of Herdr&rsquo;s own type files. Types
-are JSDoc comments, so the files stay plain JavaScript that Herdr loads as they are, with no build
-step. Every mod of this repo&rsquo;s and <code>shared/</code> are fully annotated and held to <code>noImplicitAny</code>
-(<code>config/herdr-app/tsconfig.strict.json</code>). See
-<a href="https://github.com/TheodoreAD/power-user-linux-setup/blob/master/CONTRIBUTING.md">CONTRIBUTING.md</a>
-for the tasks.</p>
+<p>How to build, test, probe and deploy these mods is the <code>herdr-mods-taudelta</code> skill in
+<a href="https://github.com/TheodoreAD/agent-skills">agent-skills</a>, installed with the rest by
+<code>inv ai.install-skills</code>. Its <code>references/power-user-linux-setup.md</code> has this repo&rsquo;s layout and tasks
+(<code>inv herdr.outline</code>, <code>herdr.reload-mod</code>, <code>herdr.shot</code>, <code>herdr.sync-shared</code>, the JavaScript gate),
+and its <code>references/engine-and-limits.md</code> the one thing that cannot be seen from a test: Herdr&rsquo;s
+engine ends a script that runs about half a second without a pause, with no error. Nothing about
+working on the mods is written here a second time.</p>
 <h2 id="themes">Themes</h2>
 <p>Built in: <code>graphite</code>, <code>ink</code>, <code>moss</code> (dark), <code>paper</code> (light). Switch in Settings → Look, or
 <code>herdr-app do app.theme '{"name":"&lt;name&gt;"}'</code>. More: drop a JSON file into
@@ -3209,8 +3191,8 @@ session in the middle, a 368px right panel with Files, Changes, PRs and Issues, 
 with herdr-sessions at its right. It is installed <strong>without Branch Issue</strong> (Linear, not used) and
 with <a href="https://github.com/jankeesvw/herdr-issues">jankeesvw/herdr-issues</a> (GitHub issues) in the
 Issues slot. Better Alerts is skipped: not reviewed, and its notifications use Linux <code>notify-send</code>.</p>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>inv<span class="w"> </span>herdr.install-mods
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>herdr-app<span class="w"> </span><span class="k">do</span><span class="w"> </span>layout.switch<span class="w"> </span><span class="s1">&#39;{&quot;name&quot;:&quot;estro&quot;}&#39;</span>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>inv<span class="w"> </span>herdr.install-mods
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>herdr-app<span class="w"> </span><span class="k">do</span><span class="w"> </span>layout.switch<span class="w"> </span><span class="s1">&#39;{&quot;name&quot;:&quot;estro&quot;}&#39;</span>
 </span></code></pre></div>
 <p><code>tasks/herdr.py</code> clones each upstream source at a security-reviewed commit, never a branch:
 <code>munza/herdr-mods</code> at <code>35425e69</code> (2026-11-26, Apache-2.0, reviewed 2026-12-20) and
