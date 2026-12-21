@@ -87,6 +87,37 @@ using pull requests with").
   Biome and `tsc`; the mod tests run today through a pytest wrapper in this repo
   (`tests/unit/test_herdr_mods.py`). A JavaScript-first repo needs its own answer.
 
+## The extraction scan, run 2026-12-21 (scratch clone only, nothing created or pushed)
+
+`git-filter-repo` through `uvx` (ephemeral; the `setup.toml` declaration the plan asks for is still
+to add, and native Windows runs none of PULSE's packages), over a `--no-local` clone, keeping the
+400 paths that exist at the tip under `config/herdr-app/`, `tests/herdr_mods*/`,
+`tests/herdr_panel/`, `tests/unit/test_herdr*.py`, `test_js.py`, `test_session_panel_ui.py`,
+`tasks/herdr*.py`, `tasks/creature_font.py`, `tasks/js.py`, and the three Herdr docs. Paths were
+**not** renamed: the new layout is for the bundle table. Result: **174 commits** (2026-11-27 to
+2026-12-21), 1.65 MiB packed. Nothing under `plans/` moves, so the private repo names, which lived
+only in plans, are absent; the `--replace-text` rule found nothing to rewrite (the filtered tip is
+the same commit with and without it).
+
+- `plans.py scan --mode history` and `--mode tree`: 0 hits, with secret patterns.
+- A count-only scan built from this machine (OS username, computer name, real name, every
+  non-noreply email and its local part, real home paths, the private repo names) over the tree,
+  every message, every added line and every identity: 0 everywhere except the author and committer
+  **name** below. Positive control: the same filter plus the Herdr plans finds the private names (5
+  files, 2 messages, 13 commits' diffs), so the scan can see them.
+- Home paths in the tree are all fixtures (`/home/tester`, `C:\Users\someone`, `/home/dev`...). The
+  GitHub login appears once, in `docs/herdr.md`, in URLs.
+- Every author and committer email is the GitHub noreply address.
+- **Every commit carries the real name as author and committer name** (348 identity lines), paired
+  with the noreply address. The earlier finding covered the email only.
+- [NEEDS CLARIFICATION: leave the author name as it is, as "past history is not sanitised" would
+  say, or rewrite it to the GitHub login in the same extraction (a `--name-callback`, free now and
+  impossible after the first push)?]
+- [NEEDS CLARIFICATION: where do the roughly 70 SVG icons under the three mods' `icons/` come from,
+  and under what licence? Their names (`grip-vertical`, `panel-right`, `pull-request`) read like a
+  public icon set. The font `tsukimori-spirits.ttf` is built by `tasks/creature_font.py`, so it is
+  ours.]
+
 ## Where this conflicts, and what is recommended
 
 1. **Default branch: not decided; the user asked for a proper think.** The user's reasoning: if
