@@ -50,8 +50,15 @@ export const cases = [
     expect: { a: "files", b: null },
   },
 
-  // ---- the keys
-  { name: "a space's key is its container, stack and id", fn: "spaceKeyOf", args: [sight({})], expect: '["panel","panel-body","a"]' },
+  // ---- the prop that turns the memory on
+  { name: "no rememberPanels uses the panel and stack Herdr's own layouts have", fn: "parseRememberPanels", args: [null], expect: { target: { container: "panel", stack: "panel-body" } } },
+  { name: "rememberPanels names the container and the stack", fn: "parseRememberPanels", args: [{ container: "drawer", stack: "drawer-body" }], expect: { target: { container: "drawer", stack: "drawer-body" } } },
+  { name: "rememberPanels: false turns the memory off", fn: "parseRememberPanels", args: [false], expect: {} },
+  { name: "half a rememberPanels is a problem and no memory", fn: "parseRememberPanels", args: [{ container: "drawer" }], expect: { problem: "rememberPanels must be { container, stack } or false" } },
+  { name: "rememberPanels: true is not usable", fn: "parseRememberPanels", args: [true], expect: { problem: "rememberPanels must be { container, stack } or false" } },
+  { name: "empty names are not usable", fn: "parseRememberPanels", args: [{ container: "", stack: "x" }], expect: { problem: "rememberPanels must be { container, stack } or false" } },
+
+  // ---- the keys  { name: "a space's key is its container, stack and id", fn: "spaceKeyOf", args: [sight({})], expect: '["panel","panel-body","a"]' },
   { name: "a place is the machine and the space's folder", fn: "placeKeyOf", args: [sight({})], expect: '["panel","panel-body",null,"/work/a"]' },
   {
     name: "a place on another machine says which",

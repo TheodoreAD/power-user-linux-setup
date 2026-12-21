@@ -12,30 +12,15 @@ import { createCommandHandler } from "../../../config/herdr-app/mods/tsukimori-t
 import { createPanelMemory, PANELS_KEY } from "../../../config/herdr-app/mods/tsukimori-toolbar/flows/panel-sync.js";
 import { MOD_NAME, readSettings } from "../../../config/herdr-app/mods/tsukimori-toolbar/flows/settings-file.js";
 import { toolbarModel } from "../../../config/herdr-app/mods/tsukimori-toolbar/flows/toolbar-model.js";
-import { createFakeHost, space } from "./support/fake-host.js";
+import { createFakeHost, ESTRO_BUTTON_PROPS, space } from "./support/fake-host.js";
 
-/** The estro layout's own button definitions, as its props write them. */
-const ESTRO_BUTTONS = [
-  ["files", "Files", "file", "files"],
-  ["changes", "Changes", "changes", "changes"],
-  ["prs", "PRs", "mods/branch-pr/icons/pull-request.svg", "pull-requests"],
-  ["issues", "Issues", "layouts/estro-issues.svg", "issues"],
-  ["session", "Session", "mods/session-panel/session.svg", "session"],
-].map(([id, label, icon, target]) => ({
-  id,
-  label,
-  icon,
-  group: "panels",
-  action: { type: "panel", container: "panel", stack: "panel-body", target },
-}));
-
-const estro = () => parseButtons(ESTRO_BUTTONS).buttons;
+const estro = () => parseButtons(ESTRO_BUTTON_PROPS).buttons;
 
 /** @param {readonly { id: string }[]} list */
 const ids = (list) => list.map((button) => button.id);
 
 test("the estro definitions are all usable", () => {
-  assert.deepEqual(parseButtons(ESTRO_BUTTONS).problems, []);
+  assert.deepEqual(parseButtons(ESTRO_BUTTON_PROPS).problems, []);
   assert.equal(estro().length, 5);
 });
 

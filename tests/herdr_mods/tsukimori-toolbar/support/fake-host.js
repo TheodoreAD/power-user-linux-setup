@@ -111,7 +111,8 @@ export function createFakeHost({ applyLayout = true, overrides = {} } = {}) {
     now: () => world.now,
     window: () => world.window,
     zoom: () => world.zoom,
-    theme: () => /** @type {Theme} */ (new Proxy({}, { get: () => "#808080" })),
+    // Every colour is named by its own name, so a test can tell which one an element was given.
+    theme: () => /** @type {Theme} */ (new Proxy({}, { get: (_target, name) => `#${String(name)}` })),
     props: () => world.props,
     appHome: () => world.appHome,
     readText: async (path) => world.files.get(path) ?? null,
@@ -171,3 +172,18 @@ export function createFakeHost({ applyLayout = true, overrides = {} } = {}) {
 export function space(id, folder = `/work/${id}`, active = true) {
   return { id, active, folder, machine: null, tabs: [{ id: `${id}-t1` }] };
 }
+
+/** The estro layout's five panel buttons, as its `props.buttons` write them. */
+export const ESTRO_BUTTON_PROPS = [
+  ["files", "Files", "file", "files"],
+  ["changes", "Changes", "changes", "changes"],
+  ["prs", "PRs", "mods/branch-pr/icons/pull-request.svg", "pull-requests"],
+  ["issues", "Issues", "layouts/estro-issues.svg", "issues"],
+  ["session", "Session", "mods/session-panel/session.svg", "session"],
+].map(([id, label, icon, target]) => ({
+  id,
+  label,
+  icon,
+  group: "panels",
+  action: { type: "panel", container: "panel", stack: "panel-body", target },
+}));

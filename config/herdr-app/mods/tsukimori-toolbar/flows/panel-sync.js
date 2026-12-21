@@ -6,16 +6,11 @@ import { ToolbarError } from "../core/errors.js";
 import { childIds, findNode } from "../core/layout-tree.js";
 import { newMemory, parsePanels, stepMemory } from "../core/panel-memory.js";
 
+/** @import { MemoryTarget } from "../core/panel-memory.js" */
 /** @import { Host } from "./host-type.js" */
 
 /** The key under which the choices are kept on this machine, for this mod. */
 export const PANELS_KEY = "panels";
-
-/**
- * @typedef {object} MemoryTarget
- * @property {string} container the node that is shown or hidden
- * @property {string} stack the stack of panels inside it
- */
 
 /**
  * @param {Host} host

@@ -13,7 +13,7 @@ import { uniqueStrings } from "../../../config/herdr-app/mods/tsukimori-toolbar/
 import { childIds, findNode, isPanelShown, planPanel } from "../../../config/herdr-app/mods/tsukimori-toolbar/core/layout-tree.js";
 import { menuKey } from "../../../config/herdr-app/mods/tsukimori-toolbar/core/menu-keys.js";
 import { buttonWidth, fitCount, menuAnchor, menuHeight, toolbarSpace } from "../../../config/herdr-app/mods/tsukimori-toolbar/core/overflow.js";
-import { newMemory, parsePanels, placeKeyOf, spaceKeyOf, stepMemory } from "../../../config/herdr-app/mods/tsukimori-toolbar/core/panel-memory.js";
+import { newMemory, parsePanels, parseRememberPanels, placeKeyOf, spaceKeyOf, stepMemory } from "../../../config/herdr-app/mods/tsukimori-toolbar/core/panel-memory.js";
 import { loadSettings, parseDuration } from "../../../config/herdr-app/mods/tsukimori-toolbar/core/settings.js";
 import { leftInset, windowControls } from "../../../config/herdr-app/mods/tsukimori-toolbar/core/window-controls.js";
 
@@ -160,6 +160,7 @@ export const coreFunctions = {
 
   // panel-memory.js
   parsePanels,
+  parseRememberPanels,
   spaceKeyOf,
   placeKeyOf,
   memoryRun,

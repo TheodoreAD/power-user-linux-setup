@@ -12,7 +12,38 @@
 // waits up to a second for the layout to show it before it records anything, or the panel that was
 // still showing would overwrite the choice just restored.
 
+import { isRecord } from "./json.js";
+
 /** @import { Step } from "./layout-tree.js" */
+
+/**
+ * @typedef {object} MemoryTarget the panel the memory is about
+ * @property {string} container the node that is shown or hidden
+ * @property {string} stack the stack of panels inside it
+ */
+
+/** What is remembered when the layout does not say: the panel and stack Herdr's own layouts use. */
+export const DEFAULT_MEMORY_TARGET = Object.freeze({ container: "panel", stack: "panel-body" });
+
+/**
+ * @param {unknown} raw `props.rememberPanels`: undefined or null for the default, false for no memory
+ * @returns {{ target: MemoryTarget | undefined, problem: string | undefined }} the target (undefined for no
+ *   memory), and what is wrong with the prop when it is not usable, in which case there is no memory
+ */
+export function parseRememberPanels(raw) {
+  if (raw == null) return { target: DEFAULT_MEMORY_TARGET, problem: undefined };
+  if (raw === false) return { target: undefined, problem: undefined };
+  if (
+    isRecord(raw) &&
+    typeof raw.container === "string" &&
+    typeof raw.stack === "string" &&
+    raw.container &&
+    raw.stack
+  ) {
+    return { target: { container: raw.container, stack: raw.stack }, problem: undefined };
+  }
+  return { target: undefined, problem: "rememberPanels must be { container, stack } or false" };
+}
 
 /** Remembered choices kept, newest last; a space closed for good would otherwise stay for ever. */
 export const MAX_REMEMBERED = 400;

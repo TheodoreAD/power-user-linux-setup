@@ -10,10 +10,14 @@ import { toolbarModel } from "./toolbar-model.js";
 /** @import { Host } from "./host-type.js" */
 
 /**
- * @param {object} input
- * @param {Host} input.host
- * @param {() => readonly Button[]} input.buttons every button the layout defines
- * @param {() => void} input.openMenu opens the ⋮ menu
+ * @typedef {object} HandlerInput
+ * @property {Host} host
+ * @property {() => readonly Button[]} buttons every button the layout defines
+ * @property {() => void} openMenu opens the ⋮ menu
+ */
+
+/**
+ * @param {HandlerInput} input
  * @returns {(text: string) => void} handles one delivered command
  */
 export function createCommandHandler({ host, buttons, openMenu }) {
