@@ -66,8 +66,8 @@ export function fillOf(name, theme) {
 
 /**
  * @param {string | undefined} fill
- * @returns {string | null} the fill at 19% (hex 30), or null when it is not an `#rrggbb` colour
+ * @returns {`#${string}` | null} the fill at 19% (hex 30), or null when it is not an `#rrggbb` colour
  */
 export function washOf(fill) {
-  return /^#[0-9a-f]{6}/iu.test(fill ?? "") ? `${(fill ?? "").slice(0, 7)}30` : null;
+  return /^#[0-9a-f]{6}/iu.test(fill ?? "") ? `#${(fill ?? "").slice(1, 7)}30` : null;
 }

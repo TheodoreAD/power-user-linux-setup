@@ -33,8 +33,6 @@ import {
   CHANGES_KEY,
   COLOURS_KEY,
   FOLDED_MACHINES_KEY,
-  MOD_ICONS_KEY,
-  PANE_HEADS_KEY,
   PARENTS_KEY,
   PROJECTS_KEY,
   SPACES_SORT_KEY,
@@ -47,7 +45,7 @@ import { createPrRefresher } from "./pr-refresh.js";
 /** @import { CheckoutInfo } from "../core/checkouts.js" */
 /** @import { MachineGroup } from "../core/machines.js" */
 /** @import { PrBadge } from "../core/pr-entry.js" */
-/** @import { ProjectState } from "../core/projects.js" */
+/** @import { ProjectGroup, ProjectState } from "../core/projects.js" */
 /** @import { Settings } from "../core/settings.js" */
 /** @import { TabsPlan } from "../core/lists.js" */
 /** @import { Changes } from "../core/sorting.js" */
@@ -65,7 +63,7 @@ import { createPrRefresher } from "./pr-refresh.js";
  * @property {number} ahead
  * @property {number} behind
  * @property {string | undefined} fill the space's own colour
- * @property {string | null} wash the name's background
+ * @property {`#${string}` | null} wash the name's background
  * @property {string | null} status the most urgent state among its tabs
  * @property {PrBadge | null} pr
  * @property {{ text: string, tooltip: string } | null} prFailure
@@ -74,7 +72,8 @@ import { createPrRefresher } from "./pr-refresh.js";
 /**
  * @typedef {object} SidebarModel
  * @property {MachineGroup<SpaceRow>[]} machines the rows by machine; this computer's group first
- * @property {ReturnType<typeof groupByProject>} projects this computer's rows cut into projects, null with only Main
+ * @property {{ groups: ProjectGroup<SpaceRow>[], projectOfRow: Record<string, string>, headOfRow: Record<string, string> } | null} projects
+ *   this computer's rows cut into projects, null with only Main
  * @property {ReturnType<typeof describeNotice>} notice what to do about PR status, once for the list
  * @property {AgentsView} agents
  * @property {TabsPlan} plan
@@ -89,10 +88,11 @@ import { createPrRefresher } from "./pr-refresh.js";
 
 /**
  * @param {Host} host
- * @param {Settings} settings
+ * @param {Settings} initial the settings in force until `useSettings` brings the file's
  */
-export function createSidebar(host, settings) {
-  const git = createGitReader(host, { retryMs: settings.gitRetryMs });
+export function createSidebar(host, initial) {
+  let settings = initial;
+  const git = createGitReader(host, { retryMs: initial.gitRetryMs });
   const prs = createPrRefresher(host, createForges(host));
   const machines = createMachines(host);
   /** @type {Changes} */
@@ -161,6 +161,11 @@ export function createSidebar(host, settings) {
   return {
     /** @returns {Settings} */
     settings: () => settings,
+    /** @param {Settings} next what the settings file said, read after the view started */
+    useSettings(next) {
+      settings = next;
+      git.setRetry(next.gitRetryMs);
+    },
     /** @returns {ProjectState} */
     projects: () => projects,
     machines,
@@ -347,6 +352,8 @@ export function createSidebar(host, settings) {
     publishOrder(addresses) {
       host.setAgentOrder([...addresses]);
     },
+    /** @param {string} address @returns {number | undefined} when the agent last changed state, epoch ms */
+    agentSince: (address) => agentChanges[address]?.at,
     /** @param {string} id a space to show */
     select(id) {
       host.run("space.select", { id });

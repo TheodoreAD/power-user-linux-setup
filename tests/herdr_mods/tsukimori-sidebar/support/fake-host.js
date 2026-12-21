@@ -22,7 +22,7 @@ const NOTHING = { code: 0, stdout: "", stderr: "" };
  * @param {Partial<Host>} [options.overrides]
  */
 export function createFakeHost({ overrides = {} } = {}) {
-  /** @type {{ spaces: HostSpace[], panes: HostPane[], machines: { name: string | null, layout: "loading" | "ready" | "unavailable" }[], agents: unknown[], terminals: unknown[], shared: Map<string, unknown>, storage: Map<string, string>, files: Map<string, string>, now: number, window: { platform: "linux" | "macos" | "windows", active: boolean } | null, checking: boolean, repos: Map<string, Repo>, gh: (args: string[]) => Promise<ExecResult>, hc: (args: string[]) => Promise<ExecResult> }} */
+  /** @type {{ spaces: HostSpace[], panes: HostPane[], machines: { name: string | null, layout: "loading" | "ready" | "unavailable" }[], agents: unknown[], terminals: unknown[], shared: Map<string, unknown>, storage: Map<string, string>, files: Map<string, string>, now: number, window: { platform: "linux" | "macos" | "windows", active: boolean } | null, checking: boolean, updateReady: boolean, props: Record<string, unknown>, layout: unknown, focused: { tab: string, agent: string | null } | null, repos: Map<string, Repo>, gh: (args: string[]) => Promise<ExecResult>, hc: (args: string[]) => Promise<ExecResult> }} */
   const world = {
     spaces: [],
     panes: [],
@@ -35,6 +35,10 @@ export function createFakeHost({ overrides = {} } = {}) {
     now: 1_000_000,
     window: { platform: "linux", active: true },
     checking: false,
+    updateReady: false,
+    props: {},
+    layout: {},
+    focused: null,
     repos: new Map(),
     gh: async () => ({ code: 0, stdout: "[]", stderr: "" }),
     hc: async () => NOTHING,
@@ -47,6 +51,10 @@ export function createFakeHost({ overrides = {} } = {}) {
   const hcCalls = [];
   /** @type {string[]} */
   const warnings = [];
+  /** @type {((text: string) => void)[]} */
+  const waiting = [];
+  /** @type {string[]} */
+  const queued = [];
   /** @type {string[][]} */
   const orders = [];
   /** @type {string[]} */
@@ -59,8 +67,8 @@ export function createFakeHost({ overrides = {} } = {}) {
     machines: () => world.machines,
     agents: () => /** @type {never} */ (world.agents),
     terminals: () => world.terminals,
-    focused: () => null,
-    layout: () => ({}),
+    focused: () => world.focused,
+    layout: () => world.layout,
     theme: () => /** @type {never} */ (new Proxy({}, { get: (_target, name) => `#${String(name)}` })),
     zoom: () => 1,
     window: () => world.window,
@@ -96,11 +104,15 @@ export function createFakeHost({ overrides = {} } = {}) {
       world.storage.set(key, value);
     },
     now: () => world.now,
-    props: () => ({}),
+    props: () => world.props,
     appHome: () => "/home/test/.config/herdr-app",
     readText: async (path) => world.files.get(path) ?? null,
     openOverlay: () => "overlay-1",
-    nextCommand: () => new Promise(() => {}),
+    nextCommand: () => {
+      const text = queued.shift();
+      if (text !== undefined) return Promise.resolve(text);
+      return new Promise((resolve) => waiting.push(resolve));
+    },
     checking: () => world.checking,
     warn: (message) => {
       warnings.push(message);
@@ -112,7 +124,7 @@ export function createFakeHost({ overrides = {} } = {}) {
     setAgentOrder: (addresses) => {
       orders.push(addresses);
     },
-    updateReady: () => false,
+    updateReady: () => world.updateReady,
     ...overrides,
   };
 
@@ -141,6 +153,15 @@ export function createFakeHost({ overrides = {} } = {}) {
     orders,
     watched,
     runner,
+    /**
+     * Delivers a command to whoever is waiting in `nextCommand`, or to the next one that asks.
+     * @param {string} text
+     */
+    sendCommand(text) {
+      const resolve = waiting.shift();
+      if (resolve === undefined) queued.push(text);
+      else resolve(text);
+    },
     /** @returns {number} how many times the view was asked to redraw */
     notified: () => notified,
     /**

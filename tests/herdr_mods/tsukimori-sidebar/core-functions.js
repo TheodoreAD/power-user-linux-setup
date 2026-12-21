@@ -21,7 +21,7 @@ import { stepReveal } from "../../../config/herdr-app/mods/tsukimori-sidebar/cor
 import { loadSettings, parseDuration } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/settings.js";
 import { readChanges, sinceOf, sortRows, spaceSortOf, stampChanges } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/sorting.js";
 import { parseTerminals, liveChildren, subAgents } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/terminals.js";
-import { nestRows, planMoves, spaceParents } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/worktrees.js";
+import { groupOrder, nestRows, planMoves, spaceParents } from "../../../config/herdr-app/mods/tsukimori-sidebar/core/worktrees.js";
 
 /** @import { FunctionTable } from "../golden-runner.js" */
 
@@ -240,6 +240,12 @@ export const coreFunctions = {
   nestDetail,
   planMoves,
   spaceParents,
+  groupOrder: (/** @type {readonly { id: string, tree: string | null }[]} */ rows, /** @type {string} */ dragged, /** @type {string} */ onto) =>
+    groupOrder(
+      rows.map((row) => ({ space: { id: row.id }, tree: row.tree })),
+      dragged,
+      onto,
+    ),
 
   // sorting.js
   spaceSortOf: (/** @type {unknown} */ id, /** @type {"manual" | "recent"} */ fallback) => spaceSortOf(id, fallback).id,

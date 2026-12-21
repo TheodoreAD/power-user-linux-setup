@@ -111,3 +111,27 @@ export function readParents(value) {
   }
   return found;
 }
+
+/**
+ * Where the spaces stand after a drag: the dragged main space and its worktrees move together to the place
+ * of the group they were dropped on (before it when going up, after it when going down, as a list does).
+ * A worktree cannot be dragged, and a drop on a worktree is a drop on its main space.
+ * @param {readonly { space: { id: string }, tree: string | null }[]} rows in the order they are drawn
+ * @param {string} dragged a space id
+ * @param {string} onto a space id
+ * @returns {string[]} every id in the new order; the same order when nothing can move
+ */
+export function groupOrder(rows, dragged, onto) {
+  /** @type {string[][]} */
+  const groups = [];
+  for (const row of rows) {
+    if (row.tree === null || groups.length === 0) groups.push([]);
+    groups.at(-1)?.push(row.space.id);
+  }
+  const from = groups.findIndex((group) => group[0] === dragged);
+  const to = groups.findIndex((group) => group.includes(onto));
+  if (from === -1 || to === -1 || from === to) return groups.flat();
+  const [moving] = groups.splice(from, 1);
+  groups.splice(to, 0, moving ?? []);
+  return groups.flat();
+}

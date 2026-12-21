@@ -33,7 +33,7 @@
  * @typedef {object} HostPane what the sidebar reads of a pane
  * @property {string} pane
  * @property {string | null} terminal null for a mod's pane
- * @property {string | undefined} mod the mod that draws it, when it is one
+ * @property {string} [mod] the mod that draws it, when it is one
  * @property {string} tab
  * @property {string} title
  * @property {string | null} cwd

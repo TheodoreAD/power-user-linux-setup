@@ -23,6 +23,10 @@ export const cases = [
   { name: "two main spaces of one repository: the worktrees follow the first", fn: "nestIds", args: [[{ id: "m1", git: MAIN }, { id: "m2", git: MAIN }, { id: "wt", git: WT }]], expect: ["m1", "└─wt", "m2"] },
   { name: "the main row says how many worktrees hang from it", fn: "nestDetail", args: [[{ id: "main", git: MAIN }, { id: "wt", git: WT }]], expect: [{ id: "main", tree: null, kids: 1 }, { id: "wt", tree: "└─", kids: 0 }] },
 
+  { name: "a main space dragged down lands after the group it is dropped on, with its worktrees", fn: "groupOrder", args: [[{ id: "a", tree: null }, { id: "a1", tree: "└─" }, { id: "b", tree: null }, { id: "c", tree: null }], "a", "b"], expect: ["b", "a", "a1", "c"] },
+  { name: "dragged up it lands before the group", fn: "groupOrder", args: [[{ id: "a", tree: null }, { id: "b", tree: null }, { id: "c", tree: null }, { id: "c1", tree: "└─" }], "c", "a"], expect: ["c", "c1", "a", "b"] },
+  { name: "a drop on a worktree is a drop on its main space", fn: "groupOrder", args: [[{ id: "a", tree: null }, { id: "b", tree: null }, { id: "b1", tree: "└─" }], "a", "b1"], expect: ["b", "b1", "a"] },
+  { name: "a worktree cannot be dragged, nor a space dropped on itself", fn: "groupOrder", args: [[{ id: "a", tree: null }, { id: "a1", tree: "└─" }, { id: "b", tree: null }], "a1", "b"], expect: ["a", "a1", "b"] },
   { name: "already in the list's order: no moves", fn: "planMoves", args: [["a", "b", "c"], ["a", "b", "c"]], expect: [] },
   { name: "one move brings a main space before its worktree", fn: "planMoves", args: [["child", "main", "other"], ["main", "child", "other"]], expect: [{ id: "main", index: 1 }] },
   { name: "the batch counts the moves made before it", fn: "planMoves", args: [["c", "a", "b"], ["a", "b", "c"]], expect: [{ id: "a", index: 1 }, { id: "b", index: 2 }] },
@@ -99,3 +103,4 @@ export const cases = [
   { name: "no change, no scroll", fn: "stepReveal", args: [{ lastShown: "a", revealing: false }, { shown: "a", now: 6000, clickedAt: -1e15, at: 2 }], expect: { state: { lastShown: "a", revealing: false }, scrollTo: null } },
   { name: "no shown space, nothing to reveal", fn: "stepReveal", args: [{ lastShown: "a", revealing: false }, { shown: null, now: 6000, clickedAt: -1e15, at: null }], expect: { state: { lastShown: null, revealing: false }, scrollTo: null } },
 ];
+
