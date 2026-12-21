@@ -13,6 +13,8 @@
 //   - A file over 64 MB is refused: "<path> is over 64 MB". Claude Code transcripts reach 516 MB, so a
 //     caller keeps a second way for those (a byte range through the system shell, in os-access.js).
 //   - A missing file is `kind: "not_found"`; an empty one is `lines: 0` and no text.
+//   - Run as a program, an error is JSON on stderr and a non-zero exit (3 for not found, 6 for the rest),
+//     and stdout is empty; a success is JSON on stdout.
 //
 // Pure: the host makes the call, this reads the answer.
 
@@ -56,10 +58,13 @@ function isObject(value) {
  * @returns {HcFileAnswer}
  */
 export function parseHcFile(result) {
+  // A real `hc` process prints a success on stdout and an error on stderr, with a non-zero exit (found by
+  // the integration tests, which run the real program); the app's own `hc()` may hand either back.
+  const printed = result.stdout.trim() === "" ? result.stderr : result.stdout;
   /** @type {unknown} */
   let body;
   try {
-    body = JSON.parse(result.stdout);
+    body = JSON.parse(printed);
   } catch (_error) {
     return { kind: "failed", message: `hc file read did not answer with JSON (exit ${result.code})` };
   }
