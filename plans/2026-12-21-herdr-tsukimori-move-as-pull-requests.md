@@ -154,9 +154,15 @@ the same commit with and without it).
 Apache-2.0 section 4 asks for four things: a copy of the licence, a prominent notice on each changed
 file, the upstream attribution notices that pertain to the derivative, and the licence kept on the
 original parts. A JSON layout has no comment syntax, so the notice sits in this file and in the
-README next to the layout's entry; whether that counts as "prominent" is the one judgement call. The
-alternative, a layout that is not a copy (written from scratch against Herdr's layout schema), would
-remove the obligation; the user has not been asked.
+README next to the layout's entry; whether that counts as "prominent" is the one judgement call.
+
+- [DECISION: Keep `layouts/estro.json` and ship it with the notice above. A rewrite was weighed and
+  not taken: against an upstream layout 9 in 10 of whose values ours repeats, a rewrite that keeps
+  the arrangement is plausibly still a derivative, one that does not changes the look in use today,
+  the mods and the layout agree on node ids (`panel-body`, `sidebar-footer`, the node the toggle
+  hides) that nothing in the gate checks and only the running window shows, and the installer seeds
+  the layout once, so a rewrite would reach only a fresh install. The saving was one notice file.
+  (decided 2026-12-21)]
 
 ## The bundle table, draft of 2026-12-21 (to edit before any pull request exists)
 
