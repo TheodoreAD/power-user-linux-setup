@@ -8,6 +8,7 @@
     "shared/**/*.js",
     "mods/herdr-sessions/**/*.js",
     "mods/session-panel/**/*.js",
-    "mods/tsukimori-toolbar/**/*.js"
+    "mods/tsukimori-toolbar/**/*.js",
+    "mods/tsukimori-sidebar/**/*.js"
   ]
 }

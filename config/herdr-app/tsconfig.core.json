@@ -6,6 +6,7 @@
     "types/*.d.ts",
     "mods/*/core/**/*.js",
     "mods/herdr-sessions/flows/**/*.js",
-    "mods/tsukimori-toolbar/flows/**/*.js"
+    "mods/tsukimori-toolbar/flows/**/*.js",
+    "mods/tsukimori-sidebar/flows/**/*.js"
   ]
 }
