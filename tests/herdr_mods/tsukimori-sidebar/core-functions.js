@@ -140,6 +140,9 @@ function agentsSummary(input) {
   };
 }
 
+/** A blank column is drawn as `·` so a case can tell "indented" from "nothing". @param {string} column */
+const shown = (column) => column || "·";
+
 /**
  * @param {Parameters<typeof planSpacesTab>[0]} view
  * @param {Parameters<typeof treeLines>[0]} space
@@ -147,7 +150,7 @@ function agentsSummary(input) {
  */
 function treeSummary(view, space, row) {
   const plan = planSpacesTab(view);
-  return treeLines(space, row, plan).map((line) => ({ what: line.agent?.address ?? `tab ${line.tab?.id}`, lines: line.lines.join(""), subLines: line.subLines.join("") }));
+  return treeLines(space, row, plan).map((line) => ({ what: line.agent?.address ?? `tab ${line.tab?.id}`, lines: line.lines.map(shown).join(""), subLines: line.subLines.map(shown).join("") }));
 }
 
 /**

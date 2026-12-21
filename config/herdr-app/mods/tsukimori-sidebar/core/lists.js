@@ -41,15 +41,19 @@ export function planSpacesTab(view) {
  * @typedef {object} TreeLine one row beneath a space
  * @property {AgentFacts | null} agent set for a tab that has an agent: the row is the agent's
  * @property {TabFacts | null} tab set for any other tab
- * @property {("├" | "└" | "│" | "")[]} lines the tree lines in front of it, outermost first
- * @property {("├" | "└" | "│" | "")[]} subLines the lines in front of this agent's sub-agent rows
+ * @property {("├" | "└" | "│" | "")[]} lines the columns in front of it, outermost first: the line that joins a
+ * worktree to the next one while that goes on, then a blank column to indent it under its space
+ * @property {("├" | "└" | "│" | "")[]} subLines the columns in front of this agent's sub-agent rows, the same
  */
 
 /**
  * @param {SpaceFacts} space
  * @param {{ tree: "├─" | "└─" | null, kids: number }} row
  * @param {TabsPlan} plan
- * @returns {TreeLine[]} the rows beneath a space, in tab order, so rows do not move as their state changes
+ * @returns {TreeLine[]} the rows beneath a space, in tab order, so rows do not move as their state changes.
+ * A session carries no connector of its own: the space's colour wash and one indent say whose it is, and each
+ * connector spent 14 px of a 268 px column. The one line that stays is the worktree's, so a session under a
+ * worktree that is not the last still draws it passing by.
  */
 export function treeLines(space, row, plan) {
   /** @type {{ agent: AgentFacts | null, tab: TabFacts | null }[]} */
@@ -61,10 +65,7 @@ export function treeLines(space, row, plan) {
   }
   /** @type {("├" | "└" | "│" | "")[]} */
   const before = row.tree === null ? [] : [row.tree.startsWith("└") ? "" : "│"];
-  return items.map((item, i) => {
-    const last = i === items.length - 1 && row.kids === 0;
-    return { ...item, lines: [...before, last ? "└" : "├"], subLines: [...before, last ? "" : "│"] };
-  });
+  return items.map((item) => ({ ...item, lines: [...before, ""], subLines: [...before, ""] }));
 }
 
 /**
