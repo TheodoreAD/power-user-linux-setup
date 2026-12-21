@@ -5,6 +5,9 @@
 # source. `tests/unit/test_herdr_shared.py` (in `inv quality.precommit`) fails on a copy that differs
 # from its source, a copy that is missing, and a module that no entry lists. See tasks/herdr_shared.py.
 
+[modules."claude-files.js"]
+mods = ["herdr-sessions", "session-panel"]
+
 [modules."errors.js"]
 mods = ["herdr-sessions", "session-panel"]
 

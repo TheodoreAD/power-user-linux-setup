@@ -6,9 +6,9 @@
 import { planRestore } from "../core/restore-plan.js";
 import { hasOwnTerminal, paneLaunch } from "../core/resume.js";
 import { paneEntries, savedSessionIds } from "../core/snapshot.js";
+import { runningClaudeSessions, sessionsWithTranscript } from "../shared/claude-files.js";
 import { DataError, HostError } from "../shared/errors.js";
 import { baseName } from "../shared/text.js";
-import { runningClaudeSessions, sessionsWithTranscript } from "./claude-files.js";
 import { readLayout, readLayoutAndTerminals } from "./herdr-core.js";
 import { newestBefore, readSnapshot, snapshotNames, snapshotsFolder, takenAt } from "./snapshots.js";
 

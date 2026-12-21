@@ -5,9 +5,11 @@
 
 import { HostError } from "./errors.js";
 import {
-  listJsonlCommand,
+  listFilesCommand,
+  listTreeCommand,
   parseListing,
   parseStat,
+  parseTree,
   processTableCommand,
   readFromCommand,
   statCommand,
@@ -65,12 +67,23 @@ export function createOsAccess(run, platform) {
 
     /**
      * @param {string} dir
-     * @returns {Promise<ListedFile[]>}
+     * @param {string} [extension] without the dot
+     * @returns {Promise<ListedFile[]>} the files with that extension (`jsonl` by default), newest first
      */
-    async listJsonl(dir) {
-      const { command, args } = listJsonlCommand(platform, dir);
+    async listJsonl(dir, extension = "jsonl") {
+      const { command, args } = listFilesCommand(platform, dir, extension);
       const result = await run(command, args, { timeout: COMMAND_TIMEOUT_MS });
       return result.code === 0 ? parseListing(result.stdout) : [];
+    },
+
+    /**
+     * @param {string} dir
+     * @returns {Promise<ListedFile[]>} every `*.jsonl` below it, with its path relative to it
+     */
+    async listTree(dir) {
+      const { command, args } = listTreeCommand(platform, dir);
+      const result = await run(command, args, { timeout: COMMAND_TIMEOUT_MS });
+      return result.code === 0 ? parseTree(result.stdout) : [];
     },
 
     /** @returns {Promise<ProcessTable>} */

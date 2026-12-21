@@ -41,8 +41,10 @@
  * @property {(path: string) => Promise<FileStat | undefined>} statFile undefined when the file is missing
  * @property {(path: string, offset: number, count: number) => Promise<string>} readFrom
  *   at most `count` bytes from byte `offset`, as text
- * @property {(dir: string) => Promise<ListedFile[]>} listJsonl the `*.jsonl` files directly in a folder, newest
- *   first; none when the folder is absent
+ * @property {(dir: string, extension?: string) => Promise<ListedFile[]>} listJsonl the `*.jsonl` files (or those
+ *   with another extension, given without the dot) directly in a folder, newest first; none when it is absent
+ * @property {(dir: string) => Promise<ListedFile[]>} listTree every `*.jsonl` anywhere below a folder, by its
+ *   path relative to it, with `/`; none when the folder is absent
  * @property {() => Promise<ProcessTable>} processTable
  */
 

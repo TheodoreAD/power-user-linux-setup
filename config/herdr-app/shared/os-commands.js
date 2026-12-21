@@ -90,23 +90,24 @@ export function parseStat(text) {
 }
 
 /**
- * The `*.jsonl` files of a folder, newest first, one `modified-ms size name` per line.
+ * The files of a folder that end in `.extension`, newest first, one `modified-ms size name` per line.
  * @param {string} platform
  * @param {string} dir
+ * @param {string} extension without the dot
  * @returns {CommandLine}
  */
-export function listJsonlCommand(platform, dir) {
+export function listFilesCommand(platform, dir, extension) {
   switch (osFamily(platform)) {
     case "windows":
       return powershell(
-        `${UTF8_OUT}Get-ChildItem -LiteralPath ${psQuote(winPath(dir))} -Filter *.jsonl -File | Sort-Object LastWriteTimeUtc -Descending | ForEach-Object { '{0} {1} {2}' -f ([DateTimeOffset]$_.LastWriteTimeUtc).ToUnixTimeMilliseconds(), $_.Length, $_.Name }`,
+        `${UTF8_OUT}Get-ChildItem -LiteralPath ${psQuote(winPath(dir))} -Filter *.${extension} -File | Sort-Object LastWriteTimeUtc -Descending | ForEach-Object { '{0} {1} {2}' -f ([DateTimeOffset]$_.LastWriteTimeUtc).ToUnixTimeMilliseconds(), $_.Length, $_.Name }`,
       );
     case "macos":
       return {
         command: "sh",
         args: [
           "-c",
-          `cd "$1" 2>/dev/null || exit 0; set -- *.jsonl; [ -e "$1" ] || exit 0; stat -f '%m %z %N' -- "$@" | sort -rn`,
+          `cd "$1" 2>/dev/null || exit 0; set -- *.${extension}; [ -e "$1" ] || exit 0; stat -f '%m %z %N' -- "$@" | sort -rn`,
           "sh",
           dir,
         ],
@@ -116,7 +117,7 @@ export function listJsonlCommand(platform, dir) {
         command: "sh",
         args: [
           "-c",
-          `cd "$1" 2>/dev/null || exit 0; set -- *.jsonl; [ -e "$1" ] || exit 0; stat -c '%.3Y %s %n' -- "$@" | sort -rn`,
+          `cd "$1" 2>/dev/null || exit 0; set -- *.${extension}; [ -e "$1" ] || exit 0; stat -c '%.3Y %s %n' -- "$@" | sort -rn`,
           "sh",
           dir,
         ],
@@ -124,6 +125,15 @@ export function listJsonlCommand(platform, dir) {
   }
 }
 
+/**
+ * The `*.jsonl` files of a folder, newest first, one `modified-ms size name` per line.
+ * @param {string} platform
+ * @param {string} dir
+ * @returns {CommandLine}
+ */
+export function listJsonlCommand(platform, dir) {
+  return listFilesCommand(platform, dir, "jsonl");
+}
 /**
  * @param {string} text what `listJsonlCommand` printed
  * @returns {{ mtimeMs: number, size: number, name: string }[]}
@@ -138,6 +148,50 @@ export function parseListing(text) {
     if (stat) files.push({ ...stat, name: match[3] ?? "" });
   }
   return files;
+}
+
+/**
+ * Every `*.jsonl` file anywhere under a folder, one `modified-ms size relative/path` per line, with `/`
+ * in the path. No output when the folder is absent.
+ * @param {string} platform
+ * @param {string} dir
+ * @returns {CommandLine}
+ */
+export function listTreeCommand(platform, dir) {
+  switch (osFamily(platform)) {
+    case "windows":
+      return powershell(
+        `${UTF8_OUT}$r=${psQuote(winPath(dir).replace(/\\+$/u, ""))};if(Test-Path -LiteralPath $r){Get-ChildItem -LiteralPath $r -Recurse -File -Include *.jsonl | ForEach-Object { '{0} {1} {2}' -f ([DateTimeOffset]$_.LastWriteTimeUtc).ToUnixTimeMilliseconds(), $_.Length, $_.FullName.Substring($r.Length+1).Replace('\\','/') }}`,
+      );
+    case "macos":
+      return {
+        command: "sh",
+        args: [
+          "-c",
+          `cd "$1" 2>/dev/null || exit 0; find . -type f -name '*.jsonl' -exec stat -f '%m %z %N' -- {} +`,
+          "sh",
+          dir,
+        ],
+      };
+    default:
+      return {
+        command: "sh",
+        args: [
+          "-c",
+          `cd "$1" 2>/dev/null || exit 0; find . -type f -name '*.jsonl' -exec stat -c '%.3Y %s %n' -- {} +`,
+          "sh",
+          dir,
+        ],
+      };
+  }
+}
+
+/**
+ * @param {string} text what `listTreeCommand` printed
+ * @returns {{ mtimeMs: number, size: number, name: string }[]} the files, by path relative to the folder
+ */
+export function parseTree(text) {
+  return parseListing(text).map((file) => ({ ...file, name: file.name.replace(/^\.\//u, "") }));
 }
 
 /**

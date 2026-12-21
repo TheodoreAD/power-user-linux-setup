@@ -6,12 +6,16 @@
 // text in code points where JavaScript counts UTF-16 units, and Python's `\w` is Unicode where
 // JavaScript's is ASCII. Nothing here uses `Intl` or `TextDecoder`, which Herdr's mod engine lacks.
 
-const SPACE_CLASS = "\\t\\n\\v\\f\\r\\x1c-\\x1f \\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000";
+/** The characters of Python's `\s` and `str.split()`, as the inside of a regular expression's class. */
+export const SPACE_CLASS =
+  "\\t\\n\\v\\f\\r\\x1c-\\x1f \\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000";
 // The class is a string for the same reason as SPACE_CLASS: a literal with these control characters is refused.
 const LINE_CLASS = "\\n\\r\\v\\f\\x1c-\\x1e\\x85\\u2028\\u2029";
 const LINE_BREAK = new RegExp(`\\r\\n|[${LINE_CLASS}]`, "u");
+const LINE_BREAK_KEPT = new RegExp(`\\r\\n|[${LINE_CLASS}]`, "gu");
 const SPACE_RUN = new RegExp(`[${SPACE_CLASS}]+`, "u");
 const SPACE_ENDS = new RegExp(`^[${SPACE_CLASS}]+|[${SPACE_CLASS}]+$`, "gu");
+const SPACE_END = new RegExp(`[${SPACE_CLASS}]+$`, "u");
 
 /**
  * Python's `text.split()`: the words, with no empty ones.
@@ -32,6 +36,33 @@ export function splitTextLines(text) {
   const lines = text.split(LINE_BREAK);
   if (lines[lines.length - 1] === "") lines.pop();
   return lines;
+}
+
+/**
+ * Python's `text.splitlines(keepends=True)`: each line with its break.
+ * @param {string} text
+ * @returns {string[]}
+ */
+export function splitTextLinesKeepEnds(text) {
+  /** @type {string[]} */
+  const lines = [];
+  let from = 0;
+  for (const found of text.matchAll(LINE_BREAK_KEPT)) {
+    const end = found.index + found[0].length;
+    lines.push(text.slice(from, end));
+    from = end;
+  }
+  if (from < text.length) lines.push(text.slice(from));
+  return lines;
+}
+
+/**
+ * Python's `text.rstrip()`.
+ * @param {string} text
+ * @returns {string}
+ */
+export function stripEnd(text) {
+  return text.replace(SPACE_END, "");
 }
 
 /**

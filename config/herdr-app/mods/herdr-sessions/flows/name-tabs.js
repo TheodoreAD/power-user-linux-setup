@@ -4,8 +4,8 @@
 // terminal's title or the agent's name, or the one set here before.
 
 import { CLAUDE, candidates, due, PER_RUN, parseNameState, replaceable, screenDue } from "../core/namer.js";
+import { findTranscript, runningClaudeSessions } from "../shared/claude-files.js";
 import { HostError } from "../shared/errors.js";
-import { findTranscript, runningClaudeSessions } from "./claude-files.js";
 import { readLayoutAndTerminals, readScreen } from "./herdr-core.js";
 import { askModel } from "./model.js";
 import { stateFolder } from "./snapshots.js";
