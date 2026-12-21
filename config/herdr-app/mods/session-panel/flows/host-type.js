@@ -10,6 +10,9 @@
  * @property {string} home the user's home directory, with `/` separators
  * @property {() => number} now epoch milliseconds
  * @property {(instant: number) => number} utcOffsetMinutes minutes east of UTC at that instant
+ * @property {() => Promise<void>} pause starts a new slice of script time: Herdr's engine stops a script
+ *   that runs for about half a second without a host call or timer in between, and a promise that is
+ *   already settled does not count, so long work calls this every few tens of milliseconds
  * @property {Run} run
  * @property {(path: string) => Promise<string | null>} readText a text file of at most 1 MiB, or null if absent
  * @property {(path: string) => Promise<string[]>} listDir the names in a folder; none when it is absent

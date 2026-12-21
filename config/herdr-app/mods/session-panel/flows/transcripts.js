@@ -19,12 +19,28 @@ import { keepState } from "./store.js";
 
 export const CHUNK_BYTES = 4 * 1024 * 1024;
 
+/**
+ * Characters of a read parsed before the clock is looked at again. A piece of this size parses in a few
+ * tens of milliseconds in Herdr's engine, so the slice cannot pass SLICE_MS by much.
+ */
+export const PIECE_CHARS = 64 * 1024;
+
+/**
+ * How long the script runs before it pauses. Herdr's engine stops a script that runs for about half a
+ * second without handing control back, with no error and no way to catch it: the task simply never
+ * finishes (probed 2026-12-21: 300 ms went through, 600 ms did not). So no stretch of work here may
+ * come near that, and a long job is a series of short ones with `host.pause()` between them.
+ */
+export const SLICE_MS = 60;
+
 /** The transcript is not there. */
 export class TranscriptGone extends DataError {}
 
 /**
  * The complete lines written to a file after `offset`, in pieces, and where the last of them ends. A
- * last line that has no line break yet is not read: it may still be being written.
+ * last line that has no line break yet is not read: it may still be being written. Parsing a read in
+ * one go could outrun the engine's time limit, so it is cut into pieces, with a pause whenever a
+ * slice has used up SLICE_MS.
  * @param {Host} host
  * @param {string} path
  * @param {number} offset
@@ -36,22 +52,35 @@ export class TranscriptGone extends DataError {}
 export async function readAppended(host, path, offset, size, onLines, budget = Number.POSITIVE_INFINITY) {
   let at = offset;
   let want = CHUNK_BYTES;
+  let sliceStart = host.now();
   while (at < size && at - offset < budget) {
     const text = await host.readFrom(path, at, want);
-    const bytes = utf8Length(text);
-    if (bytes === 0) break;
+    sliceStart = host.now();
+    if (text.length === 0) break;
     const lastBreak = text.lastIndexOf("\n");
     if (lastBreak < 0) {
-      if (at + bytes >= size) break; // the end of the file, and its line is not finished
+      if (at + utf8Length(text) >= size) break; // the end of the file, and its line is not finished
       if (want >= READ_LIMIT_BYTES) throw new DataError(`a line of ${path} is longer than ${READ_LIMIT_BYTES} bytes`);
       want = Math.min(want * 2, READ_LIMIT_BYTES);
       continue;
     }
     want = CHUNK_BYTES;
-    const whole = text.slice(0, lastBreak + 1);
-    // Not splitlines(): that also splits on characters that can sit inside a JSON string.
-    onLines(whole.split("\n"));
-    at += utf8Length(whole);
+    let from = 0;
+    while (from <= lastBreak) {
+      const target = from + PIECE_CHARS;
+      const end = target >= lastBreak ? lastBreak : text.indexOf("\n", target);
+      const piece = text.slice(from, end + 1);
+      // Not splitlines(): that also splits on characters that can sit inside a JSON string.
+      const lines = piece.split("\n");
+      lines.pop(); // the piece ends with a break, so what follows it is nothing
+      onLines(lines);
+      at += utf8Length(piece);
+      from = end + 1;
+      if (host.now() - sliceStart >= SLICE_MS) {
+        await host.pause();
+        sliceStart = host.now();
+      }
+    }
   }
   return at;
 }

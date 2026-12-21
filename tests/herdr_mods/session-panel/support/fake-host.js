@@ -27,7 +27,7 @@ export const CACHE = `${HOME}/.local/share/herdr/data/session-panel`;
 
 /**
  * @param {FakeOptions} [options]
- * @returns {{ host: Host, files: Map<string, string>, mtimes: Map<string, number>, reads: string[], runs: string[][], clock: { now: number } }}
+ * @returns {{ host: Host, files: Map<string, string>, mtimes: Map<string, number>, reads: string[], runs: string[][], clock: { now: number }, pauses: number[] }}
  */
 export function createFakeHost(options = {}) {
   /** @type {Map<string, string>} */
@@ -39,6 +39,9 @@ export function createFakeHost(options = {}) {
   /** @type {string[][]} */
   const runs = [];
   const clock = { now: options.now ?? 1_766_138_400_000 };
+  /** The clock at each pause, so a test can see how long the script ran between two. */
+  /** @type {number[]} */
+  const pauses = [];
 
   /** @param {string} path */
   const bytes = (path) => Buffer.from(files.get(path) ?? "", "utf8");
@@ -64,6 +67,9 @@ export function createFakeHost(options = {}) {
     home: HOME,
     now: () => clock.now,
     utcOffsetMinutes: () => options.offsetMinutes ?? 0,
+    pause: async () => {
+      pauses.push(clock.now);
+    },
     run,
     readText: async (path) => files.get(path) ?? null,
     listDir: async (path) => [...new Set(below(path).map((file) => file.slice(path.replace(/\/$/u, "").length + 1).split("/")[0] ?? ""))].sort(),
@@ -93,7 +99,7 @@ export function createFakeHost(options = {}) {
     },
     processTable: async () => ({ parents: options.parents ?? new Map(), bootMs: options.bootMs ?? 0 }),
   };
-  return { host, files, mtimes, reads, runs, clock };
+  return { host, files, mtimes, reads, runs, clock, pauses };
 }
 
 /**

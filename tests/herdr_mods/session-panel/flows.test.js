@@ -6,7 +6,7 @@ import test from "node:test";
 import { addReport } from "../../../config/herdr-app/mods/session-panel/core/call-details.js";
 import { createPanelService } from "../../../config/herdr-app/mods/session-panel/flows/service.js";
 import { createStore } from "../../../config/herdr-app/mods/session-panel/flows/store.js";
-import { CHUNK_BYTES, loadSession, readAppended } from "../../../config/herdr-app/mods/session-panel/flows/transcripts.js";
+import { CHUNK_BYTES, loadSession, readAppended, SLICE_MS } from "../../../config/herdr-app/mods/session-panel/flows/transcripts.js";
 import { HostError } from "../../../config/herdr-app/mods/session-panel/shared/errors.js";
 import { CACHE, HOME, answer, createFakeHost } from "./support/fake-host.js";
 
@@ -100,6 +100,35 @@ test("a load that has a budget stops at it and the next poll goes on", async () 
   for (let i = 0; i < 5 && state.offset < Buffer.byteLength(body); i++) state = await loadSession(fake.host, store, TRANSCRIPT);
   assert.equal(state.offset, Buffer.byteLength(body));
   assert.equal(state.turns.length, 30);
+});
+
+test("a long parse is cut into slices, and the script pauses before one can pass the engine's limit", async () => {
+  // Herdr's engine stops a script that runs half a second without a host call, and says nothing. A fake clock
+  // stands for the engine's speed: every piece handed to the parser costs 25 ms.
+  const pieceCostMs = 25;
+  const body = Array.from({ length: 200 }, (_, n) => prompt(`question ${n} ${"z".repeat(10_000)}`, n % 60)).join("");
+  const fake = createFakeHost({ files: { [TRANSCRIPT]: body } });
+  const started = fake.clock.now;
+  /** @type {string[]} */
+  const lines = [];
+  const end = await readAppended(fake.host, TRANSCRIPT, 0, Buffer.byteLength(body), (more) => {
+    lines.push(...more);
+    fake.clock.now += pieceCostMs;
+  });
+  assert.equal(end, Buffer.byteLength(body), "all of it was read");
+  assert.equal(lines.length, 200, "no line was lost or doubled by the cutting");
+  const marks = [started, ...fake.pauses, fake.clock.now];
+  const longest = Math.max(...marks.slice(1).map((mark, i) => mark - (marks[i] ?? mark)));
+  assert.ok(fake.pauses.length >= 5, `it paused ${fake.pauses.length} times`);
+  assert.ok(longest <= SLICE_MS + pieceCostMs, `the longest stretch without a pause was ${longest} ms`);
+});
+
+test("a parse that is cut into pieces is the parse of the whole", async () => {
+  const body = Array.from({ length: 120 }, (_, n) => prompt(`question ${n} ${"é".repeat(2_000)}`, n % 60)).join("");
+  const sliced = createFakeHost({ files: { [TRANSCRIPT]: body } });
+  const state = await loadSession(sliced.host, createStore(), TRANSCRIPT);
+  assert.equal(state.offset, Buffer.byteLength(body), "the offset counts bytes, though the text is multibyte");
+  assert.equal(state.turns.length, 120);
 });
 
 test("an answer that is cut ends the pass at the last whole line it holds", async () => {

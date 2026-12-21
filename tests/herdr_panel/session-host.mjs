@@ -44,6 +44,7 @@ export function createHost() {
     home,
     now: () => Date.now(),
     utcOffsetMinutes: (instant) => -new Date(instant).getTimezoneOffset(),
+    pause: async () => {},
     run: async (command, args, options = {}) => {
       if (PYTHONS.has(command)) return { code: 0, stdout: "[]", stderr: "" };
       if (command !== "git") throw new HostError(`${command}: cannot start in the harness`);

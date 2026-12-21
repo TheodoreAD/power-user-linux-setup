@@ -36,6 +36,10 @@ export function createHost() {
     home: home().replaceAll("\\", "/"),
     now: () => Date.now(),
     utcOffsetMinutes: (instant) => -new Date(instant).getTimezoneOffset(),
+    // Any host call ends the slice of script time, and this one costs next to nothing.
+    pause: async () => {
+      await exists(cacheFolder);
+    },
     run,
     // A file that cannot be read is, for what this mod reads, a file that is not there.
     readText: (path) => readTextFile(path).catch(/** @returns {null} */ () => null),
