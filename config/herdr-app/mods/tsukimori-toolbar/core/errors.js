@@ -36,3 +36,15 @@ export class ConfigurationError extends ToolbarError {
     this.issues = issues;
   }
 }
+
+/** Herdr refused a command, or could not be asked. */
+export class HostError extends ToolbarError {
+  /**
+   * @param {string} message
+   * @param {ErrorOptions} [options]
+   */
+  constructor(message, options) {
+    super(message, options);
+    this.name = "HostError";
+  }
+}
