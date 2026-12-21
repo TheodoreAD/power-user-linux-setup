@@ -308,7 +308,18 @@ commits over 5 days. Notes are local (a session scratchpad); the figures above a
 - [DECISION: **typed from the first line.** Every new file is JSDoc-annotated and listed in
   `tsconfig.strict.json` when it is created, never later. No Go: Branch PR's helper only wraps `gh`,
   and a mod can `exec` it directly.]
-- [OPEN: the helper language, below.]
+- [DECISION, 2026-12-21: **the helpers are ported to JavaScript if the probes allow it, and no
+  compiled helper is built unless one of them fails.** The user: "let's try to see if we can do
+  everything in javascript, and test whatever you need first." Also: the timeline does not need a
+  one-second refresh ("realistically users wouldn't feel the need to watch it like an action
+  movie"), so polling can be slow and the probes are judged at that rate. `git`, `gh` and Herdr stay
+  as dependencies "for sure"; `glab` may be added as an option later, so nothing may assume GitHub
+  only.]
+- [DECISION, 2026-12-21: **JavaScript gets conventions of its own**, derived from what the
+  high-quality JavaScript community practises and mirroring the Python conventions skills
+  (encapsulation, DRY, modularity, testability), written as skills in the `agent-skills` repo (the
+  user approved working there) and installed through the usual path, so the rewrite is written to
+  them.]
 
 ### The Python helpers, and whether Rust makes them go away
 
