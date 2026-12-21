@@ -92,6 +92,46 @@ export function parseSnapshot(text) {
 }
 
 /**
+ * Which of several saved status line inputs is the newest, without their file times, which the mod cannot
+ * ask for: the one whose five hour window ends last, and within a window the one that had used the most,
+ * since use only grows until the window resets. A saved input with no limits in it is not a candidate.
+ * @param {readonly Json[]} snapshots
+ * @returns {Json | null}
+ */
+export function newestWithLimits(snapshots) {
+  /** @param {Json} snapshot @param {string} name @param {string} key */
+  const field = (snapshot, name, key) => {
+    const value = asRecord(asRecord(asRecord(snapshot).rate_limits)[name])[key];
+    return typeof value === "number" ? value : 0;
+  };
+  /** @type {Json | null} */
+  let best = null;
+  for (const snapshot of snapshots) {
+    if (!truthy(asRecord(snapshot).rate_limits)) continue;
+    if (best === null) {
+      best = snapshot;
+      continue;
+    }
+    const mine = [
+      field(snapshot, "five_hour", "resets_at"),
+      field(snapshot, "five_hour", "used_percentage"),
+      field(snapshot, "seven_day", "used_percentage"),
+    ];
+    const held = [
+      field(best, "five_hour", "resets_at"),
+      field(best, "five_hour", "used_percentage"),
+      field(best, "seven_day", "used_percentage"),
+    ];
+    for (let i = 0; i < mine.length; i++) {
+      if (mine[i] === held[i]) continue;
+      if ((mine[i] ?? 0) > (held[i] ?? 0)) best = snapshot;
+      break;
+    }
+  }
+  return best;
+}
+
+/**
  * The 5 hour and weekly limits. They are the account's, so where this session has saved none, the
  * newest any session saved serves. A window that has since reset says nothing.
  * @param {Json} mine this session's saved status line input

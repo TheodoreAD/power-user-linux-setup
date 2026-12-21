@@ -4,7 +4,15 @@
 // every poll, but git's answer is kept for a few seconds and the toolchains' for minutes: starting
 // four programs every few seconds to learn that nothing changed is the cost this saves.
 
-import { buildFacts, gitFacts, limitsOf, parseSnapshot, runtimeVersions, TOOLCHAINS } from "../core/facts.js";
+import {
+  buildFacts,
+  gitFacts,
+  limitsOf,
+  newestWithLimits,
+  parseSnapshot,
+  runtimeVersions,
+  TOOLCHAINS,
+} from "../core/facts.js";
 import { truthy } from "../core/python.js";
 import { HostError } from "../shared/errors.js";
 import { remembered } from "./store.js";
@@ -76,16 +84,23 @@ async function runtimesOf(host, folder) {
   return runtimeVersions(pyvenv, outputs);
 }
 
+/** More saved inputs than this are not read: the newest by content is among those of live sessions. */
+const SNAPSHOT_FILES = 200;
+
 /**
- * What a status line script saved of the newest session of any, for the account's limits.
+ * What a status line script saved of the newest session of any, for the account's limits. The folder is
+ * listed and each file read through the app's own file calls, with no program started; which one is
+ * newest comes from what they say (`newestWithLimits`), since the mod cannot ask for a file's time.
  * @param {Host} host
  * @param {string} folder
  * @returns {Promise<Json | null>}
  */
 async function newestSnapshot(host, folder) {
-  const [newest] = await host.listJsonl(folder, "json");
-  if (newest === undefined) return null;
-  return parseSnapshot((await host.readText(`${folder}/${newest.name}`)) ?? "");
+  const names = (await host.listDir(folder)).filter((name) => name.endsWith(".json")).slice(0, SNAPSHOT_FILES);
+  /** @type {Json[]} */
+  const snapshots = [];
+  for (const name of names) snapshots.push(parseSnapshot((await host.readText(`${folder}/${name}`)) ?? ""));
+  return newestWithLimits(snapshots);
 }
 
 /**
