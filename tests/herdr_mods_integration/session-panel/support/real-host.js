@@ -4,38 +4,12 @@
 // "herdr" module), which are node's own `execFile` and `fs` here. What the mod's own host.js adds on top
 // (createOsAccess) is the code under test, so it is the shipped one.
 
-import { execFile } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { HostError } from "../../../../config/herdr-app/mods/session-panel/shared/errors.js";
-import { COMMAND_TIMEOUT_MS, createOsAccess } from "../../../../config/herdr-app/mods/session-panel/shared/os-access.js";
+import { createOsAccess } from "../../../../config/herdr-app/mods/session-panel/shared/os-access.js";
+import { execute } from "../../support/process.js";
 
 /** @import { Host } from "../../../../config/herdr-app/mods/session-panel/flows/host-type.js" */
-/** @import { ExecResult } from "../../../../config/herdr-app/mods/session-panel/shared/os-types.js" */
-
-/**
- * @param {string} command
- * @param {string[]} args
- * @param {{ cwd?: string, timeout?: number }} [options]
- * @returns {Promise<ExecResult>}
- */
-export function execute(command, args, options = {}) {
-  return new Promise((resolve) => {
-    execFile(
-      command,
-      args,
-      { cwd: options.cwd, timeout: options.timeout ?? COMMAND_TIMEOUT_MS, maxBuffer: 256 * 1024 * 1024, encoding: "utf8" },
-      (error, stdout, stderr) => {
-        const code = error === null ? 0 : typeof error.code === "number" ? error.code : -1;
-        resolve({ code, stdout, stderr: error !== null && typeof error.code !== "number" ? `${error.message}\n${stderr}` : stderr });
-      },
-    );
-  });
-}
-
-/** @returns {Promise<boolean>} whether herdr-core's `hc` can be started here */
-export async function hcAvailable() {
-  return (await execute("hc", ["--version"], { timeout: 10_000 })).code === 0;
-}
 
 /**
  * @param {string} root a folder the test owns: it is the home folder, and the cache lives under it

@@ -17,7 +17,8 @@ import { powershell } from "../../../config/herdr-app/mods/session-panel/shared/
 import { readAppended } from "../../../config/herdr-app/mods/session-panel/shared/append-reader.js";
 import { loadSession } from "../../../config/herdr-app/mods/session-panel/flows/transcripts.js";
 import { hcAnswer } from "../../herdr_mods/support/memory-files.js";
-import { createRealHost, execute, hcAvailable } from "./support/real-host.js";
+import { execute, hcAvailable } from "../support/process.js";
+import { createRealHost } from "./support/real-host.js";
 
 const available = await hcAvailable();
 const options = { skip: !available && "herdr-core's hc is not installed" };
