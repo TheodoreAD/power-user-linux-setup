@@ -310,14 +310,23 @@ a pull request, branch protection on both branches, then four release pull reque
 - **Name the guard job `guard`.** Its required-check context is the job's name, and the rehearsal's
   was a sentence.
 
-[DECISION: Release pull requests into `main` are merged with a merge commit and every other pull
-request is squashed, on the branch model's recommendation A, so the repository allows both methods
-and a ruleset limits each branch to its own (to verify: `allowed_merge_methods` per branch). `main`
-requires its checks without `strict`. This departs from "squash-only", which the rehearsal shows
-breaks the second release. (recommended 2026-12-22, awaiting the user's veto)]
+[DECISION: The new repository uses repo-tasks' gitflow and trunkflow as they stand, with one change
+where they do not make sense: release and hotfix pull requests into `main` are merged with a merge
+commit and every other pull request is squashed. The repository allows both methods and a ruleset
+limits each branch to its own: `allowed_merge_methods` of `["squash"]` on `develop` and `["merge"]`
+on `main`, which a throwaway repository confirmed (a merge commit into `develop` and a squash into
+`main` were both refused by the host). `main` requires its checks without `strict`. (the owner,
+2026-12-22: "use gitflow and trunkflow as we've already worked out in repo-tasks, unless something
+there doesn't make sense")]
 
-`pr-scribe merge` only squashes, so a `--method merge` is owed to it; filed with the other
-agent-skills findings.
+Why the one change: a local lab of release strategies (filed as a plan for repo-tasks, with the
+table) shows a squash-merged release leaves the next release conflicting, `sync/<tag>` repairs that
+only while `develop` has not re-edited the same lines, and on a first release into a nearly empty
+`main` it conflicts on every file; a merge commit is clean in every case. The private repository
+that uses repo-tasks' gitflow has never released, so none of this had run for real.
+
+`pr-scribe merge` only squashes, so a `--method merge` is owed to it, and repo-tasks' `*_finalize`
+should notice a squashed release; both are filed as plans for those repositories.
 
 ## Plans named in the replayed history, 2026-12-22
 
