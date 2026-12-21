@@ -29,6 +29,9 @@ mods = ["herdr-sessions", "session-panel"]
 [modules."process-tree.js"]
 mods = ["herdr-sessions", "session-panel"]
 
+[modules."slices.js"]
+mods = ["herdr-sessions", "session-panel"]
+
 [modules."text.js"]
 mods = ["herdr-sessions", "session-panel"]
 
