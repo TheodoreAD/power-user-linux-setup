@@ -126,22 +126,43 @@ export function timelineView(panel, t) {
  * @param {import("./types.js").SessionData} d
  */
 function header(panel, t, d) {
-  return h_flex()
-    .px(12)
-    .pt(8)
-    .pb(6)
-    .gap(8)
-    .items_center()
-    .child(
-      div()
-        .flex_1()
-        .min_w(0)
-        .truncate()
-        .font_semibold()
-        .child(d.title ?? "Claude Code session"),
-    )
-    .child(iconButton("unfold-all", "unfold", "Open every turn", t, (cx) => panel.all(true, cx)))
-    .child(iconButton("fold-all", "fold", "Close every turn", t, (cx) => panel.all(false, cx)));
+  return (
+    h_flex()
+      .px(12)
+      .pt(8)
+      .pb(6)
+      .gap(8)
+      .items_center()
+      .child(
+        div()
+          .flex_1()
+          .min_w(0)
+          .truncate()
+          .font_semibold()
+          .child(d.title ?? "Claude Code session"),
+      )
+      // The timeline stays where it is while the session is read again; only this mark says so.
+      .when(panel.problem !== null, (el) =>
+        el.child(
+          h_flex()
+            .id("read-problem")
+            .flex_none()
+            .tooltip(`Could not read the session just now: ${panel.problem}`)
+            .child(icon("cross", t.dim, 11)),
+        ),
+      )
+      .when(panel.reading && panel.problem === null, (el) =>
+        el.child(
+          h_flex()
+            .id("reading")
+            .flex_none()
+            .tooltip("Reading the session…")
+            .child(icon("running", t.dim, 11)),
+        ),
+      )
+      .child(iconButton("unfold-all", "unfold", "Open every turn", t, (cx) => panel.all(true, cx)))
+      .child(iconButton("fold-all", "fold", "Close every turn", t, (cx) => panel.all(false, cx)))
+  );
 }
 
 // The creature a turn's cost picks, saying on hover what it stands for.

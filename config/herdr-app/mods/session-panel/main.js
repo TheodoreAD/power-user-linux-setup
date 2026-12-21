@@ -40,6 +40,9 @@ import { timelineView } from "./views/timeline.js";
 import { answer, errorText, panel } from "./views/ui.js";
 
 const CHECK_MS = 1500; // how often to look for a changed focus, which is cheap
+const SLOW_READ_MS = 400; // a read slower than this shows the reading mark in the header
+const SEEN_TERMINALS = 6; // how many terminals' last timelines are kept for coming back to
+const NO_SESSION = "no running Claude Code session under that process"; // the service's words for it
 const PLANS_MS = 20_000; // plans change rarely, and listing them costs half a second
 const PLANS_MAX_MS = 120_000; // and not at all while they stay as they are
 const TURNS = 15; // turns drawn at first, and added by each press of "older"
@@ -103,6 +106,12 @@ export default class SessionPanel extends View {
     /** @type {string | null} */
     this.copied = null; // which copy button shows its tick
     this.busy = false;
+    this.busySince = 0; // when the read in flight began
+    this.reading = false; // that read has taken long enough to say so, in the header
+    /** @type {string | null} */
+    this.problem = null; // why the last read failed, while the screen still shows the one before
+    /** @type {Map<string, import("./views/types.js").SessionData>} */
+    this.seen = new Map(); // terminal -> the last timeline read for it, shown again while it is read anew
     this.last = 0;
     this.every = POLL_MIN_MS; // the wait before the next read of the transcript, which grows while nothing changes
     /** @type {import("./views/types.js").Plans | null} */
@@ -194,8 +203,10 @@ export default class SessionPanel extends View {
     if (agents().some((a) => a.address === address)) this.lastAgent = address;
     if (address !== this.terminal) {
       this.terminal = address;
-      this.data = null;
-      // Until the first read answers, a terminal that is focused is being read, whatever the last one said.
+      // What was last read for this terminal stays on screen while it is read again.
+      this.data = (address && this.seen.get(address)) || null;
+      this.problem = null;
+      // With nothing to show yet, a terminal that is focused is being read, whatever the last one said.
       this.message = address ? "Reading the session…" : "Focus a terminal that runs Claude Code.";
       this.limit = TURNS;
       this.details.clear();
@@ -207,6 +218,11 @@ export default class SessionPanel extends View {
       this.plans = null;
       this.plansAt = 0;
       this.plansEvery = PLANS_MS;
+    }
+    // A read that is quick leaves no mark; one that is not says so, beside what is already shown.
+    if (this.busy && !this.reading && Date.now() - this.busySince >= SLOW_READ_MS) {
+      this.reading = true;
+      cx.notify();
     }
     if (this.view === "plans") {
       if (Date.now() - this.plansAt >= this.plansEvery) this.refreshPlans(cx);
@@ -230,6 +246,19 @@ export default class SessionPanel extends View {
     this.tick(cx);
   }
 
+  /**
+   * Keeps what is shown for a terminal so that coming back to it is instant, for a few terminals at most.
+   * @param {string} address
+   */
+  remember(address) {
+    this.seen.delete(address);
+    if (this.data) this.seen.set(address, this.data);
+    for (const oldest of this.seen.keys()) {
+      if (this.seen.size <= SEEN_TERMINALS) break;
+      this.seen.delete(oldest);
+    }
+  }
+
   /** @param {Cx} cx */
   refresh(cx) {
     if (this.busy) return;
@@ -237,6 +266,7 @@ export default class SessionPanel extends View {
     const terminal = address ? terminals().find((t) => t.address === address) : null;
     this.last = Date.now();
     if (!address || !terminal?.pid) {
+      this.data = null;
       // A focused terminal with no process of its own (one that has exited) is not "nothing focused".
       this.message = address ? "No program runs in this terminal." : "Focus a terminal that runs Claude Code.";
       cx.notify();
@@ -248,6 +278,7 @@ export default class SessionPanel extends View {
       return;
     }
     this.busy = true;
+    this.busySince = Date.now();
     const limit = this.limit;
     const known = this.data?.stamp;
     cx.spawn(async (cx) => {
@@ -259,19 +290,30 @@ export default class SessionPanel extends View {
         result = { message: errorText(e) };
       }
       this.busy = false;
+      this.reading = false;
       if (this.terminal === address) {
         // Read again sooner while it changes, later while it does not (the status and facts count).
         const before = this.data && JSON.stringify([this.data.status, this.data.facts]);
         const after = result.data && JSON.stringify([result.data.status, result.data.facts]);
         this.every = nextPollDelay(this.every, !result.data?.unchanged || before !== after);
-        // An unchanged session comes back as its stamp alone: keep what is drawn.
-        this.data =
-          result.data?.unchanged && this.data
-            ? { ...this.data, status: result.data.status, facts: result.data.facts }
-            : (result.data ?? null);
+        if (result.data) {
+          // An unchanged session comes back as its stamp alone: keep what is drawn.
+          this.data =
+            result.data.unchanged && this.data
+              ? { ...this.data, status: result.data.status, facts: result.data.facts }
+              : result.data;
+          this.problem = null;
+        } else if (result.message === NO_SESSION || !this.data) {
+          this.data = null; // nothing runs here any more, or there was never anything to keep
+          this.problem = null;
+        } else {
+          // A read that failed does not take the timeline off the screen; the header says so.
+          this.problem = result.message ?? "The session could not be read.";
+        }
+        this.remember(address);
         this.read(this.stale(), cx);
         this.message =
-          result.message === "no running Claude Code session under that process"
+          result.message === NO_SESSION
             ? "No Claude Code session runs in this terminal."
             : (result.message ?? this.message);
       }
