@@ -1,0 +1,2168 @@
+{
+  "module": "namer",
+  "cases": [
+    {
+      "name": "a status glyph in front",
+      "fn": "cleanTitle",
+      "args": [
+        "✳ Fix login"
+      ],
+      "expect": "Fix login"
+    },
+    {
+      "name": "an empty title",
+      "fn": "cleanTitle",
+      "args": [
+        ""
+      ],
+      "expect": ""
+    },
+    {
+      "name": "no title",
+      "fn": "cleanTitle",
+      "args": [
+        null
+      ],
+      "expect": ""
+    },
+    {
+      "name": "surrounding spaces",
+      "fn": "cleanTitle",
+      "args": [
+        "  spaced out  "
+      ],
+      "expect": "spaced out"
+    },
+    {
+      "name": "a title that opens with a parenthesis",
+      "fn": "cleanTitle",
+      "args": [
+        "(parens) kept"
+      ],
+      "expect": "(parens) kept"
+    },
+    {
+      "name": "a title that opens with a bracket",
+      "fn": "cleanTitle",
+      "args": [
+        "[bracket] kept"
+      ],
+      "expect": "[bracket] kept"
+    },
+    {
+      "name": "a title that opens with a tilde",
+      "fn": "cleanTitle",
+      "args": [
+        "~/projects/site"
+      ],
+      "expect": "~/projects/site"
+    },
+    {
+      "name": "a title that opens with a slash",
+      "fn": "cleanTitle",
+      "args": [
+        "/srv/app"
+      ],
+      "expect": "/srv/app"
+    },
+    {
+      "name": "an emoji in front",
+      "fn": "cleanTitle",
+      "args": [
+        "🙂 happy path"
+      ],
+      "expect": "happy path"
+    },
+    {
+      "name": "several symbols in front",
+      "fn": "cleanTitle",
+      "args": [
+        "·· ✳ ⠂ Run tests"
+      ],
+      "expect": "Run tests"
+    },
+    {
+      "name": "a title in another script",
+      "fn": "cleanTitle",
+      "args": [
+        "日本語のタイトル"
+      ],
+      "expect": "日本語のタイトル"
+    },
+    {
+      "name": "a leading underscore is a word character",
+      "fn": "cleanTitle",
+      "args": [
+        "__init__ module"
+      ],
+      "expect": "__init__ module"
+    },
+    {
+      "name": "only symbols",
+      "fn": "cleanTitle",
+      "args": [
+        "***"
+      ],
+      "expect": ""
+    },
+    {
+      "name": "an Arabic-Indic digit counts as a word character",
+      "fn": "cleanTitle",
+      "args": [
+        "٣ files left"
+      ],
+      "expect": "٣ files left"
+    },
+    {
+      "name": "a Roman numeral counts as a word character",
+      "fn": "cleanTitle",
+      "args": [
+        "Ⅷ chapters"
+      ],
+      "expect": "Ⅷ chapters"
+    },
+    {
+      "name": "a vulgar fraction counts as a word character",
+      "fn": "cleanTitle",
+      "args": [
+        "½ done"
+      ],
+      "expect": "½ done"
+    },
+    {
+      "name": "a combining mark does not",
+      "fn": "cleanTitle",
+      "args": [
+        "́abc"
+      ],
+      "expect": "abc"
+    },
+    {
+      "name": "an accented letter does",
+      "fn": "cleanTitle",
+      "args": [
+        "éclair"
+      ],
+      "expect": "éclair"
+    },
+    {
+      "name": "a non-breaking space in front",
+      "fn": "cleanTitle",
+      "args": [
+        "  Review"
+      ],
+      "expect": "Review"
+    },
+    {
+      "name": "trailing symbols stay",
+      "fn": "cleanTitle",
+      "args": [
+        "Review ✳"
+      ],
+      "expect": "Review ✳"
+    },
+    {
+      "name": "a prompt of 39 characters does not count",
+      "fn": "counted",
+      "args": [
+        {
+          "at": 0,
+          "prompt": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "reply": "",
+          "calls": 0
+        }
+      ],
+      "expect": false
+    },
+    {
+      "name": "a prompt of 40 characters counts",
+      "fn": "counted",
+      "args": [
+        {
+          "at": 0,
+          "prompt": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "reply": "",
+          "calls": 0
+        }
+      ],
+      "expect": true
+    },
+    {
+      "name": "a short prompt that ran two tools does not count",
+      "fn": "counted",
+      "args": [
+        {
+          "at": 0,
+          "prompt": "yes",
+          "reply": "",
+          "calls": 2
+        }
+      ],
+      "expect": false
+    },
+    {
+      "name": "a short prompt that ran three tools counts",
+      "fn": "counted",
+      "args": [
+        {
+          "at": 0,
+          "prompt": "yes",
+          "reply": "",
+          "calls": 3
+        }
+      ],
+      "expect": true
+    },
+    {
+      "name": "twenty emoji are twenty characters, not forty",
+      "fn": "counted",
+      "args": [
+        {
+          "at": 0,
+          "prompt": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+          "reply": "",
+          "calls": 0
+        }
+      ],
+      "expect": false
+    },
+    {
+      "name": "forty emoji are forty characters",
+      "fn": "counted",
+      "args": [
+        {
+          "at": 0,
+          "prompt": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+          "reply": "",
+          "calls": 0
+        }
+      ],
+      "expect": true
+    },
+    {
+      "name": "a combining sequence counts each code point",
+      "fn": "counted",
+      "args": [
+        {
+          "at": 0,
+          "prompt": "éééééééééééééééééééé",
+          "reply": "",
+          "calls": 0
+        }
+      ],
+      "expect": true
+    },
+    {
+      "name": "an empty prompt with no tools",
+      "fn": "counted",
+      "args": [
+        {
+          "at": 0,
+          "prompt": "",
+          "reply": "",
+          "calls": 0
+        }
+      ],
+      "expect": false
+    },
+    {
+      "name": "nothing to look at",
+      "fn": "due",
+      "args": [
+        {
+          "turns": []
+        },
+        {},
+        9999000
+      ],
+      "expect": false
+    },
+    {
+      "name": "one counted turn is not yet enough for a first look",
+      "fn": "due",
+      "args": [
+        {
+          "turns": [
+            {
+              "at": 1000,
+              "prompt": "move the upstream pin and re-port every one of our patches onto it",
+              "reply": "",
+              "calls": 0
+            }
+          ]
+        },
+        {},
+        0
+      ],
+      "expect": false
+    },
+    {
+      "name": "two turns, one that counts, make a first look",
+      "fn": "due",
+      "args": [
+        {
+          "turns": [
+            {
+              "at": 1000,
+              "prompt": "move the upstream pin and re-port every one of our patches onto it",
+              "reply": "",
+              "calls": 0
+            },
+            {
+              "at": 2000,
+              "prompt": "ok",
+              "reply": "",
+              "calls": 0
+            }
+          ]
+        },
+        {},
+        0
+      ],
+      "expect": true
+    },
+    {
+      "name": "two short turns make no first look",
+      "fn": "due",
+      "args": [
+        {
+          "turns": [
+            {
+              "at": 1000,
+              "prompt": "yes",
+              "reply": "",
+              "calls": 0
+            },
+            {
+              "at": 2000,
+              "prompt": "go on",
+              "reply": "",
+              "calls": 0
+            }
+          ]
+        },
+        {},
+        0
+      ],
+      "expect": false
+    },
+    {
+      "name": "two counted turns since the last look",
+      "fn": "due",
+      "args": [
+        {
+          "turns": [
+            {
+              "at": 1000,
+              "prompt": "move the upstream pin and re-port every one of our patches onto it",
+              "reply": "",
+              "calls": 0
+            },
+            {
+              "at": 2000,
+              "prompt": "move the upstream pin and re-port every one of our patches onto it",
+              "reply": "",
+              "calls": 0
+            },
+            {
+              "at": 3000,
+              "prompt": "move the upstream pin and re-port every one of our patches onto it",
+              "reply": "",
+              "calls": 0
+            }
+          ]
+        },
+        {
+          "seen": 1000,
+          "checked": 5000
+        },
+        5000
+      ],
+      "expect": true
+    },
+    {
+      "name": "one counted turn just after a look",
+      "fn": "due",
+      "args": [
+        {
+          "turns": [
+            {
+              "at": 2000,
+              "prompt": "move the upstream pin and re-port every one of our patches onto it",
+              "reply": "",
+              "calls": 0
+            }
+          ]
+        },
+        {
+          "seen": 1000,
+          "checked": 5000
+        },
+        6000
+      ],
+      "expect": false
+    },
+    {
+      "name": "one counted turn a while after a look",
+      "fn": "due",
+      "args": [
+        {
+          "turns": [
+            {
+              "at": 2000,
+              "prompt": "move the upstream pin and re-port every one of our patches onto it",
+              "reply": "",
+              "calls": 0
+            }
+          ]
+        },
+        {
+          "seen": 1000,
+          "checked": 5000
+        },
+        1205000
+      ],
+      "expect": true
+    },
+    {
+      "name": "one counted turn a moment before the quiet time is up",
+      "fn": "due",
+      "args": [
+        {
+          "turns": [
+            {
+              "at": 2000,
+              "prompt": "move the upstream pin and re-port every one of our patches onto it",
+              "reply": "",
+              "calls": 0
+            }
+          ]
+        },
+        {
+          "seen": 1000,
+          "checked": 5000
+        },
+        1204999
+      ],
+      "expect": false
+    },
+    {
+      "name": "a turn not newer than the last look",
+      "fn": "due",
+      "args": [
+        {
+          "turns": [
+            {
+              "at": 1000,
+              "prompt": "move the upstream pin and re-port every one of our patches onto it",
+              "reply": "",
+              "calls": 0
+            },
+            {
+              "at": 1000,
+              "prompt": "move the upstream pin and re-port every one of our patches onto it",
+              "reply": "",
+              "calls": 0
+            }
+          ]
+        },
+        {
+          "seen": 1000,
+          "checked": 0
+        },
+        9999000
+      ],
+      "expect": false
+    },
+    {
+      "name": "short turns since the last look",
+      "fn": "due",
+      "args": [
+        {
+          "turns": [
+            {
+              "at": 2000,
+              "prompt": "yes",
+              "reply": "",
+              "calls": 0
+            },
+            {
+              "at": 3000,
+              "prompt": "ok",
+              "reply": "",
+              "calls": 0
+            }
+          ]
+        },
+        {
+          "seen": 1000,
+          "checked": 0
+        },
+        9999000
+      ],
+      "expect": false
+    },
+    {
+      "name": "a kept record with a name only",
+      "fn": "due",
+      "args": [
+        {
+          "turns": [
+            {
+              "at": 2000,
+              "prompt": "move the upstream pin and re-port every one of our patches onto it",
+              "reply": "",
+              "calls": 0
+            }
+          ]
+        },
+        {
+          "name": "Old"
+        },
+        0
+      ],
+      "expect": false
+    },
+    {
+      "name": "a first look needs two turns",
+      "fn": "screenDue",
+      "args": [
+        1,
+        {},
+        0
+      ],
+      "expect": false
+    },
+    {
+      "name": "two turns are enough for a first look",
+      "fn": "screenDue",
+      "args": [
+        2,
+        {},
+        0
+      ],
+      "expect": true
+    },
+    {
+      "name": "two turns since the last look",
+      "fn": "screenDue",
+      "args": [
+        5,
+        {
+          "turn": 3,
+          "checked": 1000
+        },
+        1000
+      ],
+      "expect": true
+    },
+    {
+      "name": "one turn just after a look",
+      "fn": "screenDue",
+      "args": [
+        4,
+        {
+          "turn": 3,
+          "checked": 1000
+        },
+        2000
+      ],
+      "expect": false
+    },
+    {
+      "name": "one turn after the quiet time",
+      "fn": "screenDue",
+      "args": [
+        4,
+        {
+          "turn": 3,
+          "checked": 1000
+        },
+        1201000
+      ],
+      "expect": true
+    },
+    {
+      "name": "no turn since the last look",
+      "fn": "screenDue",
+      "args": [
+        3,
+        {
+          "turn": 3,
+          "checked": 0
+        },
+        9999000
+      ],
+      "expect": false
+    },
+    {
+      "name": "the count went backwards",
+      "fn": "screenDue",
+      "args": [
+        1,
+        {
+          "turn": 3,
+          "checked": 0
+        },
+        9999000
+      ],
+      "expect": false
+    },
+    {
+      "name": "no turns",
+      "fn": "recent",
+      "args": [
+        []
+      ],
+      "expect": []
+    },
+    {
+      "name": "one turn",
+      "fn": "recent",
+      "args": [
+        [
+          {
+            "at": 0,
+            "prompt": "move the upstream pin and re-port every one of our patches onto it",
+            "reply": "",
+            "calls": 0
+          }
+        ]
+      ],
+      "expect": [
+        {
+          "at": 0,
+          "prompt": "move the upstream pin and re-port every one of our patches onto it",
+          "reply": "",
+          "calls": 0
+        }
+      ]
+    },
+    {
+      "name": "short turns are taken back to the limit of fourteen",
+      "fn": "recent",
+      "args": [
+        [
+          {
+            "at": 0,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 2,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 3,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 4,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 5,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 6,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 7,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 8,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 9,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 10,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 11,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 12,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 13,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 14,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 15,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 16,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 17,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 18,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 19,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 20,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 21,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 22,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 23,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 24,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 25,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 26,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 27,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 28,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 29,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          }
+        ]
+      ],
+      "expect": [
+        {
+          "at": 16,
+          "prompt": "yes",
+          "reply": "",
+          "calls": 0
+        },
+        {
+          "at": 17,
+          "prompt": "yes",
+          "reply": "",
+          "calls": 0
+        },
+        {
+          "at": 18,
+          "prompt": "yes",
+          "reply": "",
+          "calls": 0
+        },
+        {
+          "at": 19,
+          "prompt": "yes",
+          "reply": "",
+          "calls": 0
+        },
+        {
+          "at": 20,
+          "prompt": "yes",
+          "reply": "",
+          "calls": 0
+        },
+        {
+          "at": 21,
+          "prompt": "yes",
+          "reply": "",
+          "calls": 0
+        },
+        {
+          "at": 22,
+          "prompt": "yes",
+          "reply": "",
+          "calls": 0
+        },
+        {
+          "at": 23,
+          "prompt": "yes",
+          "reply": "",
+          "calls": 0
+        },
+        {
+          "at": 24,
+          "prompt": "yes",
+          "reply": "",
+          "calls": 0
+        },
+        {
+          "at": 25,
+          "prompt": "yes",
+          "reply": "",
+          "calls": 0
+        },
+        {
+          "at": 26,
+          "prompt": "yes",
+          "reply": "",
+          "calls": 0
+        },
+        {
+          "at": 27,
+          "prompt": "yes",
+          "reply": "",
+          "calls": 0
+        },
+        {
+          "at": 28,
+          "prompt": "yes",
+          "reply": "",
+          "calls": 0
+        },
+        {
+          "at": 29,
+          "prompt": "yes",
+          "reply": "",
+          "calls": 0
+        }
+      ]
+    },
+    {
+      "name": "counted turns are taken back to six",
+      "fn": "recent",
+      "args": [
+        [
+          {
+            "at": 0,
+            "prompt": "move the upstream pin and re-port every one of our patches onto it",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1,
+            "prompt": "move the upstream pin and re-port every one of our patches onto it",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 2,
+            "prompt": "move the upstream pin and re-port every one of our patches onto it",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 3,
+            "prompt": "move the upstream pin and re-port every one of our patches onto it",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 4,
+            "prompt": "move the upstream pin and re-port every one of our patches onto it",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 5,
+            "prompt": "move the upstream pin and re-port every one of our patches onto it",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 6,
+            "prompt": "move the upstream pin and re-port every one of our patches onto it",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 7,
+            "prompt": "move the upstream pin and re-port every one of our patches onto it",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 8,
+            "prompt": "move the upstream pin and re-port every one of our patches onto it",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 9,
+            "prompt": "move the upstream pin and re-port every one of our patches onto it",
+            "reply": "",
+            "calls": 0
+          }
+        ]
+      ],
+      "expect": [
+        {
+          "at": 4,
+          "prompt": "move the upstream pin and re-port every one of our patches onto it",
+          "reply": "",
+          "calls": 0
+        },
+        {
+          "at": 5,
+          "prompt": "move the upstream pin and re-port every one of our patches onto it",
+          "reply": "",
+          "calls": 0
+        },
+        {
+          "at": 6,
+          "prompt": "move the upstream pin and re-port every one of our patches onto it",
+          "reply": "",
+          "calls": 0
+        },
+        {
+          "at": 7,
+          "prompt": "move the upstream pin and re-port every one of our patches onto it",
+          "reply": "",
+          "calls": 0
+        },
+        {
+          "at": 8,
+          "prompt": "move the upstream pin and re-port every one of our patches onto it",
+          "reply": "",
+          "calls": 0
+        },
+        {
+          "at": 9,
+          "prompt": "move the upstream pin and re-port every one of our patches onto it",
+          "reply": "",
+          "calls": 0
+        }
+      ]
+    },
+    {
+      "name": "it reaches back past short turns to the ones that counted",
+      "fn": "recent",
+      "args": [
+        [
+          {
+            "at": 0,
+            "prompt": "move the upstream pin and re-port every one of our patches onto it",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 2,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 3,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          }
+        ]
+      ],
+      "expect": [
+        {
+          "at": 0,
+          "prompt": "move the upstream pin and re-port every one of our patches onto it",
+          "reply": "",
+          "calls": 0
+        },
+        {
+          "at": 1,
+          "prompt": "yes",
+          "reply": "",
+          "calls": 0
+        },
+        {
+          "at": 2,
+          "prompt": "yes",
+          "reply": "",
+          "calls": 0
+        },
+        {
+          "at": 3,
+          "prompt": "yes",
+          "reply": "",
+          "calls": 0
+        }
+      ]
+    },
+    {
+      "name": "fewer turns than the limit are all shown",
+      "fn": "recent",
+      "args": [
+        [
+          {
+            "at": 0,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          }
+        ]
+      ],
+      "expect": [
+        {
+          "at": 0,
+          "prompt": "yes",
+          "reply": "",
+          "calls": 0
+        },
+        {
+          "at": 1,
+          "prompt": "yes",
+          "reply": "",
+          "calls": 0
+        }
+      ]
+    },
+    {
+      "name": "counted turns buried deep in short ones",
+      "fn": "recent",
+      "args": [
+        [
+          {
+            "at": 0,
+            "prompt": "move the upstream pin and re-port every one of our patches onto it",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 0,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 2,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 3,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 4,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 5,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 6,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 7,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 8,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 9,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 10,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 11,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 12,
+            "prompt": "yes",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 99,
+            "prompt": "move the upstream pin and re-port every one of our patches onto it",
+            "reply": "",
+            "calls": 0
+          }
+        ]
+      ],
+      "expect": [
+        {
+          "at": 0,
+          "prompt": "yes",
+          "reply": "",
+          "calls": 0
+        },
+        {
+          "at": 1,
+          "prompt": "yes",
+          "reply": "",
+          "calls": 0
+        },
+        {
+          "at": 2,
+          "prompt": "yes",
+          "reply": "",
+          "calls": 0
+        },
+        {
+          "at": 3,
+          "prompt": "yes",
+          "reply": "",
+          "calls": 0
+        },
+        {
+          "at": 4,
+          "prompt": "yes",
+          "reply": "",
+          "calls": 0
+        },
+        {
+          "at": 5,
+          "prompt": "yes",
+          "reply": "",
+          "calls": 0
+        },
+        {
+          "at": 6,
+          "prompt": "yes",
+          "reply": "",
+          "calls": 0
+        },
+        {
+          "at": 7,
+          "prompt": "yes",
+          "reply": "",
+          "calls": 0
+        },
+        {
+          "at": 8,
+          "prompt": "yes",
+          "reply": "",
+          "calls": 0
+        },
+        {
+          "at": 9,
+          "prompt": "yes",
+          "reply": "",
+          "calls": 0
+        },
+        {
+          "at": 10,
+          "prompt": "yes",
+          "reply": "",
+          "calls": 0
+        },
+        {
+          "at": 11,
+          "prompt": "yes",
+          "reply": "",
+          "calls": 0
+        },
+        {
+          "at": 12,
+          "prompt": "yes",
+          "reply": "",
+          "calls": 0
+        },
+        {
+          "at": 99,
+          "prompt": "move the upstream pin and re-port every one of our patches onto it",
+          "reply": "",
+          "calls": 0
+        }
+      ]
+    },
+    {
+      "name": "an unnamed tab",
+      "fn": "replaceable",
+      "args": [
+        "",
+        "✳ Old title",
+        {}
+      ],
+      "expect": true
+    },
+    {
+      "name": "the terminal's own title",
+      "fn": "replaceable",
+      "args": [
+        "Old title",
+        "✳ Old title",
+        {}
+      ],
+      "expect": true
+    },
+    {
+      "name": "the agent's name",
+      "fn": "replaceable",
+      "args": [
+        "Claude Code",
+        "✳ Old title",
+        {}
+      ],
+      "expect": true
+    },
+    {
+      "name": "the agent's name in capitals",
+      "fn": "replaceable",
+      "args": [
+        "CODEX",
+        "✳ Old title",
+        {}
+      ],
+      "expect": true
+    },
+    {
+      "name": "a name set here before",
+      "fn": "replaceable",
+      "args": [
+        "Named by us",
+        "✳ Old title",
+        {
+          "name": "Named by us"
+        }
+      ],
+      "expect": true
+    },
+    {
+      "name": "a name nobody has set before",
+      "fn": "replaceable",
+      "args": [
+        "Named by us",
+        "✳ Old title",
+        {}
+      ],
+      "expect": false
+    },
+    {
+      "name": "a name typed by the person",
+      "fn": "replaceable",
+      "args": [
+        "my own words",
+        "✳ Old title",
+        {
+          "name": "Named by us"
+        }
+      ],
+      "expect": false
+    },
+    {
+      "name": "a tab named after another agent",
+      "fn": "replaceable",
+      "args": [
+        "Gemini",
+        "✳ Old title",
+        {}
+      ],
+      "expect": true
+    },
+    {
+      "name": "a plain name",
+      "fn": "tidy",
+      "args": [
+        "Cut the release"
+      ],
+      "expect": "Cut the release"
+    },
+    {
+      "name": "a quoted name with a full stop",
+      "fn": "tidy",
+      "args": [
+        "\"Cut the release.\"\n"
+      ],
+      "expect": "Cut the release"
+    },
+    {
+      "name": "backticks and asterisks around it",
+      "fn": "tidy",
+      "args": [
+        "**`Cut the release`**"
+      ],
+      "expect": "Cut the release"
+    },
+    {
+      "name": "spaces and line breaks inside are squeezed",
+      "fn": "tidy",
+      "args": [
+        "Cut   the\n release"
+      ],
+      "expect": "Cut the release"
+    },
+    {
+      "name": "an empty reply",
+      "fn": "tidy",
+      "args": [
+        ""
+      ],
+      "expect": null
+    },
+    {
+      "name": "only whitespace",
+      "fn": "tidy",
+      "args": [
+        " \n\t "
+      ],
+      "expect": null
+    },
+    {
+      "name": "only quotes",
+      "fn": "tidy",
+      "args": [
+        "'\"`*. "
+      ],
+      "expect": null
+    },
+    {
+      "name": "a sentence is no name",
+      "fn": "tidy",
+      "args": [
+        "I cannot name this session because I cannot name this session because I cannot name this session because "
+      ],
+      "expect": null
+    },
+    {
+      "name": "exactly 48 characters",
+      "fn": "tidy",
+      "args": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "expect": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "name": "49 characters",
+      "fn": "tidy",
+      "args": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "expect": null
+    },
+    {
+      "name": "exactly eight words",
+      "fn": "tidy",
+      "args": [
+        "one two three four five six seven eight"
+      ],
+      "expect": "one two three four five six seven eight"
+    },
+    {
+      "name": "nine words",
+      "fn": "tidy",
+      "args": [
+        "one two three four five six seven eight nine"
+      ],
+      "expect": null
+    },
+    {
+      "name": "48 characters made of emoji",
+      "fn": "tidy",
+      "args": [
+        "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+      ],
+      "expect": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+    },
+    {
+      "name": "49 characters made of emoji",
+      "fn": "tidy",
+      "args": [
+        "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+      ],
+      "expect": null
+    },
+    {
+      "name": "a name ending in a full stop and a quote",
+      "fn": "tidy",
+      "args": [
+        "Fix the build.'"
+      ],
+      "expect": "Fix the build"
+    },
+    {
+      "name": "an inner full stop stays",
+      "fn": "tidy",
+      "args": [
+        "Fix v1.2 build"
+      ],
+      "expect": "Fix v1.2 build"
+    },
+    {
+      "name": "a no-break space is whitespace",
+      "fn": "tidy",
+      "args": [
+        "Cut the release"
+      ],
+      "expect": "Cut the release"
+    },
+    {
+      "name": "a form-feed-like separator is whitespace",
+      "fn": "tidy",
+      "args": [
+        "Cut\u001cthe release"
+      ],
+      "expect": "Cut the release"
+    },
+    {
+      "name": "no current name",
+      "fn": "question",
+      "args": [
+        "",
+        {
+          "turns": [
+            {
+              "at": 1,
+              "prompt": "move the upstream pin and re-port every one of our patches onto it",
+              "reply": "Done.",
+              "calls": 0
+            }
+          ],
+          "recap": ""
+        }
+      ],
+      "expect": "Current name: (none)\nRecent turns, oldest first:\n- asked: move the upstream pin and re-port every one of our patches onto it | came of it: Done."
+    },
+    {
+      "name": "a current name and a reply",
+      "fn": "question",
+      "args": [
+        "Old",
+        {
+          "turns": [
+            {
+              "at": 1,
+              "prompt": "move the upstream pin and re-port every one of our patches onto it",
+              "reply": "Done.",
+              "calls": 0
+            },
+            {
+              "at": 2,
+              "prompt": "yes",
+              "reply": "",
+              "calls": 0
+            }
+          ],
+          "recap": ""
+        }
+      ],
+      "expect": "Current name: Old\nRecent turns, oldest first:\n- asked: move the upstream pin and re-port every one of our patches onto it | came of it: Done.\n- asked: yes"
+    },
+    {
+      "name": "a recap is last",
+      "fn": "question",
+      "args": [
+        "Old",
+        {
+          "turns": [
+            {
+              "at": 1,
+              "prompt": "move the upstream pin and re-port every one of our patches onto it",
+              "reply": "",
+              "calls": 0
+            }
+          ],
+          "recap": "Fixing the upload retry."
+        }
+      ],
+      "expect": "Current name: Old\nRecent turns, oldest first:\n- asked: move the upstream pin and re-port every one of our patches onto it\nLatest recap: Fixing the upload retry."
+    },
+    {
+      "name": "a screen replaces the turns",
+      "fn": "question",
+      "args": [
+        "Old",
+        {
+          "turns": [],
+          "recap": "Fixing the upload retry.",
+          "screen": "adding a parser"
+        }
+      ],
+      "expect": "Current name: Old\nWhat is on the agent's screen now:\nadding a parser\nLatest recap: Fixing the upload retry."
+    },
+    {
+      "name": "a turn with no reply",
+      "fn": "question",
+      "args": [
+        "Old",
+        {
+          "turns": [
+            {
+              "at": 1,
+              "prompt": "ok",
+              "reply": "",
+              "calls": 0
+            }
+          ],
+          "recap": ""
+        }
+      ],
+      "expect": "Current name: Old\nRecent turns, oldest first:\n- asked: ok"
+    },
+    {
+      "name": "no turns and no screen",
+      "fn": "question",
+      "args": [
+        "Old",
+        {
+          "turns": [],
+          "recap": ""
+        }
+      ],
+      "expect": "Current name: Old\nRecent turns, oldest first:"
+    },
+    {
+      "name": "claude and other agents, in layout order",
+      "fn": "candidates",
+      "args": [
+        {
+          "version": 7,
+          "value": {
+            "spaces": [
+              {
+                "id": "sp1",
+                "name": "",
+                "folder": "/w",
+                "tabs": [
+                  {
+                    "id": "tb1",
+                    "name": "Old title",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p1",
+                          "content": {
+                            "terminal": "t1"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "tb2",
+                    "name": "",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p2",
+                          "content": {
+                            "terminal": "t2"
+                          }
+                        },
+                        {
+                          "type": "block",
+                          "id": "p3",
+                          "content": {
+                            "terminal": "t3"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "tb3",
+                    "name": "plain",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p4",
+                          "content": {
+                            "terminal": "t4"
+                          }
+                        },
+                        {
+                          "type": "block",
+                          "id": "p5",
+                          "content": {
+                            "mod": "files"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "tb4",
+                    "name": "stale",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p6",
+                          "content": {
+                            "terminal": "t6"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "tb5",
+                    "name": "other",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p7",
+                          "content": {
+                            "terminal": "t7"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        [
+          {
+            "address": "t1",
+            "state": "live",
+            "pid": 10,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "title": "Old title",
+            "status": {
+              "app": "claude-code",
+              "state": "idle"
+            },
+            "status_ms": 5,
+            "turn": 3
+          },
+          {
+            "address": "t2",
+            "state": "live",
+            "pid": 20,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "title": "x",
+            "status": {
+              "app": "claude-code"
+            },
+            "status_ms": 1
+          },
+          {
+            "address": "t3",
+            "state": "live",
+            "pid": 30,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "title": "y",
+            "status": {
+              "app": "claude-code"
+            },
+            "status_ms": 7,
+            "turn": "4"
+          },
+          {
+            "address": "t4",
+            "state": "live",
+            "pid": 40,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "title": "shell"
+          },
+          {
+            "address": "t6",
+            "state": "finished",
+            "pid": 60,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "status": {
+              "app": "claude-code"
+            }
+          },
+          {
+            "address": "t7",
+            "state": "live",
+            "pid": 70,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "title": "aider",
+            "status": {
+              "app": "aider"
+            },
+            "status_ms": 2,
+            "turn": null
+          }
+        ],
+        [
+          {
+            "pid": 22,
+            "sessionId": "s-a",
+            "cwd": "/work/payments-api",
+            "name": "retry",
+            "updatedAt": 2
+          },
+          {
+            "pid": 23,
+            "sessionId": "s-b",
+            "cwd": "/work/payments-api",
+            "name": "retry",
+            "updatedAt": 9
+          },
+          {
+            "pid": 24,
+            "sessionId": "s-c",
+            "cwd": "/work/payments-api",
+            "name": "retry",
+            "updatedAt": 9
+          }
+        ],
+        [
+          [
+            22,
+            10
+          ],
+          [
+            23,
+            30
+          ],
+          [
+            24,
+            30
+          ],
+          [
+            30,
+            1
+          ],
+          [
+            10,
+            1
+          ]
+        ]
+      ],
+      "expect": [
+        {
+          "tab": "tb1",
+          "name": "Old title",
+          "title": "Old title",
+          "app": "claude-code",
+          "terminal": "t1",
+          "turn": 3,
+          "session": "s-a"
+        },
+        {
+          "tab": "tb2",
+          "name": "",
+          "title": "y",
+          "app": "claude-code",
+          "terminal": "t3",
+          "turn": 4,
+          "session": "s-b"
+        },
+        {
+          "tab": "tb5",
+          "name": "other",
+          "title": "aider",
+          "app": "aider",
+          "terminal": "t7",
+          "turn": 0,
+          "session": "terminal:t7"
+        }
+      ]
+    },
+    {
+      "name": "no agents",
+      "fn": "candidates",
+      "args": [
+        {
+          "version": 7,
+          "value": {
+            "spaces": []
+          }
+        },
+        [],
+        [],
+        []
+      ],
+      "expect": []
+    },
+    {
+      "name": "a claude terminal with no session of its own is left out",
+      "fn": "candidates",
+      "args": [
+        {
+          "version": 7,
+          "value": {
+            "spaces": [
+              {
+                "id": "sp1",
+                "name": "",
+                "folder": "/w",
+                "tabs": [
+                  {
+                    "id": "tb1",
+                    "name": "Old title",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p1",
+                          "content": {
+                            "terminal": "t1"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "tb2",
+                    "name": "",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p2",
+                          "content": {
+                            "terminal": "t2"
+                          }
+                        },
+                        {
+                          "type": "block",
+                          "id": "p3",
+                          "content": {
+                            "terminal": "t3"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "tb3",
+                    "name": "plain",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p4",
+                          "content": {
+                            "terminal": "t4"
+                          }
+                        },
+                        {
+                          "type": "block",
+                          "id": "p5",
+                          "content": {
+                            "mod": "files"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "tb4",
+                    "name": "stale",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p6",
+                          "content": {
+                            "terminal": "t6"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "tb5",
+                    "name": "other",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p7",
+                          "content": {
+                            "terminal": "t7"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        [
+          {
+            "address": "t1",
+            "state": "live",
+            "pid": 10,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "title": "Old title",
+            "status": {
+              "app": "claude-code",
+              "state": "idle"
+            },
+            "status_ms": 5,
+            "turn": 3
+          },
+          {
+            "address": "t2",
+            "state": "live",
+            "pid": 20,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "title": "x",
+            "status": {
+              "app": "claude-code"
+            },
+            "status_ms": 1
+          },
+          {
+            "address": "t3",
+            "state": "live",
+            "pid": 30,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "title": "y",
+            "status": {
+              "app": "claude-code"
+            },
+            "status_ms": 7,
+            "turn": "4"
+          },
+          {
+            "address": "t4",
+            "state": "live",
+            "pid": 40,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "title": "shell"
+          },
+          {
+            "address": "t6",
+            "state": "finished",
+            "pid": 60,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "status": {
+              "app": "claude-code"
+            }
+          },
+          {
+            "address": "t7",
+            "state": "live",
+            "pid": 70,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "title": "aider",
+            "status": {
+              "app": "aider"
+            },
+            "status_ms": 2,
+            "turn": null
+          }
+        ],
+        [],
+        []
+      ],
+      "expect": [
+        {
+          "tab": "tb5",
+          "name": "other",
+          "title": "aider",
+          "app": "aider",
+          "terminal": "t7",
+          "turn": 0,
+          "session": "terminal:t7"
+        }
+      ]
+    }
+  ]
+}

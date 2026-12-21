@@ -1,0 +1,1285 @@
+{
+  "module": "namer-flow",
+  "cases": [
+    {
+      "name": "due tabs are renamed and remembered",
+      "fn": "nameTabsFlow",
+      "args": [
+        {
+          "tabs": [
+            {
+              "tab": "a",
+              "name": "Old title",
+              "title": "Old title",
+              "session": "s1",
+              "app": "claude-code",
+              "terminal": "t1",
+              "turn": 0
+            },
+            {
+              "tab": "b",
+              "name": "typed by me",
+              "title": "Old title",
+              "session": "s2",
+              "app": "claude-code",
+              "terminal": "t1",
+              "turn": 0
+            }
+          ],
+          "state": {},
+          "force": false,
+          "dryRun": false,
+          "nowMs": 1797761100000,
+          "transcripts": {
+            "s1": {
+              "lines": [
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:01:00.000Z\",\"message\":{\"content\":\"start\"}}",
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:02:00.000Z\",\"message\":{\"content\":\"now cut the release and tag it for everyone to install\"}}"
+              ],
+              "mtimeMs": 1797761000000
+            },
+            "s2": {
+              "lines": [
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:01:00.000Z\",\"message\":{\"content\":\"start\"}}",
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:02:00.000Z\",\"message\":{\"content\":\"now cut the release and tag it for everyone to install\"}}"
+              ],
+              "mtimeMs": 1797761000000
+            }
+          },
+          "screens": {},
+          "answers": {
+            "*": "Cut the release"
+          },
+          "namerCommand": null
+        }
+      ],
+      "expect": {
+        "said": [
+          "Old title -> Cut the release",
+          "typed by me: left, its name was typed"
+        ],
+        "renames": [
+          [
+            "appDo",
+            "tab.rename",
+            {
+              "id": "a",
+              "name": "Cut the release"
+            }
+          ]
+        ],
+        "asked": [
+          [
+            "Old title",
+            "Current name: Old title\nRecent turns, oldest first:\n- asked: start\n- asked: now cut the release and tag it for everyone to install"
+          ]
+        ],
+        "state": {
+          "s1": {
+            "name": "Cut the release",
+            "checked": 1797761100000,
+            "seen": 1797760920000,
+            "mtime": 1797761000000
+          }
+        }
+      }
+    },
+    {
+      "name": "a name set here before that the model confirms is kept",
+      "fn": "nameTabsFlow",
+      "args": [
+        {
+          "tabs": [
+            {
+              "tab": "a",
+              "name": "Cut the release",
+              "title": "Old title",
+              "session": "s1",
+              "app": "claude-code",
+              "terminal": "t1",
+              "turn": 0
+            }
+          ],
+          "state": {
+            "s1": {
+              "name": "Cut the release",
+              "checked": 0,
+              "seen": 0,
+              "mtime": 5
+            }
+          },
+          "force": false,
+          "dryRun": false,
+          "nowMs": 1797761100000,
+          "transcripts": {
+            "s1": {
+              "lines": [
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:01:00.000Z\",\"message\":{\"content\":\"start\"}}",
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:02:00.000Z\",\"message\":{\"content\":\"now cut the release and tag it for everyone to install\"}}"
+              ],
+              "mtimeMs": 1797761000000
+            },
+            "s2": {
+              "lines": [
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:01:00.000Z\",\"message\":{\"content\":\"start\"}}",
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:02:00.000Z\",\"message\":{\"content\":\"now cut the release and tag it for everyone to install\"}}"
+              ],
+              "mtimeMs": 1797761000000
+            }
+          },
+          "screens": {},
+          "answers": {
+            "*": "Cut the release"
+          },
+          "namerCommand": null
+        }
+      ],
+      "expect": {
+        "said": [
+          "Cut the release: kept"
+        ],
+        "renames": [],
+        "asked": [
+          [
+            "Cut the release",
+            "Current name: Cut the release\nRecent turns, oldest first:\n- asked: start\n- asked: now cut the release and tag it for everyone to install"
+          ]
+        ],
+        "state": {
+          "s1": {
+            "name": "Cut the release",
+            "checked": 1797761100000,
+            "seen": 1797760920000,
+            "mtime": 1797761000000
+          }
+        }
+      }
+    },
+    {
+      "name": "a model that answers nothing leaves the tab and still remembers the look",
+      "fn": "nameTabsFlow",
+      "args": [
+        {
+          "tabs": [
+            {
+              "tab": "a",
+              "name": "Old title",
+              "title": "Old title",
+              "session": "s1",
+              "app": "claude-code",
+              "terminal": "t1",
+              "turn": 0
+            }
+          ],
+          "state": {},
+          "force": false,
+          "dryRun": false,
+          "nowMs": 1797761100000,
+          "transcripts": {
+            "s1": {
+              "lines": [
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:01:00.000Z\",\"message\":{\"content\":\"start\"}}",
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:02:00.000Z\",\"message\":{\"content\":\"now cut the release and tag it for everyone to install\"}}"
+              ],
+              "mtimeMs": 1797761000000
+            },
+            "s2": {
+              "lines": [
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:01:00.000Z\",\"message\":{\"content\":\"start\"}}",
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:02:00.000Z\",\"message\":{\"content\":\"now cut the release and tag it for everyone to install\"}}"
+              ],
+              "mtimeMs": 1797761000000
+            }
+          },
+          "screens": {},
+          "answers": {},
+          "namerCommand": null
+        }
+      ],
+      "expect": {
+        "said": [
+          "Old title: kept"
+        ],
+        "renames": [],
+        "asked": [
+          [
+            "Old title",
+            "Current name: Old title\nRecent turns, oldest first:\n- asked: start\n- asked: now cut the release and tag it for everyone to install"
+          ]
+        ],
+        "state": {
+          "s1": {
+            "name": "Old title",
+            "checked": 1797761100000,
+            "seen": 1797760920000,
+            "mtime": 1797761000000
+          }
+        }
+      }
+    },
+    {
+      "name": "a session looked at is not looked at again while its transcript is unchanged",
+      "fn": "nameTabsFlow",
+      "args": [
+        {
+          "tabs": [
+            {
+              "tab": "a",
+              "name": "Cut the release",
+              "title": "Old title",
+              "session": "s1",
+              "app": "claude-code",
+              "terminal": "t1",
+              "turn": 0
+            }
+          ],
+          "state": {
+            "s1": {
+              "name": "Cut the release",
+              "checked": 1797760999000,
+              "seen": 1797761000000,
+              "mtime": 1797761000000
+            }
+          },
+          "force": false,
+          "dryRun": false,
+          "nowMs": 1797761100000,
+          "transcripts": {
+            "s1": {
+              "lines": [
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:01:00.000Z\",\"message\":{\"content\":\"start\"}}",
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:02:00.000Z\",\"message\":{\"content\":\"now cut the release and tag it for everyone to install\"}}"
+              ],
+              "mtimeMs": 1797761000000
+            },
+            "s2": {
+              "lines": [
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:01:00.000Z\",\"message\":{\"content\":\"start\"}}",
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:02:00.000Z\",\"message\":{\"content\":\"now cut the release and tag it for everyone to install\"}}"
+              ],
+              "mtimeMs": 1797761000000
+            }
+          },
+          "screens": {},
+          "answers": {
+            "*": "Cut the release"
+          },
+          "namerCommand": null
+        }
+      ],
+      "expect": {
+        "said": [
+          "Cut the release: left, unchanged"
+        ],
+        "renames": [],
+        "asked": [],
+        "state": {
+          "s1": {
+            "name": "Cut the release",
+            "checked": 1797760999000,
+            "seen": 1797761000000,
+            "mtime": 1797761000000
+          }
+        }
+      }
+    },
+    {
+      "name": "a session whose transcript moved is looked at again",
+      "fn": "nameTabsFlow",
+      "args": [
+        {
+          "tabs": [
+            {
+              "tab": "a",
+              "name": "Cut the release",
+              "title": "Old title",
+              "session": "s1",
+              "app": "claude-code",
+              "terminal": "t1",
+              "turn": 0
+            }
+          ],
+          "state": {
+            "s1": {
+              "name": "Cut the release",
+              "checked": 1797760999000,
+              "seen": 1797760800000,
+              "mtime": 1797761000000
+            }
+          },
+          "force": false,
+          "dryRun": false,
+          "nowMs": 1797761100000,
+          "transcripts": {
+            "s1": {
+              "lines": [
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:01:00.000Z\",\"message\":{\"content\":\"start\"}}",
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:02:00.000Z\",\"message\":{\"content\":\"now cut the release and tag it for everyone to install\"}}",
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:03:00.000Z\",\"message\":{\"content\":\"now cut the release and tag it for everyone to install\"}}",
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:04:00.000Z\",\"message\":{\"content\":\"now cut the release and tag it for everyone to install\"}}"
+              ],
+              "mtimeMs": 1797761005000
+            }
+          },
+          "screens": {},
+          "answers": {
+            "*": "Cut the release"
+          },
+          "namerCommand": null
+        }
+      ],
+      "expect": {
+        "said": [
+          "Cut the release: kept"
+        ],
+        "renames": [],
+        "asked": [
+          [
+            "Cut the release",
+            "Current name: Cut the release\nRecent turns, oldest first:\n- asked: start\n- asked: now cut the release and tag it for everyone to install\n- asked: now cut the release and tag it for everyone to install\n- asked: now cut the release and tag it for everyone to install"
+          ]
+        ],
+        "state": {
+          "s1": {
+            "name": "Cut the release",
+            "checked": 1797761100000,
+            "seen": 1797761040000,
+            "mtime": 1797761005000
+          }
+        }
+      }
+    },
+    {
+      "name": "a session named with /rename is left alone",
+      "fn": "nameTabsFlow",
+      "args": [
+        {
+          "tabs": [
+            {
+              "tab": "a",
+              "name": "Old title",
+              "title": "Old title",
+              "session": "s1",
+              "app": "claude-code",
+              "terminal": "t1",
+              "turn": 0
+            }
+          ],
+          "state": {},
+          "force": false,
+          "dryRun": false,
+          "nowMs": 1797761100000,
+          "transcripts": {
+            "s1": {
+              "lines": [
+                "{\"type\":\"custom-title\",\"customTitle\":\"mine\"}",
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:01:00.000Z\",\"message\":{\"content\":\"start\"}}",
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:02:00.000Z\",\"message\":{\"content\":\"now cut the release and tag it for everyone to install\"}}"
+              ],
+              "mtimeMs": 1797761000000
+            }
+          },
+          "screens": {},
+          "answers": {
+            "*": "Cut the release"
+          },
+          "namerCommand": null
+        }
+      ],
+      "expect": {
+        "said": [
+          "Old title: left, renamed with /rename"
+        ],
+        "renames": [],
+        "asked": [],
+        "state": {}
+      }
+    },
+    {
+      "name": "no transcript",
+      "fn": "nameTabsFlow",
+      "args": [
+        {
+          "tabs": [
+            {
+              "tab": "a",
+              "name": "Old title",
+              "title": "Old title",
+              "session": "ghost",
+              "app": "claude-code",
+              "terminal": "t1",
+              "turn": 0
+            }
+          ],
+          "state": {},
+          "force": false,
+          "dryRun": false,
+          "nowMs": 1797761100000,
+          "transcripts": {},
+          "screens": {},
+          "answers": {
+            "*": "Cut the release"
+          },
+          "namerCommand": null
+        }
+      ],
+      "expect": {
+        "said": [
+          "Old title: left, no transcript"
+        ],
+        "renames": [],
+        "asked": [],
+        "state": {}
+      }
+    },
+    {
+      "name": "no requests yet",
+      "fn": "nameTabsFlow",
+      "args": [
+        {
+          "tabs": [
+            {
+              "tab": "a",
+              "name": "Old title",
+              "title": "Old title",
+              "session": "s1",
+              "app": "claude-code",
+              "terminal": "t1",
+              "turn": 0
+            }
+          ],
+          "state": {},
+          "force": false,
+          "dryRun": false,
+          "nowMs": 1797761100000,
+          "transcripts": {
+            "s1": {
+              "lines": [],
+              "mtimeMs": 1797761000000
+            }
+          },
+          "screens": {},
+          "answers": {
+            "*": "Cut the release"
+          },
+          "namerCommand": null
+        }
+      ],
+      "expect": {
+        "said": [
+          "Old title: left, no requests yet"
+        ],
+        "renames": [],
+        "asked": [],
+        "state": {}
+      }
+    },
+    {
+      "name": "nothing new enough",
+      "fn": "nameTabsFlow",
+      "args": [
+        {
+          "tabs": [
+            {
+              "tab": "a",
+              "name": "Old title",
+              "title": "Old title",
+              "session": "s1",
+              "app": "claude-code",
+              "terminal": "t1",
+              "turn": 0
+            }
+          ],
+          "state": {},
+          "force": false,
+          "dryRun": false,
+          "nowMs": 1797761100000,
+          "transcripts": {
+            "s1": {
+              "lines": [
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:01:00.000Z\",\"message\":{\"content\":\"yes\"}}",
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:02:00.000Z\",\"message\":{\"content\":\"ok\"}}"
+              ],
+              "mtimeMs": 1797761000000
+            }
+          },
+          "screens": {},
+          "answers": {
+            "*": "Cut the release"
+          },
+          "namerCommand": null
+        }
+      ],
+      "expect": {
+        "said": [
+          "Old title: left, nothing new enough"
+        ],
+        "renames": [],
+        "asked": [],
+        "state": {}
+      }
+    },
+    {
+      "name": "a dry run says what would be named and calls no model",
+      "fn": "nameTabsFlow",
+      "args": [
+        {
+          "tabs": [
+            {
+              "tab": "a",
+              "name": "Old title",
+              "title": "Old title",
+              "session": "s1",
+              "app": "claude-code",
+              "terminal": "t1",
+              "turn": 0
+            }
+          ],
+          "state": {},
+          "force": false,
+          "dryRun": true,
+          "nowMs": 1797761100000,
+          "transcripts": {
+            "s1": {
+              "lines": [
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:01:00.000Z\",\"message\":{\"content\":\"start\"}}",
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:02:00.000Z\",\"message\":{\"content\":\"now cut the release and tag it for everyone to install\"}}"
+              ],
+              "mtimeMs": 1797761000000
+            },
+            "s2": {
+              "lines": [
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:01:00.000Z\",\"message\":{\"content\":\"start\"}}",
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:02:00.000Z\",\"message\":{\"content\":\"now cut the release and tag it for everyone to install\"}}"
+              ],
+              "mtimeMs": 1797761000000
+            }
+          },
+          "screens": {},
+          "answers": {
+            "*": "Cut the release"
+          },
+          "namerCommand": null
+        }
+      ],
+      "expect": {
+        "said": [
+          "Old title: would be named"
+        ],
+        "renames": [],
+        "asked": [],
+        "state": {}
+      }
+    },
+    {
+      "name": "only three are asked a run, the rest wait",
+      "fn": "nameTabsFlow",
+      "args": [
+        {
+          "tabs": [
+            {
+              "tab": "a",
+              "name": "Old title",
+              "title": "Old title",
+              "session": "sa",
+              "app": "claude-code",
+              "terminal": "t1",
+              "turn": 0
+            },
+            {
+              "tab": "b",
+              "name": "Old title",
+              "title": "Old title",
+              "session": "sb",
+              "app": "claude-code",
+              "terminal": "t1",
+              "turn": 0
+            },
+            {
+              "tab": "c",
+              "name": "Old title",
+              "title": "Old title",
+              "session": "sc",
+              "app": "claude-code",
+              "terminal": "t1",
+              "turn": 0
+            },
+            {
+              "tab": "d",
+              "name": "Old title",
+              "title": "Old title",
+              "session": "sd",
+              "app": "claude-code",
+              "terminal": "t1",
+              "turn": 0
+            },
+            {
+              "tab": "e",
+              "name": "Old title",
+              "title": "Old title",
+              "session": "se",
+              "app": "claude-code",
+              "terminal": "t1",
+              "turn": 0
+            }
+          ],
+          "state": {},
+          "force": false,
+          "dryRun": false,
+          "nowMs": 1797761100000,
+          "transcripts": {
+            "sa": {
+              "lines": [
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:01:00.000Z\",\"message\":{\"content\":\"start\"}}",
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:02:00.000Z\",\"message\":{\"content\":\"now cut the release and tag it for everyone to install\"}}"
+              ],
+              "mtimeMs": 1797761000000
+            },
+            "sb": {
+              "lines": [
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:01:00.000Z\",\"message\":{\"content\":\"start\"}}",
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:02:00.000Z\",\"message\":{\"content\":\"now cut the release and tag it for everyone to install\"}}"
+              ],
+              "mtimeMs": 1797761000000
+            },
+            "sc": {
+              "lines": [
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:01:00.000Z\",\"message\":{\"content\":\"start\"}}",
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:02:00.000Z\",\"message\":{\"content\":\"now cut the release and tag it for everyone to install\"}}"
+              ],
+              "mtimeMs": 1797761000000
+            },
+            "sd": {
+              "lines": [
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:01:00.000Z\",\"message\":{\"content\":\"start\"}}",
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:02:00.000Z\",\"message\":{\"content\":\"now cut the release and tag it for everyone to install\"}}"
+              ],
+              "mtimeMs": 1797761000000
+            },
+            "se": {
+              "lines": [
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:01:00.000Z\",\"message\":{\"content\":\"start\"}}",
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:02:00.000Z\",\"message\":{\"content\":\"now cut the release and tag it for everyone to install\"}}"
+              ],
+              "mtimeMs": 1797761000000
+            }
+          },
+          "screens": {},
+          "answers": {
+            "*": "Cut the release"
+          },
+          "namerCommand": null
+        }
+      ],
+      "expect": {
+        "said": [
+          "Old title -> Cut the release",
+          "Old title -> Cut the release",
+          "Old title -> Cut the release",
+          "Old title: next run",
+          "Old title: next run"
+        ],
+        "renames": [
+          [
+            "appDo",
+            "tab.rename",
+            {
+              "id": "a",
+              "name": "Cut the release"
+            }
+          ],
+          [
+            "appDo",
+            "tab.rename",
+            {
+              "id": "b",
+              "name": "Cut the release"
+            }
+          ],
+          [
+            "appDo",
+            "tab.rename",
+            {
+              "id": "c",
+              "name": "Cut the release"
+            }
+          ]
+        ],
+        "asked": [
+          [
+            "Old title",
+            "Current name: Old title\nRecent turns, oldest first:\n- asked: start\n- asked: now cut the release and tag it for everyone to install"
+          ],
+          [
+            "Old title",
+            "Current name: Old title\nRecent turns, oldest first:\n- asked: start\n- asked: now cut the release and tag it for everyone to install"
+          ],
+          [
+            "Old title",
+            "Current name: Old title\nRecent turns, oldest first:\n- asked: start\n- asked: now cut the release and tag it for everyone to install"
+          ]
+        ],
+        "state": {
+          "sa": {
+            "name": "Cut the release",
+            "checked": 1797761100000,
+            "seen": 1797760920000,
+            "mtime": 1797761000000
+          },
+          "sb": {
+            "name": "Cut the release",
+            "checked": 1797761100000,
+            "seen": 1797760920000,
+            "mtime": 1797761000000
+          },
+          "sc": {
+            "name": "Cut the release",
+            "checked": 1797761100000,
+            "seen": 1797760920000,
+            "mtime": 1797761000000
+          }
+        }
+      }
+    },
+    {
+      "name": "force names every session",
+      "fn": "nameTabsFlow",
+      "args": [
+        {
+          "tabs": [
+            {
+              "tab": "a",
+              "name": "Old title",
+              "title": "Old title",
+              "session": "sa",
+              "app": "claude-code",
+              "terminal": "t1",
+              "turn": 0
+            },
+            {
+              "tab": "b",
+              "name": "Old title",
+              "title": "Old title",
+              "session": "sb",
+              "app": "claude-code",
+              "terminal": "t1",
+              "turn": 0
+            },
+            {
+              "tab": "c",
+              "name": "Old title",
+              "title": "Old title",
+              "session": "sc",
+              "app": "claude-code",
+              "terminal": "t1",
+              "turn": 0
+            },
+            {
+              "tab": "d",
+              "name": "Old title",
+              "title": "Old title",
+              "session": "sd",
+              "app": "claude-code",
+              "terminal": "t1",
+              "turn": 0
+            },
+            {
+              "tab": "e",
+              "name": "Old title",
+              "title": "Old title",
+              "session": "se",
+              "app": "claude-code",
+              "terminal": "t1",
+              "turn": 0
+            }
+          ],
+          "state": {},
+          "force": true,
+          "dryRun": false,
+          "nowMs": 1797761100000,
+          "transcripts": {
+            "sa": {
+              "lines": [
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:01:00.000Z\",\"message\":{\"content\":\"start\"}}",
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:02:00.000Z\",\"message\":{\"content\":\"now cut the release and tag it for everyone to install\"}}"
+              ],
+              "mtimeMs": 1797761000000
+            },
+            "sb": {
+              "lines": [
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:01:00.000Z\",\"message\":{\"content\":\"start\"}}",
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:02:00.000Z\",\"message\":{\"content\":\"now cut the release and tag it for everyone to install\"}}"
+              ],
+              "mtimeMs": 1797761000000
+            },
+            "sc": {
+              "lines": [
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:01:00.000Z\",\"message\":{\"content\":\"start\"}}",
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:02:00.000Z\",\"message\":{\"content\":\"now cut the release and tag it for everyone to install\"}}"
+              ],
+              "mtimeMs": 1797761000000
+            },
+            "sd": {
+              "lines": [
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:01:00.000Z\",\"message\":{\"content\":\"start\"}}",
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:02:00.000Z\",\"message\":{\"content\":\"now cut the release and tag it for everyone to install\"}}"
+              ],
+              "mtimeMs": 1797761000000
+            },
+            "se": {
+              "lines": [
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:01:00.000Z\",\"message\":{\"content\":\"start\"}}",
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:02:00.000Z\",\"message\":{\"content\":\"now cut the release and tag it for everyone to install\"}}"
+              ],
+              "mtimeMs": 1797761000000
+            }
+          },
+          "screens": {},
+          "answers": {
+            "*": "Cut the release"
+          },
+          "namerCommand": null
+        }
+      ],
+      "expect": {
+        "said": [
+          "Old title -> Cut the release",
+          "Old title -> Cut the release",
+          "Old title -> Cut the release",
+          "Old title -> Cut the release",
+          "Old title -> Cut the release"
+        ],
+        "renames": [
+          [
+            "appDo",
+            "tab.rename",
+            {
+              "id": "a",
+              "name": "Cut the release"
+            }
+          ],
+          [
+            "appDo",
+            "tab.rename",
+            {
+              "id": "b",
+              "name": "Cut the release"
+            }
+          ],
+          [
+            "appDo",
+            "tab.rename",
+            {
+              "id": "c",
+              "name": "Cut the release"
+            }
+          ],
+          [
+            "appDo",
+            "tab.rename",
+            {
+              "id": "d",
+              "name": "Cut the release"
+            }
+          ],
+          [
+            "appDo",
+            "tab.rename",
+            {
+              "id": "e",
+              "name": "Cut the release"
+            }
+          ]
+        ],
+        "asked": [
+          [
+            "Old title",
+            "Current name: Old title\nRecent turns, oldest first:\n- asked: start\n- asked: now cut the release and tag it for everyone to install"
+          ],
+          [
+            "Old title",
+            "Current name: Old title\nRecent turns, oldest first:\n- asked: start\n- asked: now cut the release and tag it for everyone to install"
+          ],
+          [
+            "Old title",
+            "Current name: Old title\nRecent turns, oldest first:\n- asked: start\n- asked: now cut the release and tag it for everyone to install"
+          ],
+          [
+            "Old title",
+            "Current name: Old title\nRecent turns, oldest first:\n- asked: start\n- asked: now cut the release and tag it for everyone to install"
+          ],
+          [
+            "Old title",
+            "Current name: Old title\nRecent turns, oldest first:\n- asked: start\n- asked: now cut the release and tag it for everyone to install"
+          ]
+        ],
+        "state": {
+          "sa": {
+            "name": "Cut the release",
+            "checked": 1797761100000,
+            "seen": 1797760920000,
+            "mtime": 1797761000000
+          },
+          "sb": {
+            "name": "Cut the release",
+            "checked": 1797761100000,
+            "seen": 1797760920000,
+            "mtime": 1797761000000
+          },
+          "sc": {
+            "name": "Cut the release",
+            "checked": 1797761100000,
+            "seen": 1797760920000,
+            "mtime": 1797761000000
+          },
+          "sd": {
+            "name": "Cut the release",
+            "checked": 1797761100000,
+            "seen": 1797760920000,
+            "mtime": 1797761000000
+          },
+          "se": {
+            "name": "Cut the release",
+            "checked": 1797761100000,
+            "seen": 1797760920000,
+            "mtime": 1797761000000
+          }
+        }
+      }
+    },
+    {
+      "name": "another agent needs a model chosen for it",
+      "fn": "nameTabsFlow",
+      "args": [
+        {
+          "tabs": [
+            {
+              "tab": "a",
+              "name": "Old title",
+              "title": "Old title",
+              "session": "terminal:t9",
+              "app": "copilot",
+              "terminal": "t9",
+              "turn": 4
+            }
+          ],
+          "state": {},
+          "force": false,
+          "dryRun": false,
+          "nowMs": 1797761100000,
+          "transcripts": {},
+          "screens": {
+            "t9": "adding a parser"
+          },
+          "answers": {
+            "*": "Cut the release"
+          },
+          "namerCommand": null
+        }
+      ],
+      "expect": {
+        "said": [
+          "Old title: left, copilot: set HERDR_NAMER_COMMAND to name it"
+        ],
+        "renames": [],
+        "asked": [],
+        "state": {}
+      }
+    },
+    {
+      "name": "another agent with a model chosen",
+      "fn": "nameTabsFlow",
+      "args": [
+        {
+          "tabs": [
+            {
+              "tab": "a",
+              "name": "Old title",
+              "title": "Old title",
+              "session": "terminal:t9",
+              "app": "copilot",
+              "terminal": "t9",
+              "turn": 4
+            }
+          ],
+          "state": {},
+          "force": false,
+          "dryRun": false,
+          "nowMs": 1797761100000,
+          "transcripts": {},
+          "screens": {
+            "t9": "adding a parser"
+          },
+          "answers": {
+            "*": "Cut the release"
+          },
+          "namerCommand": "ollama run small"
+        }
+      ],
+      "expect": {
+        "said": [
+          "Old title -> Cut the release"
+        ],
+        "renames": [
+          [
+            "appDo",
+            "tab.rename",
+            {
+              "id": "a",
+              "name": "Cut the release"
+            }
+          ]
+        ],
+        "asked": [
+          [
+            "Old title",
+            "Current name: Old title\nWhat is on the agent's screen now:\nadding a parser"
+          ]
+        ],
+        "state": {
+          "terminal:t9": {
+            "name": "Cut the release",
+            "checked": 1797761100000,
+            "turn": 4
+          }
+        }
+      }
+    },
+    {
+      "name": "another agent not yet two turns in",
+      "fn": "nameTabsFlow",
+      "args": [
+        {
+          "tabs": [
+            {
+              "tab": "a",
+              "name": "Old title",
+              "title": "Old title",
+              "session": "terminal:t9",
+              "app": "copilot",
+              "terminal": "t9",
+              "turn": 1
+            }
+          ],
+          "state": {},
+          "force": false,
+          "dryRun": false,
+          "nowMs": 1797761100000,
+          "transcripts": {},
+          "screens": {
+            "t9": "x"
+          },
+          "answers": {
+            "*": "Cut the release"
+          },
+          "namerCommand": "ollama run small"
+        }
+      ],
+      "expect": {
+        "said": [
+          "Old title: left, nothing new enough"
+        ],
+        "renames": [],
+        "asked": [],
+        "state": {}
+      }
+    },
+    {
+      "name": "another agent looked at, then not again until it moved",
+      "fn": "nameTabsFlow",
+      "args": [
+        {
+          "tabs": [
+            {
+              "tab": "a",
+              "name": "Named",
+              "title": "Old title",
+              "session": "terminal:t9",
+              "app": "copilot",
+              "terminal": "t9",
+              "turn": 4
+            }
+          ],
+          "state": {
+            "terminal:t9": {
+              "name": "Named",
+              "checked": 1797761000000,
+              "turn": 4
+            }
+          },
+          "force": false,
+          "dryRun": false,
+          "nowMs": 1797761100000,
+          "transcripts": {},
+          "screens": {
+            "t9": "x"
+          },
+          "answers": {
+            "*": "Cut the release"
+          },
+          "namerCommand": "m"
+        }
+      ],
+      "expect": {
+        "said": [
+          "Named: left, nothing new enough"
+        ],
+        "renames": [],
+        "asked": [],
+        "state": {
+          "terminal:t9": {
+            "name": "Named",
+            "checked": 1797761000000,
+            "turn": 4
+          }
+        }
+      }
+    },
+    {
+      "name": "a tab with no name",
+      "fn": "nameTabsFlow",
+      "args": [
+        {
+          "tabs": [
+            {
+              "tab": "a",
+              "name": "",
+              "title": "Old title",
+              "session": "s1",
+              "app": "claude-code",
+              "terminal": "t1",
+              "turn": 0
+            }
+          ],
+          "state": {},
+          "force": false,
+          "dryRun": false,
+          "nowMs": 1797761100000,
+          "transcripts": {
+            "s1": {
+              "lines": [
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:01:00.000Z\",\"message\":{\"content\":\"start\"}}",
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:02:00.000Z\",\"message\":{\"content\":\"now cut the release and tag it for everyone to install\"}}"
+              ],
+              "mtimeMs": 1797761000000
+            },
+            "s2": {
+              "lines": [
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:01:00.000Z\",\"message\":{\"content\":\"start\"}}",
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:02:00.000Z\",\"message\":{\"content\":\"now cut the release and tag it for everyone to install\"}}"
+              ],
+              "mtimeMs": 1797761000000
+            }
+          },
+          "screens": {},
+          "answers": {
+            "*": "Cut the release"
+          },
+          "namerCommand": null
+        }
+      ],
+      "expect": {
+        "said": [
+          "(unnamed) -> Cut the release"
+        ],
+        "renames": [
+          [
+            "appDo",
+            "tab.rename",
+            {
+              "id": "a",
+              "name": "Cut the release"
+            }
+          ]
+        ],
+        "asked": [
+          [
+            "",
+            "Current name: (none)\nRecent turns, oldest first:\n- asked: start\n- asked: now cut the release and tag it for everyone to install"
+          ]
+        ],
+        "state": {
+          "s1": {
+            "name": "Cut the release",
+            "checked": 1797761100000,
+            "seen": 1797760920000,
+            "mtime": 1797761000000
+          }
+        }
+      }
+    },
+    {
+      "name": "the agent's own name is replaced",
+      "fn": "nameTabsFlow",
+      "args": [
+        {
+          "tabs": [
+            {
+              "tab": "a",
+              "name": "Claude Code",
+              "title": "Old title",
+              "session": "s1",
+              "app": "claude-code",
+              "terminal": "t1",
+              "turn": 0
+            }
+          ],
+          "state": {},
+          "force": false,
+          "dryRun": false,
+          "nowMs": 1797761100000,
+          "transcripts": {
+            "s1": {
+              "lines": [
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:01:00.000Z\",\"message\":{\"content\":\"start\"}}",
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:02:00.000Z\",\"message\":{\"content\":\"now cut the release and tag it for everyone to install\"}}"
+              ],
+              "mtimeMs": 1797761000000
+            },
+            "s2": {
+              "lines": [
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:01:00.000Z\",\"message\":{\"content\":\"start\"}}",
+                "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:02:00.000Z\",\"message\":{\"content\":\"now cut the release and tag it for everyone to install\"}}"
+              ],
+              "mtimeMs": 1797761000000
+            }
+          },
+          "screens": {},
+          "answers": {
+            "*": "Cut the release"
+          },
+          "namerCommand": null
+        }
+      ],
+      "expect": {
+        "said": [
+          "Claude Code -> Cut the release"
+        ],
+        "renames": [
+          [
+            "appDo",
+            "tab.rename",
+            {
+              "id": "a",
+              "name": "Cut the release"
+            }
+          ]
+        ],
+        "asked": [
+          [
+            "Claude Code",
+            "Current name: Claude Code\nRecent turns, oldest first:\n- asked: start\n- asked: now cut the release and tag it for everyone to install"
+          ]
+        ],
+        "state": {
+          "s1": {
+            "name": "Cut the release",
+            "checked": 1797761100000,
+            "seen": 1797760920000,
+            "mtime": 1797761000000
+          }
+        }
+      }
+    }
+  ]
+}

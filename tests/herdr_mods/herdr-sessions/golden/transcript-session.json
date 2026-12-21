@@ -1,0 +1,870 @@
+{
+  "module": "transcript-session",
+  "cases": [
+    {
+      "name": "a whole small file",
+      "fn": "claudeSessionFromFile",
+      "args": [
+        [
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:01:00.000Z\",\"message\":{\"content\":\"start the work\"}}",
+          "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Okay.\"},{\"type\":\"tool_use\",\"name\":\"Read\"}]}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:02:00.000Z\",\"message\":{\"content\":\"move the upstream pin and re-port every one of our patches onto it\"}}",
+          "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Done.\"}]}}"
+        ],
+        {
+          "tailBytes": 2000000,
+          "enoughTurns": 14
+        }
+      ],
+      "expect": {
+        "turns": [
+          {
+            "at": 1797760860000,
+            "prompt": "start the work",
+            "reply": "Okay.",
+            "calls": 1
+          },
+          {
+            "at": 1797760920000,
+            "prompt": "move the upstream pin and re-port every one of our patches onto it",
+            "reply": "Done.",
+            "calls": 0
+          }
+        ],
+        "recap": "",
+        "renamed": false
+      }
+    },
+    {
+      "name": "a session named with /rename",
+      "fn": "claudeSessionFromFile",
+      "args": [
+        [
+          "{\"type\":\"custom-title\",\"customTitle\":\"mine\"}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:01:00.000Z\",\"message\":{\"content\":\"start the work\"}}",
+          "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Okay.\"},{\"type\":\"tool_use\",\"name\":\"Read\"}]}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:02:00.000Z\",\"message\":{\"content\":\"move the upstream pin and re-port every one of our patches onto it\"}}",
+          "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Done.\"}]}}"
+        ],
+        {
+          "tailBytes": 2000000,
+          "enoughTurns": 14
+        }
+      ],
+      "expect": {
+        "turns": [
+          {
+            "at": 1797760860000,
+            "prompt": "start the work",
+            "reply": "Okay.",
+            "calls": 1
+          },
+          {
+            "at": 1797760920000,
+            "prompt": "move the upstream pin and re-port every one of our patches onto it",
+            "reply": "Done.",
+            "calls": 0
+          }
+        ],
+        "recap": "",
+        "renamed": true
+      }
+    },
+    {
+      "name": "a custom title far from the tail still counts",
+      "fn": "claudeSessionFromFile",
+      "args": [
+        [
+          "{\"type\":\"custom-title\",\"customTitle\":\"mine\"}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:00:00.000Z\",\"message\":{\"content\":\"prompt number 0 of the long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:01:00.000Z\",\"message\":{\"content\":\"prompt number 1 of the long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:02:00.000Z\",\"message\":{\"content\":\"prompt number 2 of the long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:03:00.000Z\",\"message\":{\"content\":\"prompt number 3 of the long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:04:00.000Z\",\"message\":{\"content\":\"prompt number 4 of the long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:05:00.000Z\",\"message\":{\"content\":\"prompt number 5 of the long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:06:00.000Z\",\"message\":{\"content\":\"prompt number 6 of the long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:07:00.000Z\",\"message\":{\"content\":\"prompt number 7 of the long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:08:00.000Z\",\"message\":{\"content\":\"prompt number 8 of the long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:09:00.000Z\",\"message\":{\"content\":\"prompt number 9 of the long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:10:00.000Z\",\"message\":{\"content\":\"prompt number 10 of the long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:11:00.000Z\",\"message\":{\"content\":\"prompt number 11 of the long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:12:00.000Z\",\"message\":{\"content\":\"prompt number 12 of the long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:13:00.000Z\",\"message\":{\"content\":\"prompt number 13 of the long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:14:00.000Z\",\"message\":{\"content\":\"prompt number 14 of the long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:15:00.000Z\",\"message\":{\"content\":\"prompt number 15 of the long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:16:00.000Z\",\"message\":{\"content\":\"prompt number 16 of the long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:17:00.000Z\",\"message\":{\"content\":\"prompt number 17 of the long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:18:00.000Z\",\"message\":{\"content\":\"prompt number 18 of the long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:19:00.000Z\",\"message\":{\"content\":\"prompt number 19 of the long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:20:00.000Z\",\"message\":{\"content\":\"prompt number 20 of the long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:21:00.000Z\",\"message\":{\"content\":\"prompt number 21 of the long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:22:00.000Z\",\"message\":{\"content\":\"prompt number 22 of the long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:23:00.000Z\",\"message\":{\"content\":\"prompt number 23 of the long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:24:00.000Z\",\"message\":{\"content\":\"prompt number 24 of the long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:25:00.000Z\",\"message\":{\"content\":\"prompt number 25 of the long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:26:00.000Z\",\"message\":{\"content\":\"prompt number 26 of the long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:27:00.000Z\",\"message\":{\"content\":\"prompt number 27 of the long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:28:00.000Z\",\"message\":{\"content\":\"prompt number 28 of the long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:29:00.000Z\",\"message\":{\"content\":\"prompt number 29 of the long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:30:00.000Z\",\"message\":{\"content\":\"prompt number 30 of the long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:31:00.000Z\",\"message\":{\"content\":\"prompt number 31 of the long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:32:00.000Z\",\"message\":{\"content\":\"prompt number 32 of the long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:33:00.000Z\",\"message\":{\"content\":\"prompt number 33 of the long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:34:00.000Z\",\"message\":{\"content\":\"prompt number 34 of the long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:35:00.000Z\",\"message\":{\"content\":\"prompt number 35 of the long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:36:00.000Z\",\"message\":{\"content\":\"prompt number 36 of the long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:37:00.000Z\",\"message\":{\"content\":\"prompt number 37 of the long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:38:00.000Z\",\"message\":{\"content\":\"prompt number 38 of the long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:39:00.000Z\",\"message\":{\"content\":\"prompt number 39 of the long session\"}}"
+        ],
+        {
+          "tailBytes": 400,
+          "enoughTurns": 14
+        }
+      ],
+      "expect": {
+        "turns": [
+          {
+            "at": 1797760800000,
+            "prompt": "prompt number 0 of the long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797760860000,
+            "prompt": "prompt number 1 of the long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797760920000,
+            "prompt": "prompt number 2 of the long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797760980000,
+            "prompt": "prompt number 3 of the long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797761040000,
+            "prompt": "prompt number 4 of the long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797761100000,
+            "prompt": "prompt number 5 of the long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797761160000,
+            "prompt": "prompt number 6 of the long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797761220000,
+            "prompt": "prompt number 7 of the long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797761280000,
+            "prompt": "prompt number 8 of the long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797761340000,
+            "prompt": "prompt number 9 of the long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797761400000,
+            "prompt": "prompt number 10 of the long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797761460000,
+            "prompt": "prompt number 11 of the long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797761520000,
+            "prompt": "prompt number 12 of the long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797761580000,
+            "prompt": "prompt number 13 of the long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797761640000,
+            "prompt": "prompt number 14 of the long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797761700000,
+            "prompt": "prompt number 15 of the long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797761760000,
+            "prompt": "prompt number 16 of the long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797761820000,
+            "prompt": "prompt number 17 of the long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797761880000,
+            "prompt": "prompt number 18 of the long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797761940000,
+            "prompt": "prompt number 19 of the long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797762000000,
+            "prompt": "prompt number 20 of the long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797762060000,
+            "prompt": "prompt number 21 of the long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797762120000,
+            "prompt": "prompt number 22 of the long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797762180000,
+            "prompt": "prompt number 23 of the long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797762240000,
+            "prompt": "prompt number 24 of the long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797762300000,
+            "prompt": "prompt number 25 of the long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797762360000,
+            "prompt": "prompt number 26 of the long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797762420000,
+            "prompt": "prompt number 27 of the long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797762480000,
+            "prompt": "prompt number 28 of the long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797762540000,
+            "prompt": "prompt number 29 of the long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797762600000,
+            "prompt": "prompt number 30 of the long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797762660000,
+            "prompt": "prompt number 31 of the long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797762720000,
+            "prompt": "prompt number 32 of the long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797762780000,
+            "prompt": "prompt number 33 of the long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797762840000,
+            "prompt": "prompt number 34 of the long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797762900000,
+            "prompt": "prompt number 35 of the long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797762960000,
+            "prompt": "prompt number 36 of the long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797763020000,
+            "prompt": "prompt number 37 of the long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797763080000,
+            "prompt": "prompt number 38 of the long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797763140000,
+            "prompt": "prompt number 39 of the long session",
+            "reply": "",
+            "calls": 0
+          }
+        ],
+        "recap": "",
+        "renamed": true
+      }
+    },
+    {
+      "name": "the tail has enough turns, so only the tail is read",
+      "fn": "claudeSessionFromFile",
+      "args": [
+        [
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:00:00.000Z\",\"message\":{\"content\":\"prompt number 0 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:01:00.000Z\",\"message\":{\"content\":\"prompt number 1 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:02:00.000Z\",\"message\":{\"content\":\"prompt number 2 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:03:00.000Z\",\"message\":{\"content\":\"prompt number 3 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:04:00.000Z\",\"message\":{\"content\":\"prompt number 4 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:05:00.000Z\",\"message\":{\"content\":\"prompt number 5 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:06:00.000Z\",\"message\":{\"content\":\"prompt number 6 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:07:00.000Z\",\"message\":{\"content\":\"prompt number 7 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:08:00.000Z\",\"message\":{\"content\":\"prompt number 8 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:09:00.000Z\",\"message\":{\"content\":\"prompt number 9 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:10:00.000Z\",\"message\":{\"content\":\"prompt number 10 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:11:00.000Z\",\"message\":{\"content\":\"prompt number 11 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:12:00.000Z\",\"message\":{\"content\":\"prompt number 12 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:13:00.000Z\",\"message\":{\"content\":\"prompt number 13 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:14:00.000Z\",\"message\":{\"content\":\"prompt number 14 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:15:00.000Z\",\"message\":{\"content\":\"prompt number 15 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:16:00.000Z\",\"message\":{\"content\":\"prompt number 16 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:17:00.000Z\",\"message\":{\"content\":\"prompt number 17 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:18:00.000Z\",\"message\":{\"content\":\"prompt number 18 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:19:00.000Z\",\"message\":{\"content\":\"prompt number 19 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:20:00.000Z\",\"message\":{\"content\":\"prompt number 20 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:21:00.000Z\",\"message\":{\"content\":\"prompt number 21 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:22:00.000Z\",\"message\":{\"content\":\"prompt number 22 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:23:00.000Z\",\"message\":{\"content\":\"prompt number 23 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:24:00.000Z\",\"message\":{\"content\":\"prompt number 24 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:25:00.000Z\",\"message\":{\"content\":\"prompt number 25 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:26:00.000Z\",\"message\":{\"content\":\"prompt number 26 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:27:00.000Z\",\"message\":{\"content\":\"prompt number 27 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:28:00.000Z\",\"message\":{\"content\":\"prompt number 28 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:29:00.000Z\",\"message\":{\"content\":\"prompt number 29 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:30:00.000Z\",\"message\":{\"content\":\"prompt number 30 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:31:00.000Z\",\"message\":{\"content\":\"prompt number 31 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:32:00.000Z\",\"message\":{\"content\":\"prompt number 32 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:33:00.000Z\",\"message\":{\"content\":\"prompt number 33 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:34:00.000Z\",\"message\":{\"content\":\"prompt number 34 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:35:00.000Z\",\"message\":{\"content\":\"prompt number 35 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:36:00.000Z\",\"message\":{\"content\":\"prompt number 36 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:37:00.000Z\",\"message\":{\"content\":\"prompt number 37 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:38:00.000Z\",\"message\":{\"content\":\"prompt number 38 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:39:00.000Z\",\"message\":{\"content\":\"prompt number 39 of a long session\"}}"
+        ],
+        {
+          "tailBytes": 700,
+          "enoughTurns": 3
+        }
+      ],
+      "expect": {
+        "turns": [
+          {
+            "at": 1797762840000,
+            "prompt": "prompt number 34 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797762900000,
+            "prompt": "prompt number 35 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797762960000,
+            "prompt": "prompt number 36 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797763020000,
+            "prompt": "prompt number 37 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797763080000,
+            "prompt": "prompt number 38 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797763140000,
+            "prompt": "prompt number 39 of a long session",
+            "reply": "",
+            "calls": 0
+          }
+        ],
+        "recap": "",
+        "renamed": false
+      }
+    },
+    {
+      "name": "the tail has too few turns, so the whole file is read",
+      "fn": "claudeSessionFromFile",
+      "args": [
+        [
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:00:00.000Z\",\"message\":{\"content\":\"prompt number 0 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:01:00.000Z\",\"message\":{\"content\":\"prompt number 1 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:02:00.000Z\",\"message\":{\"content\":\"prompt number 2 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:03:00.000Z\",\"message\":{\"content\":\"prompt number 3 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:04:00.000Z\",\"message\":{\"content\":\"prompt number 4 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:05:00.000Z\",\"message\":{\"content\":\"prompt number 5 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:06:00.000Z\",\"message\":{\"content\":\"prompt number 6 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:07:00.000Z\",\"message\":{\"content\":\"prompt number 7 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:08:00.000Z\",\"message\":{\"content\":\"prompt number 8 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:09:00.000Z\",\"message\":{\"content\":\"prompt number 9 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:10:00.000Z\",\"message\":{\"content\":\"prompt number 10 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:11:00.000Z\",\"message\":{\"content\":\"prompt number 11 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:12:00.000Z\",\"message\":{\"content\":\"prompt number 12 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:13:00.000Z\",\"message\":{\"content\":\"prompt number 13 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:14:00.000Z\",\"message\":{\"content\":\"prompt number 14 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:15:00.000Z\",\"message\":{\"content\":\"prompt number 15 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:16:00.000Z\",\"message\":{\"content\":\"prompt number 16 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:17:00.000Z\",\"message\":{\"content\":\"prompt number 17 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:18:00.000Z\",\"message\":{\"content\":\"prompt number 18 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:19:00.000Z\",\"message\":{\"content\":\"prompt number 19 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:20:00.000Z\",\"message\":{\"content\":\"prompt number 20 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:21:00.000Z\",\"message\":{\"content\":\"prompt number 21 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:22:00.000Z\",\"message\":{\"content\":\"prompt number 22 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:23:00.000Z\",\"message\":{\"content\":\"prompt number 23 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:24:00.000Z\",\"message\":{\"content\":\"prompt number 24 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:25:00.000Z\",\"message\":{\"content\":\"prompt number 25 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:26:00.000Z\",\"message\":{\"content\":\"prompt number 26 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:27:00.000Z\",\"message\":{\"content\":\"prompt number 27 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:28:00.000Z\",\"message\":{\"content\":\"prompt number 28 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:29:00.000Z\",\"message\":{\"content\":\"prompt number 29 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:30:00.000Z\",\"message\":{\"content\":\"prompt number 30 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:31:00.000Z\",\"message\":{\"content\":\"prompt number 31 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:32:00.000Z\",\"message\":{\"content\":\"prompt number 32 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:33:00.000Z\",\"message\":{\"content\":\"prompt number 33 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:34:00.000Z\",\"message\":{\"content\":\"prompt number 34 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:35:00.000Z\",\"message\":{\"content\":\"prompt number 35 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:36:00.000Z\",\"message\":{\"content\":\"prompt number 36 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:37:00.000Z\",\"message\":{\"content\":\"prompt number 37 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:38:00.000Z\",\"message\":{\"content\":\"prompt number 38 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:39:00.000Z\",\"message\":{\"content\":\"prompt number 39 of a long session\"}}"
+        ],
+        {
+          "tailBytes": 300,
+          "enoughTurns": 14
+        }
+      ],
+      "expect": {
+        "turns": [
+          {
+            "at": 1797760800000,
+            "prompt": "prompt number 0 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797760860000,
+            "prompt": "prompt number 1 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797760920000,
+            "prompt": "prompt number 2 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797760980000,
+            "prompt": "prompt number 3 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797761040000,
+            "prompt": "prompt number 4 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797761100000,
+            "prompt": "prompt number 5 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797761160000,
+            "prompt": "prompt number 6 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797761220000,
+            "prompt": "prompt number 7 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797761280000,
+            "prompt": "prompt number 8 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797761340000,
+            "prompt": "prompt number 9 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797761400000,
+            "prompt": "prompt number 10 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797761460000,
+            "prompt": "prompt number 11 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797761520000,
+            "prompt": "prompt number 12 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797761580000,
+            "prompt": "prompt number 13 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797761640000,
+            "prompt": "prompt number 14 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797761700000,
+            "prompt": "prompt number 15 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797761760000,
+            "prompt": "prompt number 16 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797761820000,
+            "prompt": "prompt number 17 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797761880000,
+            "prompt": "prompt number 18 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797761940000,
+            "prompt": "prompt number 19 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797762000000,
+            "prompt": "prompt number 20 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797762060000,
+            "prompt": "prompt number 21 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797762120000,
+            "prompt": "prompt number 22 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797762180000,
+            "prompt": "prompt number 23 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797762240000,
+            "prompt": "prompt number 24 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797762300000,
+            "prompt": "prompt number 25 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797762360000,
+            "prompt": "prompt number 26 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797762420000,
+            "prompt": "prompt number 27 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797762480000,
+            "prompt": "prompt number 28 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797762540000,
+            "prompt": "prompt number 29 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797762600000,
+            "prompt": "prompt number 30 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797762660000,
+            "prompt": "prompt number 31 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797762720000,
+            "prompt": "prompt number 32 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797762780000,
+            "prompt": "prompt number 33 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797762840000,
+            "prompt": "prompt number 34 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797762900000,
+            "prompt": "prompt number 35 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797762960000,
+            "prompt": "prompt number 36 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797763020000,
+            "prompt": "prompt number 37 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797763080000,
+            "prompt": "prompt number 38 of a long session",
+            "reply": "",
+            "calls": 0
+          },
+          {
+            "at": 1797763140000,
+            "prompt": "prompt number 39 of a long session",
+            "reply": "",
+            "calls": 0
+          }
+        ],
+        "recap": "",
+        "renamed": false
+      }
+    },
+    {
+      "name": "a tail that starts exactly at a line start keeps that line",
+      "fn": "claudeSessionFromFile",
+      "args": [
+        [
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:00:00.000Z\",\"message\":{\"content\":\"prompt number 0 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:01:00.000Z\",\"message\":{\"content\":\"prompt number 1 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:02:00.000Z\",\"message\":{\"content\":\"prompt number 2 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:03:00.000Z\",\"message\":{\"content\":\"prompt number 3 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:04:00.000Z\",\"message\":{\"content\":\"prompt number 4 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:05:00.000Z\",\"message\":{\"content\":\"prompt number 5 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:06:00.000Z\",\"message\":{\"content\":\"prompt number 6 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:07:00.000Z\",\"message\":{\"content\":\"prompt number 7 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:08:00.000Z\",\"message\":{\"content\":\"prompt number 8 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:09:00.000Z\",\"message\":{\"content\":\"prompt number 9 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:10:00.000Z\",\"message\":{\"content\":\"prompt number 10 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:11:00.000Z\",\"message\":{\"content\":\"prompt number 11 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:12:00.000Z\",\"message\":{\"content\":\"prompt number 12 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:13:00.000Z\",\"message\":{\"content\":\"prompt number 13 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:14:00.000Z\",\"message\":{\"content\":\"prompt number 14 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:15:00.000Z\",\"message\":{\"content\":\"prompt number 15 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:16:00.000Z\",\"message\":{\"content\":\"prompt number 16 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:17:00.000Z\",\"message\":{\"content\":\"prompt number 17 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:18:00.000Z\",\"message\":{\"content\":\"prompt number 18 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:19:00.000Z\",\"message\":{\"content\":\"prompt number 19 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:20:00.000Z\",\"message\":{\"content\":\"prompt number 20 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:21:00.000Z\",\"message\":{\"content\":\"prompt number 21 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:22:00.000Z\",\"message\":{\"content\":\"prompt number 22 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:23:00.000Z\",\"message\":{\"content\":\"prompt number 23 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:24:00.000Z\",\"message\":{\"content\":\"prompt number 24 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:25:00.000Z\",\"message\":{\"content\":\"prompt number 25 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:26:00.000Z\",\"message\":{\"content\":\"prompt number 26 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:27:00.000Z\",\"message\":{\"content\":\"prompt number 27 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:28:00.000Z\",\"message\":{\"content\":\"prompt number 28 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:29:00.000Z\",\"message\":{\"content\":\"prompt number 29 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:30:00.000Z\",\"message\":{\"content\":\"prompt number 30 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:31:00.000Z\",\"message\":{\"content\":\"prompt number 31 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:32:00.000Z\",\"message\":{\"content\":\"prompt number 32 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:33:00.000Z\",\"message\":{\"content\":\"prompt number 33 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:34:00.000Z\",\"message\":{\"content\":\"prompt number 34 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:35:00.000Z\",\"message\":{\"content\":\"prompt number 35 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:36:00.000Z\",\"message\":{\"content\":\"prompt number 36 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:37:00.000Z\",\"message\":{\"content\":\"prompt number 37 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:38:00.000Z\",\"message\":{\"content\":\"prompt number 38 of a long session\"}}",
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:39:00.000Z\",\"message\":{\"content\":\"prompt number 39 of a long session\"}}"
+        ],
+        {
+          "tailBytes": 114,
+          "enoughTurns": 1
+        }
+      ],
+      "expect": {
+        "turns": [
+          {
+            "at": 1797763140000,
+            "prompt": "prompt number 39 of a long session",
+            "reply": "",
+            "calls": 0
+          }
+        ],
+        "recap": "",
+        "renamed": false
+      }
+    },
+    {
+      "name": "a file of one huge line past the tail",
+      "fn": "claudeSessionFromFile",
+      "args": [
+        [
+          "{\"type\":\"user\",\"timestamp\":\"2026-12-20T10:01:00.000Z\",\"message\":{\"content\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}}"
+        ],
+        {
+          "tailBytes": 100,
+          "enoughTurns": 14
+        }
+      ],
+      "expect": {
+        "turns": [
+          {
+            "at": 1797760860000,
+            "prompt": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "reply": "",
+            "calls": 0
+          }
+        ],
+        "recap": "",
+        "renamed": false
+      }
+    },
+    {
+      "name": "an empty file",
+      "fn": "claudeSessionFromFile",
+      "args": [
+        [],
+        {
+          "tailBytes": 2000000,
+          "enoughTurns": 14
+        }
+      ],
+      "expect": {
+        "turns": [],
+        "recap": "",
+        "renamed": false
+      }
+    }
+  ]
+}

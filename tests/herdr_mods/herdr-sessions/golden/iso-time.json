@@ -1,0 +1,285 @@
+{
+  "module": "iso-time",
+  "cases": [
+    {
+      "name": "a UTC timestamp as Claude Code writes it",
+      "fn": "parseIsoMs",
+      "args": [
+        "2026-12-20T10:01:00.123Z"
+      ],
+      "expect": 1797760860123
+    },
+    {
+      "name": "a zero offset",
+      "fn": "parseIsoMs",
+      "args": [
+        "2026-12-20T10:01:00+00:00"
+      ],
+      "expect": 1797760860000
+    },
+    {
+      "name": "a positive offset",
+      "fn": "parseIsoMs",
+      "args": [
+        "2026-12-20T10:01:00+05:30"
+      ],
+      "expect": 1797741060000
+    },
+    {
+      "name": "a negative offset",
+      "fn": "parseIsoMs",
+      "args": [
+        "2026-12-20T10:01:00-08:00"
+      ],
+      "expect": 1797789660000
+    },
+    {
+      "name": "an offset without a colon",
+      "fn": "parseIsoMs",
+      "args": [
+        "2026-12-20T10:01:00+0530"
+      ],
+      "expect": 1797741060000
+    },
+    {
+      "name": "an offset of hours only",
+      "fn": "parseIsoMs",
+      "args": [
+        "2026-12-20T10:01:00+05"
+      ],
+      "expect": 1797742860000
+    },
+    {
+      "name": "no seconds",
+      "fn": "parseIsoMs",
+      "args": [
+        "2026-12-20T10:01Z"
+      ],
+      "expect": 1797760860000
+    },
+    {
+      "name": "a lower-case separator",
+      "fn": "parseIsoMs",
+      "args": [
+        "2026-12-20t10:01:00Z"
+      ],
+      "expect": 1797760860000
+    },
+    {
+      "name": "a space as the separator",
+      "fn": "parseIsoMs",
+      "args": [
+        "2026-12-20 10:01:00+00:00"
+      ],
+      "expect": 1797760860000
+    },
+    {
+      "name": "a fraction of one digit",
+      "fn": "parseIsoMs",
+      "args": [
+        "2026-12-20T10:01:00.5Z"
+      ],
+      "expect": 1797760860500
+    },
+    {
+      "name": "a fraction past a millisecond is cut, not rounded",
+      "fn": "parseIsoMs",
+      "args": [
+        "2026-12-20T10:01:00.123999Z"
+      ],
+      "expect": 1797760860123
+    },
+    {
+      "name": "a fraction of nine digits",
+      "fn": "parseIsoMs",
+      "args": [
+        "2026-12-20T10:01:00.123456789Z"
+      ],
+      "expect": 1797760860123
+    },
+    {
+      "name": "a comma before the fraction",
+      "fn": "parseIsoMs",
+      "args": [
+        "2026-12-20T10:01:00,5Z"
+      ],
+      "expect": 1797760860500
+    },
+    {
+      "name": "the leap day of a leap year",
+      "fn": "parseIsoMs",
+      "args": [
+        "2024-02-29T23:59:59Z"
+      ],
+      "expect": 1709251199000
+    },
+    {
+      "name": "the day after the leap day",
+      "fn": "parseIsoMs",
+      "args": [
+        "2024-03-01T00:00:00Z"
+      ],
+      "expect": 1709251200000
+    },
+    {
+      "name": "the end of a century year that is no leap year",
+      "fn": "parseIsoMs",
+      "args": [
+        "2100-02-28T23:59:59Z"
+      ],
+      "expect": 4107542399000
+    },
+    {
+      "name": "the leap day of a year divisible by 400",
+      "fn": "parseIsoMs",
+      "args": [
+        "2000-02-29T12:00:00Z"
+      ],
+      "expect": 951825600000
+    },
+    {
+      "name": "the epoch",
+      "fn": "parseIsoMs",
+      "args": [
+        "1970-01-01T00:00:00Z"
+      ],
+      "expect": 0
+    },
+    {
+      "name": "a time before the epoch",
+      "fn": "parseIsoMs",
+      "args": [
+        "1969-12-31T23:59:59Z"
+      ],
+      "expect": -1000
+    },
+    {
+      "name": "an offset that moves the date back",
+      "fn": "parseIsoMs",
+      "args": [
+        "2026-01-01T00:30:00+02:00"
+      ],
+      "expect": 1767220200000
+    },
+    {
+      "name": "the largest offset below a day",
+      "fn": "parseIsoMs",
+      "args": [
+        "2026-12-20T10:01:00+23:59"
+      ],
+      "expect": 1797674520000
+    },
+    {
+      "name": "an offset with seconds",
+      "fn": "parseIsoMs",
+      "args": [
+        "2026-12-20T10:01:00+05:30:15"
+      ],
+      "expect": 1797741045000
+    },
+    {
+      "name": "the last second of the year",
+      "fn": "parseIsoMs",
+      "args": [
+        "2026-12-31T23:59:59Z"
+      ],
+      "expect": 1798761599000
+    },
+    {
+      "name": "a far year",
+      "fn": "parseIsoMs",
+      "args": [
+        "9999-12-31T23:59:59Z"
+      ],
+      "expect": 253402300799000
+    },
+    {
+      "name": "empty text",
+      "fn": "parseIsoMs",
+      "args": [
+        ""
+      ],
+      "expect": null
+    },
+    {
+      "name": "not a time",
+      "fn": "parseIsoMs",
+      "args": [
+        "yesterday"
+      ],
+      "expect": null
+    },
+    {
+      "name": "month 13",
+      "fn": "parseIsoMs",
+      "args": [
+        "2026-13-01T00:00:00Z"
+      ],
+      "expect": null
+    },
+    {
+      "name": "day 29 of February in a common year",
+      "fn": "parseIsoMs",
+      "args": [
+        "2026-02-29T10:01:00Z"
+      ],
+      "expect": null
+    },
+    {
+      "name": "day 31 of a 30-day month",
+      "fn": "parseIsoMs",
+      "args": [
+        "2026-04-31T10:01:00Z"
+      ],
+      "expect": null
+    },
+    {
+      "name": "second 60",
+      "fn": "parseIsoMs",
+      "args": [
+        "2026-12-20T10:01:60Z"
+      ],
+      "expect": null
+    },
+    {
+      "name": "hour 25",
+      "fn": "parseIsoMs",
+      "args": [
+        "2026-12-20T25:01:00Z"
+      ],
+      "expect": null
+    },
+    {
+      "name": "minute 60",
+      "fn": "parseIsoMs",
+      "args": [
+        "2026-12-20T10:60:00Z"
+      ],
+      "expect": null
+    },
+    {
+      "name": "an offset of a whole day",
+      "fn": "parseIsoMs",
+      "args": [
+        "2026-12-20T10:01:00+24:00"
+      ],
+      "expect": null
+    },
+    {
+      "name": "a fraction with no digits",
+      "fn": "parseIsoMs",
+      "args": [
+        "2026-12-20T10:01:00.Z"
+      ],
+      "expect": null
+    },
+    {
+      "name": "the literal None a missing field is printed as",
+      "fn": "parseIsoMs",
+      "args": [
+        "None"
+      ],
+      "expect": null
+    }
+  ]
+}

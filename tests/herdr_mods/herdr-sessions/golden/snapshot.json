@@ -1,0 +1,5289 @@
+{
+  "module": "snapshot",
+  "cases": [
+    {
+      "name": "a single block",
+      "fn": "paneEntries",
+      "args": [
+        {
+          "type": "block",
+          "id": "p1",
+          "content": {
+            "terminal": "t1"
+          }
+        }
+      ],
+      "expect": [
+        {
+          "id": "p1",
+          "direction": "right",
+          "content": {
+            "terminal": "t1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a row of one",
+      "fn": "paneEntries",
+      "args": [
+        {
+          "type": "row",
+          "children": [
+            {
+              "type": "block",
+              "id": "p1",
+              "content": {
+                "terminal": "t1"
+              }
+            }
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "id": "p1",
+          "direction": "right",
+          "content": {
+            "terminal": "t1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a row then a column",
+      "fn": "paneEntries",
+      "args": [
+        {
+          "type": "row",
+          "children": [
+            {
+              "type": "block",
+              "id": "p2",
+              "content": {
+                "terminal": "t2"
+              }
+            },
+            {
+              "type": "column",
+              "children": [
+                {
+                  "type": "block",
+                  "id": "p3",
+                  "content": {
+                    "terminal": "t3"
+                  }
+                },
+                {
+                  "type": "block",
+                  "id": "p4",
+                  "content": {
+                    "mod": "x"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "id": "p2",
+          "direction": "right",
+          "content": {
+            "terminal": "t2"
+          }
+        },
+        {
+          "id": "p3",
+          "direction": "right",
+          "content": {
+            "terminal": "t3"
+          }
+        },
+        {
+          "id": "p4",
+          "direction": "down",
+          "content": {
+            "mod": "x"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a column of rows",
+      "fn": "paneEntries",
+      "args": [
+        {
+          "type": "column",
+          "children": [
+            {
+              "type": "row",
+              "children": [
+                {
+                  "type": "block",
+                  "id": "a",
+                  "content": {
+                    "terminal": "t1"
+                  }
+                },
+                {
+                  "type": "block",
+                  "id": "b",
+                  "content": {
+                    "terminal": "t2"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "block",
+              "id": "c",
+              "content": {
+                "terminal": "t3"
+              }
+            }
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "id": "a",
+          "direction": "right",
+          "content": {
+            "terminal": "t1"
+          }
+        },
+        {
+          "id": "b",
+          "direction": "right",
+          "content": {
+            "terminal": "t2"
+          }
+        },
+        {
+          "id": "c",
+          "direction": "down",
+          "content": {
+            "terminal": "t3"
+          }
+        }
+      ]
+    },
+    {
+      "name": "an empty node",
+      "fn": "paneEntries",
+      "args": [
+        {}
+      ],
+      "expect": []
+    },
+    {
+      "name": "a block with no content",
+      "fn": "paneEntries",
+      "args": [
+        {
+          "type": "block",
+          "id": "p9"
+        }
+      ],
+      "expect": [
+        {
+          "id": "p9",
+          "direction": "right",
+          "content": {}
+        }
+      ]
+    },
+    {
+      "name": "a row with no children",
+      "fn": "paneEntries",
+      "args": [
+        {
+          "type": "row"
+        }
+      ],
+      "expect": []
+    },
+    {
+      "name": "nested columns",
+      "fn": "paneEntries",
+      "args": [
+        {
+          "type": "column",
+          "children": [
+            {
+              "type": "column",
+              "children": [
+                {
+                  "type": "block",
+                  "id": "a",
+                  "content": {
+                    "terminal": "t1"
+                  }
+                },
+                {
+                  "type": "block",
+                  "id": "b",
+                  "content": {
+                    "terminal": "t2"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "block",
+              "id": "c",
+              "content": {
+                "terminal": "t3"
+              }
+            }
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "id": "a",
+          "direction": "right",
+          "content": {
+            "terminal": "t1"
+          }
+        },
+        {
+          "id": "b",
+          "direction": "down",
+          "content": {
+            "terminal": "t2"
+          }
+        },
+        {
+          "id": "c",
+          "direction": "down",
+          "content": {
+            "terminal": "t3"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a claude session found through the process tree",
+      "fn": "buildSnapshot",
+      "args": [
+        {
+          "version": 7,
+          "value": {
+            "spaces": [
+              {
+                "id": "sp1",
+                "name": "",
+                "folder": "/work/payments-api",
+                "tabs": [
+                  {
+                    "id": "tb1",
+                    "name": "plain",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p1",
+                          "content": {
+                            "terminal": "t1"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "tb2",
+                    "name": "agent",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p2",
+                          "content": {
+                            "terminal": "t2"
+                          }
+                        },
+                        {
+                          "type": "column",
+                          "children": [
+                            {
+                              "type": "block",
+                              "id": "p3",
+                              "content": {
+                                "terminal": "t3"
+                              }
+                            },
+                            {
+                              "type": "block",
+                              "id": "p4",
+                              "content": {
+                                "mod": "files"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "sp2",
+                "name": "site",
+                "folder": "C:/work/site",
+                "tabs": [
+                  {
+                    "id": "tb3",
+                    "name": "",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p5",
+                          "content": {
+                            "terminal": "t5"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        [
+          {
+            "address": "t1",
+            "state": "live",
+            "pid": 10,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "title": "payments-api"
+          },
+          {
+            "address": "t2",
+            "state": "live",
+            "pid": 20,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "title": "✳ Add retry to uploader",
+            "foreground": {
+              "cwd": "/work/payments-api/src"
+            }
+          },
+          {
+            "address": "t3",
+            "state": "finished",
+            "pid": 30,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api"
+          },
+          {
+            "address": "t5",
+            "state": "live",
+            "pid": 50,
+            "argv": null,
+            "cwd": "C:/work/site",
+            "title": null
+          }
+        ],
+        [
+          {
+            "pid": 22,
+            "sessionId": "s-new",
+            "cwd": "/work/payments-api",
+            "name": "retry",
+            "updatedAt": 2
+          }
+        ],
+        [
+          [
+            22,
+            21
+          ],
+          [
+            21,
+            20
+          ],
+          [
+            20,
+            1
+          ],
+          [
+            10,
+            1
+          ],
+          [
+            50,
+            1
+          ]
+        ],
+        "2026-12-21T04:05:06+02:00"
+      ],
+      "expect": {
+        "taken": "2026-12-21T04:05:06+02:00",
+        "doc_version": 7,
+        "spaces": [
+          {
+            "id": "sp1",
+            "name": "",
+            "folder": "/work/payments-api",
+            "tabs": [
+              {
+                "id": "tb1",
+                "name": "plain",
+                "panes": [
+                  {
+                    "direction": "right",
+                    "terminal": "t1",
+                    "live": true,
+                    "argv": [
+                      "pwsh.exe",
+                      "-NoExit",
+                      "-Command",
+                      "hook"
+                    ],
+                    "cwd": "/work/payments-api",
+                    "title": "payments-api"
+                  }
+                ]
+              },
+              {
+                "id": "tb2",
+                "name": "agent",
+                "panes": [
+                  {
+                    "direction": "right",
+                    "terminal": "t2",
+                    "live": true,
+                    "argv": [
+                      "pwsh.exe",
+                      "-NoExit",
+                      "-Command",
+                      "hook"
+                    ],
+                    "cwd": "/work/payments-api/src",
+                    "title": "✳ Add retry to uploader",
+                    "claude": {
+                      "session": "s-new",
+                      "cwd": "/work/payments-api",
+                      "name": "retry"
+                    }
+                  },
+                  {
+                    "direction": "right",
+                    "terminal": "t3",
+                    "live": false
+                  },
+                  {
+                    "direction": "down",
+                    "mod": {
+                      "mod": "files"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "sp2",
+            "name": "site",
+            "folder": "C:/work/site",
+            "tabs": [
+              {
+                "id": "tb3",
+                "name": "",
+                "panes": [
+                  {
+                    "direction": "right",
+                    "terminal": "t5",
+                    "live": true,
+                    "argv": null,
+                    "cwd": "C:/work/site",
+                    "title": null
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "the most recently updated session under one terminal",
+      "fn": "buildSnapshot",
+      "args": [
+        {
+          "version": 7,
+          "value": {
+            "spaces": [
+              {
+                "id": "sp1",
+                "name": "",
+                "folder": "/work/payments-api",
+                "tabs": [
+                  {
+                    "id": "tb1",
+                    "name": "plain",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p1",
+                          "content": {
+                            "terminal": "t1"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "tb2",
+                    "name": "agent",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p2",
+                          "content": {
+                            "terminal": "t2"
+                          }
+                        },
+                        {
+                          "type": "column",
+                          "children": [
+                            {
+                              "type": "block",
+                              "id": "p3",
+                              "content": {
+                                "terminal": "t3"
+                              }
+                            },
+                            {
+                              "type": "block",
+                              "id": "p4",
+                              "content": {
+                                "mod": "files"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "sp2",
+                "name": "site",
+                "folder": "C:/work/site",
+                "tabs": [
+                  {
+                    "id": "tb3",
+                    "name": "",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p5",
+                          "content": {
+                            "terminal": "t5"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        [
+          {
+            "address": "t1",
+            "state": "live",
+            "pid": 10,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "title": "payments-api"
+          },
+          {
+            "address": "t2",
+            "state": "live",
+            "pid": 20,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "title": "✳ Add retry to uploader",
+            "foreground": {
+              "cwd": "/work/payments-api/src"
+            }
+          },
+          {
+            "address": "t3",
+            "state": "finished",
+            "pid": 30,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api"
+          },
+          {
+            "address": "t5",
+            "state": "live",
+            "pid": 50,
+            "argv": null,
+            "cwd": "C:/work/site",
+            "title": null
+          }
+        ],
+        [
+          {
+            "pid": 22,
+            "sessionId": "s-new",
+            "cwd": "/work/payments-api",
+            "name": "retry",
+            "updatedAt": 2
+          },
+          {
+            "pid": 23,
+            "sessionId": "s-old",
+            "cwd": "/work/payments-api",
+            "name": "retry",
+            "updatedAt": 1
+          }
+        ],
+        [
+          [
+            22,
+            21
+          ],
+          [
+            21,
+            20
+          ],
+          [
+            20,
+            1
+          ],
+          [
+            10,
+            1
+          ],
+          [
+            50,
+            1
+          ],
+          [
+            23,
+            20
+          ]
+        ],
+        "2026-12-21T04:05:06+02:00"
+      ],
+      "expect": {
+        "taken": "2026-12-21T04:05:06+02:00",
+        "doc_version": 7,
+        "spaces": [
+          {
+            "id": "sp1",
+            "name": "",
+            "folder": "/work/payments-api",
+            "tabs": [
+              {
+                "id": "tb1",
+                "name": "plain",
+                "panes": [
+                  {
+                    "direction": "right",
+                    "terminal": "t1",
+                    "live": true,
+                    "argv": [
+                      "pwsh.exe",
+                      "-NoExit",
+                      "-Command",
+                      "hook"
+                    ],
+                    "cwd": "/work/payments-api",
+                    "title": "payments-api"
+                  }
+                ]
+              },
+              {
+                "id": "tb2",
+                "name": "agent",
+                "panes": [
+                  {
+                    "direction": "right",
+                    "terminal": "t2",
+                    "live": true,
+                    "argv": [
+                      "pwsh.exe",
+                      "-NoExit",
+                      "-Command",
+                      "hook"
+                    ],
+                    "cwd": "/work/payments-api/src",
+                    "title": "✳ Add retry to uploader",
+                    "claude": {
+                      "session": "s-new",
+                      "cwd": "/work/payments-api",
+                      "name": "retry"
+                    }
+                  },
+                  {
+                    "direction": "right",
+                    "terminal": "t3",
+                    "live": false
+                  },
+                  {
+                    "direction": "down",
+                    "mod": {
+                      "mod": "files"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "sp2",
+            "name": "site",
+            "folder": "C:/work/site",
+            "tabs": [
+              {
+                "id": "tb3",
+                "name": "",
+                "panes": [
+                  {
+                    "direction": "right",
+                    "terminal": "t5",
+                    "live": true,
+                    "argv": null,
+                    "cwd": "C:/work/site",
+                    "title": null
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a tie keeps the first session",
+      "fn": "buildSnapshot",
+      "args": [
+        {
+          "version": 7,
+          "value": {
+            "spaces": [
+              {
+                "id": "sp1",
+                "name": "",
+                "folder": "/work/payments-api",
+                "tabs": [
+                  {
+                    "id": "tb1",
+                    "name": "plain",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p1",
+                          "content": {
+                            "terminal": "t1"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "tb2",
+                    "name": "agent",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p2",
+                          "content": {
+                            "terminal": "t2"
+                          }
+                        },
+                        {
+                          "type": "column",
+                          "children": [
+                            {
+                              "type": "block",
+                              "id": "p3",
+                              "content": {
+                                "terminal": "t3"
+                              }
+                            },
+                            {
+                              "type": "block",
+                              "id": "p4",
+                              "content": {
+                                "mod": "files"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "sp2",
+                "name": "site",
+                "folder": "C:/work/site",
+                "tabs": [
+                  {
+                    "id": "tb3",
+                    "name": "",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p5",
+                          "content": {
+                            "terminal": "t5"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        [
+          {
+            "address": "t1",
+            "state": "live",
+            "pid": 10,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "title": "payments-api"
+          },
+          {
+            "address": "t2",
+            "state": "live",
+            "pid": 20,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "title": "✳ Add retry to uploader",
+            "foreground": {
+              "cwd": "/work/payments-api/src"
+            }
+          },
+          {
+            "address": "t3",
+            "state": "finished",
+            "pid": 30,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api"
+          },
+          {
+            "address": "t5",
+            "state": "live",
+            "pid": 50,
+            "argv": null,
+            "cwd": "C:/work/site",
+            "title": null
+          }
+        ],
+        [
+          {
+            "pid": 23,
+            "sessionId": "s-a",
+            "cwd": "/work/payments-api",
+            "name": "retry",
+            "updatedAt": 4
+          },
+          {
+            "pid": 24,
+            "sessionId": "s-b",
+            "cwd": "/work/payments-api",
+            "name": "retry",
+            "updatedAt": 4
+          }
+        ],
+        [
+          [
+            23,
+            20
+          ],
+          [
+            24,
+            20
+          ],
+          [
+            20,
+            1
+          ]
+        ],
+        "2026-12-21T04:05:06+02:00"
+      ],
+      "expect": {
+        "taken": "2026-12-21T04:05:06+02:00",
+        "doc_version": 7,
+        "spaces": [
+          {
+            "id": "sp1",
+            "name": "",
+            "folder": "/work/payments-api",
+            "tabs": [
+              {
+                "id": "tb1",
+                "name": "plain",
+                "panes": [
+                  {
+                    "direction": "right",
+                    "terminal": "t1",
+                    "live": true,
+                    "argv": [
+                      "pwsh.exe",
+                      "-NoExit",
+                      "-Command",
+                      "hook"
+                    ],
+                    "cwd": "/work/payments-api",
+                    "title": "payments-api"
+                  }
+                ]
+              },
+              {
+                "id": "tb2",
+                "name": "agent",
+                "panes": [
+                  {
+                    "direction": "right",
+                    "terminal": "t2",
+                    "live": true,
+                    "argv": [
+                      "pwsh.exe",
+                      "-NoExit",
+                      "-Command",
+                      "hook"
+                    ],
+                    "cwd": "/work/payments-api/src",
+                    "title": "✳ Add retry to uploader",
+                    "claude": {
+                      "session": "s-a",
+                      "cwd": "/work/payments-api",
+                      "name": "retry"
+                    }
+                  },
+                  {
+                    "direction": "right",
+                    "terminal": "t3",
+                    "live": false
+                  },
+                  {
+                    "direction": "down",
+                    "mod": {
+                      "mod": "files"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "sp2",
+            "name": "site",
+            "folder": "C:/work/site",
+            "tabs": [
+              {
+                "id": "tb3",
+                "name": "",
+                "panes": [
+                  {
+                    "direction": "right",
+                    "terminal": "t5",
+                    "live": true,
+                    "argv": null,
+                    "cwd": "C:/work/site",
+                    "title": null
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a session with no update time",
+      "fn": "buildSnapshot",
+      "args": [
+        {
+          "version": 7,
+          "value": {
+            "spaces": [
+              {
+                "id": "sp1",
+                "name": "",
+                "folder": "/work/payments-api",
+                "tabs": [
+                  {
+                    "id": "tb1",
+                    "name": "plain",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p1",
+                          "content": {
+                            "terminal": "t1"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "tb2",
+                    "name": "agent",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p2",
+                          "content": {
+                            "terminal": "t2"
+                          }
+                        },
+                        {
+                          "type": "column",
+                          "children": [
+                            {
+                              "type": "block",
+                              "id": "p3",
+                              "content": {
+                                "terminal": "t3"
+                              }
+                            },
+                            {
+                              "type": "block",
+                              "id": "p4",
+                              "content": {
+                                "mod": "files"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "sp2",
+                "name": "site",
+                "folder": "C:/work/site",
+                "tabs": [
+                  {
+                    "id": "tb3",
+                    "name": "",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p5",
+                          "content": {
+                            "terminal": "t5"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        [
+          {
+            "address": "t1",
+            "state": "live",
+            "pid": 10,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "title": "payments-api"
+          },
+          {
+            "address": "t2",
+            "state": "live",
+            "pid": 20,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "title": "✳ Add retry to uploader",
+            "foreground": {
+              "cwd": "/work/payments-api/src"
+            }
+          },
+          {
+            "address": "t3",
+            "state": "finished",
+            "pid": 30,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api"
+          },
+          {
+            "address": "t5",
+            "state": "live",
+            "pid": 50,
+            "argv": null,
+            "cwd": "C:/work/site",
+            "title": null
+          }
+        ],
+        [
+          {
+            "pid": 22,
+            "sessionId": "s-x",
+            "cwd": "/work/payments-api",
+            "name": "retry",
+            "updatedAt": null
+          }
+        ],
+        [
+          [
+            22,
+            20
+          ]
+        ],
+        "2026-12-21T04:05:06+02:00"
+      ],
+      "expect": {
+        "taken": "2026-12-21T04:05:06+02:00",
+        "doc_version": 7,
+        "spaces": [
+          {
+            "id": "sp1",
+            "name": "",
+            "folder": "/work/payments-api",
+            "tabs": [
+              {
+                "id": "tb1",
+                "name": "plain",
+                "panes": [
+                  {
+                    "direction": "right",
+                    "terminal": "t1",
+                    "live": true,
+                    "argv": [
+                      "pwsh.exe",
+                      "-NoExit",
+                      "-Command",
+                      "hook"
+                    ],
+                    "cwd": "/work/payments-api",
+                    "title": "payments-api"
+                  }
+                ]
+              },
+              {
+                "id": "tb2",
+                "name": "agent",
+                "panes": [
+                  {
+                    "direction": "right",
+                    "terminal": "t2",
+                    "live": true,
+                    "argv": [
+                      "pwsh.exe",
+                      "-NoExit",
+                      "-Command",
+                      "hook"
+                    ],
+                    "cwd": "/work/payments-api/src",
+                    "title": "✳ Add retry to uploader",
+                    "claude": {
+                      "session": "s-x",
+                      "cwd": "/work/payments-api",
+                      "name": "retry"
+                    }
+                  },
+                  {
+                    "direction": "right",
+                    "terminal": "t3",
+                    "live": false
+                  },
+                  {
+                    "direction": "down",
+                    "mod": {
+                      "mod": "files"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "sp2",
+            "name": "site",
+            "folder": "C:/work/site",
+            "tabs": [
+              {
+                "id": "tb3",
+                "name": "",
+                "panes": [
+                  {
+                    "direction": "right",
+                    "terminal": "t5",
+                    "live": true,
+                    "argv": null,
+                    "cwd": "C:/work/site",
+                    "title": null
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "an update time of zero ties with none",
+      "fn": "buildSnapshot",
+      "args": [
+        {
+          "version": 7,
+          "value": {
+            "spaces": [
+              {
+                "id": "sp1",
+                "name": "",
+                "folder": "/work/payments-api",
+                "tabs": [
+                  {
+                    "id": "tb1",
+                    "name": "plain",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p1",
+                          "content": {
+                            "terminal": "t1"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "tb2",
+                    "name": "agent",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p2",
+                          "content": {
+                            "terminal": "t2"
+                          }
+                        },
+                        {
+                          "type": "column",
+                          "children": [
+                            {
+                              "type": "block",
+                              "id": "p3",
+                              "content": {
+                                "terminal": "t3"
+                              }
+                            },
+                            {
+                              "type": "block",
+                              "id": "p4",
+                              "content": {
+                                "mod": "files"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "sp2",
+                "name": "site",
+                "folder": "C:/work/site",
+                "tabs": [
+                  {
+                    "id": "tb3",
+                    "name": "",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p5",
+                          "content": {
+                            "terminal": "t5"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        [
+          {
+            "address": "t1",
+            "state": "live",
+            "pid": 10,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "title": "payments-api"
+          },
+          {
+            "address": "t2",
+            "state": "live",
+            "pid": 20,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "title": "✳ Add retry to uploader",
+            "foreground": {
+              "cwd": "/work/payments-api/src"
+            }
+          },
+          {
+            "address": "t3",
+            "state": "finished",
+            "pid": 30,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api"
+          },
+          {
+            "address": "t5",
+            "state": "live",
+            "pid": 50,
+            "argv": null,
+            "cwd": "C:/work/site",
+            "title": null
+          }
+        ],
+        [
+          {
+            "pid": 22,
+            "sessionId": "s-x",
+            "cwd": "/work/payments-api",
+            "name": "retry",
+            "updatedAt": 0
+          },
+          {
+            "pid": 23,
+            "sessionId": "s-y",
+            "cwd": "/work/payments-api",
+            "name": "retry",
+            "updatedAt": 5
+          }
+        ],
+        [
+          [
+            22,
+            20
+          ],
+          [
+            23,
+            20
+          ]
+        ],
+        "2026-12-21T04:05:06+02:00"
+      ],
+      "expect": {
+        "taken": "2026-12-21T04:05:06+02:00",
+        "doc_version": 7,
+        "spaces": [
+          {
+            "id": "sp1",
+            "name": "",
+            "folder": "/work/payments-api",
+            "tabs": [
+              {
+                "id": "tb1",
+                "name": "plain",
+                "panes": [
+                  {
+                    "direction": "right",
+                    "terminal": "t1",
+                    "live": true,
+                    "argv": [
+                      "pwsh.exe",
+                      "-NoExit",
+                      "-Command",
+                      "hook"
+                    ],
+                    "cwd": "/work/payments-api",
+                    "title": "payments-api"
+                  }
+                ]
+              },
+              {
+                "id": "tb2",
+                "name": "agent",
+                "panes": [
+                  {
+                    "direction": "right",
+                    "terminal": "t2",
+                    "live": true,
+                    "argv": [
+                      "pwsh.exe",
+                      "-NoExit",
+                      "-Command",
+                      "hook"
+                    ],
+                    "cwd": "/work/payments-api/src",
+                    "title": "✳ Add retry to uploader",
+                    "claude": {
+                      "session": "s-y",
+                      "cwd": "/work/payments-api",
+                      "name": "retry"
+                    }
+                  },
+                  {
+                    "direction": "right",
+                    "terminal": "t3",
+                    "live": false
+                  },
+                  {
+                    "direction": "down",
+                    "mod": {
+                      "mod": "files"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "sp2",
+            "name": "site",
+            "folder": "C:/work/site",
+            "tabs": [
+              {
+                "id": "tb3",
+                "name": "",
+                "panes": [
+                  {
+                    "direction": "right",
+                    "terminal": "t5",
+                    "live": true,
+                    "argv": null,
+                    "cwd": "C:/work/site",
+                    "title": null
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "no process table",
+      "fn": "buildSnapshot",
+      "args": [
+        {
+          "version": 7,
+          "value": {
+            "spaces": [
+              {
+                "id": "sp1",
+                "name": "",
+                "folder": "/work/payments-api",
+                "tabs": [
+                  {
+                    "id": "tb1",
+                    "name": "plain",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p1",
+                          "content": {
+                            "terminal": "t1"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "tb2",
+                    "name": "agent",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p2",
+                          "content": {
+                            "terminal": "t2"
+                          }
+                        },
+                        {
+                          "type": "column",
+                          "children": [
+                            {
+                              "type": "block",
+                              "id": "p3",
+                              "content": {
+                                "terminal": "t3"
+                              }
+                            },
+                            {
+                              "type": "block",
+                              "id": "p4",
+                              "content": {
+                                "mod": "files"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "sp2",
+                "name": "site",
+                "folder": "C:/work/site",
+                "tabs": [
+                  {
+                    "id": "tb3",
+                    "name": "",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p5",
+                          "content": {
+                            "terminal": "t5"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        [
+          {
+            "address": "t1",
+            "state": "live",
+            "pid": 10,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "title": "payments-api"
+          },
+          {
+            "address": "t2",
+            "state": "live",
+            "pid": 20,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "title": "✳ Add retry to uploader",
+            "foreground": {
+              "cwd": "/work/payments-api/src"
+            }
+          },
+          {
+            "address": "t3",
+            "state": "finished",
+            "pid": 30,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api"
+          },
+          {
+            "address": "t5",
+            "state": "live",
+            "pid": 50,
+            "argv": null,
+            "cwd": "C:/work/site",
+            "title": null
+          }
+        ],
+        [
+          {
+            "pid": 22,
+            "sessionId": "s-new",
+            "cwd": "/work/payments-api",
+            "name": "retry",
+            "updatedAt": 2
+          }
+        ],
+        [],
+        "2026-12-21T04:05:06+02:00"
+      ],
+      "expect": {
+        "taken": "2026-12-21T04:05:06+02:00",
+        "doc_version": 7,
+        "spaces": [
+          {
+            "id": "sp1",
+            "name": "",
+            "folder": "/work/payments-api",
+            "tabs": [
+              {
+                "id": "tb1",
+                "name": "plain",
+                "panes": [
+                  {
+                    "direction": "right",
+                    "terminal": "t1",
+                    "live": true,
+                    "argv": [
+                      "pwsh.exe",
+                      "-NoExit",
+                      "-Command",
+                      "hook"
+                    ],
+                    "cwd": "/work/payments-api",
+                    "title": "payments-api"
+                  }
+                ]
+              },
+              {
+                "id": "tb2",
+                "name": "agent",
+                "panes": [
+                  {
+                    "direction": "right",
+                    "terminal": "t2",
+                    "live": true,
+                    "argv": [
+                      "pwsh.exe",
+                      "-NoExit",
+                      "-Command",
+                      "hook"
+                    ],
+                    "cwd": "/work/payments-api/src",
+                    "title": "✳ Add retry to uploader"
+                  },
+                  {
+                    "direction": "right",
+                    "terminal": "t3",
+                    "live": false
+                  },
+                  {
+                    "direction": "down",
+                    "mod": {
+                      "mod": "files"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "sp2",
+            "name": "site",
+            "folder": "C:/work/site",
+            "tabs": [
+              {
+                "id": "tb3",
+                "name": "",
+                "panes": [
+                  {
+                    "direction": "right",
+                    "terminal": "t5",
+                    "live": true,
+                    "argv": null,
+                    "cwd": "C:/work/site",
+                    "title": null
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "no claude sessions",
+      "fn": "buildSnapshot",
+      "args": [
+        {
+          "version": 7,
+          "value": {
+            "spaces": [
+              {
+                "id": "sp1",
+                "name": "",
+                "folder": "/work/payments-api",
+                "tabs": [
+                  {
+                    "id": "tb1",
+                    "name": "plain",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p1",
+                          "content": {
+                            "terminal": "t1"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "tb2",
+                    "name": "agent",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p2",
+                          "content": {
+                            "terminal": "t2"
+                          }
+                        },
+                        {
+                          "type": "column",
+                          "children": [
+                            {
+                              "type": "block",
+                              "id": "p3",
+                              "content": {
+                                "terminal": "t3"
+                              }
+                            },
+                            {
+                              "type": "block",
+                              "id": "p4",
+                              "content": {
+                                "mod": "files"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "sp2",
+                "name": "site",
+                "folder": "C:/work/site",
+                "tabs": [
+                  {
+                    "id": "tb3",
+                    "name": "",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p5",
+                          "content": {
+                            "terminal": "t5"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        [
+          {
+            "address": "t1",
+            "state": "live",
+            "pid": 10,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "title": "payments-api"
+          },
+          {
+            "address": "t2",
+            "state": "live",
+            "pid": 20,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "title": "✳ Add retry to uploader",
+            "foreground": {
+              "cwd": "/work/payments-api/src"
+            }
+          },
+          {
+            "address": "t3",
+            "state": "finished",
+            "pid": 30,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api"
+          },
+          {
+            "address": "t5",
+            "state": "live",
+            "pid": 50,
+            "argv": null,
+            "cwd": "C:/work/site",
+            "title": null
+          }
+        ],
+        [],
+        [
+          [
+            22,
+            21
+          ],
+          [
+            21,
+            20
+          ],
+          [
+            20,
+            1
+          ],
+          [
+            10,
+            1
+          ],
+          [
+            50,
+            1
+          ]
+        ],
+        "2026-12-21T04:05:06+02:00"
+      ],
+      "expect": {
+        "taken": "2026-12-21T04:05:06+02:00",
+        "doc_version": 7,
+        "spaces": [
+          {
+            "id": "sp1",
+            "name": "",
+            "folder": "/work/payments-api",
+            "tabs": [
+              {
+                "id": "tb1",
+                "name": "plain",
+                "panes": [
+                  {
+                    "direction": "right",
+                    "terminal": "t1",
+                    "live": true,
+                    "argv": [
+                      "pwsh.exe",
+                      "-NoExit",
+                      "-Command",
+                      "hook"
+                    ],
+                    "cwd": "/work/payments-api",
+                    "title": "payments-api"
+                  }
+                ]
+              },
+              {
+                "id": "tb2",
+                "name": "agent",
+                "panes": [
+                  {
+                    "direction": "right",
+                    "terminal": "t2",
+                    "live": true,
+                    "argv": [
+                      "pwsh.exe",
+                      "-NoExit",
+                      "-Command",
+                      "hook"
+                    ],
+                    "cwd": "/work/payments-api/src",
+                    "title": "✳ Add retry to uploader"
+                  },
+                  {
+                    "direction": "right",
+                    "terminal": "t3",
+                    "live": false
+                  },
+                  {
+                    "direction": "down",
+                    "mod": {
+                      "mod": "files"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "sp2",
+            "name": "site",
+            "folder": "C:/work/site",
+            "tabs": [
+              {
+                "id": "tb3",
+                "name": "",
+                "panes": [
+                  {
+                    "direction": "right",
+                    "terminal": "t5",
+                    "live": true,
+                    "argv": null,
+                    "cwd": "C:/work/site",
+                    "title": null
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "no terminals, so every pane is not live",
+      "fn": "buildSnapshot",
+      "args": [
+        {
+          "version": 7,
+          "value": {
+            "spaces": [
+              {
+                "id": "sp1",
+                "name": "",
+                "folder": "/work/payments-api",
+                "tabs": [
+                  {
+                    "id": "tb1",
+                    "name": "plain",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p1",
+                          "content": {
+                            "terminal": "t1"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "tb2",
+                    "name": "agent",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p2",
+                          "content": {
+                            "terminal": "t2"
+                          }
+                        },
+                        {
+                          "type": "column",
+                          "children": [
+                            {
+                              "type": "block",
+                              "id": "p3",
+                              "content": {
+                                "terminal": "t3"
+                              }
+                            },
+                            {
+                              "type": "block",
+                              "id": "p4",
+                              "content": {
+                                "mod": "files"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "sp2",
+                "name": "site",
+                "folder": "C:/work/site",
+                "tabs": [
+                  {
+                    "id": "tb3",
+                    "name": "",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p5",
+                          "content": {
+                            "terminal": "t5"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        [],
+        [
+          {
+            "pid": 22,
+            "sessionId": "s-new",
+            "cwd": "/work/payments-api",
+            "name": "retry",
+            "updatedAt": 2
+          }
+        ],
+        [
+          [
+            22,
+            21
+          ],
+          [
+            21,
+            20
+          ],
+          [
+            20,
+            1
+          ],
+          [
+            10,
+            1
+          ],
+          [
+            50,
+            1
+          ]
+        ],
+        "2026-12-21T04:05:06+02:00"
+      ],
+      "expect": {
+        "taken": "2026-12-21T04:05:06+02:00",
+        "doc_version": 7,
+        "spaces": [
+          {
+            "id": "sp1",
+            "name": "",
+            "folder": "/work/payments-api",
+            "tabs": [
+              {
+                "id": "tb1",
+                "name": "plain",
+                "panes": [
+                  {
+                    "direction": "right",
+                    "terminal": "t1",
+                    "live": false
+                  }
+                ]
+              },
+              {
+                "id": "tb2",
+                "name": "agent",
+                "panes": [
+                  {
+                    "direction": "right",
+                    "terminal": "t2",
+                    "live": false
+                  },
+                  {
+                    "direction": "right",
+                    "terminal": "t3",
+                    "live": false
+                  },
+                  {
+                    "direction": "down",
+                    "mod": {
+                      "mod": "files"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "sp2",
+            "name": "site",
+            "folder": "C:/work/site",
+            "tabs": [
+              {
+                "id": "tb3",
+                "name": "",
+                "panes": [
+                  {
+                    "direction": "right",
+                    "terminal": "t5",
+                    "live": false
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "an empty layout",
+      "fn": "buildSnapshot",
+      "args": [
+        {
+          "version": 7,
+          "value": {
+            "spaces": []
+          }
+        },
+        [
+          {
+            "address": "t1",
+            "state": "live",
+            "pid": 10,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "title": "payments-api"
+          },
+          {
+            "address": "t2",
+            "state": "live",
+            "pid": 20,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "title": "✳ Add retry to uploader",
+            "foreground": {
+              "cwd": "/work/payments-api/src"
+            }
+          },
+          {
+            "address": "t3",
+            "state": "finished",
+            "pid": 30,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api"
+          },
+          {
+            "address": "t5",
+            "state": "live",
+            "pid": 50,
+            "argv": null,
+            "cwd": "C:/work/site",
+            "title": null
+          }
+        ],
+        [
+          {
+            "pid": 22,
+            "sessionId": "s-new",
+            "cwd": "/work/payments-api",
+            "name": "retry",
+            "updatedAt": 2
+          }
+        ],
+        [
+          [
+            22,
+            21
+          ],
+          [
+            21,
+            20
+          ],
+          [
+            20,
+            1
+          ],
+          [
+            10,
+            1
+          ],
+          [
+            50,
+            1
+          ]
+        ],
+        "2026-12-21T04:05:06+02:00"
+      ],
+      "expect": {
+        "taken": "2026-12-21T04:05:06+02:00",
+        "doc_version": 7,
+        "spaces": []
+      }
+    },
+    {
+      "name": "a layout with no value",
+      "fn": "buildSnapshot",
+      "args": [
+        {
+          "version": 1
+        },
+        [
+          {
+            "address": "t1",
+            "state": "live",
+            "pid": 10,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "title": "payments-api"
+          },
+          {
+            "address": "t2",
+            "state": "live",
+            "pid": 20,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "title": "✳ Add retry to uploader",
+            "foreground": {
+              "cwd": "/work/payments-api/src"
+            }
+          },
+          {
+            "address": "t3",
+            "state": "finished",
+            "pid": 30,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api"
+          },
+          {
+            "address": "t5",
+            "state": "live",
+            "pid": 50,
+            "argv": null,
+            "cwd": "C:/work/site",
+            "title": null
+          }
+        ],
+        [
+          {
+            "pid": 22,
+            "sessionId": "s-new",
+            "cwd": "/work/payments-api",
+            "name": "retry",
+            "updatedAt": 2
+          }
+        ],
+        [
+          [
+            22,
+            21
+          ],
+          [
+            21,
+            20
+          ],
+          [
+            20,
+            1
+          ],
+          [
+            10,
+            1
+          ],
+          [
+            50,
+            1
+          ]
+        ],
+        "2026-12-21T04:05:06+02:00"
+      ],
+      "expect": {
+        "taken": "2026-12-21T04:05:06+02:00",
+        "doc_version": 1,
+        "spaces": []
+      }
+    },
+    {
+      "name": "a layout whose value is null",
+      "fn": "buildSnapshot",
+      "args": [
+        {
+          "version": 2,
+          "value": null
+        },
+        [
+          {
+            "address": "t1",
+            "state": "live",
+            "pid": 10,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "title": "payments-api"
+          },
+          {
+            "address": "t2",
+            "state": "live",
+            "pid": 20,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "title": "✳ Add retry to uploader",
+            "foreground": {
+              "cwd": "/work/payments-api/src"
+            }
+          },
+          {
+            "address": "t3",
+            "state": "finished",
+            "pid": 30,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api"
+          },
+          {
+            "address": "t5",
+            "state": "live",
+            "pid": 50,
+            "argv": null,
+            "cwd": "C:/work/site",
+            "title": null
+          }
+        ],
+        [
+          {
+            "pid": 22,
+            "sessionId": "s-new",
+            "cwd": "/work/payments-api",
+            "name": "retry",
+            "updatedAt": 2
+          }
+        ],
+        [
+          [
+            22,
+            21
+          ],
+          [
+            21,
+            20
+          ],
+          [
+            20,
+            1
+          ],
+          [
+            10,
+            1
+          ],
+          [
+            50,
+            1
+          ]
+        ],
+        "2026-12-21T04:05:06+02:00"
+      ],
+      "expect": {
+        "taken": "2026-12-21T04:05:06+02:00",
+        "doc_version": 2,
+        "spaces": []
+      }
+    },
+    {
+      "name": "a tab with no panes and a space with no folder",
+      "fn": "buildSnapshot",
+      "args": [
+        {
+          "version": 7,
+          "value": {
+            "spaces": [
+              {
+                "id": "sp9",
+                "name": "named",
+                "folder": null,
+                "tabs": [
+                  {
+                    "id": "tb9",
+                    "name": "t",
+                    "root": {}
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        [
+          {
+            "address": "t1",
+            "state": "live",
+            "pid": 10,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "title": "payments-api"
+          },
+          {
+            "address": "t2",
+            "state": "live",
+            "pid": 20,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "title": "✳ Add retry to uploader",
+            "foreground": {
+              "cwd": "/work/payments-api/src"
+            }
+          },
+          {
+            "address": "t3",
+            "state": "finished",
+            "pid": 30,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api"
+          },
+          {
+            "address": "t5",
+            "state": "live",
+            "pid": 50,
+            "argv": null,
+            "cwd": "C:/work/site",
+            "title": null
+          }
+        ],
+        [
+          {
+            "pid": 22,
+            "sessionId": "s-new",
+            "cwd": "/work/payments-api",
+            "name": "retry",
+            "updatedAt": 2
+          }
+        ],
+        [
+          [
+            22,
+            21
+          ],
+          [
+            21,
+            20
+          ],
+          [
+            20,
+            1
+          ],
+          [
+            10,
+            1
+          ],
+          [
+            50,
+            1
+          ]
+        ],
+        "2026-12-21T04:05:06+02:00"
+      ],
+      "expect": {
+        "taken": "2026-12-21T04:05:06+02:00",
+        "doc_version": 7,
+        "spaces": [
+          {
+            "id": "sp9",
+            "name": "named",
+            "folder": null,
+            "tabs": [
+              {
+                "id": "tb9",
+                "name": "t",
+                "panes": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a space and tab with no names",
+      "fn": "buildSnapshot",
+      "args": [
+        {
+          "value": {
+            "spaces": [
+              {
+                "id": "sp1",
+                "tabs": [
+                  {
+                    "id": "tb1",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p1",
+                          "content": {
+                            "terminal": "t1"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        [
+          {
+            "address": "t1",
+            "state": "live",
+            "pid": 10,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "title": "payments-api"
+          },
+          {
+            "address": "t2",
+            "state": "live",
+            "pid": 20,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "title": "✳ Add retry to uploader",
+            "foreground": {
+              "cwd": "/work/payments-api/src"
+            }
+          },
+          {
+            "address": "t3",
+            "state": "finished",
+            "pid": 30,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api"
+          },
+          {
+            "address": "t5",
+            "state": "live",
+            "pid": 50,
+            "argv": null,
+            "cwd": "C:/work/site",
+            "title": null
+          }
+        ],
+        [
+          {
+            "pid": 22,
+            "sessionId": "s-new",
+            "cwd": "/work/payments-api",
+            "name": "retry",
+            "updatedAt": 2
+          }
+        ],
+        [
+          [
+            22,
+            21
+          ],
+          [
+            21,
+            20
+          ],
+          [
+            20,
+            1
+          ],
+          [
+            10,
+            1
+          ],
+          [
+            50,
+            1
+          ]
+        ],
+        "2026-12-21T04:05:06+02:00"
+      ],
+      "expect": {
+        "taken": "2026-12-21T04:05:06+02:00",
+        "doc_version": null,
+        "spaces": [
+          {
+            "id": "sp1",
+            "name": "",
+            "folder": null,
+            "tabs": [
+              {
+                "id": "tb1",
+                "name": "",
+                "panes": [
+                  {
+                    "direction": "right",
+                    "terminal": "t1",
+                    "live": true,
+                    "argv": [
+                      "pwsh.exe",
+                      "-NoExit",
+                      "-Command",
+                      "hook"
+                    ],
+                    "cwd": "/work/payments-api",
+                    "title": "payments-api"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a terminal with no pid",
+      "fn": "buildSnapshot",
+      "args": [
+        {
+          "version": 7,
+          "value": {
+            "spaces": [
+              {
+                "id": "sp1",
+                "name": "",
+                "folder": "/work/payments-api",
+                "tabs": [
+                  {
+                    "id": "tb1",
+                    "name": "plain",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p1",
+                          "content": {
+                            "terminal": "t1"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "tb2",
+                    "name": "agent",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p2",
+                          "content": {
+                            "terminal": "t2"
+                          }
+                        },
+                        {
+                          "type": "column",
+                          "children": [
+                            {
+                              "type": "block",
+                              "id": "p3",
+                              "content": {
+                                "terminal": "t3"
+                              }
+                            },
+                            {
+                              "type": "block",
+                              "id": "p4",
+                              "content": {
+                                "mod": "files"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "sp2",
+                "name": "site",
+                "folder": "C:/work/site",
+                "tabs": [
+                  {
+                    "id": "tb3",
+                    "name": "",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p5",
+                          "content": {
+                            "terminal": "t5"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        [
+          {
+            "address": "t1",
+            "state": "live",
+            "pid": null,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api"
+          },
+          {
+            "address": "t2",
+            "state": "live",
+            "pid": 20,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api"
+          },
+          {
+            "address": "t3",
+            "state": "live",
+            "pid": 100,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api"
+          },
+          {
+            "address": "t5",
+            "state": "live",
+            "pid": 50,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api"
+          }
+        ],
+        [
+          {
+            "pid": 22,
+            "sessionId": "s-new",
+            "cwd": "/work/payments-api",
+            "name": "retry",
+            "updatedAt": 2
+          }
+        ],
+        [
+          [
+            22,
+            21
+          ],
+          [
+            21,
+            20
+          ],
+          [
+            20,
+            1
+          ],
+          [
+            10,
+            1
+          ],
+          [
+            50,
+            1
+          ]
+        ],
+        "2026-12-21T04:05:06+02:00"
+      ],
+      "expect": {
+        "taken": "2026-12-21T04:05:06+02:00",
+        "doc_version": 7,
+        "spaces": [
+          {
+            "id": "sp1",
+            "name": "",
+            "folder": "/work/payments-api",
+            "tabs": [
+              {
+                "id": "tb1",
+                "name": "plain",
+                "panes": [
+                  {
+                    "direction": "right",
+                    "terminal": "t1",
+                    "live": true,
+                    "argv": [
+                      "pwsh.exe",
+                      "-NoExit",
+                      "-Command",
+                      "hook"
+                    ],
+                    "cwd": "/work/payments-api",
+                    "title": null
+                  }
+                ]
+              },
+              {
+                "id": "tb2",
+                "name": "agent",
+                "panes": [
+                  {
+                    "direction": "right",
+                    "terminal": "t2",
+                    "live": true,
+                    "argv": [
+                      "pwsh.exe",
+                      "-NoExit",
+                      "-Command",
+                      "hook"
+                    ],
+                    "cwd": "/work/payments-api",
+                    "title": null,
+                    "claude": {
+                      "session": "s-new",
+                      "cwd": "/work/payments-api",
+                      "name": "retry"
+                    }
+                  },
+                  {
+                    "direction": "right",
+                    "terminal": "t3",
+                    "live": true,
+                    "argv": [
+                      "pwsh.exe",
+                      "-NoExit",
+                      "-Command",
+                      "hook"
+                    ],
+                    "cwd": "/work/payments-api",
+                    "title": null
+                  },
+                  {
+                    "direction": "down",
+                    "mod": {
+                      "mod": "files"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "sp2",
+            "name": "site",
+            "folder": "C:/work/site",
+            "tabs": [
+              {
+                "id": "tb3",
+                "name": "",
+                "panes": [
+                  {
+                    "direction": "right",
+                    "terminal": "t5",
+                    "live": true,
+                    "argv": [
+                      "pwsh.exe",
+                      "-NoExit",
+                      "-Command",
+                      "hook"
+                    ],
+                    "cwd": "/work/payments-api",
+                    "title": null
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "an empty foreground folder falls back to the terminal's",
+      "fn": "buildSnapshot",
+      "args": [
+        {
+          "version": 7,
+          "value": {
+            "spaces": [
+              {
+                "id": "sp1",
+                "name": "",
+                "folder": "/work/payments-api",
+                "tabs": [
+                  {
+                    "id": "tb1",
+                    "name": "plain",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p1",
+                          "content": {
+                            "terminal": "t1"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "tb2",
+                    "name": "agent",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p2",
+                          "content": {
+                            "terminal": "t2"
+                          }
+                        },
+                        {
+                          "type": "column",
+                          "children": [
+                            {
+                              "type": "block",
+                              "id": "p3",
+                              "content": {
+                                "terminal": "t3"
+                              }
+                            },
+                            {
+                              "type": "block",
+                              "id": "p4",
+                              "content": {
+                                "mod": "files"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "sp2",
+                "name": "site",
+                "folder": "C:/work/site",
+                "tabs": [
+                  {
+                    "id": "tb3",
+                    "name": "",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p5",
+                          "content": {
+                            "terminal": "t5"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        [
+          {
+            "address": "t2",
+            "state": "live",
+            "pid": 20,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/fallback",
+            "foreground": {
+              "cwd": ""
+            }
+          }
+        ],
+        [
+          {
+            "pid": 22,
+            "sessionId": "s-new",
+            "cwd": "/work/payments-api",
+            "name": "retry",
+            "updatedAt": 2
+          }
+        ],
+        [
+          [
+            22,
+            21
+          ],
+          [
+            21,
+            20
+          ],
+          [
+            20,
+            1
+          ],
+          [
+            10,
+            1
+          ],
+          [
+            50,
+            1
+          ]
+        ],
+        "2026-12-21T04:05:06+02:00"
+      ],
+      "expect": {
+        "taken": "2026-12-21T04:05:06+02:00",
+        "doc_version": 7,
+        "spaces": [
+          {
+            "id": "sp1",
+            "name": "",
+            "folder": "/work/payments-api",
+            "tabs": [
+              {
+                "id": "tb1",
+                "name": "plain",
+                "panes": [
+                  {
+                    "direction": "right",
+                    "terminal": "t1",
+                    "live": false
+                  }
+                ]
+              },
+              {
+                "id": "tb2",
+                "name": "agent",
+                "panes": [
+                  {
+                    "direction": "right",
+                    "terminal": "t2",
+                    "live": true,
+                    "argv": [
+                      "pwsh.exe",
+                      "-NoExit",
+                      "-Command",
+                      "hook"
+                    ],
+                    "cwd": "/fallback",
+                    "title": null,
+                    "claude": {
+                      "session": "s-new",
+                      "cwd": "/work/payments-api",
+                      "name": "retry"
+                    }
+                  },
+                  {
+                    "direction": "right",
+                    "terminal": "t3",
+                    "live": false
+                  },
+                  {
+                    "direction": "down",
+                    "mod": {
+                      "mod": "files"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "sp2",
+            "name": "site",
+            "folder": "C:/work/site",
+            "tabs": [
+              {
+                "id": "tb3",
+                "name": "",
+                "panes": [
+                  {
+                    "direction": "right",
+                    "terminal": "t5",
+                    "live": false
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "the later terminal of one address wins",
+      "fn": "buildSnapshot",
+      "args": [
+        {
+          "version": 7,
+          "value": {
+            "spaces": [
+              {
+                "id": "sp1",
+                "name": "",
+                "folder": "/work/payments-api",
+                "tabs": [
+                  {
+                    "id": "tb1",
+                    "name": "plain",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p1",
+                          "content": {
+                            "terminal": "t1"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "tb2",
+                    "name": "agent",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p2",
+                          "content": {
+                            "terminal": "t2"
+                          }
+                        },
+                        {
+                          "type": "column",
+                          "children": [
+                            {
+                              "type": "block",
+                              "id": "p3",
+                              "content": {
+                                "terminal": "t3"
+                              }
+                            },
+                            {
+                              "type": "block",
+                              "id": "p4",
+                              "content": {
+                                "mod": "files"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "sp2",
+                "name": "site",
+                "folder": "C:/work/site",
+                "tabs": [
+                  {
+                    "id": "tb3",
+                    "name": "",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p5",
+                          "content": {
+                            "terminal": "t5"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        [
+          {
+            "address": "t2",
+            "state": "live",
+            "pid": 20,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "foreground": null,
+            "title": "a"
+          },
+          {
+            "address": "t2",
+            "state": "live",
+            "pid": 21,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "title": "b"
+          }
+        ],
+        [
+          {
+            "pid": 22,
+            "sessionId": "s-new",
+            "cwd": "/work/payments-api",
+            "name": "retry",
+            "updatedAt": 2
+          }
+        ],
+        [
+          [
+            22,
+            21
+          ],
+          [
+            21,
+            20
+          ],
+          [
+            20,
+            1
+          ],
+          [
+            10,
+            1
+          ],
+          [
+            50,
+            1
+          ]
+        ],
+        "2026-12-21T04:05:06+02:00"
+      ],
+      "expect": {
+        "taken": "2026-12-21T04:05:06+02:00",
+        "doc_version": 7,
+        "spaces": [
+          {
+            "id": "sp1",
+            "name": "",
+            "folder": "/work/payments-api",
+            "tabs": [
+              {
+                "id": "tb1",
+                "name": "plain",
+                "panes": [
+                  {
+                    "direction": "right",
+                    "terminal": "t1",
+                    "live": false
+                  }
+                ]
+              },
+              {
+                "id": "tb2",
+                "name": "agent",
+                "panes": [
+                  {
+                    "direction": "right",
+                    "terminal": "t2",
+                    "live": true,
+                    "argv": [
+                      "pwsh.exe",
+                      "-NoExit",
+                      "-Command",
+                      "hook"
+                    ],
+                    "cwd": "/work/payments-api",
+                    "title": "b",
+                    "claude": {
+                      "session": "s-new",
+                      "cwd": "/work/payments-api",
+                      "name": "retry"
+                    }
+                  },
+                  {
+                    "direction": "right",
+                    "terminal": "t3",
+                    "live": false
+                  },
+                  {
+                    "direction": "down",
+                    "mod": {
+                      "mod": "files"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "sp2",
+            "name": "site",
+            "folder": "C:/work/site",
+            "tabs": [
+              {
+                "id": "tb3",
+                "name": "",
+                "panes": [
+                  {
+                    "direction": "right",
+                    "terminal": "t5",
+                    "live": false
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "two panes showing one terminal",
+      "fn": "buildSnapshot",
+      "args": [
+        {
+          "version": 7,
+          "value": {
+            "spaces": [
+              {
+                "id": "sp1",
+                "name": "s",
+                "folder": "/f",
+                "tabs": [
+                  {
+                    "id": "tb1",
+                    "name": "x",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p1",
+                          "content": {
+                            "terminal": "t1"
+                          }
+                        },
+                        {
+                          "type": "block",
+                          "id": "p2",
+                          "content": {
+                            "terminal": "t1"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        [
+          {
+            "address": "t1",
+            "state": "live",
+            "pid": 10,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "title": "payments-api"
+          },
+          {
+            "address": "t2",
+            "state": "live",
+            "pid": 20,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "title": "✳ Add retry to uploader",
+            "foreground": {
+              "cwd": "/work/payments-api/src"
+            }
+          },
+          {
+            "address": "t3",
+            "state": "finished",
+            "pid": 30,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api"
+          },
+          {
+            "address": "t5",
+            "state": "live",
+            "pid": 50,
+            "argv": null,
+            "cwd": "C:/work/site",
+            "title": null
+          }
+        ],
+        [
+          {
+            "pid": 22,
+            "sessionId": "s-new",
+            "cwd": "/work/payments-api",
+            "name": "retry",
+            "updatedAt": 2
+          }
+        ],
+        [
+          [
+            22,
+            21
+          ],
+          [
+            21,
+            20
+          ],
+          [
+            20,
+            1
+          ],
+          [
+            10,
+            1
+          ],
+          [
+            50,
+            1
+          ]
+        ],
+        "2026-12-21T04:05:06+02:00"
+      ],
+      "expect": {
+        "taken": "2026-12-21T04:05:06+02:00",
+        "doc_version": 7,
+        "spaces": [
+          {
+            "id": "sp1",
+            "name": "s",
+            "folder": "/f",
+            "tabs": [
+              {
+                "id": "tb1",
+                "name": "x",
+                "panes": [
+                  {
+                    "direction": "right",
+                    "terminal": "t1",
+                    "live": true,
+                    "argv": [
+                      "pwsh.exe",
+                      "-NoExit",
+                      "-Command",
+                      "hook"
+                    ],
+                    "cwd": "/work/payments-api",
+                    "title": "payments-api"
+                  },
+                  {
+                    "direction": "right",
+                    "terminal": "t1",
+                    "live": true,
+                    "argv": [
+                      "pwsh.exe",
+                      "-NoExit",
+                      "-Command",
+                      "hook"
+                    ],
+                    "cwd": "/work/payments-api",
+                    "title": "payments-api"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a session with no folder or name",
+      "fn": "buildSnapshot",
+      "args": [
+        {
+          "version": 7,
+          "value": {
+            "spaces": [
+              {
+                "id": "sp1",
+                "name": "",
+                "folder": "/work/payments-api",
+                "tabs": [
+                  {
+                    "id": "tb1",
+                    "name": "plain",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p1",
+                          "content": {
+                            "terminal": "t1"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "tb2",
+                    "name": "agent",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p2",
+                          "content": {
+                            "terminal": "t2"
+                          }
+                        },
+                        {
+                          "type": "column",
+                          "children": [
+                            {
+                              "type": "block",
+                              "id": "p3",
+                              "content": {
+                                "terminal": "t3"
+                              }
+                            },
+                            {
+                              "type": "block",
+                              "id": "p4",
+                              "content": {
+                                "mod": "files"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "sp2",
+                "name": "site",
+                "folder": "C:/work/site",
+                "tabs": [
+                  {
+                    "id": "tb3",
+                    "name": "",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p5",
+                          "content": {
+                            "terminal": "t5"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        [
+          {
+            "address": "t1",
+            "state": "live",
+            "pid": 10,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "title": "payments-api"
+          },
+          {
+            "address": "t2",
+            "state": "live",
+            "pid": 20,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "title": "✳ Add retry to uploader",
+            "foreground": {
+              "cwd": "/work/payments-api/src"
+            }
+          },
+          {
+            "address": "t3",
+            "state": "finished",
+            "pid": 30,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api"
+          },
+          {
+            "address": "t5",
+            "state": "live",
+            "pid": 50,
+            "argv": null,
+            "cwd": "C:/work/site",
+            "title": null
+          }
+        ],
+        [
+          {
+            "pid": 22,
+            "sessionId": "s-new",
+            "cwd": null,
+            "name": null,
+            "updatedAt": 5
+          }
+        ],
+        [
+          [
+            22,
+            20
+          ]
+        ],
+        "2026-12-21T04:05:06+02:00"
+      ],
+      "expect": {
+        "taken": "2026-12-21T04:05:06+02:00",
+        "doc_version": 7,
+        "spaces": [
+          {
+            "id": "sp1",
+            "name": "",
+            "folder": "/work/payments-api",
+            "tabs": [
+              {
+                "id": "tb1",
+                "name": "plain",
+                "panes": [
+                  {
+                    "direction": "right",
+                    "terminal": "t1",
+                    "live": true,
+                    "argv": [
+                      "pwsh.exe",
+                      "-NoExit",
+                      "-Command",
+                      "hook"
+                    ],
+                    "cwd": "/work/payments-api",
+                    "title": "payments-api"
+                  }
+                ]
+              },
+              {
+                "id": "tb2",
+                "name": "agent",
+                "panes": [
+                  {
+                    "direction": "right",
+                    "terminal": "t2",
+                    "live": true,
+                    "argv": [
+                      "pwsh.exe",
+                      "-NoExit",
+                      "-Command",
+                      "hook"
+                    ],
+                    "cwd": "/work/payments-api/src",
+                    "title": "✳ Add retry to uploader",
+                    "claude": {
+                      "session": "s-new",
+                      "cwd": null,
+                      "name": null
+                    }
+                  },
+                  {
+                    "direction": "right",
+                    "terminal": "t3",
+                    "live": false
+                  },
+                  {
+                    "direction": "down",
+                    "mod": {
+                      "mod": "files"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "sp2",
+            "name": "site",
+            "folder": "C:/work/site",
+            "tabs": [
+              {
+                "id": "tb3",
+                "name": "",
+                "panes": [
+                  {
+                    "direction": "right",
+                    "terminal": "t5",
+                    "live": true,
+                    "argv": null,
+                    "cwd": "C:/work/site",
+                    "title": null
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a session pid written as text",
+      "fn": "buildSnapshot",
+      "args": [
+        {
+          "version": 7,
+          "value": {
+            "spaces": [
+              {
+                "id": "sp1",
+                "name": "",
+                "folder": "/work/payments-api",
+                "tabs": [
+                  {
+                    "id": "tb1",
+                    "name": "plain",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p1",
+                          "content": {
+                            "terminal": "t1"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "tb2",
+                    "name": "agent",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p2",
+                          "content": {
+                            "terminal": "t2"
+                          }
+                        },
+                        {
+                          "type": "column",
+                          "children": [
+                            {
+                              "type": "block",
+                              "id": "p3",
+                              "content": {
+                                "terminal": "t3"
+                              }
+                            },
+                            {
+                              "type": "block",
+                              "id": "p4",
+                              "content": {
+                                "mod": "files"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "sp2",
+                "name": "site",
+                "folder": "C:/work/site",
+                "tabs": [
+                  {
+                    "id": "tb3",
+                    "name": "",
+                    "root": {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "p5",
+                          "content": {
+                            "terminal": "t5"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        [
+          {
+            "address": "t1",
+            "state": "live",
+            "pid": 10,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "title": "payments-api"
+          },
+          {
+            "address": "t2",
+            "state": "live",
+            "pid": 20,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api",
+            "title": "✳ Add retry to uploader",
+            "foreground": {
+              "cwd": "/work/payments-api/src"
+            }
+          },
+          {
+            "address": "t3",
+            "state": "finished",
+            "pid": 30,
+            "argv": [
+              "pwsh.exe",
+              "-NoExit",
+              "-Command",
+              "hook"
+            ],
+            "cwd": "/work/payments-api"
+          },
+          {
+            "address": "t5",
+            "state": "live",
+            "pid": 50,
+            "argv": null,
+            "cwd": "C:/work/site",
+            "title": null
+          }
+        ],
+        [
+          {
+            "pid": "22",
+            "sessionId": "s-str"
+          }
+        ],
+        [
+          [
+            22,
+            20
+          ]
+        ],
+        "2026-12-21T04:05:06+02:00"
+      ],
+      "expect": {
+        "taken": "2026-12-21T04:05:06+02:00",
+        "doc_version": 7,
+        "spaces": [
+          {
+            "id": "sp1",
+            "name": "",
+            "folder": "/work/payments-api",
+            "tabs": [
+              {
+                "id": "tb1",
+                "name": "plain",
+                "panes": [
+                  {
+                    "direction": "right",
+                    "terminal": "t1",
+                    "live": true,
+                    "argv": [
+                      "pwsh.exe",
+                      "-NoExit",
+                      "-Command",
+                      "hook"
+                    ],
+                    "cwd": "/work/payments-api",
+                    "title": "payments-api"
+                  }
+                ]
+              },
+              {
+                "id": "tb2",
+                "name": "agent",
+                "panes": [
+                  {
+                    "direction": "right",
+                    "terminal": "t2",
+                    "live": true,
+                    "argv": [
+                      "pwsh.exe",
+                      "-NoExit",
+                      "-Command",
+                      "hook"
+                    ],
+                    "cwd": "/work/payments-api/src",
+                    "title": "✳ Add retry to uploader",
+                    "claude": {
+                      "session": "s-str",
+                      "cwd": null,
+                      "name": null
+                    }
+                  },
+                  {
+                    "direction": "right",
+                    "terminal": "t3",
+                    "live": false
+                  },
+                  {
+                    "direction": "down",
+                    "mod": {
+                      "mod": "files"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "sp2",
+            "name": "site",
+            "folder": "C:/work/site",
+            "tabs": [
+              {
+                "id": "tb3",
+                "name": "",
+                "panes": [
+                  {
+                    "direction": "right",
+                    "terminal": "t5",
+                    "live": true,
+                    "argv": null,
+                    "cwd": "C:/work/site",
+                    "title": null
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a snapshot's own comparable",
+      "fn": "comparable",
+      "args": [
+        {
+          "taken": "2026-12-21T04:05:06+02:00",
+          "doc_version": 7,
+          "spaces": [
+            {
+              "id": "sp1",
+              "name": "",
+              "folder": "/work/payments-api",
+              "tabs": [
+                {
+                  "id": "tb1",
+                  "name": "plain",
+                  "panes": [
+                    {
+                      "direction": "right",
+                      "terminal": "t1",
+                      "live": true,
+                      "argv": [
+                        "pwsh.exe",
+                        "-NoExit",
+                        "-Command",
+                        "hook"
+                      ],
+                      "cwd": "/work/payments-api",
+                      "title": "payments-api"
+                    }
+                  ]
+                },
+                {
+                  "id": "tb2",
+                  "name": "agent",
+                  "panes": [
+                    {
+                      "direction": "right",
+                      "terminal": "t2",
+                      "live": true,
+                      "argv": [
+                        "pwsh.exe",
+                        "-NoExit",
+                        "-Command",
+                        "hook"
+                      ],
+                      "cwd": "/work/payments-api/src",
+                      "title": "✳ Add retry to uploader",
+                      "claude": {
+                        "session": "s-new",
+                        "cwd": "/work/payments-api",
+                        "name": "retry"
+                      }
+                    },
+                    {
+                      "direction": "right",
+                      "terminal": "t3",
+                      "live": false
+                    },
+                    {
+                      "direction": "down",
+                      "mod": {
+                        "mod": "files"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "sp2",
+              "name": "site",
+              "folder": "C:/work/site",
+              "tabs": [
+                {
+                  "id": "tb3",
+                  "name": "",
+                  "panes": [
+                    {
+                      "direction": "right",
+                      "terminal": "t5",
+                      "live": true,
+                      "argv": null,
+                      "cwd": "C:/work/site",
+                      "title": null
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "id": "sp1",
+          "name": "",
+          "folder": "/work/payments-api",
+          "tabs": [
+            {
+              "id": "tb1",
+              "name": "plain",
+              "panes": [
+                {
+                  "direction": "right",
+                  "terminal": "t1",
+                  "live": true,
+                  "argv": [
+                    "pwsh.exe",
+                    "-NoExit",
+                    "-Command",
+                    "hook"
+                  ],
+                  "cwd": "/work/payments-api"
+                }
+              ]
+            },
+            {
+              "id": "tb2",
+              "name": "agent",
+              "panes": [
+                {
+                  "direction": "right",
+                  "terminal": "t2",
+                  "live": true,
+                  "argv": [
+                    "pwsh.exe",
+                    "-NoExit",
+                    "-Command",
+                    "hook"
+                  ],
+                  "cwd": "/work/payments-api/src",
+                  "claude": {
+                    "session": "s-new",
+                    "cwd": "/work/payments-api",
+                    "name": "retry"
+                  }
+                },
+                {
+                  "direction": "right",
+                  "terminal": "t3",
+                  "live": false
+                },
+                {
+                  "direction": "down",
+                  "mod": {
+                    "mod": "files"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sp2",
+          "name": "site",
+          "folder": "C:/work/site",
+          "tabs": [
+            {
+              "id": "tb3",
+              "name": "",
+              "panes": [
+                {
+                  "direction": "right",
+                  "terminal": "t5",
+                  "live": true,
+                  "argv": null,
+                  "cwd": "C:/work/site"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a snapshot with no spaces",
+      "fn": "comparable",
+      "args": [
+        {
+          "taken": "2026-12-21T04:05:06+02:00",
+          "spaces": []
+        }
+      ],
+      "expect": []
+    },
+    {
+      "name": "a snapshot with a tab of no panes",
+      "fn": "comparable",
+      "args": [
+        {
+          "spaces": [
+            {
+              "id": "s",
+              "tabs": [
+                {
+                  "id": "t",
+                  "name": "n",
+                  "panes": []
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "id": "s",
+          "tabs": [
+            {
+              "id": "t",
+              "name": "n",
+              "panes": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "titles are left out of what is compared",
+      "fn": "sameForSaving",
+      "args": [
+        {
+          "taken": "2026-12-21T04:05:06+02:00",
+          "doc_version": 7,
+          "spaces": [
+            {
+              "id": "sp1",
+              "name": "",
+              "folder": "/work/payments-api",
+              "tabs": [
+                {
+                  "id": "tb1",
+                  "name": "plain",
+                  "panes": [
+                    {
+                      "direction": "right",
+                      "terminal": "t1",
+                      "live": true,
+                      "argv": [
+                        "pwsh.exe",
+                        "-NoExit",
+                        "-Command",
+                        "hook"
+                      ],
+                      "cwd": "/work/payments-api",
+                      "title": "payments-api"
+                    }
+                  ]
+                },
+                {
+                  "id": "tb2",
+                  "name": "agent",
+                  "panes": [
+                    {
+                      "direction": "right",
+                      "terminal": "t2",
+                      "live": true,
+                      "argv": [
+                        "pwsh.exe",
+                        "-NoExit",
+                        "-Command",
+                        "hook"
+                      ],
+                      "cwd": "/work/payments-api/src",
+                      "title": "✳ Add retry to uploader",
+                      "claude": {
+                        "session": "s-new",
+                        "cwd": "/work/payments-api",
+                        "name": "retry"
+                      }
+                    },
+                    {
+                      "direction": "right",
+                      "terminal": "t3",
+                      "live": false
+                    },
+                    {
+                      "direction": "down",
+                      "mod": {
+                        "mod": "files"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "sp2",
+              "name": "site",
+              "folder": "C:/work/site",
+              "tabs": [
+                {
+                  "id": "tb3",
+                  "name": "",
+                  "panes": [
+                    {
+                      "direction": "right",
+                      "terminal": "t5",
+                      "live": true,
+                      "argv": null,
+                      "cwd": "C:/work/site",
+                      "title": null
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "taken": "2026-12-21T04:05:06+02:00",
+          "doc_version": 7,
+          "spaces": [
+            {
+              "id": "sp1",
+              "name": "",
+              "folder": "/work/payments-api",
+              "tabs": [
+                {
+                  "id": "tb1",
+                  "name": "plain",
+                  "panes": [
+                    {
+                      "direction": "right",
+                      "terminal": "t1",
+                      "live": true,
+                      "argv": [
+                        "pwsh.exe",
+                        "-NoExit",
+                        "-Command",
+                        "hook"
+                      ],
+                      "cwd": "/work/payments-api",
+                      "title": "Something else"
+                    }
+                  ]
+                },
+                {
+                  "id": "tb2",
+                  "name": "agent",
+                  "panes": [
+                    {
+                      "direction": "right",
+                      "terminal": "t2",
+                      "live": true,
+                      "argv": [
+                        "pwsh.exe",
+                        "-NoExit",
+                        "-Command",
+                        "hook"
+                      ],
+                      "cwd": "/work/payments-api/src",
+                      "title": "Something else",
+                      "claude": {
+                        "session": "s-new",
+                        "cwd": "/work/payments-api",
+                        "name": "retry"
+                      }
+                    },
+                    {
+                      "direction": "right",
+                      "terminal": "t3",
+                      "live": false
+                    },
+                    {
+                      "direction": "down",
+                      "mod": {
+                        "mod": "files"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "sp2",
+              "name": "site",
+              "folder": "C:/work/site",
+              "tabs": [
+                {
+                  "id": "tb3",
+                  "name": "",
+                  "panes": [
+                    {
+                      "direction": "right",
+                      "terminal": "t5",
+                      "live": true,
+                      "argv": null,
+                      "cwd": "C:/work/site",
+                      "title": "Something else"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": true
+    },
+    {
+      "name": "a session ending is a difference",
+      "fn": "sameForSaving",
+      "args": [
+        {
+          "taken": "2026-12-21T04:05:06+02:00",
+          "doc_version": 7,
+          "spaces": [
+            {
+              "id": "sp1",
+              "name": "",
+              "folder": "/work/payments-api",
+              "tabs": [
+                {
+                  "id": "tb1",
+                  "name": "plain",
+                  "panes": [
+                    {
+                      "direction": "right",
+                      "terminal": "t1",
+                      "live": true,
+                      "argv": [
+                        "pwsh.exe",
+                        "-NoExit",
+                        "-Command",
+                        "hook"
+                      ],
+                      "cwd": "/work/payments-api",
+                      "title": "payments-api"
+                    }
+                  ]
+                },
+                {
+                  "id": "tb2",
+                  "name": "agent",
+                  "panes": [
+                    {
+                      "direction": "right",
+                      "terminal": "t2",
+                      "live": true,
+                      "argv": [
+                        "pwsh.exe",
+                        "-NoExit",
+                        "-Command",
+                        "hook"
+                      ],
+                      "cwd": "/work/payments-api/src",
+                      "title": "✳ Add retry to uploader",
+                      "claude": {
+                        "session": "s-new",
+                        "cwd": "/work/payments-api",
+                        "name": "retry"
+                      }
+                    },
+                    {
+                      "direction": "right",
+                      "terminal": "t3",
+                      "live": false
+                    },
+                    {
+                      "direction": "down",
+                      "mod": {
+                        "mod": "files"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "sp2",
+              "name": "site",
+              "folder": "C:/work/site",
+              "tabs": [
+                {
+                  "id": "tb3",
+                  "name": "",
+                  "panes": [
+                    {
+                      "direction": "right",
+                      "terminal": "t5",
+                      "live": true,
+                      "argv": null,
+                      "cwd": "C:/work/site",
+                      "title": null
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "taken": "2026-12-21T04:05:06+02:00",
+          "doc_version": 7,
+          "spaces": [
+            {
+              "id": "sp1",
+              "name": "",
+              "folder": "/work/payments-api",
+              "tabs": [
+                {
+                  "id": "tb1",
+                  "name": "plain",
+                  "panes": [
+                    {
+                      "direction": "right",
+                      "terminal": "t1",
+                      "live": true,
+                      "argv": [
+                        "pwsh.exe",
+                        "-NoExit",
+                        "-Command",
+                        "hook"
+                      ],
+                      "cwd": "/work/payments-api",
+                      "title": "payments-api"
+                    }
+                  ]
+                },
+                {
+                  "id": "tb2",
+                  "name": "agent",
+                  "panes": [
+                    {
+                      "direction": "right",
+                      "terminal": "t2",
+                      "live": true,
+                      "argv": [
+                        "pwsh.exe",
+                        "-NoExit",
+                        "-Command",
+                        "hook"
+                      ],
+                      "cwd": "/work/payments-api/src",
+                      "title": "✳ Add retry to uploader"
+                    },
+                    {
+                      "direction": "right",
+                      "terminal": "t3",
+                      "live": false
+                    },
+                    {
+                      "direction": "down",
+                      "mod": {
+                        "mod": "files"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "sp2",
+              "name": "site",
+              "folder": "C:/work/site",
+              "tabs": [
+                {
+                  "id": "tb3",
+                  "name": "",
+                  "panes": [
+                    {
+                      "direction": "right",
+                      "terminal": "t5",
+                      "live": true,
+                      "argv": null,
+                      "cwd": "C:/work/site",
+                      "title": null
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": false
+    },
+    {
+      "name": "another layout is a difference",
+      "fn": "sameForSaving",
+      "args": [
+        {
+          "taken": "2026-12-21T04:05:06+02:00",
+          "doc_version": 7,
+          "spaces": [
+            {
+              "id": "sp1",
+              "name": "",
+              "folder": "/work/payments-api",
+              "tabs": [
+                {
+                  "id": "tb1",
+                  "name": "plain",
+                  "panes": [
+                    {
+                      "direction": "right",
+                      "terminal": "t1",
+                      "live": true,
+                      "argv": [
+                        "pwsh.exe",
+                        "-NoExit",
+                        "-Command",
+                        "hook"
+                      ],
+                      "cwd": "/work/payments-api",
+                      "title": "payments-api"
+                    }
+                  ]
+                },
+                {
+                  "id": "tb2",
+                  "name": "agent",
+                  "panes": [
+                    {
+                      "direction": "right",
+                      "terminal": "t2",
+                      "live": true,
+                      "argv": [
+                        "pwsh.exe",
+                        "-NoExit",
+                        "-Command",
+                        "hook"
+                      ],
+                      "cwd": "/work/payments-api/src",
+                      "title": "✳ Add retry to uploader",
+                      "claude": {
+                        "session": "s-new",
+                        "cwd": "/work/payments-api",
+                        "name": "retry"
+                      }
+                    },
+                    {
+                      "direction": "right",
+                      "terminal": "t3",
+                      "live": false
+                    },
+                    {
+                      "direction": "down",
+                      "mod": {
+                        "mod": "files"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "sp2",
+              "name": "site",
+              "folder": "C:/work/site",
+              "tabs": [
+                {
+                  "id": "tb3",
+                  "name": "",
+                  "panes": [
+                    {
+                      "direction": "right",
+                      "terminal": "t5",
+                      "live": true,
+                      "argv": null,
+                      "cwd": "C:/work/site",
+                      "title": null
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "taken": "2026-12-21T04:05:06+02:00",
+          "doc_version": 7,
+          "spaces": [
+            {
+              "id": "sp1",
+              "name": "other",
+              "folder": "/x",
+              "tabs": [
+                {
+                  "id": "tb1",
+                  "name": "p",
+                  "panes": [
+                    {
+                      "direction": "right",
+                      "terminal": "t1",
+                      "live": true,
+                      "argv": [
+                        "pwsh.exe",
+                        "-NoExit",
+                        "-Command",
+                        "hook"
+                      ],
+                      "cwd": "/work/payments-api",
+                      "title": "payments-api"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": false
+    },
+    {
+      "name": "a snapshot is the same as itself",
+      "fn": "sameForSaving",
+      "args": [
+        {
+          "taken": "2026-12-21T04:05:06+02:00",
+          "doc_version": 7,
+          "spaces": [
+            {
+              "id": "sp1",
+              "name": "",
+              "folder": "/work/payments-api",
+              "tabs": [
+                {
+                  "id": "tb1",
+                  "name": "plain",
+                  "panes": [
+                    {
+                      "direction": "right",
+                      "terminal": "t1",
+                      "live": true,
+                      "argv": [
+                        "pwsh.exe",
+                        "-NoExit",
+                        "-Command",
+                        "hook"
+                      ],
+                      "cwd": "/work/payments-api",
+                      "title": "payments-api"
+                    }
+                  ]
+                },
+                {
+                  "id": "tb2",
+                  "name": "agent",
+                  "panes": [
+                    {
+                      "direction": "right",
+                      "terminal": "t2",
+                      "live": true,
+                      "argv": [
+                        "pwsh.exe",
+                        "-NoExit",
+                        "-Command",
+                        "hook"
+                      ],
+                      "cwd": "/work/payments-api/src",
+                      "title": "✳ Add retry to uploader",
+                      "claude": {
+                        "session": "s-new",
+                        "cwd": "/work/payments-api",
+                        "name": "retry"
+                      }
+                    },
+                    {
+                      "direction": "right",
+                      "terminal": "t3",
+                      "live": false
+                    },
+                    {
+                      "direction": "down",
+                      "mod": {
+                        "mod": "files"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "sp2",
+              "name": "site",
+              "folder": "C:/work/site",
+              "tabs": [
+                {
+                  "id": "tb3",
+                  "name": "",
+                  "panes": [
+                    {
+                      "direction": "right",
+                      "terminal": "t5",
+                      "live": true,
+                      "argv": null,
+                      "cwd": "C:/work/site",
+                      "title": null
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "taken": "2026-12-21T04:05:06+02:00",
+          "doc_version": 7,
+          "spaces": [
+            {
+              "id": "sp1",
+              "name": "",
+              "folder": "/work/payments-api",
+              "tabs": [
+                {
+                  "id": "tb1",
+                  "name": "plain",
+                  "panes": [
+                    {
+                      "direction": "right",
+                      "terminal": "t1",
+                      "live": true,
+                      "argv": [
+                        "pwsh.exe",
+                        "-NoExit",
+                        "-Command",
+                        "hook"
+                      ],
+                      "cwd": "/work/payments-api",
+                      "title": "payments-api"
+                    }
+                  ]
+                },
+                {
+                  "id": "tb2",
+                  "name": "agent",
+                  "panes": [
+                    {
+                      "direction": "right",
+                      "terminal": "t2",
+                      "live": true,
+                      "argv": [
+                        "pwsh.exe",
+                        "-NoExit",
+                        "-Command",
+                        "hook"
+                      ],
+                      "cwd": "/work/payments-api/src",
+                      "title": "✳ Add retry to uploader",
+                      "claude": {
+                        "session": "s-new",
+                        "cwd": "/work/payments-api",
+                        "name": "retry"
+                      }
+                    },
+                    {
+                      "direction": "right",
+                      "terminal": "t3",
+                      "live": false
+                    },
+                    {
+                      "direction": "down",
+                      "mod": {
+                        "mod": "files"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "sp2",
+              "name": "site",
+              "folder": "C:/work/site",
+              "tabs": [
+                {
+                  "id": "tb3",
+                  "name": "",
+                  "panes": [
+                    {
+                      "direction": "right",
+                      "terminal": "t5",
+                      "live": true,
+                      "argv": null,
+                      "cwd": "C:/work/site",
+                      "title": null
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": true
+    },
+    {
+      "name": "key order is not a difference",
+      "fn": "sameForSaving",
+      "args": [
+        {
+          "spaces": [
+            {
+              "a": 1,
+              "b": 2,
+              "tabs": []
+            }
+          ]
+        },
+        {
+          "spaces": [
+            {
+              "b": 2,
+              "a": 1,
+              "tabs": []
+            }
+          ]
+        }
+      ],
+      "expect": true
+    },
+    {
+      "name": "a snapshot with a session",
+      "fn": "summary",
+      "args": [
+        {
+          "taken": "2026-12-21T04:05:06+02:00",
+          "doc_version": 7,
+          "spaces": [
+            {
+              "id": "sp1",
+              "name": "",
+              "folder": "/work/payments-api",
+              "tabs": [
+                {
+                  "id": "tb1",
+                  "name": "plain",
+                  "panes": [
+                    {
+                      "direction": "right",
+                      "terminal": "t1",
+                      "live": true,
+                      "argv": [
+                        "pwsh.exe",
+                        "-NoExit",
+                        "-Command",
+                        "hook"
+                      ],
+                      "cwd": "/work/payments-api",
+                      "title": "payments-api"
+                    }
+                  ]
+                },
+                {
+                  "id": "tb2",
+                  "name": "agent",
+                  "panes": [
+                    {
+                      "direction": "right",
+                      "terminal": "t2",
+                      "live": true,
+                      "argv": [
+                        "pwsh.exe",
+                        "-NoExit",
+                        "-Command",
+                        "hook"
+                      ],
+                      "cwd": "/work/payments-api/src",
+                      "title": "✳ Add retry to uploader",
+                      "claude": {
+                        "session": "s-new",
+                        "cwd": "/work/payments-api",
+                        "name": "retry"
+                      }
+                    },
+                    {
+                      "direction": "right",
+                      "terminal": "t3",
+                      "live": false
+                    },
+                    {
+                      "direction": "down",
+                      "mod": {
+                        "mod": "files"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "sp2",
+              "name": "site",
+              "folder": "C:/work/site",
+              "tabs": [
+                {
+                  "id": "tb3",
+                  "name": "",
+                  "panes": [
+                    {
+                      "direction": "right",
+                      "terminal": "t5",
+                      "live": true,
+                      "argv": null,
+                      "cwd": "C:/work/site",
+                      "title": null
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": "2 spaces, 3 tabs, 1 Claude sessions"
+    },
+    {
+      "name": "no spaces",
+      "fn": "summary",
+      "args": [
+        {
+          "spaces": []
+        }
+      ],
+      "expect": "0 spaces, 0 tabs, 0 Claude sessions"
+    },
+    {
+      "name": "a space with no tabs",
+      "fn": "summary",
+      "args": [
+        {
+          "spaces": [
+            {
+              "id": "a",
+              "tabs": []
+            }
+          ]
+        }
+      ],
+      "expect": "1 spaces, 0 tabs, 0 Claude sessions"
+    },
+    {
+      "name": "a pane with a claude entry of null",
+      "fn": "summary",
+      "args": [
+        {
+          "spaces": [
+            {
+              "tabs": [
+                {
+                  "panes": [
+                    {
+                      "claude": null
+                    },
+                    {
+                      "claude": {
+                        "session": "s"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": "1 spaces, 1 tabs, 1 Claude sessions"
+    }
+  ]
+}
