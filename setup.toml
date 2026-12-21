@@ -779,6 +779,15 @@ package = "actionlint-py"
 check_cmd = "actionlint"
 tags = ["dev", "linting"]
 
+[packages.git-filter-repo]
+description = "Rewrites a git repository's history by path, name and message (git's own recommended tool) — used once, by scripts/herdr_extract.py, to move Herdr into its own repository"
+method = "uv-tool"
+platforms = ["linux"]
+package = "git-filter-repo"
+check_cmd = "git-filter-repo --version"
+enabled = false
+tags = ["dev"]
+
 [packages.act]
 description = "Runs GitHub Actions workflows locally in Docker containers (nektos/act) — act-bin wraps the real binary"
 method = "uv-tool"
