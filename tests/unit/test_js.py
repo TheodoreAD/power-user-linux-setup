@@ -3,7 +3,6 @@
 the ones in the strict type list."""
 
 import json
-import shutil
 from collections.abc import Callable
 from pathlib import Path
 from typing import cast
@@ -101,12 +100,6 @@ def test_no_file_in_the_strict_list_opts_out_of_checking():
         assert "@ts-ignore" not in text, path
 
 
-@pytest.mark.skipif(
-    shutil.which("node") is None or not (js.APP_DIR / "node_modules" / ".bin").is_dir(),
-    reason="needs node and `inv javascript.install`",
-)
-def test_the_whole_javascript_gate_passes_on_the_committed_code(monkeypatch: pytest.MonkeyPatch):
-    """The real thing, as the quality gate runs it: Biome and both type passes on config/herdr-app."""
-    monkeypatch.chdir(js._REPO_ROOT)
-
-    _run(javascript.js_check)
+# There is deliberately no test that runs `javascript.js_check` on the committed code: it is a step of
+# `quality.check` and `quality.precommit` (pinned by the first test above), so the gate already runs it,
+# and a test doing the same cost 14.8 s of the unit tier on 2026-12-21 for nothing the gate does not say.
