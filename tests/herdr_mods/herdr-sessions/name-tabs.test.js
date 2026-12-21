@@ -36,7 +36,7 @@ function tab(id, over = {}) {
  *   turns?: Record<string, { at: number }[]>,
  *   answers?: Record<string, string | undefined | Error>,
  *   renamed?: string[],
- *   mtime?: number,
+ *   lines?: number,
  *   namerCommand?: boolean,
  * }} [scenario]
  */
@@ -50,11 +50,14 @@ function setup(scenario = {}) {
   const sessions = Object.keys(scenario.turns ?? {});
   const deps = {
     findTranscript: async (/** @type {string} */ session) => (sessions.includes(session) ? `/p/${session}.jsonl` : undefined),
-    statFile: async () => ({ mtimeMs: scenario.mtime ?? 1000 }),
-    readSession: async (/** @type {string} */ _path, /** @type {string} */ session) => ({
-      turns: (scenario.turns?.[session] ?? []).map((t) => turn(t.at)),
-      renamed: scenario.renamed?.includes(session) ?? false,
-    }),
+    readSession: async (/** @type {string} */ _path, /** @type {string} */ session) =>
+      sessions.includes(session)
+        ? {
+            turns: (scenario.turns?.[session] ?? []).map((t) => turn(t.at)),
+            renamed: scenario.renamed?.includes(session) ?? false,
+            lines: scenario.lines ?? 10,
+          }
+        : undefined,
     screenText: async () => "$ npm test\n3 passed",
     ask: async (/** @type {string} */ current, /** @type {NamingSession} */ _session) => {
       asked.push(current);
@@ -82,7 +85,7 @@ test("a session with enough to say is named, and what was done is remembered", a
 
   assert.deepEqual(renames, [["tab-a", "Settings loader"]]);
   assert.deepEqual(said, ["(unnamed) -> Settings loader"]);
-  assert.deepEqual(state["s-a"], { name: "Settings loader", checked: NOW, seen: NOW - HOUR, mtime: 1000 });
+  assert.deepEqual(state["s-a"], { name: "Settings loader", checked: NOW, seen: NOW - HOUR, lines: 10 });
   assert.equal(saved.length, 1);
 });
 
@@ -133,7 +136,7 @@ test("nothing is renamed twice unless the session has moved", async () => {
 });
 
 test("a session that has moved by two turns is named again at once, by one turn only after twenty minutes", async () => {
-  const kept = { "s-a": { name: "Old", seen: NOW - 3 * HOUR, checked: NOW - 3 * HOUR, mtime: 1 } };
+  const kept = { "s-a": { name: "Old", seen: NOW - 3 * HOUR, checked: NOW - 3 * HOUR, lines: 1 } };
   const one = [{ at: NOW - 3 * HOUR }, { at: NOW - HOUR }];
   const two = [{ at: NOW - 3 * HOUR }, { at: NOW - 2 * HOUR }, { at: NOW - HOUR }];
 

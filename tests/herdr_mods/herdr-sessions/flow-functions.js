@@ -11,7 +11,8 @@ import { pendingRestore } from "../../../config/herdr-app/mods/herdr-sessions/fl
 import { restoreSessions } from "../../../config/herdr-app/mods/herdr-sessions/flows/restore.js";
 import { newestBefore, writeSnapshot } from "../../../config/herdr-app/mods/herdr-sessions/flows/snapshots.js";
 import { readClaudeSession } from "../../../config/herdr-app/mods/herdr-sessions/flows/transcript-reader.js";
-import { createFakeHost, createMemoryFiles, sliceBytes } from "./support/fake-host.js";
+import { memoryFileAccess } from "../support/memory-files.js";
+import { createFakeHost, createMemoryFiles } from "./support/fake-host.js";
 
 /** @import { FunctionTable } from "../golden-runner.js" */
 /** @import { Host } from "../../../config/herdr-app/mods/herdr-sessions/flows/host-type.js" */
@@ -105,7 +106,7 @@ function worldHost(world, fs, calls) {
  * @property {boolean} force
  * @property {boolean} dryRun
  * @property {number} nowMs
- * @property {Record<string, { lines: string[], mtimeMs: number }>} transcripts
+ * @property {Record<string, { lines: string[], mtimeMs: number }>} transcripts (`mtimeMs` is what the Python stamped with: a line is the stamp now, so only a case that says a stamp is unchanged cares)
  * @property {Record<string, string>} screens
  * @property {Record<string, string | undefined>} answers
  * @property {string | null} namerCommand
@@ -168,12 +169,9 @@ export const flowFunctions = {
     /** @type {string[]} */ records,
     /** @type {{ tailBytes: number, enoughTurns: number }} */ options,
   ) => {
-    const text = `${records.join("\n")}\n`;
-    const { host } = createFakeHost({
-      statFile: async () => ({ mtimeMs: 0, size: new TextEncoder().encode(text).length }),
-      readFrom: async (_path, offset, count) => sliceBytes(text, offset, count),
-    });
-    return readClaudeSession(host, "/p/s.jsonl", options);
+    const { host } = createFakeHost(memoryFileAccess(new Map([["/p/s.jsonl", `${records.join("\n")}\n`]])));
+    const { turns, recap, renamed } = await readClaudeSession(host, "/p/s.jsonl", options);
+    return { turns, recap, renamed };
   },
 
   nameTabsFlow: async (/** @type {NameScenario} */ s) => {
@@ -181,22 +179,12 @@ export const flowFunctions = {
     const renames = [];
     /** @type {string[][]} */
     const asked = [];
-    const { host } = createFakeHost({
-      statFile: async (path) => {
-        const found = s.transcripts[path.replace(/^\/p\/|\.jsonl$/gu, "")];
-        return found === undefined ? undefined : { mtimeMs: found.mtimeMs, size: 0 };
-      },
-    });
     const deps = {
       findTranscript: async (/** @type {string} */ session) => (session in s.transcripts ? `/p/${session}.jsonl` : undefined),
-      statFile: (/** @type {string} */ path) => host.statFile(path),
       readSession: async (/** @type {string} */ _path, /** @type {string} */ session) => {
         const found = s.transcripts[session];
         const text = `${(found?.lines ?? []).join("\n")}\n`;
-        const reading = createFakeHost({
-          statFile: async () => ({ mtimeMs: 0, size: new TextEncoder().encode(text).length }),
-          readFrom: async (_p, offset, count) => sliceBytes(text, offset, count),
-        });
+        const reading = createFakeHost(memoryFileAccess(new Map([["/p/s.jsonl", text]])));
         return readClaudeSession(reading.host, "/p/s.jsonl");
       },
       screenText: async (/** @type {string} */ terminal) => s.screens[terminal] ?? "",

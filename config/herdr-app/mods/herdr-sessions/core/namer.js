@@ -35,7 +35,7 @@ export const INSTRUCTION =
  * @property {string | null} [name] the name this mod last gave its tab
  * @property {number} [checked] when it was last looked at
  * @property {number} [seen] the time of its latest turn then
- * @property {number} [mtime] the transcript's modification time then
+ * @property {number} [lines] how many lines the transcript had then
  * @property {number} [turn] Herdr's count of the session's turns then, for a session read off the screen
  */
 
@@ -265,7 +265,7 @@ export function parseNameState(text) {
     const name = record.name;
     if (typeof name === "string") kept.name = name;
     else if (name === null) kept.name = null;
-    for (const key of /** @type {const} */ (["seen", "checked", "mtime"])) {
+    for (const key of /** @type {const} */ (["seen", "checked", "lines"])) {
       const value = record[key];
       if (typeof value === "number") kept[key] = asMilliseconds(value);
     }

@@ -4,17 +4,18 @@
 // terminal's title or the agent's name, or the one set here before.
 
 import { CLAUDE, candidates, due, PER_RUN, parseNameState, replaceable, screenDue } from "../core/namer.js";
+import { TranscriptGone } from "../shared/append-reader.js";
 import { findTranscript, runningClaudeSessions } from "../shared/claude-files.js";
 import { HostError } from "../shared/errors.js";
 import { readLayoutAndTerminals, readScreen } from "./herdr-core.js";
 import { askModel } from "./model.js";
 import { stateFolder } from "./snapshots.js";
-import { newRenameScan, readClaudeSession } from "./transcript-reader.js";
+import { newReadState, readClaudeSession } from "./transcript-reader.js";
 
 /** @import { Host } from "./host-type.js" */
 /** @import { Settings } from "../core/settings.js" */
 /** @import { Candidate, Kept, NamingSession } from "../core/namer.js" */
-/** @import { RenameScan } from "./transcript-reader.js" */
+/** @import { ReadState } from "./transcript-reader.js" */
 
 const STATE_FILE = "names.json";
 
@@ -22,8 +23,8 @@ const STATE_FILE = "names.json";
  * What naming needs from the outside, as functions, so a test hands in fakes.
  * @typedef {object} NamingDeps
  * @property {(session: string) => Promise<string | undefined>} findTranscript
- * @property {(path: string) => Promise<{ mtimeMs: number } | undefined>} statFile
- * @property {(path: string, session: string) => Promise<NamingSession & { renamed: boolean }>} readSession
+ * @property {(path: string, session: string) => Promise<(NamingSession & { renamed: boolean, lines: number }) | undefined>} readSession
+ *   what the transcript holds, and how many lines it has (what says it has not changed); undefined when it is gone
  * @property {(terminal: string) => Promise<string>} screenText
  * @property {(current: string, session: NamingSession) => Promise<string | undefined>} ask
  * @property {(tab: string | null, name: string) => Promise<void>} renameTab
@@ -49,15 +50,15 @@ async function look(deps, tab, kept, now, force) {
   }
   const transcript = await deps.findTranscript(tab.session);
   if (transcript === undefined) return { mark: {}, reason: "no transcript" };
-  const stat = await deps.statFile(transcript);
-  if (stat === undefined) return { mark: {}, reason: "no transcript" };
-  if (kept && kept.mtime === stat.mtimeMs && !force) return { mark: {}, reason: "unchanged" };
+  // Reading is the check: a transcript that has not grown costs one call and answers with its line count.
   const session = await deps.readSession(transcript, tab.session);
+  if (session === undefined) return { mark: {}, reason: "no transcript" };
+  if (kept && kept.lines === session.lines && !force) return { mark: {}, reason: "unchanged" };
   if (session.renamed) return { mark: {}, reason: "renamed with /rename" };
   const last = session.turns.at(-1);
   if (!last) return { mark: {}, reason: "no requests yet" };
   if (!(force || due(session, kept, now))) return { mark: {}, reason: "nothing new enough" };
-  return { session, mark: { seen: last.at, mtime: stat.mtimeMs } };
+  return { session, mark: { seen: last.at, lines: session.lines } };
 }
 
 /**
@@ -109,12 +110,12 @@ export async function nameTabs(deps, tabs, previous, { force, dryRun, now }) {
  * Names what is due, for real: reads the layout, the sessions and their transcripts through the host.
  * @param {Host} host
  * @param {Settings} settings
- * @param {Map<string, RenameScan>} scans what is known of each transcript's `/rename`, kept between runs
+ * @param {Map<string, ReadState>} reads what is known of each transcript, kept between runs
  * @param {{ force: boolean, dryRun: boolean }} options
  * @returns {Promise<string[]>} one line per tab
  * @throws {HostError} when the model fails
  */
-export async function nameSessions(host, settings, scans, { force, dryRun }) {
+export async function nameSessions(host, settings, reads, { force, dryRun }) {
   const { doc, terminals } = await readLayoutAndTerminals(host);
   const { sessions, parents } = await runningClaudeSessions(host);
   const tabs = candidates(doc, terminals, sessions, parents);
@@ -123,11 +124,15 @@ export async function nameSessions(host, settings, scans, { force, dryRun }) {
   /** @type {NamingDeps} */
   const deps = {
     findTranscript: (session) => findTranscript(host, session),
-    statFile: (file) => host.statFile(file),
-    readSession: (file, session) => {
-      const scan = scans.get(session) ?? newRenameScan();
-      scans.set(session, scan);
-      return readClaudeSession(host, file, { scan });
+    readSession: async (file, session) => {
+      const state = reads.get(session) ?? newReadState();
+      reads.set(session, state);
+      try {
+        return await readClaudeSession(host, file, { state });
+      } catch (error) {
+        if (error instanceof TranscriptGone) return undefined;
+        throw error;
+      }
     },
     screenText: (terminal) => readScreen(host, terminal),
     ask: (current, session) => askModel(host, settings, current, session),

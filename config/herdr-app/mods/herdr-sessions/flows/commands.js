@@ -12,7 +12,7 @@ import { saveSnapshot } from "./save.js";
 
 /** @import { Host } from "./host-type.js" */
 /** @import { Settings } from "../core/settings.js" */
-/** @import { RenameScan } from "./transcript-reader.js" */
+/** @import { ReadState } from "./transcript-reader.js" */
 
 /**
  * Reads herdr-sessions.json from the app's folder. A missing file means the defaults.
@@ -42,16 +42,17 @@ export async function readSettings(host, appFolder) {
  */
 export function createCommands(host, settings) {
   /**
-   * What is known of each transcript's `/rename`, kept between runs so a long transcript is read once.
-   * @type {Map<string, RenameScan>}
+   * What is known of each transcript (how far it was read, whether it was renamed, its newest lines), kept
+   * between runs so a long transcript is read once.
+   * @type {Map<string, ReadState>}
    */
-  const scans = new Map();
+  const reads = new Map();
   return {
     /** @returns {ReturnType<typeof saveSnapshot>} */
     save: () => saveSnapshot(host, settings),
     /** @param {boolean} force name every session now, not only those due
      * @returns {Promise<string[]>} one line per tab */
-    name: (force) => nameSessions(host, settings, scans, { force, dryRun: false }),
+    name: (force) => nameSessions(host, settings, reads, { force, dryRun: false }),
     /** @returns {Promise<string[]>} what a restore would do */
     preview: () => restoreSessions(host, settings, { dryRun: true }),
     /** @returns {Promise<string[]>} what the restore did */

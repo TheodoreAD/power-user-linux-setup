@@ -79,7 +79,7 @@
             "name": "Cut the release",
             "checked": 1797761100000,
             "seen": 1797760920000,
-            "mtime": 1797761000000
+            "lines": 2
           }
         }
       }
@@ -105,7 +105,7 @@
               "name": "Cut the release",
               "checked": 0,
               "seen": 0,
-              "mtime": 5
+              "lines": 1
             }
           },
           "force": false,
@@ -150,7 +150,7 @@
             "name": "Cut the release",
             "checked": 1797761100000,
             "seen": 1797760920000,
-            "mtime": 1797761000000
+            "lines": 2
           }
         }
       }
@@ -212,7 +212,7 @@
             "name": "Old title",
             "checked": 1797761100000,
             "seen": 1797760920000,
-            "mtime": 1797761000000
+            "lines": 2
           }
         }
       }
@@ -238,7 +238,7 @@
               "name": "Cut the release",
               "checked": 1797760999000,
               "seen": 1797761000000,
-              "mtime": 1797761000000
+              "lines": 2
             }
           },
           "force": false,
@@ -278,7 +278,7 @@
             "name": "Cut the release",
             "checked": 1797760999000,
             "seen": 1797761000000,
-            "mtime": 1797761000000
+            "lines": 2
           }
         }
       }
@@ -304,7 +304,7 @@
               "name": "Cut the release",
               "checked": 1797760999000,
               "seen": 1797760800000,
-              "mtime": 1797761000000
+              "lines": 1
             }
           },
           "force": false,
@@ -344,7 +344,7 @@
             "name": "Cut the release",
             "checked": 1797761100000,
             "seen": 1797761040000,
-            "mtime": 1797761005000
+            "lines": 4
           }
         }
       }
@@ -724,19 +724,19 @@
             "name": "Cut the release",
             "checked": 1797761100000,
             "seen": 1797760920000,
-            "mtime": 1797761000000
+            "lines": 2
           },
           "sb": {
             "name": "Cut the release",
             "checked": 1797761100000,
             "seen": 1797760920000,
-            "mtime": 1797761000000
+            "lines": 2
           },
           "sc": {
             "name": "Cut the release",
             "checked": 1797761100000,
             "seen": 1797760920000,
-            "mtime": 1797761000000
+            "lines": 2
           }
         }
       }
@@ -918,31 +918,31 @@
             "name": "Cut the release",
             "checked": 1797761100000,
             "seen": 1797760920000,
-            "mtime": 1797761000000
+            "lines": 2
           },
           "sb": {
             "name": "Cut the release",
             "checked": 1797761100000,
             "seen": 1797760920000,
-            "mtime": 1797761000000
+            "lines": 2
           },
           "sc": {
             "name": "Cut the release",
             "checked": 1797761100000,
             "seen": 1797760920000,
-            "mtime": 1797761000000
+            "lines": 2
           },
           "sd": {
             "name": "Cut the release",
             "checked": 1797761100000,
             "seen": 1797760920000,
-            "mtime": 1797761000000
+            "lines": 2
           },
           "se": {
             "name": "Cut the release",
             "checked": 1797761100000,
             "seen": 1797760920000,
-            "mtime": 1797761000000
+            "lines": 2
           }
         }
       }
@@ -1203,7 +1203,7 @@
             "name": "Cut the release",
             "checked": 1797761100000,
             "seen": 1797760920000,
-            "mtime": 1797761000000
+            "lines": 2
           }
         }
       }
@@ -1276,7 +1276,7 @@
             "name": "Cut the release",
             "checked": 1797761100000,
             "seen": 1797760920000,
-            "mtime": 1797761000000
+            "lines": 2
           }
         }
       }
