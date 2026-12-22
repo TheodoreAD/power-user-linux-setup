@@ -1,6 +1,6 @@
 ---
-status: in-progress
-updated: 2026-09-29
+status: landed
+updated: 2026-12-22
 ---
 
 # `stable` is three weeks behind, and the tag was never the problem
@@ -156,5 +156,18 @@ means confirming three things with `git ls-remote --tags origin`: `stable` names
 commit, a `v2026.09.*` tag exists, and its annotated message names the previous `stable`.]~~
 Resolved: see the paragraph above.
 
-[UNVERIFIED: **the scheduled trigger itself.** The first Monday run should be reviewed: whether it
-promoted, or whether `pending` correctly skipped the build.]
+**The scheduled trigger works, checked 2026-12-22.** Twelve Monday runs: six promoted, five skipped
+the build because nothing was new, and one failed on 2026-12-21 (run 50794839991) on one unformatted
+markdown file, since fixed on `master`. `git ls-remote` shows `stable` and `v2026.12.14` both at
+`a2fbf32`.
+
+## Migrated to
+
+- `contributing/install-entry-points.md`, "Never move `stable` by hand" and "How `stable` moves":
+  every decision here, what was compared, the two pitfalls about a `stable` nobody watches, and what
+  the first twelve scheduled runs showed.
+- `.github/workflows/devcontainer.yml` and the two installers: the implementation, commented there.
+
+Not migrated: the survey of the repo family and the table of comparable tools beyond the five
+patterns the contributing page names, since the choice they informed is recorded there; and the
+2026-09-29 measurements of a `stable` that has moved six times since.
