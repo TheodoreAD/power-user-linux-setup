@@ -13,7 +13,8 @@ import {
   runtimeVersions,
   TOOLCHAINS,
 } from "../core/facts.js";
-import { truthy } from "../core/python.js";
+import { pyStr, truthy } from "../core/python.js";
+import { claudeFolders } from "../shared/claude-files.js";
 import { HostError } from "../shared/errors.js";
 import { remembered } from "./store.js";
 
@@ -84,8 +85,23 @@ async function runtimesOf(host, folder) {
   return runtimeVersions(pyvenv, outputs);
 }
 
-/** More saved inputs than this are not read: the newest by content is among those of live sessions. */
-const SNAPSHOT_FILES = 200;
+/** More saved inputs than this are not read. Names say nothing of age, so a running session's go first. */
+export const SNAPSHOT_FILES = 200;
+
+/**
+ * @param {Host} host
+ * @returns {Promise<Set<string>>} the ids of the sessions Claude Code keeps a record of
+ */
+async function recordedSessions(host) {
+  const folder = claudeFolders(host).sessions;
+  /** @type {Set<string>} */
+  const ids = new Set();
+  for (const name of await host.listDir(folder)) {
+    if (name.endsWith(".json"))
+      ids.add(pyStr(parseSnapshot((await host.readText(`${folder}/${name}`)) ?? "").sessionId));
+  }
+  return ids;
+}
 
 /**
  * What a status line script saved of the newest session of any, for the account's limits. The folder is
@@ -96,7 +112,13 @@ const SNAPSHOT_FILES = 200;
  * @returns {Promise<Json | null>}
  */
 async function newestSnapshot(host, folder) {
-  const names = (await host.listDir(folder)).filter((name) => name.endsWith(".json")).slice(0, SNAPSHOT_FILES);
+  let names = (await host.listDir(folder)).filter((name) => name.endsWith(".json"));
+  if (names.length > SNAPSHOT_FILES) {
+    const recorded = await recordedSessions(host);
+    /** @param {string} name */
+    const rank = (name) => (recorded.has(name.slice(0, -".json".length)) ? 0 : 1);
+    names = names.sort((a, b) => rank(a) - rank(b)).slice(0, SNAPSHOT_FILES);
+  }
   /** @type {Json[]} */
   const snapshots = [];
   for (const name of names) snapshots.push(parseSnapshot((await host.readText(`${folder}/${name}`)) ?? ""));

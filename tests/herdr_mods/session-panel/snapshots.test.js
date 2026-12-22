@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { newestWithLimits } from "../../../config/herdr-app/mods/session-panel/core/facts.js";
 import { emptyState } from "../../../config/herdr-app/mods/session-panel/core/turns.js";
-import { readFacts } from "../../../config/herdr-app/mods/session-panel/flows/facts.js";
+import { readFacts, SNAPSHOT_FILES } from "../../../config/herdr-app/mods/session-panel/flows/facts.js";
 import { createStore } from "../../../config/herdr-app/mods/session-panel/flows/store.js";
 import { HOME, createFakeHost } from "./support/fake-host.js";
 
@@ -49,4 +49,14 @@ test("the account's limits come from the saved inputs with no program started an
   assert.equal(fake.runs.length, 0, "no program was started");
   // The window that ends last is the newer one, though the older had used more.
   assert.equal(JSON.stringify(facts.limits).includes('"five_hour":{"used":10'), true, JSON.stringify(facts.limits));
+});
+
+test("with more saved inputs than are read, the running sessions' are among those read", async () => {
+  const folder = `${HOME}/.cache/claude-status`;
+  /** @type {Record<string, string>} */
+  const files = { [`${HOME}/.claude/sessions/50.json`]: JSON.stringify({ pid: 50, sessionId: "zz-running" }) };
+  for (let n = 0; n < SNAPSHOT_FILES + 5; n++) files[`${folder}/a${n}.json`] = JSON.stringify(saved(`a${n}`, 1_766_140_000, 80, 20));
+  files[`${folder}/zz-running.json`] = JSON.stringify(saved("zz-running", 1_766_150_000, 10, 20));
+  const facts = await readFacts(createFakeHost({ files }).host, createStore(), emptyState(), "mine");
+  assert.match(JSON.stringify(facts.limits), /"five_hour":\{"used":10/u);
 });
