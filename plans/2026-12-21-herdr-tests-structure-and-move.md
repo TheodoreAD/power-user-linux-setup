@@ -97,11 +97,13 @@ The no-shell reader (step 1 of the no-shell plan, retired 2026-12-21) is pushed 
        Still to do: write the learning into `javascript-testing-conventions-taudelta` (a wrapper
        test that repeats a gate step is waste; node's own runner is parallel already; measure per
        file before adding selection).
-3. [~] Integration tier for the mods. Done: `tests/herdr_mods/session-panel/integration.test.js` and
-   `support/real-host.js` (real files, real `hc`, the real shell; the fake checked against the real
-   `hc`; a 65 MB file; the PowerShell 5.1 pin). It found that a real `hc` prints errors on stderr.
-   Still to do: the same for `herdr-sessions`, a deploy-into-a-scratch-app-home test with
-   `herdr-app check`, and the headless render (`tests/herdr_panel/`) as a test in the gate.
+3. [x] Integration tier for the mods. Done: `tests/herdr_mods/session-panel/integration.test.js` and
+       `support/real-host.js` (real files, real `hc`, the real shell; the fake checked against the
+       real `hc`; a 65 MB file; the PowerShell 5.1 pin). It found that a real `hc` prints errors on
+       stderr. The rest, checked 2026-12-22, was built since: `herdr-sessions` has the same tier
+       (`6c6e6f0`), `tests/unit/test_herdr_deployed_mods.py` deploys into a scratch app home and
+       runs `herdr-app check`, and the headless render is in the gate as
+       `tests/unit/test_session_panel_ui.py`.
 4. [~] Review the module structure: `shared/` copies, `flows/` against `core/` against `views/`, the
    two Host fakes, the per-mod sync. Adjust where it decouples and simplifies; keep each change its
    own commit with the gate green. Done 2026-12-21: shared architecture rules, one view harness, an
