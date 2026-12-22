@@ -111,10 +111,11 @@ found nothing to rewrite (the filtered tip is the same commit with and without i
 - **Every commit carries the real name as author and committer name** (348 identity lines), paired
   with the noreply address. The earlier finding covered the email only.
 - [DECISION: Rewrite to the GitHub login, in the extraction (a --name-callback) and from now on
-  everywhere: the global git user.name here is the login (2026-12-21), and the win-configs README
-  bootstrap defaults to it (commit 30529b5). Published history of other repos is left as it is.
-  Re-run on a fresh clone gave 174 commits, all 348 identity lines the login with the noreply
-  address, and 0 hits for the real name. (decided 2026-12-21)]
+  everywhere: the global git user.name here is the login (2026-12-21; reverted 2026-12-22, see the
+  decision on the author name below), and the win-configs README bootstrap defaults to it (commit
+  30529b5). Published history of other repos is left as it is. Re-run on a fresh clone gave 174
+  commits, all 348 identity lines the login with the noreply address, and 0 hits for the real name.
+  (decided 2026-12-21)]
   - The question as it stood: leave the author name as it is, as "past history is not sanitised"
     would say, or rewrite it to the GitHub login in the same extraction (a `--name-callback`, free
     now and impossible after the first push)?
@@ -355,30 +356,33 @@ rules, then `AGENTS.md`.
 
 **Where the real run stands (2026-12-22).** `TheodoreAD/herdr-tsukimori` is public with the 33
 replayed pull requests merged (34 commits on `develop`, every tree equal to the extraction plus the
-seed, no tags, no topics, history scan 0 hits) and nothing after them: the first post-replay branch
-(`standalone-tasks`, gate green) is committed in the working clone and **not pushed or merged**.
+seed, no tags, no topics, history scan 0 hits); the post-replay pull requests follow, with the
+repo-tasks pin as a tag once that is released.
 
-[PITFALL: **GitHub gives a squash commit the author name of the account profile, not the login.**
-All 33 squash commits of the replay carry the owner's real name as author (the email is the noreply
-address), as do the squash commits of every throwaway repository and of the gitflow twin's pull
-requests. The extraction rewrote the name to the login, and the squash undid it. `gh pr merge` can
-set the author **email** only. Every further squash merge adds one, so the post-replay pull requests
-wait for the owner's choice: change the profile name to the login (one setting, covers every future
-merge), accept it (the profile shows the name anyway), or recreate the repository after changing it.
-The 33 commits are published, so this is reported and not rewritten. To see it:
-`git log --format=%an origin/develop | sort | uniq -c` in a clone.] **Not done, on purpose:** the
-layout still has the old paths (`config/herdr-app/...`); the rename is its own pull request.
-`docs/herdr.md` and the two `contributing/` pages still speak as this repository. No topic is on the
-repository. This repository's `inv herdr.install-mods` still installs the mods from its own
-`config/herdr-app/mods`, so nothing here is deleted until the new repository has a tag and this
-takes the mods from it. [DECISION: The new repository uses repo-tasks' gitflow and trunkflow as they
-stand, with one change where they do not make sense: release and hotfix pull requests into `main`
-are merged with a merge commit and every other pull request is squashed. The repository allows both
-methods and a ruleset limits each branch to its own: `allowed_merge_methods` of `["squash"]` on
-`develop` and `["merge"]` on `main`, which a throwaway repository confirmed (a merge commit into
-`develop` and a squash into `main` were both refused by the host). `main` requires its checks
-without `strict`. (the owner, 2026-12-22: "use gitflow and trunkflow as we've already worked out in
-repo-tasks, unless something there doesn't make sense")]
+[DECISION: **A commit may carry the owner's name; the email stays the noreply address.** GitHub
+gives a squash commit the author name of the account profile, not the login, so all 33 squash
+commits of the replay, those of every throwaway repository and those of the gitflow twin's pull
+requests carry the owner's real name. The extraction had rewritten it to the login and the squash
+undid that; `gh pr merge` can set the author **email** only. The owner (2026-12-22): "I don't mind
+my name being on the commits, since it's been on my profile for a long time probably ... the email
+part was more important to prevent spam". So the 33 commits stay as they are, the post-replay pull
+requests go on, and the earlier line above that made the login the global git name is reverted: this
+machine's global `user.name` is the profile name again (read from `gh api user`, never written into
+a repo), and win-configs' README bootstrap derives it that way again. The Linux machine's name lives
+in its local `identity.toml`, not in any repository. To see the names in a clone:
+`git log --format=%an origin/develop | sort | uniq -c`.] **Not done, on purpose:** the layout still
+has the old paths (`config/herdr-app/...`); the rename is its own pull request. `docs/herdr.md` and
+the two `contributing/` pages still speak as this repository. No topic is on the repository. This
+repository's `inv herdr.install-mods` still installs the mods from its own `config/herdr-app/mods`,
+so nothing here is deleted until the new repository has a tag and this takes the mods from it.
+[DECISION: The new repository uses repo-tasks' gitflow and trunkflow as they stand, with one change
+where they do not make sense: release and hotfix pull requests into `main` are merged with a merge
+commit and every other pull request is squashed. The repository allows both methods and a ruleset
+limits each branch to its own: `allowed_merge_methods` of `["squash"]` on `develop` and `["merge"]`
+on `main`, which a throwaway repository confirmed (a merge commit into `develop` and a squash into
+`main` were both refused by the host). `main` requires its checks without `strict`. (the owner,
+2026-12-22: "use gitflow and trunkflow as we've already worked out in repo-tasks, unless something
+there doesn't make sense")]
 
 Why the one change: a local lab of release strategies (filed as a plan for repo-tasks, with the
 table) shows a squash-merged release leaves the next release conflicting, `sync/<tag>` repairs that
