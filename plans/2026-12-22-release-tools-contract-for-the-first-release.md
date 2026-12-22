@@ -142,8 +142,24 @@ and repo-tasks taken at the exact commit under test.
 - The session that wrote the plans ("Herdr tsukimori move") is not listed, so it can't be asked.
 - "Herdr agent orchestration plan" is told at each milestone and gives no approvals.
 
-**Next**: rehearse once repo-tasks has merged the sync description and agent-skills the back-merge
-guarantee; B meanwhile.
+**Merged and read by the driver**:
+
+- agent-skills `de80f04`: a back merge's description passes `check` as `describe` wrote it.
+- repo-tasks `84fb3e4`: `*-finalize` describes the sync through pr-scribe and prints the merge and
+  publish commands. `f52e120`: `--help` never runs a task, refusals exit 1 without a traceback.
+
+**Rehearsals** (on the reused repository, reset by the recipe in
+`plans/2026-12-22-herdr-tsukimori-first-release.md`):
+
+- **Round 2, 2026-12-22, the sync piece** (agent-skills `633048a`, repo-tasks `84fb3e4`): passed.
+  `release-finalize` wrote and checked the sync's description, `pr_scribe.py merge 46 --wait 600`
+  took it with no hand edit, the merge commit reads `Merge v0.1.0 into develop (#46)`, and
+  `semver.verify` passes on both branches. The release pull request itself was merged plainly, since
+  its description and proposal are later pieces. `release-finalize` before the merge refused and
+  tagged nothing, but in a traceback (fixed since in `f52e120`).
+
+**Next**: the unhappy paths that need no later piece, on repo-tasks `f52e120`; then the full happy
+path and the candidate cycle once the proposal is merged on both sides.
 
 - [DECISION: the briefs stay in the plans store for the whole job and are never absorbed, so the
   driver can keep them current; each session keeps progress in a plan of its own. (2026-12-22)]
