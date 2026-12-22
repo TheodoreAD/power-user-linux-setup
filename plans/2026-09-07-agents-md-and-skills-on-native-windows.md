@@ -509,6 +509,10 @@ Bash tool denied, no-memory, Documents and Artifacts) becomes a Windows-only fra
 and the pwsh profile. On Windows the entry point is `spowse deploy.all` +
 `spowse ai.install-skills`, not `inv setup`.
 
+[DECISION: **Superseded on keeping install/config tasks in `win-configs` (2026-12-21).** The user
+decided to absorb `win-configs`'s installation and configuration tasks into `spowse` / PULSE rather
+than leaving Scoop split out. Tracked in `plans/2026-12-21-scoop-vs-self-updating-installers.md`.]
+
 Interim state, 2026-11-25: `win-configs` 0292aba copies its file to `~/.agents/AGENTS.md` and
 `~/.claude/CLAUDE.md` (identical), and installs the global skills with
 `-g -a universal claude-code`. So the destinations already have the shape PULSE will write.

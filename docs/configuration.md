@@ -345,6 +345,11 @@ version string, and include `{version}` in `download_url` (`archive`) or `url` (
 version differently — via the GitHub releases API directly (`tag` field, or auto-latest if omitted)
 — since it doesn't need a custom command.
 
+**Choosing an install channel** — software with a built-in auto-updater installs through its
+vendor's native installer (`script`), never Scoop on Windows; package managers (`apt`/`apt-repo`,
+Scoop) are for software without an auto-updater or whose updater yields to the manager (like `uv`).
+See [updating.md](updating.md#install-channel-rule) for the full rule.
+
 ---
 
 ## Setup phases

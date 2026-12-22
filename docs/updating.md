@@ -24,6 +24,27 @@ The rest have their own mechanisms, because their upstreams do:
 | Claude Code                              | nothing                    | the native installer self-updates                                                         |
 | Scala tooling                            | `cs update`                | coursier manages its own artifacts — see [scala.md](scala.md)                             |
 
+### Install channel rule
+
+Software with a built-in auto-updater (or in-place self-updater that does not yield to external
+package managers) uses the vendor's native installer — **never Scoop** on Windows (and `script`
+rather than a package repo on Linux). When an app updates itself outside Scoop, it drifts from
+Scoop's version directory (`~/scoop/apps/<pkg>/<ver>`) and manifests, or the package manager
+disables its updater and leaves it behind.
+
+Use the package manager (`apt`/`apt-repo` on Linux, Scoop on Windows) for:
+
+- software with **no** built-in self-updater (e.g. `gh`),
+- software whose self-updater **explicitly refuses** to run under an external package manager (e.g.
+  `uv`),
+- software that only notifies about updates or refreshes a data file, never its own binary (e.g.
+  `wezterm`, `ludusavi`), or
+- software whose built-in auto-updater is explicitly disabled in its config/manifest.
+
+Check a package's updater behavior before choosing its install channel. For tools that update
+frequently on their own cadence (such as Copilot CLI), keep them decoupled from non-self-updating
+siblings (such as `gh`).
+
 `inv apt.upgrade-debs` re-downloads and reinstalls each `deb-github` package; `dpkg` handles the
 version comparison, so reinstalling the same version is harmless, and a package pinned to
 `tag = "nightly"` always fetches the current nightly.
