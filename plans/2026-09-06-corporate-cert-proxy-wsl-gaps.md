@@ -1,6 +1,6 @@
 ---
 status: in-progress
-updated: 2026-09-07
+updated: 2026-12-22
 ---
 
 # Corporate cert/proxy gaps left open under WSL
