@@ -1504,6 +1504,14 @@ that high helped. There was no 5.6 data yet.
 
 The failure is an unneeded parameter copied from older text, so the form is a recipe for the call.
 
+**Many cheap agents and a limit on expensive ones**, added 2026-12-23. The user: "we should modify
+the global rule to allow as many haiku (or luna or other dirt cheap models) agents as necessary, to
+encourage an orchestrating agent to use more of them if it can", with "a maximum number of expensive
+agents per orchestrator, and one globally". Cheap ones got a condition and not a number, because
+their cost is in reading and checking what they report. Four was already the limit for each session;
+eight for the machine is a first guess. The conditions, the reasons and `sessions.py room`, which
+counts what runs, are in `parallel-agents-taudelta`.
+
 ## Writing conventions into a shareable skill or template
 
 Piloting researched typing/lint/format tool choices on one real repo before writing them into a

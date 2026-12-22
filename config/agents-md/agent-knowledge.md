@@ -94,6 +94,12 @@ call across several plans or a failure two attempts did not explain, and say why
 report. Use a subagent for laborious work whose details would fill your context when only the result
 matters, and tell it to start no subagents of its own.
 
+**Use many of the cheapest model for look-ups**, passing `model: "haiku"`: as many as the job has
+independent parts, as long as each only reads and its answer is easy to check. Every other model,
+and any agent that edits or runs tests, is expensive: at most four at once for each session that
+starts them, and eight on the machine. The `parallel-agents-taudelta` skill has the conditions and
+the command that counts them, so load it before starting several.
+
 ### Writing conventions into a shareable skill or template
 
 Apply them to one real, already-working repo first, never straight from research to the shareable
