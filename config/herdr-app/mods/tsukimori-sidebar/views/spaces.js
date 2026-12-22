@@ -28,6 +28,9 @@ import { badge, groupLabel, icon, iconButton, nameChip, nested, ROW_HEIGHT, TEXT
  * @property {Element[]} above rows drawn above every space (the pinned agents)
  */
 
+/** How long the copy button shows that it copied. */
+const COPIED_MS = 1500;
+
 export class SpacesPanel {
   /**
    * @param {Host} host
@@ -43,7 +46,7 @@ export class SpacesPanel {
     this.clickedAt = -Infinity;
     /** @type {string | null} the space a press began on */
     this.dragging = null;
-    /** The text of the command the PR notice offers, kept for a moment after it is copied. */
+    /** Whether the PR notice's command was copied a moment ago. */
     this.copied = false;
   }
 
@@ -373,6 +376,10 @@ export class SpacesPanel {
                   cx.write_to_clipboard(notice.command ?? "");
                   this.copied = true;
                   cx.notify();
+                  cx.timer.after(COPIED_MS, (cx) => {
+                    this.copied = false;
+                    cx.notify();
+                  });
                 },
               }),
             ),

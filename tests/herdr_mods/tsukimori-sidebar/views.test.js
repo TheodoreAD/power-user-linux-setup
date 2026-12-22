@@ -133,8 +133,16 @@ test("with gh signed out the notice says what to run, and copies it", async (t) 
   const tree = render();
   assert.match(textOf(byId(tree, "pr-notice") ?? ""), /gh auth login/u);
   let copied = "";
-  fire(byId(tree, "pr-notice-copy"), "on_click", {}, { ...world.cx, write_to_clipboard: (/** @type {string} */ text) => (copied = text) });
+  /** @type {((cx: import("../support/view-world.js").Cx) => void)[]} */
+  const later = [];
+  const timer = { ...world.cx.timer, after: (/** @type {number} */ _ms, /** @type {typeof later[number]} */ body) => later.push(body) };
+  const icons = () => JSON.stringify([...(byId(render(), "pr-notice-copy")?.kids ?? [])], (_key, value) => (value instanceof Map ? [...value] : value));
+  const before = icons();
+  fire(byId(tree, "pr-notice-copy"), "on_click", {}, { ...world.cx, timer, write_to_clipboard: (/** @type {string} */ text) => (copied = text) });
   assert.equal(copied, "gh auth login");
+  assert.notEqual(icons(), before, "the button shows that it copied");
+  for (const body of later) body(world.cx);
+  assert.equal(icons(), before, "and then offers the copy again");
 });
 
 test("a worktree hangs from its main space", async (t) => {
