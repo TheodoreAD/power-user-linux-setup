@@ -63,6 +63,26 @@ tooling/skills/mcps/programming related stuff, not for standard non-engineer end
 or games". `skill-authoring-taudelta` has the table, the resolution order and what to do with a file
 already at a platform location.
 
+### Giving a tool an API key or another secret [needs python-keyring]
+
+**A secret lives in the operating system's credential store, and our own tools read it with the
+`keyring` package at the moment of the call.** Never in a file, `~/.config/` included, an exported
+environment variable, a command-line argument, a log line or printed output. Two failures, two
+messages and two exit codes, neither falling back to anything else:
+
+- **No such key:** print the exact command that stores it, `keyring set <service> <name>`, which
+  prompts for the value.
+- **No usable store**, usual on headless Linux and WSL: name the fix, which is in
+  `power-user-linux-setup`'s `docs/wsl.md`, "The secret store, and unlocking it". Read under a time
+  limit, in a subprocess: a missing store raises `NoKeyringError`, but an installed and locked one
+  raises nothing and blocks forever.
+
+**A program that is not ours** cannot call `keyring`. Use its own setting for a command that prints
+the key: `apiKeyHelper` in Claude Code, `model_providers.<id>.auth.command` in Codex. Only where it
+has none, pass the key in the environment of that one child process.
+
+Never run `keyring get` yourself: it prints the secret into the transcript.
+
 ### Naming around a collision
 
 Use the full, unambiguous canonical name (e.g. "power-user-linux-setup"), not a new compound short

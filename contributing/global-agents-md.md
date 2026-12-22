@@ -1573,6 +1573,45 @@ anything.
 Form (criterion 4): a positive recipe, the four paths, since the failure is a wrong-shaped output (a
 default path) and not a skipped discipline.
 
+## Giving a tool an API key or another secret
+
+The user, 2026-12-19, in another repo's session where a file under `~/.config` had been proposed:
+"the api keys should live in the os store via keychain". Only that repo's docs held it, so every
+other session would have proposed the file again.
+
+**Who decided the mechanism, 2026-12-22.** Not the user: asked, they answered "this should go to the
+orchestrating agent and the agent that is building the orchestration skill". Those two sessions
+chose `keyring`, no fallback, and the clause for other vendors' programs. An opt-in fallback was
+left out because it can be added later without breaking anyone.
+`inv proxy.install
+--keyring-fallback` predates this and stays what it is: an opt-in for one
+password, not a pattern.
+
+Measured the same day with a throwaway entry, deleted afterwards:
+
+| **where**                             | **backend chosen**      | **result**                                  |
+| ------------------------------------- | ----------------------- | ------------------------------------------- |
+| **Windows 11, desktop session**       | `WinVaultKeyring`       | stored, read back, deleted                  |
+| **WSL, no session bus**               | `fail.Keyring`          | `NoKeyringError` on read and on write       |
+| **WSL, gnome-keyring never unlocked** | `SecretService.Keyring` | the **read** blocked until killed, no error |
+
+[PITFALL: **the locked store is the case a try/except misses.** It is also the likelier one here,
+because `inv setup` installs `gnome-keyring` in WSL and nothing unlocks it. The Secret Service
+answers a read by waiting for an unlock prompt that no headless session can show. Hence the time
+limit, and a subprocess, since a thread stuck in that call cannot be stopped.]
+
+Both vendor settings were read in the vendors' own references: Codex, "Command to run when Codex
+needs a bearer token. The command must print the token to stdout"; Claude Code, "run a shell script
+that returns an API key". `~/.config/uv/uv.toml` is seeded on Linux only, because uv's documentation
+gives `%APPDATA%\uv\uv.toml` for Windows.
+
+[UNVERIFIED: **whether Windows Credential Manager answers in an SSH session.** It may refuse a
+session that logged in with a key. `sshd` runs on the Windows machine, but no key was available to
+log in with, and testing it was not worth changing the machine's SSH setup.]
+
+Form (criterion 4): a positive recipe for a wrong-shaped output, the file or variable an agent
+reaches for by habit. The one prohibition, `keyring get`, is there because its output is the leak.
+
 ## Naming around a collision
 
 The originating incident: "pulse-setup" was proposed to disambiguate a `~/.config/pulse` clash with
