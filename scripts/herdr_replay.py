@@ -145,13 +145,18 @@ def off_target(clone: Path, rev: str, want: str, main: str) -> list[str]:
 def make_seed(clone: Path, main: str, base: str, signer: str, seed_dir: Path | None) -> None:
     """The seed commit on `main`, then `base` cut from it. `seed_dir` holds the real files; without it, stubs."""
     files = (
-        {p.name: p.read_text(encoding="utf-8") for p in sorted(seed_dir.iterdir()) if p.is_file()}
+        {
+            p.relative_to(seed_dir).as_posix(): p.read_text(encoding="utf-8")
+            for p in sorted(seed_dir.rglob("*"))
+            if p.is_file()
+        }
         if seed_dir
         else REHEARSAL_SEED
     )
     git(clone, "checkout", "-q", "--orphan", main)
     git(clone, "rm", "-rfq", "--ignore-unmatch", ".")
     for name, text in files.items():
+        (clone / name).parent.mkdir(parents=True, exist_ok=True)
         (clone / name).write_text(text, encoding="utf-8", newline="\n")
     git(clone, "add", "--", *files)
     git(

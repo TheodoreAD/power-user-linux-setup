@@ -256,6 +256,28 @@ def test_the_replayed_commits_are_listed_with_their_dates(tmp_path: Path) -> Non
     assert listed.endswith("the first change") and "a body that is not carried" not in listed
 
 
+def test_the_real_seed_files_are_all_there_and_make_a_seed_commit_with_a_nested_folder(tmp_path: Path) -> None:
+    seed = Path(__file__).resolve().parent.parent.parent / "scripts" / "herdr_seed"
+    names = sorted(p.relative_to(seed).as_posix() for p in seed.rglob("*") if p.is_file())
+    assert names == [
+        ".gitattributes",
+        ".gitignore",
+        "LICENSE",
+        "LICENSES/Apache-2.0.txt",
+        "README.md",
+        "SECURITY.md",
+        "THIRD-PARTY-NOTICES.md",
+    ]
+    extract = _repo(tmp_path / "extract")
+    clone = _repo(tmp_path / "clone")
+    _git(clone, "remote", "add", "origin", str(tmp_path / "origin.git"))
+    _git(tmp_path, "init", "-q", "--bare", "-b", "main", str(tmp_path / "origin.git"))
+    replay.make_seed(clone, "main", "develop", SIGNER, seed)
+    listed = _git(clone, "ls-tree", "-r", "--name-only", "origin/main").split()
+    assert "LICENSES/Apache-2.0.txt" in listed and "THIRD-PARTY-NOTICES.md" in listed
+    assert extract.exists()
+
+
 def test_a_versioned_co_author_is_kept_and_not_signed_over(tmp_path: Path) -> None:
     kept = "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
     text = replay.fill(
