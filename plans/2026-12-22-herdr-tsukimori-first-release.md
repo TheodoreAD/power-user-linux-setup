@@ -61,6 +61,42 @@ release a user will see, the sync merges clean, every unhappy path in step 3 end
 recovery and not a surprise, and the findings are fixed in the skills and not worked around in a
 script.
 
+## Progress
+
+**Round 1, 2026-12-22 (on `herdr-tsukimori-rehearsal-92da0da818c3`, reset to a copy of the real
+repository).**
+
+- **The reset worked without deleting the repository**: lift both rulesets, delete the draft release
+  and the tag, `git push --force` `main` and `develop` from the real repository,
+  `inv protect.apply --model gitflow
+  --main-checks check,guard --develop-checks check`. Release
+  run: `release-start`, `release-finish` (PR #43), `pr_scribe merge 43 --wait 600` (a real merge
+  commit, two parents), `release-finalize` (tag `v0.1.0`, sync PR #44), sync merged, `develop` at
+  `0.2.0.dev0`.
+- **Release pull request size**: 3,699 visible words in the first rehearsal, 1,796 with the compact
+  names list, 968 once new files stopped listing their keys and the members' `Rejected:` trailers
+  left the rollup, 509 once the member index stopped counting (agent-skills `7a5a225`, `2c3bfe2`).
+  What remains is the list of 28 new files in the changes section.
+- **Built in agent-skills**: new files listed without keys; a rollup keeps only `Co-Authored-By:`;
+  the member index is not counted; release-herald `collect` runs from the first commit when no
+  earlier tag exists and raises no surface signal for a first release (`17231ec`, checked live on
+  the rehearsal).
+- **Found, not yet built** (each is in a plan in the agent-skills store folder or repo-tasks):
+  - `release-finalize` opens the sync pull request with a one-sentence body, and `pr_scribe merge`
+    refuses it ("not a pr-scribe description"), so the sync was merged with `gh pr merge --merge`.
+    The back-merge kind in `2026-12-22-pr-scribe-formats-by-merge-intent.md` is the fix. Its merge
+    commit also carries the host's "Merge pull request #44 from …" subject, not the decided
+    `Merge v0.1.0 into develop`.
+  - `inv gitflow.release-start --help` runs the task instead of printing help (it left the clone on
+    `develop`), and `release-finish` from the wrong branch ends in a Python traceback. Both belong
+    in repo-tasks.
+  - pr-scribe's pull request cache is keyed by repository: a rehearsal repository has none of the
+    real repository's pull requests, so the rollup lists only `#38 (unknown)` until
+    `--repo
+    TheodoreAD/herdr-tsukimori` points it at the real ones.
+  - The release proposal comment, the per-kind formats, folded empty sections and the unhappy paths
+    of step 3 are all still ahead.
+
 ## Open questions
 
 - [DECISION: DECIDED 2026-12-22, the owner: the proposal is a separate, persistent comment on the
