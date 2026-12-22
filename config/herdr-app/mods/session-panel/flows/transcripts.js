@@ -192,7 +192,7 @@ async function persist(host, store, id, state) {
  * @param {Store} store
  * @param {string} transcript
  * @returns {Promise<SessionState>}
- * @throws {DataError} when the transcript is gone, or has a line past the read limit
+ * @throws {DataError} when the transcript is gone
  */
 export async function loadSession(host, store, transcript) {
   const id = baseName(transcript).replace(/\.[^.]*$/u, "");

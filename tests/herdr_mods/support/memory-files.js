@@ -28,9 +28,10 @@ export function hcAnswer(text, fromLine, limits = {}) {
   if (fromLine > total) return { kind: "past-end", total };
   const finished = text.endsWith("\n");
   const cap = limits.callBytes ?? HC_CALL_BYTES;
+  if (Buffer.byteLength(lines[fromLine - 1] ?? "", "utf8") > cap) return { kind: "long-line" };
   let used = 0;
   let last = fromLine - 1;
-  while (last < total && (last < fromLine || used + Buffer.byteLength(`${lines[last]}\n`, "utf8") <= cap)) {
+  while (last < total && (used + Buffer.byteLength(`${lines[last]}\n`, "utf8") <= cap || last < fromLine)) {
     used += Buffer.byteLength(`${lines[last]}\n`, "utf8");
     last += 1;
   }

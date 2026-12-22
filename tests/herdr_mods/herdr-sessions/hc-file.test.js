@@ -34,6 +34,11 @@ const ANSWERS = [
     answer: { kind: "too-big" },
   },
   {
+    name: "a line over the limit",
+    result: { code: 6, stdout: "", stderr: failure("invalid_params", "line 2 is over 8 MB") },
+    answer: { kind: "long-line" },
+  },
+  {
     name: "a file that is not there",
     result: { code: 3, stdout: "", stderr: failure("not_found", "no file C:/t/nope.jsonl") },
     answer: { kind: "missing" },

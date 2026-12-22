@@ -10,6 +10,8 @@
 //     is the answer to "has it grown", at no cost beyond the call.
 //   - A file over 64 MB is refused: "<path> is over 64 MB". Claude Code transcripts reach 516 MB, so a
 //     caller keeps a second way for those (a byte range through the system shell, in os-access.js).
+//   - A line over 8 MB is refused: "line N is over 8 MB". Claude Code writes such lines (a request it
+//     kept with its images), so a caller has to step over one.
 //   - A missing file is `kind: "not_found"`; an empty one is `lines: 0` and no text.
 //   - Run as a program, an error is JSON on stderr and a non-zero exit (3 for not found, 6 for the rest),
 //     and stdout is empty; a success is JSON on stdout.
@@ -27,6 +29,7 @@
  * @typedef {{ kind: "lines", first: number, last: number, total: number, text: string }
  *   | { kind: "past-end", total: number }
  *   | { kind: "too-big" }
+ *   | { kind: "long-line" }
  *   | { kind: "missing" }
  *   | { kind: "failed", message: string }} HcFileAnswer
  */
@@ -70,6 +73,8 @@ export function parseHcFile(result) {
   if (isObject(body.error)) {
     const message = typeof body.error.message === "string" ? body.error.message : "hc file read failed";
     if (body.error.kind === "not_found") return { kind: "missing" };
+    // Before the file's own limit, whose words are the same.
+    if (/^line \d+ is over \d+ MB$/u.test(message)) return { kind: "long-line" };
     if (/ is over \d+ MB$/u.test(message)) return { kind: "too-big" };
     const past = /^offset \d+: the file has (\d+) lines?$/u.exec(message);
     if (past) return { kind: "past-end", total: Number(past[1]) };

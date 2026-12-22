@@ -147,6 +147,23 @@ for (const reader of READERS) {
     assert.deepEqual(lines.filter(Boolean).map((line) => Object.keys(JSON.parse(line))[0]), ["a", "long", "b"]);
   });
 
+  test(`a line too long to read is stepped over, and what follows it is read, ${reader.name}`, async () => {
+    // Over the limit of either reader, with characters of several bytes that a piece can end inside of.
+    const long = JSON.stringify({ type: "api-request-blob", data: "é😀x".repeat(1_300_000) });
+    const text = `${prompt("before", 1)}${long}\n${prompt("after", 2)}`;
+    const fake = hostWith(text, reader.options);
+    const state = await loadSession(fake.host, createStore(), TRANSCRIPT);
+    assert.deepEqual(state.turns.map((turn) => turn.prompt), ["before", "after"]);
+    assert.deepEqual([state.offset, state.lines], [Buffer.byteLength(text), 3]);
+  });
+
+  test(`a line too long to read that is still being written waits, ${reader.name}`, async () => {
+    const first = prompt("before", 1);
+    const fake = hostWith(first + "é".repeat(4_500_000), reader.options);
+    const state = await loadSession(fake.host, createStore(), TRANSCRIPT);
+    assert.deepEqual([state.offset, state.lines], [Buffer.byteLength(first), 1]);
+  });
+
   test(`a load that has a budget stops at it and the next poll goes on, ${reader.name}`, async () => {
     const body = Array.from({ length: 30 }, (_, n) => prompt(`question ${n} ${"y".repeat(300_000)}`, n % 60)).join("");
     const fake = hostWith(body, reader.options);

@@ -11,6 +11,10 @@
 // `big` and from then on read by byte range, which the system shell does (os-access.js): the one place a
 // shell is still started for a transcript. Both ways keep both counts, so a file can change over from one
 // to the other part way.
+//
+// A line too long to read in one piece is stepped over, counted and not handed on. Those found in real
+// transcripts (up to 14 MB) are requests Claude Code kept with their images, which no mod shows; one of
+// them must not stop everything after it from being read.
 
 import { DataError, HostError } from "./errors.js";
 import { completeLines } from "./hc-file.js";
@@ -85,6 +89,30 @@ async function consume(host, cursor, text, onLines, signal) {
 }
 
 /**
+ * Moves the cursor past one line that is too long to read whole, by looking for its end in pieces.
+ * @param {ReaderHost} host
+ * @param {string} path
+ * @param {Cursor} cursor changed in place
+ * @returns {Promise<boolean>} false when the line has no end yet, and the cursor stays before it
+ */
+async function skipLine(host, path, cursor) {
+  let at = cursor.offset;
+  for (;;) {
+    const text = await host.readFrom(path, at, READ_LIMIT_BYTES);
+    const lineBreak = text.indexOf("\n");
+    if (lineBreak >= 0) {
+      cursor.offset = at + utf8Length(text.slice(0, lineBreak + 1));
+      cursor.lines += 1;
+      return true;
+    }
+    // A character cut at the end of the piece came back as a replacement: the next piece starts at it.
+    const whole = text.replace(/\ufffd+$/u, "");
+    if (whole === "") return false;
+    at += utf8Length(whole);
+  }
+}
+
+/**
  * Reads what was appended through herdr-core, from line `cursor.lines + 1`, until nothing more is there.
  * @param {ReaderHost} host
  * @param {string} path
@@ -101,6 +129,10 @@ async function readByLines(host, path, cursor, onLines, limit, signal) {
     if (answer.kind === "too-big") {
       cursor.big = true;
       return;
+    }
+    if (answer.kind === "long-line") {
+      if (!(await skipLine(host, path, cursor))) return;
+      continue;
     }
     if (answer.kind === "failed") throw new HostError(`reading ${path}: ${answer.message}`);
     if (answer.kind === "past-end") {
@@ -136,7 +168,11 @@ async function readByBytes(host, path, cursor, onLines, limit, signal) {
     const lastBreak = text.lastIndexOf("\n");
     if (lastBreak < 0) {
       if (cursor.offset + utf8Length(text) >= stat.size) return; // the end of the file, and its line is not finished
-      if (want >= READ_LIMIT_BYTES) throw new DataError(`a line of ${path} is longer than ${READ_LIMIT_BYTES} bytes`);
+      if (want >= READ_LIMIT_BYTES) {
+        if (!(await skipLine(host, path, cursor))) return;
+        want = CHUNK_BYTES;
+        continue;
+      }
       want = Math.min(want * 2, READ_LIMIT_BYTES);
       continue;
     }

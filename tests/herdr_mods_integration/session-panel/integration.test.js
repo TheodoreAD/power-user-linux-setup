@@ -81,6 +81,29 @@ test("the fake answers like hc file read for a file bigger than one answer, from
   }
 });
 
+test("a line longer than one answer is refused as the fake says, and the reader steps over it", options, async () => {
+  const w = world();
+  try {
+    const text = `${record(1)}${"é😀x".repeat(1_300_000)}\n${record(2)}`;
+    writeFileSync(w.path, text);
+    assert.deepEqual(await w.host.readLines(w.path, 1), hcAnswer(text, 1));
+    assert.deepEqual(await w.host.readLines(w.path, 2), { kind: "long-line" });
+    assert.deepEqual(hcAnswer(text, 2), { kind: "long-line" });
+    for (const big of [false, true]) {
+      const cursor = { offset: 0, lines: 0, big };
+      /** @type {string[]} */
+      const read = [];
+      await readAppended(w.host, w.path, cursor, (lines) => {
+        read.push(...lines);
+      });
+      assert.deepEqual(read, [record(1).trimEnd(), record(2).trimEnd()]);
+      assert.deepEqual([cursor.offset, cursor.lines], [Buffer.byteLength(text), 3]);
+    }
+  } finally {
+    w.done();
+  }
+});
+
 test("a missing file and a folder are the answers the reader treats as gone and as failed", options, async () => {
   const w = world();
   try {
