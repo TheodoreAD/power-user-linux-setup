@@ -20,6 +20,9 @@ from tasks import deploy, herdr
 
 pytestmark = pytest.mark.skipif(shutil.which("herdr-app") is None, reason="herdr-app is not installed")
 
+ANSWER_SECONDS = 30
+ATTEMPTS = 3
+
 
 @pytest.fixture(scope="module")
 def deployed(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
@@ -36,16 +39,30 @@ def deployed(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
         yield home
 
 
-@pytest.mark.parametrize("mod", herdr.own_mod_names())
-def test_a_deployed_own_mod_passes_herdr_apps_own_check(deployed: Path, mod: str) -> None:
-    done = subprocess.run(
-        ["herdr-app", "check", str(deployed / "mods" / mod)],
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        check=False,
-        timeout=120,
-    )
+def _app_check(mod: Path, output: Path) -> tuple[int, str]:
+    """The exit code and the words of `herdr-app check`, which answers in about a second.
 
-    assert done.returncode == 0, done.stdout + done.stderr
-    assert "error" not in (done.stdout + done.stderr).lower()
+    On Windows a check now and then says nothing and does not end, whichever mod it was given (seen three
+    times on 2026-12-22, with other work running on the machine; the cause was not found, and the same check
+    passes when started again). Even killed, such a process can take minutes to go. So a check that gives
+    no answer is started again, and nothing waits for the dead one: its output goes to a file, because a
+    pipe would be held open until it is gone. An answer, good or bad, is never asked for twice."""
+    for attempt in range(ATTEMPTS):
+        said = output / f"check-{mod.name}-{attempt}.txt"
+        with said.open("wb") as sink:
+            process = subprocess.Popen(["herdr-app", "check", str(mod)], stdout=sink, stderr=sink)
+        try:
+            code = process.wait(timeout=ANSWER_SECONDS)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            continue
+        return code, said.read_text(encoding="utf-8")
+    pytest.fail(f"herdr-app check gave no answer in {ANSWER_SECONDS} s, {ATTEMPTS} times")
+
+
+@pytest.mark.parametrize("mod", herdr.own_mod_names())
+def test_a_deployed_own_mod_passes_herdr_apps_own_check(deployed: Path, tmp_path: Path, mod: str) -> None:
+    code, said = _app_check(deployed / "mods" / mod, tmp_path)
+
+    assert code == 0, said
+    assert "error" not in said.lower()
