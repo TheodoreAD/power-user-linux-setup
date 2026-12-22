@@ -37,6 +37,13 @@ reviewable:
   for quick one-liners.
 - **Always ask the user whether a script should be saved for reuse.**
 
+### Running Python code from a PowerShell command [Claude Code]
+
+**Never put Python code with quotes in it into a PowerShell command** (`python -c "…"`). Write it to
+a file in the scratchpad and run that. PowerShell doesn't treat `\"` as an escaped quote, so the
+string ends early and the rest runs as commands. A file path in brackets then opens in the user's
+editor.
+
 ### Checking Linux-side behaviour from the Windows machine
 
 **Use WSL, without asking first.** Install through power-user-linux-setup in the Ubuntu distro

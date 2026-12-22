@@ -2302,6 +2302,26 @@ The first use, 2026-11-30, Ubuntu 24.04 under WSL2 on the Windows machine, all l
 **Form (criterion 4):** a stated permission plus two traps of the agent-cannot-know kind, so a
 positive recipe, the exact invocation, rather than a prohibition.
 
+## Running Python code from a PowerShell command
+
+Added 2026-12-22, after a file opened in the user's editor by itself: "can we not do that? or did i
+have to look at it?" The user approved the rule's text the same day.
+
+- **What happened:** a subagent ran `uv run python -c "…"` with `\"` inside the code. In PowerShell
+  the backslash is an ordinary character, so the first `\"` ended the string. Further on, the code
+  held `(plans/<a plan>.md)`, now outside any string, which PowerShell runs as a command. Windows
+  opened the file by its type, in VS Code, three seconds after the call. PowerShell's own parser,
+  given the same text, reports no error and lists the plan's path among the commands.
+- **How often:** 45,752 PowerShell calls in personal projects over 14 days on that machine. 1,602
+  held inline Python. 68 of those were in double quotes with a `\"` inside, and 43 of the 68 came
+  back with a syntax or parser error (matched by the error's text). Most cost only a retry, but the
+  rest of the text still runs.
+- **Why the rule is wider than `\"`:** the safe forms (a single-quoted here-string, doubled quotes)
+  each have their own trap, and a file has none.
+
+**Form (criterion 4):** the agent cannot know that the leftover text runs, so the rule names the
+thing to do instead, and gives the reason with it.
+
 ## Running a Python project's tools on the Windows machine
 
 Measured 2026-11-25 and 26 on the Windows machine with headless Claude Code 2.1.332 sessions, after
