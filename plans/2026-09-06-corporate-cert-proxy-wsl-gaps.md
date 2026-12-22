@@ -395,6 +395,18 @@ machine would mean replacing the daemon holding the user's live desktop keyring 
 verification pass may do. What is verified is the negative: `dbus-run-session`'s bus does not
 outlive its command, so the form this replaced could not have worked as documented.]
 
+[PITFALL: **a locked store does not fail the round trip, it hangs it.** Found 2026-12-22 on
+Ubuntu-24.04 under WSL, with `gnome-keyring` installed, the session bus up and the store never
+unlocked: a plain `keyring.get_password()` blocked until it was killed, at 15 s and again at 45 s.
+`_keyring_round_trip()` in `tasks/proxy.py` calls `subprocess.run` with no `timeout`, so
+`inv proxy.check` and `inv proxy.install` should hang there instead of printing the "unlock it"
+remedy section 7 wrote for exactly that state. The tasks themselves were not run. Section 7 and
+`docs/corporate-proxy.md` both say the two states fail identically, which is wrong for this one.]
+
+**To do:** give `_keyring_round_trip()` a timeout and report it as "installed but locked", check
+whether `_credential_round_trip()` in `tasks/docker.py` has the same gap, and correct the sentence
+in `docs/corporate-proxy.md`, "When there is no keyring".
+
 [UNVERIFIED: **the Windows-side halves of `discover` have never run on Windows** — the registry
 environment read, the group-policy thumbprint read, `WSLENV`, and the vendor globs. Their parsers
 are tested against captured output shapes; what no machine here can check is that a real
