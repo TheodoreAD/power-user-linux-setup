@@ -230,6 +230,7 @@ export default class SessionPanel extends View {
       this.reading = false;
       this.problem = "The last read ended without an answer; reading again.";
       this.last = 0;
+      cx.spawn(async () => panel().lost());
       cx.notify();
     }
     if (this.plansBusy && isLostRead(this.plansBusySince, Date.now())) {

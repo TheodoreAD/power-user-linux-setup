@@ -59,6 +59,13 @@ shape and no code was copied.
   and `shared/process-tree.js`, which `herdr-sessions` uses too (one source each, copied by
   `inv herdr.sync-shared`).
 
+- **A slow or lost read leaves a line in `~/.config/herdr-app/data/session-panel/read-log.json`**
+  (`flows/read-watch.js`). Herdr's engine ends a script that runs too long and says nothing, so a
+  read can stop without an answer. `core/polling.js` gives up on it after a minute, and the line
+  says what it was doing. With `waiting` set it hung on that program or file; with `waiting` null it
+  was ended in our own code, after the call in `last`. It holds call names, times and sizes, never a
+  path or any text of a session.
+
 ## How the timeline is drawn
 
 The user, 2026-12-20: more glyphs, fewer words for the stats, visual elements, commands that expand

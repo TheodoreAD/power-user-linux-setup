@@ -73,18 +73,22 @@ nothing again.]
 The work stays in this repository until the installer reads the mods from `herdr-tsukimori` (decided
 2026-12-22).
 
-## Open questions
+## Built, 2026-12-22: the next stall names its cause
 
-- [NEEDS CLARIFICATION: How old is "a long time", and are the missing sessions ones whose transcript
-  still exists on disk? A transcript the harness has already removed is a different problem from one
-  the panel fails to read.]
-- [NEEDS CLARIFICATION: Does the stale case happen on every session or after a particular event (the
-  app restarting, a reload of the mod, switching terminals quickly)?]
+`flows/read-watch.js` in the session panel notes every Host call a read makes. A read over 3 s, or
+one the watchdog gave up on, leaves a line in `~/.config/herdr-app/data/session-panel/read-log.json`
+with its duration, the size of the transcript, the slowest call and the call it was still waiting
+for.
+
+How to read a `lost` line: `waiting` names the program or file that never answered. `waiting: null`
+means the engine ended our own code after the call in `last`, so look for a stretch without a pause
+there.
+
+[DECISION: the two open questions of the first look are dropped. Old sessions are covered by the
+owner's two decisions above, and what sets the stall off is what the log is for. (2026-12-22)]
 
 ## Recommended direction
 
-The stall is fixed by the watchdog (`3d5c19c`); the remaining work is finding what makes a read die,
-so the watchdog is not the only answer. In the app, log a read's duration and its transcript's size
-when it passes a few seconds, and keep the log until the stall comes back. Nothing else is planned:
-when it comes back, the log says whether it was a read of a large transcript, a slow process listing
-or something else, and this plan is retired with the cause named.
+Look at the log when the panel says "The last read ended without an answer", and otherwise once
+after 2026-12-29. A `lost` line names the cause: fix it and retire this plan. No `lost` line by
+then: retire it, with the watchdog and the log as the answer.

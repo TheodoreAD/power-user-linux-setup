@@ -4,6 +4,7 @@
 
 import { callFlow } from "./calls.js";
 import { plansAvailable, plansFlow } from "./plans.js";
+import { logRead, SLOW_LOG_MS, watchRead } from "./read-watch.js";
 import { sessionFlow } from "./sessions.js";
 import { createStore } from "./store.js";
 
@@ -25,6 +26,8 @@ function failed(error) {
  */
 export function createPanelService(host, options = {}) {
   const store = createStore(options);
+  /** @type {ReturnType<typeof watchRead> | null} the read of the session in flight */
+  let reading = null;
   return {
     store,
 
@@ -34,11 +37,26 @@ export function createPanelService(host, options = {}) {
      * @returns {Promise<Json>}
      */
     async session(request) {
+      const read = watchRead(host);
+      reading = read;
       try {
-        return await sessionFlow(host, store, request);
+        return await sessionFlow(read.host, store, request);
       } catch (error) {
         return failed(error);
+      } finally {
+        if (reading === read) reading = null;
+        if (read.elapsed() >= SLOW_LOG_MS) await logRead(host, read.line("slow"));
       }
+    },
+
+    /**
+     * The caller has given up on the session's read: keep what it was doing (flows/read-watch.js).
+     * @returns {Promise<void>}
+     */
+    async lost() {
+      const read = reading;
+      reading = null;
+      if (read !== null) await logRead(host, read.line("lost"));
     },
 
     /**
