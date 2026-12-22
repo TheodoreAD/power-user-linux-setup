@@ -23,8 +23,12 @@ export function isWindows(platform) {
   return platform === "win32" || platform === "windows";
 }
 
+/** What an earlier restore put at the end of a pane's -Command script, once or, before 2026-12-22, once per restore. */
+const EARLIER_RESUMES = /(?:(?:^|;)\s*claude --resume [\w-]+\s*)+$/u;
+
 /**
- * The pane's own shell, running `claude --resume` and staying a shell after claude exits.
+ * The pane's own shell, running `claude --resume` and staying a shell after claude exits. A pane that was
+ * itself restored has the last restore's command in its saved argv, which this one takes the place of.
  * @param {readonly string[]} saved the pane's saved argv
  * @param {string} session
  * @param {MachineEnv} env
@@ -35,7 +39,8 @@ export function resumeArgv(saved, session, env) {
   const [penultimate, last] = saved.slice(-2);
   if (saved.length >= 2 && penultimate?.toLowerCase() === "-command") {
     // PowerShell: keep Herdr's own -Command script (its prompt hook reports the folder).
-    return [...saved.slice(0, -1), `${last}; ${resume}`];
+    const own = (last ?? "").replace(EARLIER_RESUMES, "");
+    return [...saved.slice(0, -1), own === "" ? resume : `${own}; ${resume}`];
   }
   if (isWindows(env.platform)) return ["pwsh", "-NoExit", "-Command", resume];
   const shell = saved[0] || env.shell || "/bin/sh";
