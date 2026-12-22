@@ -73,11 +73,21 @@ script.
   - The question as it stood: Is the target for the release pull request 500 words with the notes
     proposal folded under it, or should the proposal not count toward the length a reviewer reads,
     since it is the thing being reviewed?
-- [NEEDS CLARIFICATION: Does the rehearsal repository get kept for the next release's rehearsal, or
-  is a new throwaway made each time? Deleting one needs the owner (the backlog plan, item 4).]
+- [DECISION: DECIDED 2026-12-22, the owner: reuse the existing public throwaway repositories rather
+  than creating one per trial ("i would rather not create one for every trial"). The rehearsal
+  reuses herdr-tsukimori-rehearsal-92da0da818c3, reset to a clean copy before each round; the other
+  throwaways and the gitflow twin stay as they are. The only risk is the reset leftovers, so each
+  round starts by listing branches, tags, releases and rulesets and expecting the clean set.
+  (decided 2026-12-22)]
+  - The question as it stood: Does the rehearsal repository get kept for the next release's
+    rehearsal, or is a new throwaway made each time? Deleting one needs the owner (the backlog plan,
+    item 4).
 
 ## Recommended direction
 
-A new throwaway each time, deleted in the owner's next sweep. The proposal is a separate pull
-request comment (decided 2026-12-22 in the agent-skills plan), so the description stays the usual
-pull request format and the proposal is bounded by the host's comment limit.
+Reuse the existing public throwaway herdr-tsukimori-rehearsal-92da0da818c3 (decided 2026-12-22),
+reset to a clean copy of the real repository before each round: delete its draft release, tag and
+branches, lift the two rulesets for the force-push and re-apply them with protect.apply. The owner's
+rule: no new repository per trial. The proposal is a separate pull request comment (decided
+2026-12-22 in the agent-skills plan), so the description stays the usual pull request format and the
+proposal is bounded by the host's comment limit.
