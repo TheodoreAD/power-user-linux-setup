@@ -38,6 +38,12 @@ session; work in a scratch clone). The mods still live in this repository too, a
 plan). agent-skills and repo-tasks are pushed and clean, and the installed skills on this machine
 are current as of `9481c0f` (agent-skills).
 
+**Progress, 2026-12-22.** A and B are done. C1 is running in the herdr-tsukimori session. C3 is
+built on the local branch `herdr-from-its-own-repo` (one checkpoint commit, never pushed) and waits
+for the commit of the real `v0.1.0`. C4 is done except for retiring this plan, the first-release
+plan, the move plan and the contract: the other eleven Herdr plans are in the stores of
+herdr-tsukimori and agent-skills, and the ones named below are retired here.
+
 ## The order
 
 **Phase A: agent-skills and repo-tasks, until a rehearsed first release reads right.** Each fix is
