@@ -61,7 +61,9 @@ export default class HerdrSessions extends View {
     }
     this.label = "sessions: not saved yet";
     this.failed = false;
-    this.busy = false;
+    /** @type {"" | "save" | "restore"} what runs now; the two never run at once */
+    this.busy = "";
+    this.asked = { restore: false, save: false }; // from the palette while something ran
     this.naming = false;
     if (checking()) return;
     // The host and the settings are made once, here; a command waits for them, so a bad settings file
@@ -94,8 +96,11 @@ export default class HerdrSessions extends View {
    * @param {boolean} announce
    */
   save(cx, announce) {
-    if (this.busy) return;
-    this.busy = true;
+    if (this.busy) {
+      this.asked.save ||= announce;
+      return;
+    }
+    this.busy = "save";
     cx.spawn(async (cx) => {
       /** @type {{ ok: boolean, message: string }} */
       let result;
@@ -105,7 +110,7 @@ export default class HerdrSessions extends View {
       } catch (error) {
         result = { ok: false, message: oneLine(error) };
       }
-      this.busy = false;
+      this.busy = "";
       const time = new Date().toTimeString().slice(0, 5);
       this.failed = !result.ok;
       this.label = result.ok ? `sessions saved ${time}` : `sessions: ${result.message}`;
@@ -117,7 +122,20 @@ export default class HerdrSessions extends View {
         });
       cx.notify();
       this.name(cx, false);
+      this.runAsked(cx);
     });
+  }
+
+  /**
+   * What was asked for while a save or a restore ran, now that it is over. A person who pressed Restore just
+   * as the timer's save began must not have to find out that nothing happened.
+   * @param {Cx} cx
+   */
+  runAsked(cx) {
+    const { restore, save } = this.asked;
+    this.asked = { restore: false, save: false };
+    if (restore) this.restore(cx);
+    if (save) this.save(cx, true); // waits its turn again when a restore has just begun
   }
 
   // `asked` is from the palette: it names every session now, even while the timer's naming is off.
@@ -214,8 +232,11 @@ export default class HerdrSessions extends View {
 
   /** @param {Cx} cx */
   restore(cx) {
-    if (this.busy) return;
-    this.busy = true;
+    if (this.busy) {
+      if (this.busy === "save") this.asked.restore = true; // a second Restore during one is the same Restore
+      return;
+    }
+    this.busy = "restore";
     notify({ title: "Restoring sessions", body: "Starting each terminal a moment apart", level: "info" });
     cx.spawn(async (cx) => {
       /** @type {string[]} */
@@ -227,7 +248,7 @@ export default class HerdrSessions extends View {
       } catch (error) {
         failure = error;
       }
-      this.busy = false;
+      this.busy = "";
       const failures = lines.filter((l) => l.includes("failed:"));
       const problem = failure !== undefined || failures.length > 0;
       notify({
@@ -236,6 +257,7 @@ export default class HerdrSessions extends View {
         level: problem ? "error" : "success",
       });
       cx.notify();
+      this.runAsked(cx);
     });
   }
 
