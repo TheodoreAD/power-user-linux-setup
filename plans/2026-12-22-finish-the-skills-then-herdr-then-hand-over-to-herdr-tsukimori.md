@@ -19,6 +19,16 @@ round 1, what is built and what it found) and in
 `plans/2026-12-21-herdr-tsukimori-move-as-pull-requests.md` (step 12, "close the loop here", and the
 close-out).
 
+**Who does it, changed by the owner's prompt of 2026-12-22, which wins where this plan differs.**
+One driver session in this repository coordinates several: a new session in agent-skills does A2 to
+A5 and C3's skill text, one in repo-tasks does A1 and A6, one in herdr-tsukimori does C1 and C2 once
+A and B are done. The driver does A7, B, the rest of C3 and C4, runs every rehearsal, and edits no
+other repository (the rehearsal repository excepted). D is a new session of its own here, started
+when C is done and not waited for; its questions go to the owner. The owner confirmed cutting
+`v0.1.0` (tag, merge, sync) once A and B are done and a rehearsal passes. The contract between the
+repositories, the sessions and the progress are in
+`plans/2026-12-22-release-tools-contract-for-the-first-release.md`.
+
 **Where things stand.** `TheodoreAD/herdr-tsukimori` holds all the mods with their history as 39
 merged pull requests, protection and CI on, no tag, no release, no topics; the owner has it open as
 a Herdr space (`~/projects/personal/herdr-tsukimori`, do not reset or switch it from another
