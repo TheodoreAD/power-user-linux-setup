@@ -55,20 +55,29 @@ but the seed, no tag, protection applied.
 
 ## Done when
 
-The rehearsal's release pull request is short enough to read (target: under 500 visible words with
-the notes proposal folded), the proposal reads as the release a user will see, the sync merges
-clean, every unhappy path in step 3 ends in a printed recovery and not a surprise, and the findings
-are fixed in the skills and not worked around in a script.
+The rehearsal's release pull request description is short enough to read (target: under 500 visible
+words; the notes proposal is a separate comment and is not counted), the proposal reads as the
+release a user will see, the sync merges clean, every unhappy path in step 3 ends in a printed
+recovery and not a surprise, and the findings are fixed in the skills and not worked around in a
+script.
 
 ## Open questions
 
-- [NEEDS CLARIFICATION: Is the target for the release pull request 500 words with the notes proposal
-  folded under it, or should the proposal not count toward the length a reviewer reads, since it is
-  the thing being reviewed?]
+- [DECISION: DECIDED 2026-12-22, the owner: the proposal is a separate, persistent comment on the
+  release pull request, not part of its description; "the release note proposal can be whatever size
+  the release is, sometimes these can get quite large. there should be platform limits for this."
+  The description keeps the usual pull request format and the 500-word warning; the proposal is
+  outside it. A release candidate cycle refreshes the proposal for every candidate. Details: the
+  release-pr-carries-the-release-note-proposal plan in the agent-skills store folder. (decided
+  2026-12-22)]
+  - The question as it stood: Is the target for the release pull request 500 words with the notes
+    proposal folded under it, or should the proposal not count toward the length a reviewer reads,
+    since it is the thing being reviewed?
 - [NEEDS CLARIFICATION: Does the rehearsal repository get kept for the next release's rehearsal, or
   is a new throwaway made each time? Deleting one needs the owner (the backlog plan, item 4).]
 
 ## Recommended direction
 
-A new throwaway each time, deleted in the owner's next sweep; count the proposal in the length so
-the pull request stays one thing a person can read.
+A new throwaway each time, deleted in the owner's next sweep. The proposal is a separate pull
+request comment (decided 2026-12-22 in the agent-skills plan), so the description stays the usual
+pull request format and the proposal is bounded by the host's comment limit.
