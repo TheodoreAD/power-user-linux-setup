@@ -187,15 +187,56 @@ async function persist(host, store, id, state) {
 }
 
 /**
- * The parsed transcript, reading only what was appended since the last look.
+ * The parsed transcript, reading only what was appended since the last look. A load changes the kept parse
+ * as it goes, so there is one at a time for a session: opening a row while the panel polls waits for the
+ * poll's load instead of adding the same lines a second time.
  * @param {Host} host
  * @param {Store} store
  * @param {string} transcript
  * @returns {Promise<SessionState>}
  * @throws {DataError} when the transcript is gone
+ * @throws {HostError} when it could not be read, or the load was given up (abandonLoads)
  */
 export async function loadSession(host, store, transcript) {
   const id = baseName(transcript).replace(/\.[^.]*$/u, "");
+  const underWay = store.loads.get(id);
+  if (underWay !== undefined) return underWay.state;
+  let abandon = () => {};
+  /** @type {Promise<never>} */
+  const givenUp = new Promise((_resolve, reject) => {
+    abandon = () => reject(new HostError("the read of the session was given up"));
+  });
+  const load = { state: Promise.race([readSession(host, store, transcript, id), givenUp]), abandon };
+  store.loads.set(id, load);
+  try {
+    return await load.state;
+  } finally {
+    if (store.loads.get(id) === load) store.loads.delete(id);
+  }
+}
+
+/**
+ * Give up every load under way. The engine can end one without a word, and then it never settles and
+ * whoever waits for it waits for good. What it had half added to the parse goes too: the next load starts
+ * from the last parse that was written out.
+ * @param {Store} store
+ */
+export function abandonLoads(store) {
+  for (const [id, load] of store.loads) {
+    store.states.delete(id);
+    load.abandon();
+  }
+  store.loads.clear();
+}
+
+/**
+ * @param {Host} host
+ * @param {Store} store
+ * @param {string} transcript
+ * @param {string} id
+ * @returns {Promise<SessionState>}
+ */
+async function readSession(host, store, transcript, id) {
   let state = store.states.get(id) ?? (await readCached(host, id)) ?? emptyState();
   if (state.version !== CACHE_VERSION) state = emptyState(); // a new format
   for (let attempt = 0; ; attempt++) {

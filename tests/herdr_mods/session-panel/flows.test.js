@@ -473,6 +473,49 @@ test("a subagent that finished and stopped growing is not read again", async () 
   assert.equal(metaReads, 0);
 });
 
+test("a row opened while the panel polls shares the poll's load, so no line is parsed twice", async () => {
+  const use = JSON.stringify({ type: "assistant", timestamp: "2026-12-19T10:00:02.000Z", message: { id: "m1", content: [{ type: "tool_use", id: "t-read", name: "Read", input: { file_path: "/a" } }] } });
+  const fake = createFakeHost({ files: { [TRANSCRIPT]: `${prompt("go", 1)}${use}\n` } });
+  const service = createPanelService(fake.host);
+  const [timeline, opened] = await Promise.all([service.session({ id: "s1" }), service.call({ id: "s1", call: ["t-read"] })]);
+  assert.deepEqual([timeline.session, /** @type {unknown[]} */ (opened.calls).length], ["s1", 1]);
+  const state = service.store.states.get("s1");
+  assert.deepEqual([state?.turns.length, state?.turns[0]?.calls.length], [1, 1]);
+  assert.equal(service.store.loads.size, 0);
+});
+
+test("a load the engine ended is given up with the read, and the next poll starts afresh", async () => {
+  const fake = createFakeHost({ files: { [TRANSCRIPT]: prompt("a", 1) } });
+  const service = createPanelService(fake.host);
+  await service.session({ id: "s1" });
+  // Two pieces of text (shared/slices.js), and a clock on which the first has used up its slice.
+  fake.files.set(TRANSCRIPT, `${prompt("a", 1)}${prompt("b".repeat(70_000), 2)}${prompt("c", 3)}`);
+  fake.host.now = () => {
+    fake.clock.now += 100;
+    return fake.clock.now;
+  };
+  const pause = fake.host.pause;
+  /** @type {() => void} */
+  let stopped = () => {};
+  const inside = new Promise((resolve) => {
+    stopped = () => resolve(undefined);
+  });
+  // What the engine does to a script that runs too long: the lines are half in, and nothing ever comes back.
+  fake.host.pause = () => {
+    stopped();
+    return new Promise(() => {});
+  };
+  const ended = service.session({ id: "s1" });
+  await inside;
+  const waiting = service.call({ id: "s1", call: ["none"] });
+  fake.host.pause = pause;
+  await service.lost();
+  assert.deepEqual(await ended, { error: "the read of the session was given up" });
+  assert.deepEqual(await waiting, { calls: [] }, "whoever waited for it goes on without a parse");
+  const again = await service.session({ id: "s1" });
+  assert.equal(/** @type {unknown[]} */ (again.turns).length, 3, "the half read lines are not in twice");
+});
+
 test("a host that fails is an error the service reports, never a rejection", async () => {
   const fake = createFakeHost({ files: { [TRANSCRIPT]: prompt("go", 1) } });
   fake.host.readLines = async () => {

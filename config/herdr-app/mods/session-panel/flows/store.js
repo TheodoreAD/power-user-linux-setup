@@ -14,6 +14,8 @@ const KEPT_SESSIONS = 8;
 /**
  * @typedef {object} Store
  * @property {Map<string, SessionState>} states each session's parse, by session id; the newest last
+ * @property {Map<string, { state: Promise<SessionState>, abandon: () => void }>} loads the load of each
+ *   session that is under way, which a second caller waits for
  * @property {Map<string, number>} saved when each was last written out, epoch milliseconds
  * @property {Map<string, string>} transcripts where each session's transcript is
  * @property {Map<number, { recordPid: number | string, sessionId: string, at: number }>} pids which session
@@ -32,6 +34,7 @@ const KEPT_SESSIONS = 8;
 export function createStore(options = {}) {
   return {
     states: new Map(),
+    loads: new Map(),
     saved: new Map(),
     transcripts: new Map(),
     pids: new Map(),

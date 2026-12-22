@@ -7,6 +7,7 @@ import { plansAvailable, plansFlow } from "./plans.js";
 import { logRead, SLOW_LOG_MS, watchRead } from "./read-watch.js";
 import { sessionFlow } from "./sessions.js";
 import { createStore } from "./store.js";
+import { abandonLoads } from "./transcripts.js";
 
 /** @import { Json } from "../core/types.js" */
 /** @import { Host } from "./host-type.js" */
@@ -44,18 +45,22 @@ export function createPanelService(host, options = {}) {
       } catch (error) {
         return failed(error);
       } finally {
-        if (reading === read) reading = null;
-        if (read.elapsed() >= SLOW_LOG_MS) await logRead(host, read.line("slow"));
+        // Not this one's any more when it was given up: `lost` has written its line.
+        const stillOurs = reading === read;
+        if (stillOurs) reading = null;
+        if (stillOurs && read.elapsed() >= SLOW_LOG_MS) await logRead(host, read.line("slow"));
       }
     },
 
     /**
-     * The caller has given up on the session's read: keep what it was doing (flows/read-watch.js).
+     * The caller has given up on the session's read: keep what it was doing (flows/read-watch.js), and let
+     * the next one start afresh.
      * @returns {Promise<void>}
      */
     async lost() {
       const read = reading;
       reading = null;
+      abandonLoads(store);
       if (read !== null) await logRead(host, read.line("lost"));
     },
 
