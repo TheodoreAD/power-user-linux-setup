@@ -45,6 +45,17 @@ into a file or a commit.
   runs in this terminal." and shows nothing, however old or large the transcript on disk is.
   `sessions.js` can already read a session by id; the panel never asks it to.
 
+## Decided, 2026-12-22
+
+[DECISION: A terminal with no running Claude shows nothing and says so. The owner: "if there is no
+session running, just say that and show nothing, it should reflect the current state, not something
+that might have run a week before in that terminal." No fallback to a saved session.]
+
+[DECISION: The "not showing on old sessions" symptom is treated as the stall unless it comes back.
+The owner looked at the other old sessions that were still up after the fix and "the timeline
+works". Reopen with the terminal address and what the panel said if a running session ever shows
+nothing again.]
+
 ## How to review it
 
 1. Reproduce each symptom on a session whose content is not private, with `inv herdr.outline` (the
@@ -72,13 +83,8 @@ The work stays in this repository until the installer reads the mods from `herdr
 
 ## Recommended direction
 
-For the old sessions: when a terminal has no running session, ask for the session the saver last
-recorded for it (herdr-sessions keeps one per terminal for its restore) and show that timeline,
-marked as not running. Then, for the stall, find what makes a read exceed the engine's limit (log
-the read's duration and its transcript size in the app when it passes a few seconds) before trusting
-the watchdog as the whole answer.
-
-Originally: review before fixing: reproduce both symptoms, find whether one cause explains them (a
-cached timeline shown when a fresh read fails would explain both), then fix with a failing test
-first. Do the review in a session in this repository with the app running, since neither symptom
-shows in the Node tests.
+The stall is fixed by the watchdog (`3d5c19c`); the remaining work is finding what makes a read die,
+so the watchdog is not the only answer. In the app, log a read's duration and its transcript's size
+when it passes a few seconds, and keep the log until the stall comes back. Nothing else is planned:
+when it comes back, the log says whether it was a read of a large transcript, a slow process listing
+or something else, and this plan is retired with the cause named.
