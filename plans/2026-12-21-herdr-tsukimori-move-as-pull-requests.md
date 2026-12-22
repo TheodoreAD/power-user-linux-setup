@@ -94,10 +94,10 @@ to add, and native Windows runs none of PULSE's packages), over a `--no-local` c
 400 paths that exist at the tip under `config/herdr-app/`, `tests/herdr_mods*/`,
 `tests/herdr_panel/`, `tests/unit/test_herdr*.py`, `test_js.py`, `test_session_panel_ui.py`,
 `tasks/herdr*.py`, `tasks/creature_font.py`, `tasks/js.py`, and the three Herdr docs. Paths were
-**not** renamed: the new layout is for the bundle table. Result: **174 commits** (2026-11-27 to
-2026-12-21), 1.65 MiB packed. Nothing under `plans/` moves, so the private repo names, which lived
-only in plans, are absent; the `--replace-text` rule found nothing to rewrite (the filtered tip is
-the same commit with and without it).
+**not** renamed: the new layout is for the bundle table. Result: **174 commits** (175 after the
+later rounds; 33 bundles, below) (2026-11-27 to 2026-12-21), 1.65 MiB packed. Nothing under `plans/`
+moves, so the private repo names, which lived only in plans, are absent; the `--replace-text` rule
+found nothing to rewrite (the filtered tip is the same commit with and without it).
 
 - `plans.py scan --mode history` and `--mode tree`: 0 hits, with secret patterns.
 - A count-only scan built from this machine (OS username, computer name, real name, every
@@ -264,15 +264,20 @@ replay:
   is right for the replay and wrong the day the minimal CI exists, so the replay runs before it.
 
 [DECISION: The real replay writes a short summary by hand for each bundle (a paragraph of what it
-adds, why it is a stretch of its own, what to skip), and keeps the commit bodies in the squash
-message only. (recommended 2026-12-22, awaiting the user's veto)]
+adds, why it is a stretch of its own), and the squash message is that summary plus a dated list of
+the replayed commits' subjects. **The commit bodies are not kept in the squash**: they stay in this
+repository's history, which the earlier text here said the squash would carry. Measured on the third
+rehearsal, 33 descriptions are 193 to 915 visible words, median 342, where the pasted-bodies version
+was 135 to 406 lines and up to 2,650 words. The summaries are `scripts/herdr_bundle_summaries.json`.
+(recommended 2026-12-22, awaiting the user's veto: the user asked for descriptions short enough to
+review, and did not say what happens to the commit bodies)]
 
 The script is `scripts/herdr_replay.py`, with `tests/unit/test_herdr_replay.py`, and is deleted with
 the move like `scripts/herdr_extract.py`. It reads this table for the titles and first commits, so
 the table stays the one source; `--check` validates titles and boundaries and writes nothing;
 `--setup` makes the seed commit (`--seed-dir` takes the real files); the git half is tested offline
-and the publishing half is the rehearsed pr-scribe calls. The summaries written by hand are not
-wired in yet: today it still uses `--from-commits`.
+and the publishing half is the rehearsed pr-scribe calls. The hand-written summaries are wired in
+(`--summaries`).
 
 The two throwaway repositories stay public, with the 32 replayed pull requests each (the first also
 holds the earlier trial's), and one unpublished draft release in the first. The token cannot delete
@@ -311,14 +316,55 @@ a pull request, branch protection on both branches, then four release pull reque
 - **Name the guard job `guard`.** Its required-check context is the job's name, and the rehearsal's
   was a sentence.
 
-[DECISION: The new repository uses repo-tasks' gitflow and trunkflow as they stand, with one change
-where they do not make sense: release and hotfix pull requests into `main` are merged with a merge
-commit and every other pull request is squashed. The repository allows both methods and a ruleset
-limits each branch to its own: `allowed_merge_methods` of `["squash"]` on `develop` and `["merge"]`
-on `main`, which a throwaway repository confirmed (a merge commit into `develop` and a squash into
-`main` were both refused by the host). `main` requires its checks without `strict`. (the owner,
-2026-12-22: "use gitflow and trunkflow as we've already worked out in repo-tasks, unless something
-there doesn't make sense")]
+## The third rehearsal, and the real run, 2026-12-22
+
+A third throwaway repository took the whole path as it should go: 33 bundles replayed with the
+hand-written summaries (all 33 trees equal the extraction's plus the seed, 193 to 915 visible words
+a description), then the pull requests the replay does not hold, branch protection, a release and
+its notes. The real repository, `TheodoreAD/herdr-tsukimori`, then took the replay. What it changed:
+
+- **The extraction dropped three tags and the replay stopped fetching them.** `git filter-repo`
+  keeps the source's tags, here three `vYYYY.MM.DD` promotions of `stable`; a fetch from a path
+  follows them, and repo-tasks then read the newest as the latest release of the new repository
+  (`develop holds 0.1.0.dev0, which is not above v2026.12.14`).
+- **A merge can fail on a pull ref GitHub has not made yet**
+  (`couldn't find remote ref
+  pull/1/head`): the replay retries that one message six times.
+- **The new repository could not import the old one.** `tasks/herdr.py` and four tests imported this
+  repository's `deploy`, `util` and `cli`. The first pull request after the replay makes it stand on
+  repo-tasks: `tasks/` is the invoke root, `tasks/deploy.py` is a 40-line copy of what the mods
+  need, installing upstream mods stays here (it is machine setup), `js.py` and its namespace test
+  are gone, `pull-types` moved into `herdr`. 885 JavaScript tests and 75 Python tests pass.
+- **Real Linux CI found three repo-tasks defects no Windows run could**: an unquoted
+  `--format=%(refname)` (bash rejects it, cmd does not), `semver.verify --branch` in a pull
+  request's detached checkout, and temporary bump configs that bump-my-version 1.8 resolves against
+  their own directory. All fixed there with tests, and the lock now follows what consumers resolve.
+- **`protect.apply` and `protect.status` exist** (repo-tasks) and did on a real repository what the
+  JSON recipe did by hand: two rulesets after two runs, a direct push to `develop` refused, a
+  feature into `main` BLOCKED by the guard.
+- **A release through the gitflow tasks, end to end**: `release-start --bump minor`,
+  `release-finish`, the release pull request merged with a merge commit, `release-finalize` (tag
+  `v0.1.0` on that merge commit), the sync pull request merged with a merge commit, `develop` back
+  on `0.2.0.dev0` and `main` an ancestor of it. `semver.verify` passes on every branch in CI.
+- **release-herald and a first release**: it needs `--previous` (the root commit works). Filed with
+  the other findings in the agent-skills plans, not changed here.
+
+The pull requests after the replay, in order, each with its own description and the gate green:
+standing on repo-tasks (27 files), the informational CI, the guard, the blocking CI with the version
+rules, then `AGENTS.md`.
+
+**Not done, on purpose:** the layout still has the old paths (`config/herdr-app/...`); the rename is
+its own pull request. `docs/herdr.md` and the two `contributing/` pages still speak as this
+repository. No topic is on the repository. This repository's `inv herdr.install-mods` still installs
+the mods from its own `config/herdr-app/mods`, so nothing here is deleted until the new repository
+has a tag and this takes the mods from it. [DECISION: The new repository uses repo-tasks' gitflow
+and trunkflow as they stand, with one change where they do not make sense: release and hotfix pull
+requests into `main` are merged with a merge commit and every other pull request is squashed. The
+repository allows both methods and a ruleset limits each branch to its own: `allowed_merge_methods`
+of `["squash"]` on `develop` and `["merge"]` on `main`, which a throwaway repository confirmed (a
+merge commit into `develop` and a squash into `main` were both refused by the host). `main` requires
+its checks without `strict`. (the owner, 2026-12-22: "use gitflow and trunkflow as we've already
+worked out in repo-tasks, unless something there doesn't make sense")]
 
 Why the one change: a local lab of release strategies (filed as a plan for repo-tasks, with the
 table) shows a squash-merged release leaves the next release conflicting, `sync/<tag>` repairs that
