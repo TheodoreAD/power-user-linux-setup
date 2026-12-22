@@ -744,6 +744,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Updating">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#install-channel-rule" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Install channel rule
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2269,6 +2286,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Updating">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#install-channel-rule" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Install channel rule
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2442,6 +2476,24 @@ and the repositories PULSE registered is covered by the system&rsquo;s own upgra
 </tr>
 </tbody>
 </table>
+<h3 id="install-channel-rule">Install channel rule<a class="headerlink" href="#install-channel-rule" title="Permanent link">&para;</a></h3>
+<p>Software with a built-in auto-updater (or in-place self-updater that does not yield to external
+package managers) uses the vendor&rsquo;s native installer — <strong>never Scoop</strong> on Windows (and <code>script</code>
+rather than a package repo on Linux). When an app updates itself outside Scoop, it drifts from
+Scoop&rsquo;s version directory (<code>~/scoop/apps/&lt;pkg&gt;/&lt;ver&gt;</code>) and manifests, or the package manager
+disables its updater and leaves it behind.</p>
+<p>Use the package manager (<code>apt</code>/<code>apt-repo</code> on Linux, Scoop on Windows) for:</p>
+<ul>
+<li>software with <strong>no</strong> built-in self-updater (e.g. <code>gh</code>),</li>
+<li>software whose self-updater <strong>explicitly refuses</strong> to run under an external package manager (e.g.
+  <code>uv</code>),</li>
+<li>software that only notifies about updates or refreshes a data file, never its own binary (e.g.
+  <code>wezterm</code>, <code>ludusavi</code>), or</li>
+<li>software whose built-in auto-updater is explicitly disabled in its config/manifest.</li>
+</ul>
+<p>Check a package&rsquo;s updater behavior before choosing its install channel. For tools that update
+frequently on their own cadence (such as Copilot CLI), keep them decoupled from non-self-updating
+siblings (such as <code>gh</code>).</p>
 <p><code>inv apt.upgrade-debs</code> re-downloads and reinstalls each <code>deb-github</code> package; <code>dpkg</code> handles the
 version comparison, so reinstalling the same version is harmless, and a package pinned to
 <code>tag = "nightly"</code> always fetches the current nightly.</p>

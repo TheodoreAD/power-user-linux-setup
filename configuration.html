@@ -3097,6 +3097,10 @@ version string, and include <code>{version}</code> in <code>download_url</code> 
 <code>[packages.atuin]</code> (archive) or <code>[packages.glab]</code> (deb-url) for examples. <code>deb-github</code> resolves
 version differently — via the GitHub releases API directly (<code>tag</code> field, or auto-latest if omitted)
 — since it doesn&rsquo;t need a custom command.</p>
+<p><strong>Choosing an install channel</strong> — software with a built-in auto-updater installs through its
+vendor&rsquo;s native installer (<code>script</code>), never Scoop on Windows; package managers (<code>apt</code>/<code>apt-repo</code>,
+Scoop) are for software without an auto-updater or whose updater yields to the manager (like <code>uv</code>).
+See <a href="updating.html#install-channel-rule">updating.md</a> for the full rule.</p>
 <hr />
 <h2 id="setup-phases">Setup phases<a class="headerlink" href="#setup-phases" title="Permanent link">&para;</a></h2>
 <p>What <code>inv setup</code> actually runs, in order. One interruption: a single logout at the end. An optional
