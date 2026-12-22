@@ -189,7 +189,13 @@ def test_the_tree_check_ignores_the_seed_files_and_nothing_else(tmp_path: Path) 
     assert replay.off_target(clone, "HEAD", want, "main") == ["M a.txt", "seed LICENSE"]
 
 
-SKELETON = """<!-- prs:section breaking -->
+SKELETON = """<!-- prs:section summary -->
+## Summary
+
+<TODO: what changed and why, named the way a reader would search for it>
+<!-- /prs:section summary -->
+
+<!-- prs:section breaking -->
 ## Breaking changes
 
 Semver impact: **minor**
@@ -221,6 +227,33 @@ def test_a_description_is_completed_for_replayed_history(tmp_path: Path) -> None
     assert "None. Replayed history" in text
     assert "`abc123` replayed history" in text
     assert "<TODO" not in text.replace("- <TODO: command — result>", "")  # nothing else is left open
+    assert "A title." in text  # with no written summary the title stands in
+
+
+def test_a_written_summary_replaces_the_placeholder_and_the_old_default_is_the_title(tmp_path: Path) -> None:
+    written = replay.fill(SKELETON, tmp_path, "develop", "A title", SIGNER, "A paragraph a reviewer reads.")
+    assert "A paragraph a reviewer reads." in written
+    assert "A paragraph a reviewer reads." not in replay.fill(SKELETON, tmp_path, "develop", "A title", SIGNER)
+    assert "A title." in replay.fill(SKELETON, tmp_path, "develop", "A title", SIGNER)
+
+
+def test_every_bundle_has_a_summary_under_the_reviewable_length() -> None:
+    """The summaries are the part of a description that a person reads: each must stay short enough that the
+    description, with its list of replayed commits, is still about 300 words."""
+    summaries = replay.load_summaries(
+        Path(__file__).resolve().parent.parent.parent / "scripts" / "herdr_bundle_summaries.json"
+    )
+    assert sorted(summaries) == list(range(1, 33))
+    assert max(len(text.split()) for text in summaries.values()) <= 90
+
+
+def test_the_replayed_commits_are_listed_with_their_dates(tmp_path: Path) -> None:
+    repo = _repo(tmp_path / "x")
+    first = _commit(repo, "a.txt", "1", "the first change\n\na body that is not carried")
+    stretch = replay.Stretch(replay.Bundle(1, "t", first[:7]), [first], first)
+    listed = replay.replayed_lines(repo, stretch)
+    assert listed.splitlines()[0].startswith("Commits replayed")
+    assert listed.endswith("the first change") and "a body that is not carried" not in listed
 
 
 def test_a_versioned_co_author_is_kept_and_not_signed_over(tmp_path: Path) -> None:

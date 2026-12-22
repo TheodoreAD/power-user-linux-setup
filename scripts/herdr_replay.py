@@ -22,6 +22,7 @@ seed files, since the first version deleted them while its own check agreed.
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import subprocess
 import sys
@@ -220,10 +221,25 @@ def largest_file(clone: Path, base: str) -> str:
     return name
 
 
-def fill(text: str, clone: Path, base: str, title: str, signer: str) -> str:
-    """Complete a `describe --synthetic` skeleton for replayed history, so the check accepts it."""
+def load_summaries(path: Path) -> dict[int, str]:
+    """The hand-written summaries, by bundle number: a short paragraph each, which is what a reviewer reads."""
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    return {int(number): text.strip() for number, text in raw.items()}
+
+
+def replayed_lines(extract: Path, stretch: Stretch) -> str:
+    """One line per replayed commit, with its original date. The squash keeps the summary and this list, not the
+    commit bodies, so what the history said it did is still there and the reasoning stays in the source repository."""
+    rows = [git(extract, "show", "-s", "--format=%as %s", h).strip() for h in stretch.commits]
+    return "Commits replayed, with their original dates:\n\n" + "\n".join(f"- {row}" for row in rows)
+
+
+def fill(text: str, clone: Path, base: str, title: str, signer: str, summary: str | None = None) -> str:
+    """Complete a `describe --synthetic` skeleton for replayed history, so the check accepts it.
+
+    `summary` replaces the skeleton's placeholder; without one the title stands in, which is the old behaviour."""
     text = text.replace("<TODO model and version> <noreply@vendor.example>", signer.removeprefix("Co-Authored-By: "))
-    text = re.sub(r"<TODO: what changed and why[^>]*>", f"{title}.", text)
+    text = re.sub(r"<TODO: what changed and why[^>]*>", lambda _m: summary or f"{title}.", text)
     m = re.search(
         r"(<!-- prs:section breaking -->\n## [^\n]*\n\n)(.*?)(<!-- /prs:section breaking -->)", text, re.DOTALL
     )
@@ -272,12 +288,18 @@ def fill(text: str, clone: Path, base: str, title: str, signer: str) -> str:
     )
 
 
-def publish(clone: Path, stretch: Stretch, base: str, signer: str, work: Path) -> int:
-    """Describe, seal, check, open and squash-merge the branch the clone is on; returns the pull request number."""
+def publish(clone: Path, stretch: Stretch, base: str, signer: str, work: Path, summary: str | None = None) -> int:
+    """Describe, seal, check, open and squash-merge the branch the clone is on; returns the pull request number.
+
+    With a `summary` the description is that paragraph and the list of replayed commits, which a reviewer can read;
+    without one it pastes every commit body (`--from-commits`), which made descriptions of 400 lines."""
     title = stretch.bundle.title
     out = work / f"bundle-{stretch.bundle.number:02d}.md"
-    scribe(clone, "describe", "--base", base, "--title", title, "--out", str(out), "--synthetic", "--from-commits")
-    out.write_text(fill(out.read_text(encoding="utf-8"), clone, base, title, signer), encoding="utf-8", newline="\n")
+    describe = ["describe", "--base", base, "--title", title, "--out", str(out), "--synthetic"]
+    scribe(clone, *describe, *([] if summary else ["--from-commits"]))
+    out.write_text(
+        fill(out.read_text(encoding="utf-8"), clone, base, title, signer, summary), encoding="utf-8", newline="\n"
+    )
     scribe(clone, "seal", str(out))
     checked = scribe(clone, "check", str(out), check=False)
     if checked.returncode:
@@ -306,6 +328,10 @@ def replay(args: argparse.Namespace) -> int:
     if problems:
         raise ReplayError("\n".join(problems))
     cuts = stretches(extract, bundles)
+    summaries = load_summaries(Path(args.summaries)) if args.summaries else {}
+    missing = [s.bundle.number for s in cuts if args.summaries and s.bundle.number not in summaries]
+    if missing:
+        raise ReplayError(f"no summary for bundle(s) {missing}: every bundle needs its own when --summaries is given")
     if args.check:
         for s in cuts:
             print(f"{s.bundle.number:2} {len(s.commits):2} commits, ends {s.end[:7]}: {s.bundle.title}")
@@ -320,7 +346,8 @@ def replay(args: argparse.Namespace) -> int:
     for s in cuts[args.first - 1 : args.last]:
         branch = f"replay/{s.bundle.number:02d}-{slug(s.bundle.title)}"
         forced = apply_stretch(clone, extract, s, branch, args.base, args.main, args.signer)
-        number = publish(clone, s, args.base, args.signer, work)
+        summary = f"{summaries[s.bundle.number]}\n\n{replayed_lines(extract, s)}" if summaries else None
+        number = publish(clone, s, args.base, args.signer, work, summary)
         git(clone, "fetch", "-q", "origin")
         left = off_target(
             clone, f"origin/{args.base}", git(extract, "rev-parse", f"{s.end}^{{tree}}").strip(), args.main
@@ -348,6 +375,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--main", default="main", help="the branch holding the seed commit")
     parser.add_argument("--setup", action="store_true", help="make the seed commit on --main and cut --base from it")
     parser.add_argument("--seed-dir", help="a folder of the real seed files; without it the rehearsal stubs are used")
+    parser.add_argument(
+        "--summaries",
+        help="a JSON file of one short summary per bundle number; without it every commit body is pasted in",
+    )
     parser.add_argument("--plan", default=str(PLAN), help="the Markdown file whose table lists the bundles")
     parser.add_argument("--first", type=int, default=1)
     parser.add_argument("--last", type=int, default=10_000)
