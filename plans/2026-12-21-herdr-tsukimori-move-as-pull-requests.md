@@ -904,3 +904,20 @@ dates and sizes look the way they do.
   which is the first mod) are for the user.
 - The security audit and which scanners to run in CI (Snyk's free tier and others): its own
   research.
+
+## Migrated to
+
+The move is finished: TheodoreAD/herdr-tsukimori holds the mods with their history, `v0.1.0` is cut,
+and `inv herdr.install-mods` installs from it (`7ba732c`, `c3caff0`).
+
+- **What the owner still wants from it** (recipes, keyboard shortcuts, the site, contributing by
+  issue, no topics before the owner's word, the semver contract): the plan `after-the-first-release`
+  in that repository's plans, kept in the plans store.
+- **The owner's own list**: `owner-backlog`, same place.
+- **How a move and a first release are rehearsed**: repo-tasks' `contributing/release-flow.md`.
+- **What the move taught**: the development notes kept outside this repository.
+- **The scripts that did it**: `git show 58071a7^:scripts/herdr_extract.py` and `herdr_replay.py`.
+
+Not migrated: the bundle table and the rehearsal logs, which describe pull requests that exist now,
+and the package on descriptions and release notes, which became the pr-scribe and release-herald
+skills.

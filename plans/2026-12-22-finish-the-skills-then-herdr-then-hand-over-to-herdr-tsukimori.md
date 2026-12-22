@@ -160,3 +160,11 @@ Run it as written. If Phase A grows past what one session can carry, stop at a r
 passes, write its result into the first-release plan's Progress section and start a second session
 for the rest; do not carry A into C half done, because the real release is the one run that cannot
 be repeated.
+
+## Migrated to
+
+A, B and C are done: the skills and the release tasks are finished and rehearsed, `v0.1.0` of
+herdr-tsukimori is cut, the mods are gone from this repository (`c3caff0`) and its Herdr plans went
+to that repository's plans. D, what is not Herdr here, runs as a session of its own from the plans
+named under "Phase D"; it needs no plan above them. What stays the owner's is `owner-backlog` in
+herdr-tsukimori's plans, kept in the plans store.

@@ -139,3 +139,15 @@ branches, lift the two rulesets for the force-push and re-apply them with protec
 rule: no new repository per trial. The proposal is a separate pull request comment (decided
 2026-12-22 in the agent-skills plan), so the description stays the usual pull request format and the
 proposal is bounded by the host's comment limit.
+
+## Migrated to
+
+Done: `v0.1.0` was cut on 2026-12-22 (#57, tag at `7ec04b3`, sync #58) with its notes as a draft.
+
+- **The rehearsal's reset recipe and its checks**: repo-tasks' `contributing/release-flow.md`,
+  "Rehearsing a release on a throwaway repository".
+- **The proposal comment, the kinds of description, the folded sections**: the pr-scribe and
+  release-herald skills in agent-skills.
+- **Publishing the draft**: `owner-backlog` in herdr-tsukimori's plans, kept in the plans store.
+
+Not migrated: the word counts of each round, which only led to the limits the skills now check.

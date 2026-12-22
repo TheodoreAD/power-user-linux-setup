@@ -216,3 +216,16 @@ herdr-tsukimori at `v0.1.0`; then the moved files and their tests go, each in it
 ## Recommended direction
 
 Change the contract here first, then every brief, then tell each session affected.
+
+## Migrated to
+
+Fulfilled by all three sides, and proven by six rehearsals and the real release.
+
+- **The gitflow tasks' half**: repo-tasks' `contributing/release-flow.md` and `git-operations.md`.
+- **The commands and exit codes of the skills**: `pr_scribe.py --help`, `herald.py --help` and the
+  two skills' pages in agent-skills.
+- **The rehearsal and its unhappy paths**: `release-flow.md`, the same section as the reset recipe.
+- **What still isn't proven**, a dependency bump opened by a real bot: agent-skills'
+  `plans/2026-12-22-pr-scribe-further-kinds.md`.
+
+Not migrated: which session did what, which the history of the three repositories shows.
