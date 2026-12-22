@@ -4,17 +4,39 @@ edits it makes to a fresh copy only.
 The commands it runs (git clone, go run, git apply, herdr-app check) are recorded rather than run:
 each needs the network or a Herdr install. A clone is simulated by laying out the folders the task
 reads from, so the copying itself is real and happens under tmp_path, never in the home directory.
+What the tsukimori mods and the layout hold is tested in herdr-tsukimori, where they are written.
 """
 
 import json
+import shutil
+import subprocess
+from contextlib import nullcontext
 from pathlib import Path
-from typing import cast, override
+from typing import IO, cast, override
 
 import pytest
 from invoke import Config, Context, Result
 from invoke.exceptions import Exit
 
 from tasks import deploy, herdr
+
+_RELEASE = {
+    "layouts/estro.json": "{}\n",
+    "layouts/estro-issues.svg": "<svg/>\n",
+    "themes/tsukimori.json": "{}\n",
+    "shared/creature.js": "export const spirit = 1;\n",
+    "mods/tsukimori-sidebar/mod.json": "{}\n",
+    "mods/tsukimori-sidebar/views/spaces.js": "// v1\n",
+    "mods/herdr-sessions/mod.json": "{}\n",
+}
+
+
+def _release(checkout: Path, **changed: str) -> None:
+    """Lays out what a checkout of herdr-tsukimori holds, as far as the task reads it."""
+    for name, text in {**_RELEASE, **changed}.items():
+        file = checkout / "config" / "herdr-app" / name
+        file.parent.mkdir(parents=True, exist_ok=True)
+        _ = file.write_text(text, encoding="utf-8")
 
 
 class _Recorder(Context):
@@ -27,6 +49,8 @@ class _Recorder(Context):
         self.commands: list[str] = []
         self.envs: list[dict[str, str]] = []
         self._mods_dir: Path = mods_dir
+        self.origin: str = herdr._TSUKIMORI_REPO
+        self.tagged: str = herdr._TSUKIMORI_COMMIT
 
     @override
     def run(self, command: str, **kwargs: object) -> Result:
@@ -34,7 +58,9 @@ class _Recorder(Context):
         env = kwargs.get("env")
         self.envs.append(env if isinstance(env, dict) else {})
         words = command.split()
-        if words[0] == "git" and "clone" in words:
+        if words[0] == "git" and words[-2:-1] == [herdr._TSUKIMORI_REPO]:
+            _release(Path(words[-1]))
+        elif words[0] == "git" and "clone" in words:
             clone = Path(words[-1])
             source = next(s for s in herdr._SOURCES if s.repo == words[-2])
             for path in source.mods:
@@ -46,7 +72,9 @@ class _Recorder(Context):
         if "--check" in words:
             fits = self._patched if "--reverse" in words else self._patch_fits
             exited = 0 if fits else 1
-        return Result(command=command, exited=exited)
+        answers = {"remote get-url origin": self.origin, f"rev-list -n 1 {herdr._TSUKIMORI_TAG}": self.tagged}
+        stdout = next((answer + "\n" for asked, answer in answers.items() if command.endswith(asked)), "")
+        return Result(command=command, exited=exited, stdout=stdout)
 
     def applied(self, patch: str) -> list[int]:
         """Where `patch` was applied, as opposed to only checked."""
@@ -55,11 +83,20 @@ class _Recorder(Context):
 
 
 @pytest.fixture
-def app_home(tmp_path, monkeypatch) -> Path:
+def checked(monkeypatch) -> list[str]:
+    """The mods `herdr-app check` was asked about, in order, without a Herdr to ask."""
+    names: list[str] = []
+    monkeypatch.setattr(herdr, "_check", lambda mod: names.append(mod.name))
+    return names
+
+
+@pytest.fixture
+def app_home(tmp_path, monkeypatch, checked) -> Path:
     home = tmp_path / "herdr-app"
     (home / "mods").mkdir(parents=True)
     monkeypatch.setattr(herdr, "APP_HOME", home)
     monkeypatch.setattr(herdr, "MODS_DIR", home / "mods")
+    monkeypatch.setattr(herdr, "TSUKIMORI", tmp_path / "share" / "herdr-tsukimori")
     monkeypatch.setattr(deploy, "_MANIFEST", tmp_path / "state" / "deployed.json")
     return home
 
@@ -73,39 +110,68 @@ def test_install_mods_refuses_before_the_app_has_created_its_folder(tmp_path, mo
         herdr.install_mods(_Recorder(tmp_path))
 
 
-def test_install_mods_copies_every_mod_and_seeds_the_layout(app_home):
+def test_install_mods_copies_every_mod_seeds_the_layout_and_checks_each(app_home, checked):
     context = _Recorder(app_home / "mods")
 
     herdr.install_mods(context)
 
-    every = [*herdr.mod_names(), *herdr.own_mod_names()]
+    every = [*herdr.mod_names(), *herdr.tsukimori_mod_names()]
     assert sorted(p.name for p in (app_home / "mods").iterdir()) == sorted(every)
     assert (app_home / "layouts" / "estro.json").is_file()
     assert (app_home / "layouts" / "estro-issues.svg").is_file()
-    assert [c for c in context.commands if c.startswith("herdr-app check")] == [
-        f"herdr-app check {app_home / 'mods' / name}" for name in every
-    ]
+    assert checked == every
 
 
-def test_install_mods_updates_this_repos_own_mod_but_not_an_upstream_one(app_home, monkeypatch, tmp_path):
-    """An own mod's source is this repo, so a re-run after it changed brings the new version; an
-    upstream mod already there is left alone, as above."""
-    own = tmp_path / "own"
-    (own / "herdr-sessions").mkdir(parents=True)
-    (own / "herdr-sessions" / "mod.json").write_text('{"v": 1}\n', encoding="utf-8")
-    monkeypatch.setattr(herdr, "_OWN_MODS_DIR", own)
-    monkeypatch.setattr(herdr, "_CREATURE_MODS", ())  # its source is not in the stand-in repo
-    monkeypatch.setattr(herdr, "_REPO_ROOT", tmp_path)
-    monkeypatch.setattr(deploy, "_REPO_ROOT", tmp_path)
-    (tmp_path / "config" / "herdr-app" / "layouts").mkdir(parents=True)
-    for name in ("estro.json", "estro-issues.svg"):
-        (tmp_path / "config" / "herdr-app" / "layouts" / name).write_text("{}\n", encoding="utf-8")
+def test_a_new_release_updates_the_tsukimori_mods_but_not_an_upstream_one(app_home):
+    herdr.install_mods(_Recorder(app_home / "mods"))
+    upstream = app_home / "mods" / "better-files" / "mod.json"
+    _ = upstream.write_text("mine\n", encoding="utf-8")
+
+    _release(herdr.TSUKIMORI, **{"mods/tsukimori-sidebar/views/spaces.js": "// v2\n"})
     herdr.install_mods(_Recorder(app_home / "mods"))
 
-    (own / "herdr-sessions" / "mod.json").write_text('{"v": 2}\n', encoding="utf-8")
-    herdr.install_mods(_Recorder(app_home / "mods"))
+    sidebar = app_home / "mods" / "tsukimori-sidebar" / "views"
+    assert (sidebar / "spaces.js").read_text(encoding="utf-8") == "// v2\n"
+    assert (sidebar / "creature.js").read_text(encoding="utf-8") == _RELEASE["shared/creature.js"]
+    assert upstream.read_text(encoding="utf-8") == "mine\n"
 
-    assert (app_home / "mods" / "herdr-sessions" / "mod.json").read_text(encoding="utf-8") == '{"v": 2}\n'
+
+def test_the_release_is_cloned_once_and_taken_at_its_commit_every_time(app_home):
+    first, second = _Recorder(app_home / "mods"), _Recorder(app_home / "mods")
+
+    herdr.install_mods(first)
+    herdr.install_mods(second)
+
+    clones = [[c for c in run.commands if "clone" in c and herdr._TSUKIMORI_REPO in c] for run in (first, second)]
+    assert [len(c) for c in clones] == [1, 0]
+    for run in (first, second):
+        assert any(f"checkout --quiet --detach {herdr._TSUKIMORI_COMMIT}" in c for c in run.commands)
+
+
+@pytest.mark.parametrize(
+    ("attribute", "value", "message"),
+    [("tagged", "f" * 40, "nothing installed"), ("origin", "https://example.org/other", "not a clone")],
+    ids=["the tag was moved", "the folder is something else"],
+)
+def test_a_release_that_is_not_the_reviewed_one_installs_nothing(app_home, attribute, value, message):
+    context = _Recorder(app_home / "mods")
+    setattr(context, attribute, value)
+
+    with pytest.raises(Exit, match=message):
+        herdr.install_mods(context)
+
+    assert list((app_home / "mods").iterdir()) == []
+
+
+def test_installed_mods_stay_claimed_when_the_checkout_is_gone(app_home):
+    """`deploy.prune` deletes a recorded file nobody claims. A machine that installed the mods while
+    they were still in this repo has records and no checkout until it installs again."""
+    herdr.install_mods(_Recorder(app_home / "mods"))
+    installed = {m.path for m in herdr.managed_files()}
+
+    shutil.rmtree(herdr.TSUKIMORI)
+
+    assert {m.path for m in herdr.managed_files()} == installed
 
 
 def test_install_mods_clones_each_source_at_its_reviewed_commit(app_home):
@@ -195,83 +261,71 @@ def test_a_patch_applies_to_a_crlf_mod_whatever_git_is_set_to(app_home, tmp_path
     assert (mod / "f.js").read_bytes() == b"a\nb\nx\nc\n"
 
 
-def test_install_mods_puts_this_repos_themes_where_herdr_lists_them(app_home):
+class _App:
+    """Stands in for `herdr-app check`: each start takes the next answer, None being none at all."""
+
+    def __init__(self, answers: list[int | None], says: bytes = b"what it said\n") -> None:
+        self.answers: list[int | None] = answers
+        self.says: bytes = says
+        self.started: int = 0
+        self.killed: int = 0
+
+    def __call__(self, _command: list[str], *, stdout: IO[bytes], **_kwargs: object) -> _App:
+        self.started += 1
+        _ = stdout.write(self.says)
+        return self
+
+    def wait(self, timeout: float) -> int:
+        code = self.answers[self.started - 1]
+        if code is None:
+            raise subprocess.TimeoutExpired("herdr-app", timeout)
+        return code
+
+    def kill(self) -> None:
+        self.killed += 1
+
+
+@pytest.mark.parametrize(
+    ("answers", "started", "said"),
+    [([0], 1, "checked"), ([None, 0], 2, "checked"), ([None, None, None], 3, "no answer")],
+    ids=["it answers", "it answers the second time", "it never does"],
+)
+def test_a_check_without_an_answer_is_started_again_and_never_waited_for(
+    monkeypatch, capsys, tmp_path, answers, started, said
+):
+    app = _App(answers)
+    monkeypatch.setattr(subprocess, "Popen", app)
+
+    herdr._check(tmp_path / "some-mod")
+
+    assert (app.started, app.killed) == (started, answers.count(None))
+    assert said in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(("answers", "refused"), [([1, 0], False), ([1, 1, 1], True)], ids=["busy", "slow"])
+def test_an_interrupted_render_is_asked_for_again_before_it_counts(monkeypatch, tmp_path, answers, refused):
+    app = _App(answers, says=b"interrupted\n    at render")
+    monkeypatch.setattr(subprocess, "Popen", app)
+
+    with pytest.raises(Exit, match="interrupted") if refused else nullcontext():
+        herdr._check(tmp_path / "some-mod")
+
+    assert app.started == len(answers)
+
+
+def test_a_mod_the_check_refuses_ends_the_install_with_its_words(monkeypatch, tmp_path):
+    monkeypatch.setattr(subprocess, "Popen", _App([1]))
+
+    with pytest.raises(Exit, match="what it said"):
+        herdr._check(tmp_path / "some-mod")
+
+
+def test_the_themes_land_where_herdr_lists_them(app_home):
     herdr.install_mods(_Recorder(app_home / "mods"))
 
-    assert sorted(p.name for p in (app_home / "themes").iterdir()) == ["tsukimori-mist.json", "tsukimori.json"]
+    assert [p.name for p in (app_home / "themes").iterdir()] == ["tsukimori.json"]
 
 
-def _contrast(a: str, b: str) -> float:
-    """WCAG 2 contrast ratio of two `#rrggbb` colours."""
-
-    def luminance(colour: str) -> float:
-        channels = [int(colour[i : i + 2], 16) / 255 for i in (1, 3, 5)]
-        r, g, b = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
-        return 0.2126 * r + 0.7152 * g + 0.0722 * b
-
-    light, dark = sorted((luminance(a), luminance(b)), reverse=True)
-    return (light + 0.05) / (dark + 0.05)
-
-
-_THEME_FILES = sorted((herdr._REPO_ROOT / herdr._THEMES).glob("*.json"))
-
-
-@pytest.mark.parametrize("path", _THEME_FILES, ids=[p.stem for p in _THEME_FILES])
-def test_theme_text_is_readable_on_its_background(path):
-    """`minimum_contrast` is 1, so Herdr rescues no colour a theme gets wrong. 0 and 7 (15 on a
-    light theme) are the backdrop colours of each appearance and are not text."""
-    theme = cast(dict[str, object], json.loads(path.read_text(encoding="utf-8")))
-    ansi = cast(list[str], theme["ansi"])
-    colours = cast(dict[str, str], theme["colors"])
-    background = cast(str, theme["background"])
-
-    assert len(ansi) == 16
-    assert _contrast(cast(str, theme["foreground"]), background) >= 7
-    for index in (*range(1, 7), *range(8, 15)):
-        assert _contrast(ansi[index], background) >= 3, f"ansi{index}"
-    for name in ("muted", "dim"):
-        assert _contrast(colours[name], colours["chrome"]) >= 3, name
-
-
-def test_the_patch_and_layout_sources_are_in_the_repo():
-    for _mod, patch in herdr._ADDED_PATCHES:
-        assert (herdr._REPO_ROOT / patch).is_file()
-    for managed in herdr.managed_files():
-        assert managed.src.is_file()
-
-
-def test_the_toolbar_is_deployed_whole_and_better_tabs_is_not_installed():
-    """The layout's bar is this repo's own mod, which every run deploys with its icons; the upstream
-    one it replaced is neither installed nor patched."""
-    files = herdr.managed_files()
-    deployed = {m.path.relative_to(herdr.MODS_DIR).as_posix() for m in files if herdr.MODS_DIR in m.path.parents}
-
-    assert {"tsukimori-toolbar/mod.json", "tsukimori-toolbar/main.js", "tsukimori-toolbar/icons/plus.svg"} <= deployed
-    assert "tsukimori-toolbar" in herdr.own_mod_names()
-    assert "better-tabs" not in herdr.mod_names()
-    assert all(mod != "better-tabs" for mod, _patch in herdr._ADDED_PATCHES)
-    layout = (herdr._REPO_ROOT / "config" / "herdr-app" / "layouts" / "estro.json").read_text(encoding="utf-8")
-    assert '"mod": "tsukimori-toolbar"' in layout
-    assert "better-tabs" not in layout
-
-
-def test_the_sidebar_is_deployed_whole_with_the_spirit_and_better_sidebar_is_not_installed():
-    """The layout's lists, footer and panel toggle are this repo's own mod, which every run deploys with
-    its icons and the shared spirit beside its views; the upstream one it replaced, and the patches and
-    added files that went with it, are gone."""
-    files = herdr.managed_files()
-    deployed = {m.path.relative_to(herdr.MODS_DIR).as_posix() for m in files if herdr.MODS_DIR in m.path.parents}
-
-    assert {
-        "tsukimori-sidebar/mod.json",
-        "tsukimori-sidebar/main.js",
-        "tsukimori-sidebar/icons/pull-request.svg",
-        "tsukimori-sidebar/views/creature.js",
-    } <= deployed
-    assert "tsukimori-sidebar" in herdr.own_mod_names()
-    assert "better-sidebar" not in herdr.mod_names()
-    assert all(mod != "better-sidebar" for mod, _patch in herdr._ADDED_PATCHES)
-    assert not (herdr._REPO_ROOT / "config" / "herdr-app" / "additions").exists()
-    layout = (herdr._REPO_ROOT / "config" / "herdr-app" / "layouts" / "estro.json").read_text(encoding="utf-8")
-    assert layout.count('"mod": "tsukimori-sidebar"') == 3
-    assert "better-sidebar" not in layout
+def test_the_replaced_upstream_mods_are_not_installed():
+    """The tsukimori toolbar and sidebar took the place of these two."""
+    assert {"better-tabs", "better-sidebar"}.isdisjoint(herdr.mod_names())

@@ -1798,8 +1798,8 @@ which puts herdr-core in ~/.local/bin and `hc` beside it unless an `hc` is alrea
 scripts verify a sha256 from the release manifest. Each download URL carries `?src=install` or
 `?src=reinstall` for herdr.dev's download counter, which is part of the download itself and carries
 no identifier. The app keeps herdr-core current itself; re-running the installer updates the app,
-which this method does not do once `herdr-app` exists. The Estro layout and its mods, this repo's
-herdr-sessions mod included, are `inv herdr.install-mods` (tasks/herdr.py), which needs the app to
+which this method does not do once `herdr-app` exists. The Estro layout and its mods, taken from
+a release of herdr-tsukimori, are `inv herdr.install-mods` (tasks/herdr.py), which needs the app to
 have started once; docs/herdr.md covers both, on Linux and Windows.
 """
 method = "script"
