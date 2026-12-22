@@ -1,5 +1,5 @@
 ---
-status: idea
+status: in-progress
 updated: 2026-12-22
 ---
 
@@ -28,6 +28,23 @@ Nothing measured yet. The mod keeps `SEEN_TERMINALS = 6` last timelines for comi
 any picture of it show the focused terminal's session, which may be private; nothing seen there goes
 into a file or a commit.
 
+## What the first look found (2026-12-22, with the owner's go-ahead to switch sessions and picture the app)
+
+- **Stale: found and fixed.** The live panel showed this session at 7 h 46 m and $37 with the
+  reading mark still in the header, while `inv herdr.outline --transcript <the session's file>`
+  showed 25 prompts, 19 h and $68 from the same file in 2.3 s, and the session record in
+  `~/.claude/sessions` named the same session id. Rewriting the deployed `main.js` (so Herdr
+  reloaded the mod) made the panel catch up at once. So the transcript, the record and the reader
+  were sound and the mod's own state was stuck: `refresh` returns while `busy` is set and a read the
+  engine ended never clears it. The watchdog in `3d5c19c` gives up on a read after a minute. **What
+  made the read die is not found**, and the stall is not reproducible on demand.
+- **Missing for old sessions: read from the code, not yet reproduced.** The panel finds a session
+  only through a running process: `sessionForPid` walks the terminal's process tree and matches it
+  to a record in `~/.claude/sessions/<pid>.json`, which Claude Code keeps for sessions that run. A
+  terminal restored without Claude running has no record, so the panel says "No Claude Code session
+  runs in this terminal." and shows nothing, however old or large the transcript on disk is.
+  `sessions.js` can already read a session by id; the panel never asks it to.
+
 ## How to review it
 
 1. Reproduce each symptom on a session whose content is not private, with `inv herdr.outline` (the
@@ -55,7 +72,13 @@ The work stays in this repository until the installer reads the mods from `herdr
 
 ## Recommended direction
 
-Review before fixing: reproduce both symptoms, find whether one cause explains them (a cached
-timeline shown when a fresh read fails would explain both), then fix with a failing test first. Do
-the review in a session in this repository with the app running, since neither symptom shows in the
-Node tests.
+For the old sessions: when a terminal has no running session, ask for the session the saver last
+recorded for it (herdr-sessions keeps one per terminal for its restore) and show that timeline,
+marked as not running. Then, for the stall, find what makes a read exceed the engine's limit (log
+the read's duration and its transcript size in the app when it passes a few seconds) before trusting
+the watchdog as the whole answer.
+
+Originally: review before fixing: reproduce both symptoms, find whether one cause explains them (a
+cached timeline shown when a fresh read fails would explain both), then fix with a failing test
+first. Do the review in a session in this repository with the app running, since neither symptom
+shows in the Node tests.
