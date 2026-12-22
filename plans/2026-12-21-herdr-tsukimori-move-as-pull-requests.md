@@ -410,6 +410,30 @@ own pull requests are unaffected (a replay has no sync), and the first release's
 hand with `gh pr merge --merge`. repo-tasks' `contributing/git-operations.md` has the commands and
 the ruleset JSON.
 
+## Close-out, 2026-12-22
+
+The owner (2026-12-22): "clean up everything you can after this large effort, put my actions as
+backlog. you may solve anything you like from this session in the other repos. investigate anything
+unclear and settle it. don't try to correct minor committed mistakes ... continue with the herdr
+plans that need no input." What that settled:
+
+- **The owner's actions are the backlog** in `plans/2026-12-22-herdr-move-owner-backlog.md`: the
+  first release, the topics, the default branch, deleting the throwaway repositories, the Linux
+  machine.
+- **repo-tasks:** the gitflow and trunkflow plan is retired (its rationale was already in
+  `contributing/`; the lab's table and the two rejected syncs were the one part that was not, and
+  went into `release-flow.md`). The unexplained deletion in the plans store was that plan's
+  absorption copy, the repo holds the plan, and the removal is committed. The test that failed on
+  this machine (`test_set_dev_exactly_at_a_tag_is_that_release`) failed because `write_text` made a
+  CRLF file that `set_dev` rewrote as LF; the test now writes LF.
+- **agent-skills:** pr-scribe's `merge` takes the method from the head (`release/*`, `hotfix/*` and
+  `sync/*` by merge commit, the rest squashed) and waits for a pull ref GitHub has not made yet. The
+  other filed plans (release-herald's first release and ranked changelog, pr-scribe's length budget)
+  carry open design questions and stay filed; they are not built.
+- **The mods exist in two repositories until the installer switches.** A change to a mod made here
+  after the replay has to be made twice. Recommended (not yet confirmed by the owner): mod work goes
+  into herdr-tsukimori by pull request and this repository's copy stays frozen until the switch.
+
 ## Plans named in the replayed history, 2026-12-22
 
 The owner's rule: a plan is not mentioned in a commit unless the repository tracks it. The new
