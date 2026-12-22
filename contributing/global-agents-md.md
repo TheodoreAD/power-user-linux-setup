@@ -1482,6 +1482,27 @@ online, come on" — was a real correction: Fable's actual capability tier (abov
 Anthropic's own docs) was one search away, not something only the user could supply. Re-ran the
 research, found the answer, applied it without another round-trip.
 
+## Starting a subagent
+
+The user, 2026-12-22: "set claude's subagents to be sonnet on medium", after asking for "rules for
+the harnesses to use cheap agents for simple but laborious tasks that would unnecessarily fill
+context". The default itself is `claude_env` in `setup.toml` (and `claude/settings.json` in
+win-configs). The rule exists because a value passed in the call beats that default.
+
+Measured 2026-12-22 over 30 days of transcripts on the Windows machine, 619 subagents: of 101
+general-purpose ones started by an Opus session, 100 named no model and so ran on Opus. In the
+project that starts most of them, 66 of 189 calls over five days passed Sonnet at high effort,
+because a skill there told them to.
+
+Medium rather than high: Anthropic's effort page gives `medium` as Claude Sonnet 5.6's default and
+starting point, says its levels are calibrated differently from 5.5's, and advises trying `high`
+only where `medium` isn't enough (<https://platform.claude.com/docs/en/build-with-claude/effort>).
+In that same project, on Sonnet 5.5, test runs errored equally often at both levels (31% of 2,085 at
+medium, 32% of 3,353 at high). The tasks differed, so that is no proof they are equal, only no sign
+that high helped. There was no 5.6 data yet.
+
+The failure is an unneeded parameter copied from older text, so the form is a recipe for the call.
+
 ## Writing conventions into a shareable skill or template
 
 Piloting researched typing/lint/format tool choices on one real repo before writing them into a

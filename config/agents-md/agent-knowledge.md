@@ -85,6 +85,15 @@ Built-in `Plan`/`Explore` subagents never load it. Claude Code deliberately skip
 the main session and custom subagents whose definitions don't override the system prompt. When a
 rule matters for a `Plan`/`Explore` task, restate it in that subagent's own prompt.
 
+### Starting a subagent [Claude Code]
+
+**Leave `model` and `effort` out of the call.** The global settings then run it on Sonnet at medium
+effort, and a value in the call overrides them, so one copied from an old plan or brief quietly
+undoes the default. Pass a stronger model or effort only for a task that needs it, such as a design
+call across several plans or a failure two attempts did not explain, and say why in the plan or the
+report. Use a subagent for laborious work whose details would fill your context when only the result
+matters, and tell it to start no subagents of its own.
+
 ### Writing conventions into a shareable skill or template
 
 Apply them to one real, already-working repo first, never straight from research to the shareable
