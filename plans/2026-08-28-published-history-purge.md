@@ -1,6 +1,6 @@
 ---
 status: in-progress
-updated: 2026-08-29
+updated: 2026-12-22
 scheduled: 2026-09-01 or later — paused deliberately, see "Still open"
 depends_on: [agent-skills]
 ---
@@ -161,6 +161,14 @@ branches plus three force-pushes. Decide before the next pass, not during it.]
 
 Because the reach starts at the repo's first commit, this pass renumbers **every** commit on each
 branch it touches — including the 31 that the first pass left alone.
+
+**Found 2026-12-22: the Windows machine's computer name is in published history too**, in plan files
+that no longer carry it at the tip. The scanner doesn't look for it, since it derives its terms from
+project roots. On that machine, `git log -S"$env:COMPUTERNAME" origin/master` lists the commits.
+
+[NEEDS CLARIFICATION: include the computer name in this pass, or leave it? It identifies a machine
+and gives no access to it. Proposed: include it, since the pass rewrites every commit anyway, and
+never run a rewrite for it alone.]
 
 ### 5. What remains after that: the support request
 
