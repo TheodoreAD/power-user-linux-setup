@@ -69,6 +69,18 @@ def test_no_width_draws_nothing(module):
     assert _evaluate(module, "m.scene(0)") == []
 
 
+def test_one_width_is_painted_once_and_another_width_afresh(module):
+    # A render asks three times, and Herdr ends one that takes too long.
+    once, afresh, same = cast(
+        list[object],
+        _evaluate(module, "[m.places(90) === m.places(90), m.places(60) !== m.places(90), m.scene(90)]"),
+    )
+
+    assert once is True
+    assert afresh is True
+    assert same == _evaluate(module, "m.scene(90)")
+
+
 def test_the_layout_gives_the_forest_exactly_its_height(module):
     layout = cast(dict[str, object], json.loads((herdr._REPO_ROOT / "config/herdr-app/layouts/estro.json").read_text()))
     sidebar = cast(list[dict[str, object]], layout["children"])[0]

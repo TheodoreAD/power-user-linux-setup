@@ -233,6 +233,18 @@ function paint(cols) {
   return { grid, places };
 }
 
+/** @type {{ cols: number, painted: ReturnType<typeof paint> } | null} */
+let last = null;
+
+// The picture `cols` wide, painted once and kept until the width changes. One render asks for it three
+// times (the scene, the kodama, the animals), Herdr ends a render of about 50 ms, and one painting
+// takes 3 to 4 ms there. Read it, never change it.
+/** @param {number} cols */
+function picture(cols) {
+  if (last?.cols !== cols) last = { cols, painted: paint(cols) };
+  return last.painted;
+}
+
 // The scene `cols` wide as `[x, y, width, palette key]` runs of one colour.
 /**
  * @param {number} cols
@@ -242,7 +254,7 @@ export function scene(cols) {
   /** @type {Run[]} */
   const runs = [];
   if (cols < 1) return runs;
-  paint(cols).grid.forEach((line, y) => {
+  picture(cols).grid.forEach((line, y) => {
     let start = 0;
     for (let x = 1; x <= cols; x++) {
       if (line[x] === line[start]) continue;
@@ -255,4 +267,4 @@ export function scene(cols) {
 
 // Where its trees, pools, stones, mushroom patches and fireflies are, whatever the width.
 /** @param {number} cols */
-export const places = (cols) => paint(cols).places;
+export const places = (cols) => picture(cols).places;
