@@ -63,6 +63,10 @@ script.
 
 ## Progress
 
+The next session starts from
+`plans/2026-12-22-finish-the-skills-then-herdr-then-hand-over-to-herdr-tsukimori.md`, which orders
+this plan's remaining work (its phase A) before the transfer.
+
 **Round 1, 2026-12-22 (on `herdr-tsukimori-rehearsal-92da0da818c3`, reset to a copy of the real
 repository).**
 
