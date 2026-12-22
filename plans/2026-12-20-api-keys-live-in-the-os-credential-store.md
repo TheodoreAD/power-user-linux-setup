@@ -1,6 +1,6 @@
 ---
-status: idea
-updated: 2026-12-20
+status: in-progress
+updated: 2026-12-22
 source_repo: personal/ataraxia
 source_session: 9ec3dcb2-c87c-4443-a52a-039451688a46.jsonl
 source_moment: 2026-12-19T23:45:00Z
@@ -27,14 +27,34 @@ recorded in the filing repo's docs/dev/knowledge.md, which only that repo's sess
 
 ## Open questions
 
-- [NEEDS CLARIFICATION: which store on each machine, and through what? Proposed: the `keyring`
-  Python package (Windows Credential Manager, macOS Keychain, Secret Service on Linux), read at the
-  moment of the call and never exported to the environment. A headless Linux or WSL session may have
-  no Secret Service running; say what happens there.]
+- [DECISION: the `keyring` package on every machine, read at the moment of the call. With no usable
+  store the tool stops and prints the fix; no file and no environment variable as a fallback.
+  Another vendor's program uses its own key command, and only without one gets the key in that one
+  child process's environment. Decided 2026-12-22 by the session "Finish skills, herdr, and v0.1.0
+  handover" on the owner's delegation, not by the owner: asked, they answered "this should go to the
+  orchestrating agent and the agent that is building the orchestration skill". (decided 2026-12-22)]
+  - The question as it stood: which store on each machine, and through what? Proposed: the `keyring`
+    Python package (Windows Credential Manager, macOS Keychain, Secret Service on Linux), read at
+    the moment of the call and never exported to the environment. A headless Linux or WSL session
+    may have no Secret Service running; say what happens there.
 
 ## Recommended direction
 
-Add a short rule to the global instructions' fragment on tool configuration: a secret is read from
-the OS credential store through one named mechanism, never from a file under the XDG config
-directory, never committed, never printed. Name the mechanism once the question above is answered,
-and say how a tool of ours reports a missing key (the command to store it).
+Written 2026-12-22, and in effect nowhere until it is deployed:
+
+- the rule, `config/agents-md/research.md`, "Giving a tool an API key or another secret", with its
+  evidence under the same heading in `contributing/global-agents-md.md`;
+- `[packages.python-keyring]` in `setup.toml` covers Windows too, and a `config_files` mapping can
+  name its own `platforms`, because uv reads its config from another path there.
+
+**Left, in this order:**
+
+1. **Deploy on the Windows machine**, from the main checkout once it can be pulled:
+   `inv deploy.all --name agents-md`, then `inv python.install-tools` for the `keyring` command. The
+   checkout is behind `master` and holds another session's uncommitted files, which the owner has
+   been asked about.
+2. **The same two on the Linux machine**, after a pull there.
+3. **One sentence in `docs/configuration.md`** on `platforms` inside a `config_files` mapping. That
+   file is one of the uncommitted ones; `setup.toml`'s header has the field meanwhile.
+4. **Retire this plan.** Whether Windows Credential Manager answers over SSH stays open in the
+   evidence section and doesn't hold the plan.
