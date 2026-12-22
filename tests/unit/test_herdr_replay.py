@@ -243,7 +243,7 @@ def test_every_bundle_has_a_summary_under_the_reviewable_length() -> None:
     summaries = replay.load_summaries(
         Path(__file__).resolve().parent.parent.parent / "scripts" / "herdr_bundle_summaries.json"
     )
-    assert sorted(summaries) == list(range(1, 33))
+    assert sorted(summaries) == list(range(1, 34))
     assert max(len(text.split()) for text in summaries.values()) <= 90
 
 

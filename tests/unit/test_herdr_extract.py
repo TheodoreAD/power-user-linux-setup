@@ -102,7 +102,16 @@ def test_these_paths_move(path: str):
 
 @pytest.mark.parametrize(
     "path",
-    ["plans/2026-12-21-herdr-deploy-and-look.md", "tasks/ai.py", "tests/unit/test_cli.py", "docs/wsl.md", "setup.toml"],
+    [
+        "plans/2026-12-21-herdr-deploy-and-look.md",
+        "tasks/ai.py",
+        "tests/unit/test_cli.py",
+        "docs/wsl.md",
+        "setup.toml",
+        "scripts/herdr_extract.py",
+        "tests/unit/test_herdr_extract.py",  # scaffolding: deleted with the move, so it must not be carried by it
+        "tests/unit/test_herdr_replay.py",
+    ],
 )
 def test_these_paths_stay(path: str):
     assert not extract.MOVE.match(path)
@@ -200,6 +209,32 @@ def test_a_private_name_is_rewritten_but_a_longer_hyphenated_name_is_left():
     pattern, replacement = rules.removeprefix("regex:").split("==>")
     assert re.sub(pattern, replacement, "see Zorbulon here") == "see a private sibling repo here"
     assert re.sub(pattern, replacement, "the zorbulon-brain skill") == "the zorbulon-brain skill"
+
+
+def _rewritten(message: bytes) -> bytes:
+    """What `git filter-repo --message-callback` would return for a message, by running its own source."""
+    body = "\n".join("    " + line for line in extract.MESSAGE_CALLBACK.splitlines())
+    namespace: dict[str, Any] = {}
+    exec(f"def callback(message):\n{body}", namespace)  # noqa: S102 -- the callback source is this script's own
+    return namespace["callback"](message)
+
+
+def test_a_plan_trailer_is_removed_and_the_rest_of_the_trailers_stay():
+    message = b"Subject\n\nBody.\n\nPlan: plans/2026-12-20-x.md\nVerified: pytest\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\n"
+    assert _rewritten(message) == (
+        b"Subject\n\nBody.\n\nVerified: pytest\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\n"
+    )
+
+
+def test_a_plan_named_in_prose_becomes_a_description_of_where_it_was():
+    message = b"Subject\n\nSee plans/2026-12-21-herdr-no-shell-leftovers.md for what is left.\n"
+    assert b"plans/" not in _rewritten(message)
+    assert b"a plan of the repository this was extracted from" in _rewritten(message)
+
+
+def test_a_message_with_no_plan_in_it_is_returned_unchanged():
+    message = b"Subject\n\nBody with plans in the plural and a path like docs/plans.md only.\n"
+    assert _rewritten(message) == message
 
 
 def test_without_git_filter_repo_or_uvx_the_extraction_says_what_to_install(monkeypatch: pytest.MonkeyPatch):

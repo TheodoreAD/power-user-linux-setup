@@ -30,5 +30,6 @@
   "29": "The keep, cut and add decisions for the Herdr setup get a home in `contributing/`, and the open checks of the plans retired alongside move to the deploy sheet.",
   "30": "A tidy of the mod tests: the four mods' architecture rules are written once in `support/architecture.js`, the sidebar and toolbar view harness is one factory with one `gpui-kit` stand-in, and the test that runs a real `hc` becomes the integration tier in a folder of its own.",
   "31": "No shell for what the engine can do itself: `herdr-sessions` makes folders and removes files with the engine's own fs, both transcript readers share `shared/append-reader.js`, and the namer reads through a line cursor. The History listing and its shell builders are removed.",
-  "32": "Two test additions: an integration tier for `herdr-sessions` over real files, the real `hc` and the real shell, and a gate test that deploys this repository's own mods into a scratch app home and checks them with the real `herdr-app`."
+  "32": "Two test additions: an integration tier for `herdr-sessions` over real files, the real `hc` and the real shell, and a gate test that deploys this repository's own mods into a scratch app home and checks them with the real `herdr-app`.",
+  "33": "A small fix to the sidebar mod: sessions listed under a space carry no tree connector and are indented once, so a space with sessions reads as a plain list."
 }

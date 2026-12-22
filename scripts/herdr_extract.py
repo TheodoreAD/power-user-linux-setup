@@ -40,7 +40,8 @@ MOVE = re.compile(
     r"^(config/herdr-app/"
     r"|tasks/(herdr[^/]*\.py|creature_font\.py|js\.py)$"
     r"|tests/(herdr_mods|herdr_mods_integration|herdr_panel)/"
-    r"|tests/unit/(test_herdr[^/]*\.py|test_session_panel_ui\.py|test_js\.py)$"
+    # The tests of this script and of the replay are scaffolding that is deleted with the move, like the scripts.
+    r"|tests/unit/(test_herdr(?!_extract|_replay)[^/]*\.py|test_session_panel_ui\.py|test_js\.py)$"
     r"|docs/herdr\.md$"
     r"|contributing/(herdr-keep-cut-add|session-panel)\.md$)"
 )
@@ -100,6 +101,18 @@ def replacement_rules(names: list[str]) -> str:
     return "".join(f"regex:(?i)\\b{re.escape(n)}\\b(?!-\\w)==>{REPLACEMENT}\n" for n in names)
 
 
+# The new repository tracks no plan, so a message may not name one: the owner's rule, "the plans we use should not be
+# mentioned in the commits unless they are in the repo". A `Plan:` trailer goes, and a `plans/<file>.md` in prose
+# becomes a description of where it was. Python source for `git filter-repo --message-callback`.
+PLAN_MENTIONS = "a plan of the repository this was extracted from"
+MESSAGE_CALLBACK = (
+    "import re\n"
+    "message = re.sub(rb'(?m)^Plan: [^\\n]*\\n?', b'', message)\n"
+    f"message = re.sub(rb'plans/[A-Za-z0-9._-]+\\.md', b'{PLAN_MENTIONS}', message)\n"
+    "return message.rstrip(b'\\n') + b'\\n'"
+)
+
+
 def cmd_paths(_args: argparse.Namespace) -> int:
     found = paths_at_tip(SOURCE)
     print("\n".join(found))
@@ -116,7 +129,12 @@ def cmd_extract(args: argparse.Namespace) -> int:
     login = login_of(dest)
     keep = dest.parent / f"{dest.name}.paths.txt"
     keep.write_text("\n".join(paths_at_tip(dest)) + "\n", encoding="utf-8")
-    command = [*filter_repo_command(), "--paths-from-file", str(keep), "--name-callback", f"return b'{login}'"]
+    command = [
+        *filter_repo_command(),
+        *("--paths-from-file", str(keep)),
+        *("--name-callback", f"return b'{login}'"),
+        *("--message-callback", MESSAGE_CALLBACK),
+    ]
     if names:
         rules = dest.parent / f"{dest.name}.replace.txt"
         rules.write_text(replacement_rules(names), encoding="utf-8")
