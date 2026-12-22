@@ -356,8 +356,12 @@ rules, then `AGENTS.md`.
 
 **Where the real run stands (2026-12-22).** `TheodoreAD/herdr-tsukimori` is public with the 33
 replayed pull requests merged (34 commits on `develop`, every tree equal to the extraction plus the
-seed, no tags, no topics, history scan 0 hits); the post-replay pull requests follow, with the
-repo-tasks pin as a tag once that is released.
+seed, no tags, no topics, history scan 0 hits), then the five pull requests above (#34 to #38, 39
+commits on `develop` in all, none a merge commit), pinned to the repo-tasks `v0.15.0` tag, which was
+released for the purpose (the GitHub release is a draft). `protect.apply --model gitflow` ran on it
+and `protect.status` reports the rulesets as wanted (two rulesets; merge, squash and no rebase;
+branches deleted on merge). CI is green on Linux, and `check` and `guard` are the required checks.
+No release has been cut in it: the first, `v0.1.0`, waits for the owner, as do the topics.
 
 [DECISION: **A commit may carry the owner's name; the email stays the noreply address.** GitHub
 gives a squash commit the author name of the account profile, not the login, so all 33 squash
@@ -370,19 +374,20 @@ requests go on, and the earlier line above that made the login the global git na
 machine's global `user.name` is the profile name again (read from `gh api user`, never written into
 a repo), and win-configs' README bootstrap derives it that way again. The Linux machine's name lives
 in its local `identity.toml`, not in any repository. To see the names in a clone:
-`git log --format=%an origin/develop | sort | uniq -c`.] **Not done, on purpose:** the layout still
-has the old paths (`config/herdr-app/...`); the rename is its own pull request. `docs/herdr.md` and
-the two `contributing/` pages still speak as this repository. No topic is on the repository. This
-repository's `inv herdr.install-mods` still installs the mods from its own `config/herdr-app/mods`,
-so nothing here is deleted until the new repository has a tag and this takes the mods from it.
-[DECISION: The new repository uses repo-tasks' gitflow and trunkflow as they stand, with one change
-where they do not make sense: release and hotfix pull requests into `main` are merged with a merge
-commit and every other pull request is squashed. The repository allows both methods and a ruleset
-limits each branch to its own: `allowed_merge_methods` of `["squash"]` on `develop` and `["merge"]`
-on `main`, which a throwaway repository confirmed (a merge commit into `develop` and a squash into
-`main` were both refused by the host). `main` requires its checks without `strict`. (the owner,
-2026-12-22: "use gitflow and trunkflow as we've already worked out in repo-tasks, unless something
-there doesn't make sense")]
+`git log --format=%an origin/develop | sort | uniq -c`.]
+
+**Not done, on purpose:** the layout still has the old paths (`config/herdr-app/...`); the rename is
+its own pull request. `docs/herdr.md` and the two `contributing/` pages still speak as this
+repository. No topic is on the repository. This repository's `inv herdr.install-mods` still installs
+the mods from its own `config/herdr-app/mods`, so nothing here is deleted until the new repository
+has a tag and this takes the mods from it. [DECISION: The new repository uses repo-tasks' gitflow
+and trunkflow as they stand, with one change where they do not make sense: release and hotfix pull
+requests into `main` are merged with a merge commit and every other pull request is squashed. The
+repository allows both methods and a ruleset limits each branch to its own: `allowed_merge_methods`
+of `["squash"]` on `develop` and `["merge"]` on `main`, which a throwaway repository confirmed (a
+merge commit into `develop` and a squash into `main` were both refused by the host). `main` requires
+its checks without `strict`. (the owner, 2026-12-22: "use gitflow and trunkflow as we've already
+worked out in repo-tasks, unless something there doesn't make sense")]
 
 Why the one change: a local lab of release strategies (filed as a plan for repo-tasks, with the
 table) shows a squash-merged release leaves the next release conflicting, `sync/<tag>` repairs that
