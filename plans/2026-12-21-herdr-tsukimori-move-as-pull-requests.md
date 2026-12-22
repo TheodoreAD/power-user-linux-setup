@@ -430,6 +430,12 @@ plans that need no input." What that settled:
   `sync/*` by merge commit, the rest squashed) and waits for a pull ref GitHub has not made yet. The
   other filed plans (release-herald's first release and ranked changelog, pr-scribe's length budget)
   carry open design questions and stay filed; they are not built.
+- **The real `herdr-app check` of every deployed mod passes**, here and in the new repository's
+  clone (`tests/unit/test_herdr_deployed_mods.py`, 5 passed, none skipped; `herdr-app` is installed
+  on this machine). The replay's one "not verified" is closed. The deploy-and-check and the
+  `herdr-sessions` integration tests that `plans/2026-12-21-herdr-tests-structure-and-move.md` lists
+  as still to do already exist; what is left there is the headless render as a gate test, the
+  `/code-review high` of the result and the CI security audit.
 - **The mods exist in two repositories until the installer switches.** [DECISION: mod work stays in
   this repository until the switch (the owner, 2026-12-22: "we only work here for now, i'm only
   working on some reserach in the other repo"). Changes made here are carried into `herdr-tsukimori`
