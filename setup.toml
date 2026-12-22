@@ -16,6 +16,8 @@
 #                 Applied by whichever install task installs the package (apt, deb, and every
 #                 tools.install method), so a declared config lands in the packages phase — before
 #                 `inv verify.all`, which checks every registry destination exists.
+#                 A mapping may add `platforms = [...]` to apply on fewer platforms than its package,
+#                 for a tool that reads its config from another path on the other OS.
 #
 # Tag-based exclusion:
 #   Set PULSE_EXCLUDE_TAGS=<tag> or PULSE_EXCLUDE_TAGS=<tag1>,<tag2> to skip packages with matching tags.
@@ -2291,7 +2293,7 @@ export PATH="${PATH}:${GOROOT}/bin:${GOPATH}/bin"
 [packages.python-keyring]
 description = "Python keyring library — CLI and API for storing/retrieving secrets in the OS-native credential store (Secret Service/GNOME Keyring, macOS Keychain, ...)"
 method = "uv-tool"
-platforms = ["linux"]
+platforms = ["linux", "windows"]
 package = "keyring"
 check_cmd = "keyring"
 verify_cmd = "keyring --help" # no --version support
@@ -2299,7 +2301,9 @@ verify_cmd = "keyring --help" # no --version support
 # what `subprocess` mode actually calls — a machine without it should not get the setting either.
 # The file's own header has why it must be the per-user path and nowhere else: in a project file it
 # makes `uv publish` skip Trusted Publishing, and CI has no keyring to fall back to.
-config_files = [{ src = "config/uv.toml", dst = "~/.config/uv/uv.toml" }]
+# Linux only: on Windows uv reads its per-user file from %APPDATA%\uv\uv.toml, so this destination
+# would be a file nothing opens. The CLI itself is wanted on both, for `keyring set`.
+config_files = [{ src = "config/uv.toml", dst = "~/.config/uv/uv.toml", platforms = ["linux"] }]
 
 [packages.nox]
 description = "Python session-based test automation, similar to tox"

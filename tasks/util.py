@@ -104,6 +104,14 @@ class PathMapping(TypedDict):
     dst: str
 
 
+class ConfigFileMapping(PathMapping, total=False):
+    """One `config_files` item. `platforms` narrows it to fewer platforms than its package, for a
+    tool that runs everywhere and reads its config from a different path on each: uv ignores
+    `~/.config/uv/uv.toml` on Windows. Without it the mapping applies wherever the package does."""
+
+    platforms: list[str]
+
+
 class SkillEntry(TypedDict, total=False):
     """One item of a package's `skills` list — see setup.toml's header for the two sources."""
 
@@ -172,7 +180,7 @@ class PackageConfig(TypedDict, total=False):
     platforms: list[str]
     enabled: bool
     tags: list[str]
-    config_files: list[PathMapping]
+    config_files: list[ConfigFileMapping]
     verify_cmd: str
     verify: bool
     zshrc: str

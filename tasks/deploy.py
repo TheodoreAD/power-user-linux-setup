@@ -264,9 +264,13 @@ def config_file_entries(name: str, cfg: util.PackageConfig) -> Iterator[Managed]
 
     Public so the install-time applier below and the registry read the identical declaration rather
     than each building its own `Managed` — the two lived in different modules and disagreed about
-    which field spelled the destination once already.
+    which field spelled the destination once already. That is also why a mapping's own `platforms`
+    is applied here: a destination left out for this machine is neither written nor required by
+    `inv verify.all`.
     """
     for mapping in cfg.get("config_files", []):
+        if "platforms" in mapping and not util.applies_here(f"{name}: {mapping['dst']}", mapping["platforms"]):
+            continue
         yield Managed(
             path=Path(mapping["dst"]).expanduser(),
             package=name,

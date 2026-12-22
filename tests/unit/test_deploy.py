@@ -347,6 +347,26 @@ def test_a_config_files_destination_is_seeded_not_managed(tmp_path, monkeypatch)
     assert deploy.managed_paths(tmp_path)[tmp_path / "w.lua"].policy == deploy.Policy.SEEDED
 
 
+@pytest.mark.parametrize(
+    ("platform", "expected"),
+    [(util.Platform.LINUX, ["both.conf", "linux.conf"]), (util.Platform.WINDOWS, ["both.conf"])],
+    ids=["linux", "windows"],
+)
+def test_a_config_file_with_platforms_is_claimed_only_there(tmp_path, monkeypatch, platform, expected):
+    """uv is on both platforms and reads its per-user config from a different path on each. A
+    claimed destination is also one `inv verify.all` requires, so leaving it out has to happen in
+    the registry and not only in the writer."""
+    monkeypatch.setattr(util, "current_platform", lambda: platform)
+    cfg: util.PackageConfig = {
+        "config_files": [
+            {"src": "config/a", "dst": str(tmp_path / "both.conf")},
+            {"src": "config/b", "dst": str(tmp_path / "linux.conf"), "platforms": ["linux"]},
+        ]
+    }
+
+    assert [m.path.name for m in deploy.config_file_entries("app", cfg)] == expected
+
+
 def test_a_wrapper_script_without_a_content_file_is_not_claimed(tmp_path, monkeypatch):
     _stub_config(monkeypatch, {"thing": {"method": "wrapper-script", "dest": str(tmp_path / "thing")}})
 
