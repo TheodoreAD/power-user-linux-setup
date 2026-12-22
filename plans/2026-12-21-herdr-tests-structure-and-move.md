@@ -93,10 +93,10 @@ The no-shell reader (step 1 of the no-shell plan, retired 2026-12-21) is pushed 
 ## Steps
 
 1. [x] Measure the Python suite's slowest tests and the gate step by step; record the numbers here.
-2. [x] Decide what to change in the runner: xdist for pytest (done), nothing for `node --test`.
-       Still to do: write the learning into `javascript-testing-conventions-taudelta` (a wrapper
-       test that repeats a gate step is waste; node's own runner is parallel already; measure per
-       file before adding selection).
+2. [x] Decide what to change in the runner: xdist for pytest (done), nothing for `node --test`. Sent
+       to agent-skills with step 7's lessons: write the learning into
+       `javascript-testing-conventions-taudelta` (a wrapper test that repeats a gate step is waste;
+       node's own runner is parallel already; measure per file before adding selection).
 3. [x] Integration tier for the mods. Done: `tests/herdr_mods/session-panel/integration.test.js` and
        `support/real-host.js` (real files, real `hc`, the real shell; the fake checked against the
        real `hc`; a 65 MB file; the PowerShell 5.1 pin). It found that a real `hc` prints errors on
@@ -114,8 +114,10 @@ The no-shell reader (step 1 of the no-shell plan, retired 2026-12-21) is pushed 
        agent status, registry match by folder, native `unlink`, the same reader in `herdr-sessions`.
 6. [ ] The move to the new repo, with the cherry-picks. Nothing is published until the user has seen
        the name and the personal-details scan.
-7. [ ] `/code-review high` of the result; fold the lessons into the `herdr-mods-taudelta` and the
-       JavaScript skills.
+7. [x] `/code-review high` of the result, 2026-12-22: eight findings, all fixed, each with a test
+       that fails without it (`45fc967`, `9a72817`, `083f1ec`, `0f49d85`, `366a839`, `f7edd52`,
+       `64049bd`). The lessons went to the agent-skills session for the `herdr-mods-taudelta` and
+       the JavaScript testing skill, step 2's learning included.
 8. [x] Security audit: what a public repo of this kind can run for free on CI, and what is credible
        to a user who installs code that runs in their terminal app. Researched 2026-12-22 and
        written up in the dev vault: GitHub's own settings (the owner's, in

@@ -87,6 +87,18 @@ there.
 [DECISION: the two open questions of the first look are dropped. Old sessions are covered by the
 owner's two decisions above, and what sets the stall off is what the log is for. (2026-12-22)]
 
+## Found by the code review, 2026-12-22: three ways a timeline went stale
+
+The review of the mods found causes that fit the symptom, and all are fixed with a test each. None
+is proven to be what was seen on the day.
+
+- `9a72817`: a subagent's whole report was parsed in one stretch, which the engine ends without an
+  error when it is long. It is read in pieces now.
+- `083f1ec`: two reads of one session shared state, and a read the engine had ended stayed the one
+  that every later read waited for. The watchdog now gives that load up too.
+- `45fc967`: one transcript line over 8 MB made `hc` refuse the rest of the file, so the timeline
+  stopped there. The line is stepped over.
+
 ## Recommended direction
 
 Look at the log when the panel says "The last read ended without an answer", and otherwise once

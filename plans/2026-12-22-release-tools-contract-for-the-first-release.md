@@ -137,7 +137,8 @@ and repo-tasks taken at the exact commit under test.
 **Sessions** (all new, Opus 5.6 on high):
 
 - `agent-skills-release-tools`, `3b930860-3e70-47aa-a26a-56cb942cb2fd`: started 2026-12-22, running.
-- `repo-tasks-release-tools`, `a58c4bb1-4657-4e78-93a5-5fc9d3cb07cf`: started 2026-12-22, running.
+- `repo-tasks-release-tools`, `a58c4bb1-4657-4e78-93a5-5fc9d3cb07cf`: started 2026-12-22, everything
+  in its brief merged (`1a968f6`).
 - herdr-tsukimori: not started. Its brief is filed and waits for A and B.
 - The session that wrote the plans ("Herdr tsukimori move") is not listed, so it can't be asked.
 - "Herdr agent orchestration plan" is told at each milestone and gives no approvals.
@@ -158,8 +159,34 @@ and repo-tasks taken at the exact commit under test.
   its description and proposal are later pieces. `release-finalize` before the merge refused and
   tagged nothing, but in a traceback (fixed since in `f52e120`).
 
-**Next**: the unhappy paths that need no later piece, on repo-tasks `f52e120`; then the full happy
-path and the candidate cycle once the proposal is merged on both sides.
+- **Round 3, the unhappy paths** (repo-tasks `f52e120`): the hotfix went into the open release
+  branch and left its candidate version alone; a squash-merged release was refused with nothing
+  tagged. Two failed and went back to repo-tasks: an abandoned release branch stopped the next
+  `release-start` with git's own error, and the recovery printed for a conflicting sync left
+  `develop` on the released version.
+- **Round 4, the whole flow** (repo-tasks `79e85da`, agent-skills `4a59d06`): the happy path passed
+  from `release-start` to the draft release, whose body is the proposal with its links moved to the
+  tag. The abandoned branch now gets both ways out printed, and giving it up works. The candidate
+  cycle passed: `release-candidate --open-pr` opened a draft, both refreshes followed a pushed fix,
+  a second candidate and `release-finish`, and `propose` refused after the merge. Found: repo-tasks
+  warned at 971 words where pr-scribe counts 505, because it counted the member list (fixed in
+  `1a968f6`); release-herald listed the sync's own commits as changes of the second release (sent to
+  agent-skills).
+- **Round 5, the two recoveries again** (repo-tasks `b58e794`, agent-skills `3953b34`): both passed,
+  followed as printed. After a squash-merged release: revert on `main`, `release-finish`, a merge
+  commit, `release-finalize`. After a conflicting sync: settle it by hand, run `release-finalize`
+  again, and `develop` ends on the next development version; the description's residue names the
+  file and the side kept.
+
+The limit of about 500 visible words leaves out a release's one-line-per-member list, as `check`
+does: for herdr-tsukimori's 39 pull requests it is 283 without the list and about 750 with it.
+
+**Phase B is done**: the review's eight findings are fixed (`45fc967`, `9a72817`, `083f1ec`,
+`0f49d85`, `366a839`, `f7edd52`, `64049bd`) and the mods are loaded in the running app without
+errors.
+
+**Next**: the happy path once more on the last commits of both repositories, which are what
+herdr-tsukimori will use. Then the herdr-tsukimori session starts from its brief.
 
 - [DECISION: the briefs stay in the plans store for the whole job and are never absorbed, so the
   driver can keep them current; each session keeps progress in a plan of its own. (2026-12-22)]
