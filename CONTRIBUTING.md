@@ -17,12 +17,12 @@ JSON/TOML/Markdown/YAML/Dockerfile with [dprint](https://dprint.dev/), both decl
 dependency group. `ruff.toml`/`pyrightconfig.json`/`dprint.json`/`pytest.ini`/`.editorconfig` are
 all committed. `pytest.ini`, `pyrightconfig.json` and `.editorconfig` are still pulled whole from
 [`repo-tasks`](https://github.com/TheodoreAD/repo-tasks)'s canonical copies (`inv configs.pull`).
-Ruff, dprint, pyrefly and Biome are **layered** (since repo-tasks v0.12.0): the shipped profile is
+Ruff, dprint and pyrefly are **layered** (since repo-tasks v0.12.0): the shipped profile is
 `.repo-tasks/<tool>-base.*`, rewritten by a pull and never edited here, and the root `ruff.toml`,
-`dprint.json`, `pyrefly.toml` and `config/herdr-app/biome.json` extend it and hold only this repo's
-own choices. `inv doctor` asks each tool what it loaded, and `inv configs.migrate` moved this repo,
-once. `inv configs.diff` checks for drift without writing anything; a genuine local tuning here gets
-promoted back into `repo-tasks`' shipped baseline via that repo's own `inv configs.promote` (see
+`dprint.json` and `pyrefly.toml` extend it and hold only this repo's own choices. `inv doctor` asks
+each tool what it loaded, and `inv configs.migrate` moved this repo, once. `inv configs.diff` checks
+for drift without writing anything; a genuine local tuning here gets promoted back into
+`repo-tasks`' shipped baseline via that repo's own `inv configs.promote` (see
 [`contributing/repo-family-architecture.md`](contributing/repo-family-architecture.md), and
 [`contributing/quality-tooling.md`](contributing/quality-tooling.md) for why each tool is tuned the
 way it is). `dprint.json` still lists its plugins in `[packages.dprint]` in `setup.toml` too — keep
@@ -54,28 +54,6 @@ Individually, in the `quality` namespace: `lint-check`, `lint-apply`, `format-ch
 in other namespaces and are invocable there: `inv docs.link-check`, `inv test.untested-modules`,
 `inv test.unit`, and `inv deps.check` — published here like every other `repo-tasks` namespace, so a
 gate failure on lock drift can be re-run on its own to see what it objected to.
-
-**The JavaScript is in the same gate.** `config/herdr-app/` holds the Herdr mods' JavaScript, and
-`quality.fix`, `quality.check` and `quality.precommit` each run a step for it (repo-tasks'
-`quality.js-apply` and `quality.js-check`, for the root `repo-tasks.toml` declares under
-`[javascript] roots`; `biome.json` there extends the shipped `.repo-tasks/biome-base.json`). Biome
-formats and lints; `tsc --checkJs` type-checks, in two passes: `tsconfig.json` checks every file
-with `noImplicitAny` off, and `tsconfig.strict.json` lists the files whose parameters are all
-annotated (JSDoc, the JavaScript counterpart of Python's type hints) and checks those with it on.
-**Annotate a file, then add it to the strict list; nothing leaves it.** Both tools are npm packages
-pinned by `config/herdr-app/package-lock.json`, so one command installs them, and nothing is global:
-
-```shell
-inv javascript.install   # once after cloning (and when the lockfile changes): npm ci into node_modules/
-inv quality.js-check     # biome check + both type passes, read-only (also part of quality.check)
-inv quality.js-apply     # biome check --write: format, safe lint fixes, sorted imports
-inv js.pull-types        # a new copy of Herdr's two .d.ts files, when the app's API changed
-```
-
-The type files in `config/herdr-app/types/` are the running app's own, so the check runs where no
-Herdr is installed; `herdr-typed.d.ts` beside them is ours and tightens what Herdr leaves loose
-(`theme()` and `settings()`). Pulling new copies is a deliberate, committed change, never part of
-the gate. A machine without Node cannot run `quality.check` any more, and says so.
 
 > [!NOTE]
 > `dprint fmt`/`dprint check` need `--config-discovery=ignore-descendants` (already baked into the

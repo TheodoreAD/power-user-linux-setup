@@ -27,7 +27,6 @@ from . import (
     home,
     ide,
     identity,
-    js,
     net,
     node,
     proxy,
@@ -59,7 +58,7 @@ def _import_repo_tasks_modules(simulate_missing: bool = False):
     directly and testably instead, with no need to fake an import failure via sys.modules
     patching."""
     if simulate_missing:
-        return None, None, None, None, None, None, None, None, None, None, None, None
+        return None, None, None, None, None, None, None, None, None, None, None
     try:
         from repo_tasks import (  # noqa: PLC0415
             agents,
@@ -69,20 +68,17 @@ def _import_repo_tasks_modules(simulate_missing: bool = False):
             dev_env,
             docs,
             doctor,
-            javascript,
             quality,
             tasklist,
             testing,
             typecheck,
         )
     except ImportError:
-        return None, None, None, None, None, None, None, None, None, None, None, None
-    return agents, ci, configs, deps, dev_env, docs, doctor, javascript, quality, tasklist, testing, typecheck
+        return None, None, None, None, None, None, None, None, None, None, None
+    return agents, ci, configs, deps, dev_env, docs, doctor, quality, tasklist, testing, typecheck
 
 
-agents, ci, configs, deps, dev_env, docs, doctor, javascript, quality, tasklist, testing, typecheck = (
-    _import_repo_tasks_modules()
-)
+agents, ci, configs, deps, dev_env, docs, doctor, quality, tasklist, testing, typecheck = _import_repo_tasks_modules()
 
 
 def _configure_runner(ns: Collection, simulate_missing: bool = False) -> bool:
@@ -134,7 +130,6 @@ namespace = Collection(
     Collection.from_module(home),
     Collection.from_module(identity),
     Collection.from_module(ide),
-    Collection.from_module(js),
     Collection.from_module(net),
     Collection.from_module(proxy),
     Collection.from_module(python),
@@ -169,8 +164,6 @@ def _add_borrowed(module: ModuleType, name: str | None = None) -> None:
 
 
 if quality is not None:
-    # Carries `js-check` and `js-apply` (Biome and tsc over `repo-tasks.toml`'s `[javascript] roots`)
-    # in `check`, `precommit` and `fix`, so the one gate covers the Herdr JavaScript too.
     _add_borrowed(quality)
 if testing is not None:
     # repo_tasks keeps the module named `testing` (a `test.py` inside an installed package would
@@ -203,10 +196,6 @@ if deps is not None:
     # to see what it objected to. The rest of the namespace (`lock`, `audit`, `list`, `tree`,
     # `export`) comes with it, the same way every other repo_tasks collection is published whole.
     _add_borrowed(deps)
-if javascript is not None:
-    # inv javascript.install is what the gate's own error message tells a machine without the tools
-    # to run, and dev-env.setup calls it, so it has to be runnable here as well.
-    _add_borrowed(javascript)
 if configs is not None:
     # Not repo_tasks' bare top-level `configure` — this repo already has its own top-level
     # entrypoints (`inv setup` for full machine bootstrap, `inv dev-env.setup` for the dev loop);

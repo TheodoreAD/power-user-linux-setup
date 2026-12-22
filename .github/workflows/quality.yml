@@ -22,13 +22,4 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@v10.0.1
       - run: ./.github/ci-bootstrap.sh
-      # `quality.check` includes repo-tasks' JavaScript gate, which needs Biome and TypeScript from the
-      # lockfile of each root repo-tasks.toml declares (config/herdr-app). The runner's own node is what
-      # `npm ci` uses.
-      - uses: actions/setup-node@v7
-        with:
-          node-version: lts/*
-          cache: npm
-          cache-dependency-path: config/herdr-app/package-lock.json
-      - run: inv javascript.install
       - run: inv quality.check

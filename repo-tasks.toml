@@ -15,16 +15,3 @@ trunk = "master"
 # reports it as unchecked by declaration instead of failing.
 [pyright]
 unchecked = ["plans*"]
-
-# The JavaScript this repo keeps: the Herdr mods and their shared code. repo-tasks' `quality.js-check`
-# and `quality.js-apply` (Biome, then `tsc --checkJs` once per tsconfig*.json) act on each root listed
-# here, and `inv javascript.install` runs `npm ci` in it. Declared, not found, so a vendored upstream
-# tree's own package.json can never join the gate.
-[javascript]
-roots = ["config/herdr-app"]
-# The Node tests of the mods, run by `javascript.test` as a step of the gate. Named, never found: the
-# folder also holds runners and support modules that are not tests.
-test-dirs = ["tests/herdr_mods"]
-# The slow tier: real processes and the real `hc`, 14 s against the unit tier's 3. `inv javascript.test
-# --tier integration` runs it, and the gate does not.
-integration-dirs = ["tests/herdr_mods_integration"]

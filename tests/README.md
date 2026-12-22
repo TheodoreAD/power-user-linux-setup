@@ -71,16 +71,6 @@ a password prompt sitting on the desktop. `tests/unit/test_util.py`'s `fresh_sud
 fixtures show the shape; the invariant those tests are for is worth keeping testable, not worth a
 `PYTEST_CURRENT_TEST` check inside production code.
 
-## The Herdr mods' Node tests have two tiers
-
-`tests/herdr_mods/` is the unit tier, run by `inv javascript.test` as a step of
-`inv quality.precommit` (about 3 s of Node work over a fake Host). `tests/herdr_mods_integration/`
-is the integration tier, `inv javascript.test --tier integration`: real processes and the real `hc`,
-about 13 s, skipped where `hc` is not installed, and not part of the gate. Run it after a change to
-`herdr-sessions` or `session-panel`'s reading of files, and before a push that touches either. The
-tiers are separate folders because `javascript.test` takes whole folders (`test-dirs`,
-`integration-dirs` in `repo-tasks.toml`), and a tier is a folder.
-
 ## Layout: `tests/unit/` only, no integration tier — on purpose
 
 The suite lives in `tests/unit/`, matching the two-tier layout `repo-tasks` ships to every consumer
