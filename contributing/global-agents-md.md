@@ -370,6 +370,7 @@ than doing nothing.
 - [Committing multi-part work](#committing-multi-part-work)
 - [Invoking a venv tool in the session's own project](#invoking-a-venv-tool-in-the-sessions-own-project)
 - [Something the user wrote looks like a typo or mental slip](#something-the-user-wrote-looks-like-a-typo-or-mental-slip)
+- [About to ask the user for a decision](#about-to-ask-the-user-for-a-decision)
 - [Ending a turn with a next step](#ending-a-turn-with-a-next-step)
 - [Writing up research, notes, a plan or a design](#writing-up-research-notes-a-plan-or-a-design)
 - [Checking Linux-side behaviour from the Windows machine](#checking-linux-side-behaviour-from-the-windows-machine)
@@ -2704,6 +2705,28 @@ actually a slip, and the user had to correct it explicitly: "remember to push ba
 apparent mental slips. people, unlike machines, get tired and their brains connect the wrong things
 despite good intentions." Repetition across messages is not proof of intent — repetition is exactly
 what a tired mental slip looks like too.
+
+## About to ask the user for a decision
+
+Added 2026-12-22. The user had asked how questions should reach them ("the most important next
+question, to me, is how questions are surfaced"), approved asking less as the first part of the
+answer ("yes, build it"), and then this rule by name: "yes, add the rule, push it and deploy it".
+
+- **Measured** over 7 days on one machine, in every project: 220 questions in dialogs, half of them
+  answered within 3.7 minutes, and 45 at the end of a reply, 10 of which waited over half an hour. A
+  dialog stops the agent, and a question at the end of a reply looks like finished work.
+- **Why here and not only in a skill:** `parallel-agents-taudelta` has the same sorting for a
+  session that drives others, and an ordinary session never loads it.
+- **Its own rule** beside "About to ask the user something factual": that one is about an answer
+  that can be looked up, this one about a choice that is real and small.
+- **From others:** Agent Orchestrator's instructions tell its agent to take the easy-to-undo step
+  itself and to come to the user for a decision or a blocker.
+- **Not measured yet:** how many of the choices listed under "Decided for you" the user undoes. Many
+  would mean that "clearly better" is read too widely.
+
+**Form (criterion 4):** conditional, on what can be observed: whether it can be undone, whether work
+waits. The list in the report is a slot to fill, since a choice made silently is the failure this
+rule could cause.
 
 ## Ending a turn with a next step
 

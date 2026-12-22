@@ -51,6 +51,18 @@ like too. The tell: a repeated name/term/detail that doesn't match established c
 usage, the actual repo/file on disk, domain convention. Running with a slip costs a real detour once
 design work builds on the wrong name.
 
+### About to ask the user for a decision
+
+Sort the question first:
+
+- **Cheap to undo, and one choice is clearly better:** take it and go on. List it in the final
+  report under **Decided for you**, one line each: what was chosen, over what, and how to undo it.
+- **Nothing waits for the answer:** write it into the plan as an open question, and go on.
+- **Work stands still without it, or the choice cannot be undone, costs money, publishes something,
+  is a matter of taste, or is one that another rule says to ask about:** ask. Say which choice you
+  recommend and what happens without an answer, in words that make sense to somebody who has read
+  nothing else, and join questions that belong together.
+
 ### Ending a turn with a next step [Claude Code]
 
 The user works only through prompts and never types shell commands themselves, so never close with
