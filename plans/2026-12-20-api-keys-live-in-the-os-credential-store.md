@@ -40,7 +40,8 @@ recorded in the filing repo's docs/dev/knowledge.md, which only that repo's sess
 
 ## Recommended direction
 
-Written 2026-12-22, and in effect nowhere until it is deployed:
+Written 2026-12-22. The rule is live on the Windows machine, deployed there the same day from
+`master` at e078619 by another session; the `keyring` command it names is not installed yet:
 
 - the rule, `config/agents-md/research.md`, "Giving a tool an API key or another secret", with its
   evidence under the same heading in `contributing/global-agents-md.md`;
@@ -49,11 +50,12 @@ Written 2026-12-22, and in effect nowhere until it is deployed:
 
 **Left, in this order:**
 
-1. **Deploy on the Windows machine**, from the main checkout once it can be pulled:
-   `inv deploy.all --name agents-md`, then `inv python.install-tools` for the `keyring` command. The
-   checkout is behind `master` and holds another session's uncommitted files, which the owner has
-   been asked about.
-2. **The same two on the Linux machine**, after a pull there.
+1. **Install the `keyring` command on the Windows machine**: `inv python.install-tools`, from the
+   main checkout once it can be pulled. Not from a worktree or a scratch clone: the task also
+   installs `spowse` as editable, which would then point at that copy. The checkout is behind
+   `master` and holds another session's uncommitted files, which the owner has been asked about.
+2. **On the Linux machine**, after a pull there: `inv deploy.all --name agents-md`, then
+   `inv python.install-tools`.
 3. **One sentence in `docs/configuration.md`** on `platforms` inside a `config_files` mapping. That
    file is one of the uncommitted ones; `setup.toml`'s header has the field meanwhile.
 4. **Retire this plan.** Whether Windows Credential Manager answers over SSH stays open in the
