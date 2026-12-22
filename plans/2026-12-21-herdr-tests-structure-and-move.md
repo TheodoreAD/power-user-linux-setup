@@ -116,7 +116,10 @@ The no-shell reader (step 1 of the no-shell plan, retired 2026-12-21) is pushed 
        the name and the personal-details scan.
 7. [ ] `/code-review high` of the result; fold the lessons into the `herdr-mods-taudelta` and the
        JavaScript skills.
-8. [ ] Security audit: what a public repo of this kind can run for free on CI (dependency and secret
-       scanning, static analysis, supply-chain checks), and what is credible to a user who installs
-       code that runs in their terminal app. Research, written up in the dev vault.
+8. [x] Security audit: what a public repo of this kind can run for free on CI, and what is credible
+       to a user who installs code that runs in their terminal app. Researched 2026-12-22 and
+       written up in the dev vault: GitHub's own settings (the owner's, in
+       `plans/2026-12-22-herdr-move-owner-backlog.md`), the family's `Security` workflow for the new
+       repo, no third-party account, and a check of our own that each mod declares what it runs,
+       filed as a plan for herdr-tsukimori.
 9. [ ] Close-out: retire this plan and the ones it lands, per plan-conveyor.

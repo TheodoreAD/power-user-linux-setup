@@ -42,6 +42,16 @@ email address, we have already established we won't rewrite history for that."
    (release, hotfix and sync heads merge by commit).
 6. **Review the repo-tasks `v0.15.0` release notes** (published 2026-12-22 from a draft) if you want
    them changed; editing a published release is a `gh release edit`.
+7. **Security settings on GitHub, by hand** (researched 2026-12-22; all free, no account needed). On
+   `herdr-tsukimori`, under Settings, Advanced Security:
+   - now: private vulnerability reporting (its `SECURITY.md` points to it and it is off) and
+     Dependabot alerts, with its update pull requests left off;
+   - before publishing the first release: immutable releases (Settings, General, Releases), so the
+     tag people install from cannot be moved;
+   - after the first release: CodeQL default setup, which needs code on `main`.
+
+   On this repository: secret scanning with push protection, Dependabot alerts and CodeQL default
+   setup, all off today.
 
 ## Not backlog, on purpose
 

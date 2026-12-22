@@ -27,13 +27,13 @@ Python before it was deleted, and a QuickJS runner over the pure goldens under t
 The differences from the Python are in the merge commits' bodies (offset-less timestamps are null;
 statusline snapshots under `~/.cache/claude-status`; the retired-plans cache is in memory).
 
-**What is not proven:** neither mod has been loaded into the running app (the sessions mod renames
-tabs and restores spaces, the panel shows private sessions); `host.js` has met only
-`herdr-app
-check` and fakes; the Plans tab has not met a real `plans.py`; macOS command strings are
-asserted as text only. This plan stays `in-progress` until a person has watched both mods in the
-app, then it is retired with its remaining content migrated (the probe table below is the part worth
-keeping).
+**Proven since, 2026-12-22:** both mods run in the live app with no errors, `host.js` included, and
+the shipped restore flow recreated a made-up space through the real `herdr-app` and `hc`. The
+details, and what still needs the owner's eyes, are in `plans/2026-12-21-herdr-deploy-and-look.md`.
+
+**Still not proven:** the Plans tab against a real `plans.py` in the app, and the macOS command
+strings, which are asserted as text only. The probe table below is the part worth keeping when this
+plan retires.
 
 ## What the mod API gives, read from `herdr.d.ts` 2026-12-21
 

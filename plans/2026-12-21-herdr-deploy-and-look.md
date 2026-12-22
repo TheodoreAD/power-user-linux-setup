@@ -14,6 +14,22 @@ helpers are gone), `tsukimori-toolbar` (replaces better-tabs) and `tsukimori-sid
 better-sidebar). Nothing in the live app has been seen. This sheet is the one pass that turns
 "tested" into "seen".
 
+## Shown by the running app without a person, 2026-12-22
+
+- All four mods are deployed and named by the live Estro layout, and `herdr-app status` answers
+  `errors: []`. The deploy below is done, and no Python helper is left in the installed folders.
+- **21, in part**: the auto-namer writes its state (`names.json`) after the saves. Whether the names
+  read well and don't churn needs eyes.
+- **22**: the save timer writes snapshots, and the list reaches back before the port.
+- **23**: the shipped restore flow, run from Node over the real `herdr-app` and `hc` on a made-up
+  snapshot, recreated one space with its name, folder, tab and right-hand split, left the shown
+  space alone, and gave a session without a transcript a plain shell. The space was closed after.
+  Resuming a real session, and the palette command and dialog, were not part of it.
+- **16, in part**: the panel writes its caches for the sessions it shows, so it reads and parses
+  real transcripts.
+
+Everything else in "Look" needs the owner's eyes.
+
 ## Deploy
 
 The installed `layouts/estro.json` is seeded, not owned, so it keeps naming `better-sidebar` and
