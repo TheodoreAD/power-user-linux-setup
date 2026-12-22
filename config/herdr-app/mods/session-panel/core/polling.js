@@ -21,3 +21,18 @@ export function nextPollDelay(current, changed, floor = POLL_MIN_MS, ceiling = P
   if (changed) return floor;
   return Math.min(Math.max(current, floor) * 2, ceiling);
 }
+
+/** How long a read may be in flight before it is taken as lost. A script the engine ends mid-read (it allows
+ * about half a second without a pause, and says nothing) never answers, so nothing else would end the wait. */
+export const LOST_READ_MS = 60_000;
+
+/**
+ * Whether a read that began at `since` has been out so long that no answer is coming.
+ * @param {number} since when it began, or 0 when none is in flight
+ * @param {number} now
+ * @param {number} [lostAfter]
+ * @returns {boolean}
+ */
+export function isLostRead(since, now, lostAfter = LOST_READ_MS) {
+  return since > 0 && now - since >= lostAfter;
+}

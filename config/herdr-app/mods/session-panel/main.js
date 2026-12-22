@@ -34,7 +34,7 @@ import {
   theme,
   window,
 } from "herdr";
-import { nextPollDelay, POLL_MIN_MS } from "./core/polling.js";
+import { isLostRead, nextPollDelay, POLL_MIN_MS } from "./core/polling.js";
 import { callWindowView, openCallWindow } from "./views/call-window.js";
 import { timelineView } from "./views/timeline.js";
 import { answer, errorText, panel } from "./views/ui.js";
@@ -107,6 +107,7 @@ export default class SessionPanel extends View {
     this.copied = null; // which copy button shows its tick
     this.busy = false;
     this.busySince = 0; // when the read in flight began
+    this.readId = 0; // which read is current: a lost read that answers late must not clear a newer one's busy
     this.reading = false; // that read has taken long enough to say so, in the header
     /** @type {string | null} */
     this.problem = null; // why the last read failed, while the screen still shows the one before
@@ -120,6 +121,8 @@ export default class SessionPanel extends View {
     /** @type {string | null} */
     this.plansFor = null; // the folder this.plans is for
     this.plansBusy = false;
+    this.plansBusySince = 0;
+    this.plansReadId = 0;
     this.plansAt = 0;
     this.plansEvery = PLANS_MS;
     /** @type {Set<string>} */
@@ -219,6 +222,21 @@ export default class SessionPanel extends View {
       this.plansAt = 0;
       this.plansEvery = PLANS_MS;
     }
+    // A read the engine ended without an answer would leave `busy` set for good and the panel frozen on what it
+    // last drew; give up on it, say so beside the timeline, and read again.
+    if (this.busy && isLostRead(this.busySince, Date.now())) {
+      this.readId += 1;
+      this.busy = false;
+      this.reading = false;
+      this.problem = "The last read ended without an answer; reading again.";
+      this.last = 0;
+      cx.notify();
+    }
+    if (this.plansBusy && isLostRead(this.plansBusySince, Date.now())) {
+      this.plansReadId += 1;
+      this.plansBusy = false;
+      this.plansAt = 0;
+    }
     // A read that is quick leaves no mark; one that is not says so, beside what is already shown.
     if (this.busy && !this.reading && Date.now() - this.busySince >= SLOW_READ_MS) {
       this.reading = true;
@@ -279,6 +297,7 @@ export default class SessionPanel extends View {
     }
     this.busy = true;
     this.busySince = Date.now();
+    const readId = ++this.readId;
     const limit = this.limit;
     const known = this.data?.stamp;
     cx.spawn(async (cx) => {
@@ -289,6 +308,7 @@ export default class SessionPanel extends View {
       } catch (e) {
         result = { message: errorText(e) };
       }
+      if (readId !== this.readId) return; // given up on while it ran
       this.busy = false;
       this.reading = false;
       if (this.terminal === address) {
@@ -333,6 +353,8 @@ export default class SessionPanel extends View {
       return;
     }
     this.plansBusy = true;
+    this.plansBusySince = Date.now();
+    const plansReadId = ++this.plansReadId;
     cx.spawn(async (cx) => {
       /** @type {import("./views/types.js").Answer<import("./views/types.js").Plans>} */
       let result;
@@ -341,6 +363,7 @@ export default class SessionPanel extends View {
       } catch (e) {
         result = { message: errorText(e) };
       }
+      if (plansReadId !== this.plansReadId) return;
       this.plansBusy = false;
       if (this.plansFor === cwd) {
         this.plansEvery = nextPollDelay(
