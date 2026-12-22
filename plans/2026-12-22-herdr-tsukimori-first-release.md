@@ -81,6 +81,14 @@ repository).**
   the member index is not counted; release-herald `collect` runs from the first commit when no
   earlier tag exists and raises no surface signal for a first release (`17231ec`, checked live on
   the rehearsal).
+- **Built later in round 1**: `describe --kind back-merge` (automatic for a `sync/*` head) fills a
+  back merge from its residue; run against the rehearsal's real sync branch it names the four
+  version files and `check` passes (agent-skills `9481c0f`). `merge` already merges a `sync/*` head
+  by commit, and the PR title becomes the merge commit's subject (`Release 0.1.0 (#43)`), which
+  covers the decided subject for the release and leaves the back merge's to be named at
+  `describe --title`.
+- **Still open after that**: `release-finalize` writes its own one-line body for the sync pull
+  request, so it has to call `describe` (or accept a body file) before `pr_scribe merge` accepts it.
 - **Found, not yet built** (each is in a plan in the agent-skills store folder or repo-tasks):
   - `release-finalize` opens the sync pull request with a one-sentence body, and `pr_scribe merge`
     refuses it ("not a pr-scribe description"), so the sync was merged with `gh pr merge --merge`.
