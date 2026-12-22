@@ -9,9 +9,10 @@ updated: 2026-12-22
 
 The user asked for a session "so we can finally start working from there on herdr and resume other
 things in this repo that are not related to herdr directly" (2026-12-22). That session finished the
-stable-tag plan and wrote the API key rule. It closed before the rest, because five files of another
-session's sat uncommitted in the main checkout until that evening. This plan is the order of what
-remains and the small items no other plan holds. Delete it when the list below is empty.
+stable-tag plan and wrote the API key rule. It closed before the rest, which had waited for five
+files of another session's; those landed the same evening (97ffad4, adcc1fd), so nothing blocks the
+list below. This plan is the order of what remains and the small items no other plan holds. Delete
+it when the list is empty.
 
 ## Open questions
 
@@ -21,8 +22,9 @@ None here. The decisions still to make are in the plans named below.
 
 In this order, as decided 2026-12-22 by the session the user passed the question to:
 
-1. **Finish `plans/2026-12-20-api-keys-live-in-the-os-credential-store.md`**: the Linux machine has
-   neither the rule nor the `keyring` command. The steps are there.
+1. **Finish `plans/2026-12-20-api-keys-live-in-the-os-credential-store.md`**: the Linux machine
+   still needs the rule and the `keyring` command, and one docs sentence is owed. The steps are
+   there.
 2. **Retire `plans/2026-09-07-agents-md-and-skills-on-native-windows.md`.** Its goal landed and was
    deployed on 2026-11-25; nothing in it is left to build. Before `plans.py guide retire`:
    - its two `[NEEDS CLARIFICATION:]` tags are answered in its own "Step 4 is done too" paragraph
