@@ -454,6 +454,15 @@ deliberately not used — `disableBundledSkills` frees the budget by removing wo
 per-skill `skillOverrides` buys the same headroom at the cost of a curated list to revisit whenever
 the CLI ships or drops a bundled skill.
 
+## Declaring environment variables — `claude_env`
+
+A table on `[packages.claude-code]`, merged into `settings.json`'s `env` one variable at a time with
+the same three outcomes. A variable it doesn't name is left alone. It holds the subagent defaults,
+`CLAUDE_CODE_SUBAGENT_MODEL = "sonnet"` and `CLAUDE_CODE_SUBAGENT_EFFORT = "medium"`: without them a
+general-purpose subagent inherits the session's model, so an Opus session starts Opus subagents. A
+model or effort passed for one subagent still wins. The built-in Explore and Plan subagents ignore
+the model variable.
+
 ## The statusline
 
 PULSE ships a custom Claude Code statusline

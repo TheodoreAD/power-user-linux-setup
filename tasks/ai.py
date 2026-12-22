@@ -637,6 +637,39 @@ def _apply_declared_account_sync(*, yes: bool = False) -> None:
         util.write_claude_settings(settings)
 
 
+def _apply_declared_env(*, yes: bool = False) -> None:
+    """Merge `[packages.claude-code]`'s `claude_env` table into ~/.claude/settings.json's `env`, the
+    variables Claude Code sets for every session, with the same three outcomes per variable as
+    `_apply_declared_account_sync` has per key. A variable the table doesn't name is left alone.
+    """
+    declared = _package_here("claude-code").get("claude_env")
+    if not declared:
+        return
+
+    settings = util.load_claude_settings()
+    env = dict(settings.get("env", {}))
+    changed = False
+    for name, value in declared.items():
+        current = env.get(name)
+        if util.DRY_RUN:
+            print(f"[ai.install-skills] env.{name}: {util.ok_label(current == value)}")
+            continue
+        if current == value:
+            print(f"[ai.install-skills] env.{name}: already up to date")
+            continue
+        if current is not None and not _confirm_replace(
+            f"~/.claude/settings.json already sets env.{name}={current!r} — replace it with {value!r}?", yes=yes
+        ):
+            print(f"[ai.install-skills] env.{name}: left existing value in place")
+            continue
+        env[name] = value
+        changed = True
+        print(f"[ai.install-skills] {util.CLAUDE_SETTINGS}: env.{name} set to {value!r}")
+    if changed:
+        settings["env"] = env
+        util.write_claude_settings(settings)
+
+
 def _apply_declared_statusline(*, yes: bool = False) -> None:
     """Point ~/.claude/settings.json's top-level `statusLine` key at the managed script, declared
     via `[packages.claude-statusline]`'s `claude_statusline` field.
@@ -894,9 +927,9 @@ def install_skills(c: Context, dir: str | None = None, yes: bool = False, skill:
     `claude_default_mode`, `claude_auto_mode`, `claude_skill_listing_budget_fraction` and
     `claude_statusline` values into `permissions.defaultMode` / `autoMode` /
     `skillListingBudgetFraction` / `statusLine`, pins each `claude_account_sync` key
-    (`syncClaudeAiSkills`, `syncClaudeAiPlugins`), merges every declared `claude_hooks` command into
-    `hooks`, installs every declared `claude_plugins` entry from config/claude-plugins/, and checks
-    for GitHub Copilot (see docs/claude-code.md).
+    (`syncClaudeAiSkills`, `syncClaudeAiPlugins`), merges the `claude_env` variables into `env` and
+    every declared `claude_hooks` command into `hooks`, installs every declared `claude_plugins`
+    entry from config/claude-plugins/, and checks for GitHub Copilot (see docs/claude-code.md).
 
     Before actually installing or updating a skill, shows its own description and asks — same
     `-y`/`--yes` convention as apt/the `skills` CLI itself (already used below for its own `skills
@@ -935,6 +968,7 @@ def install_skills(c: Context, dir: str | None = None, yes: bool = False, skill:
         _apply_declared_auto_mode(yes=yes)
         _apply_declared_skill_listing_budget(yes=yes)
         _apply_declared_account_sync(yes=yes)
+        _apply_declared_env(yes=yes)
         _apply_declared_statusline(yes=yes)
         _apply_declared_hooks()
         _apply_declared_plugins()

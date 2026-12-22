@@ -817,8 +817,9 @@ def _stub_declared_statusline_package(monkeypatch, value=_DECLARED_STATUSLINE):
             lambda: ai._apply_declared_skill_listing_budget(yes=True),
         ),
         ("claude-code", "claude_account_sync", lambda: ai._apply_declared_account_sync(yes=True)),
+        ("claude-code", "claude_env", lambda: ai._apply_declared_env(yes=True)),
     ],
-    ids=["statusline", "default-mode", "auto-mode", "budget", "account-sync"],
+    ids=["statusline", "default-mode", "auto-mode", "budget", "account-sync", "env"],
 )
 def test_a_single_value_setting_from_another_platforms_package_is_never_applied(monkeypatch, package, field, apply):
     # On Windows, `--yes` once replaced the machine's PowerShell statusLine with Linux's bash one.
@@ -1270,6 +1271,62 @@ def test_apply_declared_account_sync_noop_when_nothing_declared(monkeypatch):
     monkeypatch.setattr(util, "load_claude_settings", _fail_if_asked("nothing declared, must never read settings"))
 
     ai._apply_declared_account_sync()
+
+
+# ---------------------------------------------------------------------------
+# _apply_declared_env — the same three outcomes, once per variable inside `env`
+# ---------------------------------------------------------------------------
+
+_SUBAGENT_DEFAULTS = {"CLAUDE_CODE_SUBAGENT_MODEL": "sonnet", "CLAUDE_CODE_SUBAGENT_EFFORT": "medium"}
+
+
+def _stub_declared_env(monkeypatch):
+    monkeypatch.setattr(
+        util,
+        "load_config",
+        lambda: {
+            "packages": {"claude-code": {"platforms": EVERYWHERE, "enabled": True, "claude_env": _SUBAGENT_DEFAULTS}}
+        },
+    )
+
+
+def test_apply_declared_env_adds_to_the_variables_already_there(monkeypatch):
+    _stub_declared_env(monkeypatch)
+    monkeypatch.setattr(util, "load_claude_settings", lambda: {"theme": "dark", "env": {"HAND_ADDED": "1"}})
+    written = []
+    monkeypatch.setattr(util, "write_claude_settings", written.append)
+    monkeypatch.setattr(ui, "ask", _fail_if_asked("no existing value, must never prompt"))
+
+    ai._apply_declared_env()
+
+    assert written == [{"theme": "dark", "env": {"HAND_ADDED": "1", **_SUBAGENT_DEFAULTS}}]
+
+
+def test_apply_declared_env_noop_when_already_set(monkeypatch, capsys):
+    _stub_declared_env(monkeypatch)
+    monkeypatch.setattr(util, "load_claude_settings", lambda: {"env": dict(_SUBAGENT_DEFAULTS)})
+    monkeypatch.setattr(util, "write_claude_settings", _fail_if_asked("already set, must never write"))
+    monkeypatch.setattr(ui, "ask", _fail_if_asked("already set, must never prompt"))
+
+    ai._apply_declared_env()
+
+    assert capsys.readouterr().out.count("already up to date") == 2
+
+
+def test_apply_declared_env_asks_per_variable_and_keeps_a_declined_one(monkeypatch, capsys):
+    _stub_declared_env(monkeypatch)
+    monkeypatch.setattr(util, "load_claude_settings", lambda: {"env": {"CLAUDE_CODE_SUBAGENT_MODEL": "opus"}})
+    written = []
+    monkeypatch.setattr(util, "write_claude_settings", written.append)
+    asked = []
+    monkeypatch.setattr(ui, "ask", lambda question, *a, **k: asked.append(question) or False)
+
+    ai._apply_declared_env()
+
+    assert len(asked) == 1
+    assert "env.CLAUDE_CODE_SUBAGENT_MODEL='opus'" in asked[0]
+    assert written == [{"env": {"CLAUDE_CODE_SUBAGENT_MODEL": "opus", "CLAUDE_CODE_SUBAGENT_EFFORT": "medium"}}]
+    assert "env.CLAUDE_CODE_SUBAGENT_MODEL: left existing value in place" in capsys.readouterr().out
 
 
 # --- static Claude permissions (allow / deny / ask) --------------------------------------------

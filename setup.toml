@@ -1315,6 +1315,13 @@ claude_skill_listing_budget_fraction = 0.03
 # it and what it would replace are written down. Synced by `inv ai.install-skills` (asks before
 # replacing a different explicit value).
 claude_account_sync = { syncClaudeAiSkills = false, syncClaudeAiPlugins = false }
+# Subagents run on Sonnet at medium effort instead of inheriting the session's model. The user,
+# 2026-12-22: "set claude's subagents to be sonnet on medium". Defaults only: a model or effort
+# passed for one subagent still wins, so CLAUDE_CODE_SUBAGENT_MODEL_FORCE stays out, which would
+# block a deliberate stronger choice. The effort one needs Claude Code 2.1.315 or later. Merged into
+# settings.json's `env` by `inv ai.install-skills` (asks before replacing a different value). The
+# Windows machine gets the same two from win-configs' claude/settings.json.
+claude_env = { CLAUDE_CODE_SUBAGENT_MODEL = "sonnet", CLAUDE_CODE_SUBAGENT_EFFORT = "medium" }
 # Where the harness itself puts per-session scratch (`/tmp/claude-1000/<project>/<session>/
 # scratchpad`) and background-job tmp (`~/.claude/jobs/<id>/tmp`). Outside every repo, so without
 # this every scratch write prompts under acceptEdits. File access only — nothing loads from here.

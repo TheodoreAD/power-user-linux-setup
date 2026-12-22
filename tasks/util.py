@@ -187,6 +187,8 @@ class PackageConfig(TypedDict, total=False):
     claude_skill_listing_budget_fraction: float
     # settings.json key -> value, pinned by ai._apply_declared_account_sync.
     claude_account_sync: dict[str, bool]
+    # Environment variable -> value, merged into settings.json's `env` by ai._apply_declared_env.
+    claude_env: dict[str, str]
     claude_statusline: StatusLine
     # Hook event name (SessionStart, CwdChanged, ...) -> the command to run on it, merged into
     # ~/.claude/settings.json's `hooks` by ai.install-skills. See _apply_declared_hooks.
@@ -388,6 +390,7 @@ class ClaudeSettings(TypedDict, total=False):
     syncClaudeAiSkills: bool
     syncClaudeAiPlugins: bool
     autoMode: dict[str, list[str]]
+    env: dict[str, str]
     hooks: dict[str, list[HookGroup]]
     # Written by `claude plugin marketplace add` / `install`; read here, never written directly.
     enabledPlugins: dict[str, bool]
