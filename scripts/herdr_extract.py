@@ -120,6 +120,16 @@ def cmd_paths(_args: argparse.Namespace) -> int:
     return 0
 
 
+def drop_tags(repo: Path) -> int:
+    """Delete every tag of a filtered clone and say how many there were. filter-repo keeps the tags of the source, and
+    here they are its `vYYYY.MM.DD` promotions: they name nothing in the new repository, and the release tasks read
+    the newest one as the latest release (`develop holds 0.1.0.dev0, which is not above v2026.12.14`)."""
+    tags = git(repo, "tag", "--list").split()
+    for tag in tags:
+        git(repo, "tag", "--delete", tag)
+    return len(tags)
+
+
 def cmd_extract(args: argparse.Namespace) -> int:
     dest = Path(args.dest)
     if dest.exists():
@@ -140,8 +150,9 @@ def cmd_extract(args: argparse.Namespace) -> int:
         rules.write_text(replacement_rules(names), encoding="utf-8")
         command += ["--replace-text", str(rules), "--replace-message", str(rules)]
     subprocess.run(command, cwd=dest, check=True)
+    dropped = drop_tags(dest)
     count = git(dest, "rev-list", "--count", "HEAD").strip()
-    print(f"extracted {count} commits to {dest}; kept path list: {keep}")
+    print(f"extracted {count} commits to {dest}; dropped {dropped} tag(s); kept path list: {keep}")
     return 0
 
 

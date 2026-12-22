@@ -335,6 +335,13 @@ def slug(title: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:40].strip("-")
 
 
+def fetch_extract(clone: Path, extract: Path) -> None:
+    """Bring the extraction's history into the clone under `EXTRACT_REF`, and none of its tags: the extraction keeps the
+    tags of the repository it came from (`vYYYY.MM.DD` promotions), which name nothing here and which the release tasks
+    would read as a release of this repository."""
+    git(clone, "fetch", "-q", "--no-tags", str(extract), f"HEAD:{EXTRACT_REF}", "--force")
+
+
 def replay(args: argparse.Namespace) -> int:
     clone, extract = Path(args.clone), Path(args.extract)
     bundles = read_bundles(Path(args.plan).read_text(encoding="utf-8"))
@@ -356,7 +363,7 @@ def replay(args: argparse.Namespace) -> int:
     work.mkdir(exist_ok=True)
     if args.setup:
         make_seed(clone, args.main, args.base, args.signer, Path(args.seed_dir) if args.seed_dir else None)
-    git(clone, "fetch", "-q", str(extract), f"HEAD:{EXTRACT_REF}", "--force")
+    fetch_extract(clone, extract)
     for s in cuts[args.first - 1 : args.last]:
         branch = f"replay/{s.bundle.number:02d}-{slug(s.bundle.title)}"
         forced = apply_stretch(clone, extract, s, branch, args.base, args.main, args.signer)

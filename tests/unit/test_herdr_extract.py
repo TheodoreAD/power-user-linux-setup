@@ -243,6 +243,16 @@ def test_without_git_filter_repo_or_uvx_the_extraction_says_what_to_install(monk
         extract.filter_repo_command()
 
 
+def test_the_tags_of_the_source_are_dropped_from_the_extraction(tmp_path: Path):
+    repo = make_repo(tmp_path, "r", [(LOGIN, NOREPLY, "a.txt", "a\n")])
+    _git(repo, "tag", "v2026.12.14")
+    _git(repo, "tag", "v2026.12.07")
+
+    assert extract.drop_tags(repo) == 2
+    assert subprocess.run(["git", "-C", str(repo), "tag", "--list"], capture_output=True, text=True).stdout == ""
+    assert extract.drop_tags(repo) == 0
+
+
 def test_extract_refuses_a_destination_that_exists(tmp_path: Path):
     existing = tmp_path / "there"
     existing.mkdir()

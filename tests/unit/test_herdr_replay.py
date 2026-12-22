@@ -73,8 +73,18 @@ def _destination(tmp_path: Path, extract: Path) -> Path:
     clone = tmp_path / "clone"
     subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, capture_output=True)
     replay.make_seed(clone, "main", "develop", SIGNER, None)
-    _git(clone, "fetch", "-q", str(extract), f"HEAD:{replay.EXTRACT_REF}", "--force")
+    replay.fetch_extract(clone, extract)
     return clone
+
+
+def test_the_extractions_tags_are_not_brought_into_the_clone(tmp_path: Path) -> None:
+    extract = _repo(tmp_path / "extract")
+    _commit(extract, "a.txt", "a\n", "first")
+    _git(extract, "tag", "v2026.12.14")  # a promotion tag of the repository the extraction came from
+    clone = _destination(tmp_path, extract)
+
+    assert _git(clone, "tag", "--list") == ""
+    assert _git(clone, "rev-parse", "--verify", replay.EXTRACT_REF)  # the history itself did arrive
 
 
 def _table(rows: list[tuple[int, str, str]]) -> str:
