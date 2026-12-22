@@ -328,6 +328,18 @@ that uses repo-tasks' gitflow has never released, so none of this had run for re
 `pr-scribe merge` only squashes, so a `--method merge` is owed to it, and repo-tasks' `*_finalize`
 should notice a squashed release; both are filed as plans for those repositories.
 
+**Corrected 2026-12-22, after repo-tasks built it and ran it against real git:** the `["squash"]`
+ruleset on `develop` above is wrong. The pull request that syncs a release back into `develop`
+(`sync/<tag>`) has to be a merge commit too: squashed, `main` never becomes an ancestor of
+`develop`, and the next release conflicts on its version line (repo-tasks now refuses to start a
+release from a `develop` that does not contain `main`, and says so). A ruleset matches the target
+branch and not the head, so `develop` has to allow both methods: **`["squash", "merge"]` on
+`develop`, `["merge"]` on `main`**, and whoever merges picks a merge commit for a `sync/*` head and
+a squash for a feature. `pr-scribe merge` is owed the head-based pick, not only a flag. The replay's
+own pull requests are unaffected (a replay has no sync), and the first release's sync is merged by
+hand with `gh pr merge --merge`. repo-tasks' `contributing/git-operations.md` has the commands and
+the ruleset JSON.
+
 ## Plans named in the replayed history, 2026-12-22
 
 The owner's rule: a plan is not mentioned in a commit unless the repository tracks it. The new
