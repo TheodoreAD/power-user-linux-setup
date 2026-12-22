@@ -498,9 +498,92 @@ for (const { name, agent, running, poll, due } of [
   });
 }
 
-test("addReport marks a background subagent still at work as not done", () => {
-  /** @type {Record<string, unknown>} */
-  const entry = { id: "t", kind: "agent", output: "", lines: 0, done: true };
-  addReport(entry, "", { requestShape: "background" }, false);
-  assert.equal(entry.done, false);
+for (const { name, done, running, then } of [
+  { name: "one still at work is not done, whatever it wrote so far", done: true, running: true, then: false },
+  { name: "one that ended is done", done: true, running: false, then: true },
+  { name: "one whose call has no result yet is not done", done: false, running: false, then: false },
+]) {
+  test(`a subagent's call with its report in place: ${name}`, () => {
+    /** @type {Record<string, unknown>} */
+    const entry = { id: "t", kind: "agent", output: "", lines: 0, done };
+    addReport(entry, "so far", running, false);
+    assert.deepEqual([entry.output, entry.done], ["so far", then]);
+  });
+}
+
+/** @param {string} id @param {object[]} content @param {string} [stop] @returns {string} a subagent's record, a whole line */
+const said = (id, content, stop = "tool_use") =>
+  `${JSON.stringify({ type: "assistant", timestamp: "2026-12-19T10:00:09.000Z", message: { id, stop_reason: stop, content } })}\n`;
+/** @param {string} text */
+const words = (text) => ({ type: "text", text });
+/** @param {string} message */
+const handback = (message) => ({ type: "tool_use", id: "t-back", name: "SubagentHandback", input: { message } });
+
+/**
+ * A session that launched one background subagent.
+ * @param {string} work the subagent's transcript
+ * @param {boolean} finished
+ */
+function withSubagent(work, finished) {
+  const use = JSON.stringify({ type: "assistant", timestamp: "2026-12-19T10:00:02.000Z", message: { id: "m1", content: [{ type: "tool_use", id: "t-agent", name: "Agent", input: { description: "watch" } }] } });
+  const result = JSON.stringify({ type: "user", timestamp: "2026-12-19T10:00:03.000Z", message: { content: [{ type: "tool_result", tool_use_id: "t-agent", content: "launched" }] } });
+  const path = `${PROJECT}/s1/subagents/agent-w.jsonl`;
+  const fake = createFakeHost({
+    files: {
+      [TRANSCRIPT]: `${prompt("go", 1)}${use}\n${result}\n`,
+      [path]: work,
+      [`${PROJECT}/s1/subagents/agent-w.meta.json`]: JSON.stringify({ toolUseId: "t-agent", requestShape: "background", finished }),
+    },
+  });
+  /** @type {number[]} */
+  const readFrom = [];
+  const readLines = fake.host.readLines;
+  fake.host.readLines = async (file, line) => {
+    if (file === path) readFrom.push(line);
+    return readLines(file, line);
+  };
+  return { fake, path, readFrom };
+}
+
+/**
+ * @param {ReturnType<typeof createPanelService>} service
+ * @returns {Promise<[unknown, unknown]>} the report the row shows, and whether the call is done
+ */
+async function openAgent(service) {
+  const answered = await service.call({ id: "s1", call: ["t-agent"] });
+  const [call] = /** @type {{ output: string, done: boolean }[]} */ (answered.calls);
+  return [call?.output, call?.done];
+}
+
+test("a subagent's report is read from where the parse saw it, not from the top of its transcript", async () => {
+  const work = said("a1", [words("looking")]) + said("a2", [words(" ")]) + said("a3", [handback("found it")]) + said("a4", [words("bye")], "end_turn");
+  const { fake, readFrom } = withSubagent(work, true);
+  const service = createPanelService(fake.host);
+  await service.session({ id: "s1" });
+  readFrom.length = 0;
+  assert.deepEqual(await openAgent(service), ["found it", true]);
+  assert.deepEqual(readFrom, [3]);
+});
+
+test("a subagent that wrote nothing yet is read on from where the parse stopped", async () => {
+  const { fake, path, readFrom } = withSubagent(said("a1", [words(" ")]), false);
+  const service = createPanelService(fake.host);
+  await service.session({ id: "s1" });
+  readFrom.length = 0;
+  assert.deepEqual(await openAgent(service), ["", false]);
+  assert.ok(readFrom.every((line) => line === 2), `read from ${readFrom}`);
+  fake.files.set(path, `${fake.files.get(path)}${said("a2", [words("half way")])}`);
+  assert.deepEqual(await openAgent(service), ["half way", false], "and what it writes is shown, still not done");
+});
+
+test("a parse kept by an earlier version, which did not note where the report is, is read from the top", async () => {
+  const { fake, readFrom } = withSubagent(said("a1", [handback("the first")]) + said("a2", [words("more")], "end_turn"), true);
+  const service = createPanelService(fake.host);
+  await service.session({ id: "s1" });
+  const agent = service.store.states.get("s1")?.agents["agent-w.jsonl"];
+  assert.ok(agent !== undefined);
+  delete agent.report;
+  readFrom.length = 0;
+  assert.deepEqual(await openAgent(service), ["the first", true]);
+  assert.equal(readFrom[0], 1);
 });

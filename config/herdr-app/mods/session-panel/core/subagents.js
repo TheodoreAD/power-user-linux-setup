@@ -2,7 +2,8 @@
 // Claude Code keeps one beside the session's, under `<session id>/subagents/`, with a `.meta.json`
 // that names the tool call which started it.
 
-import { isRecord } from "../shared/json.js";
+import { getOr, isRecord } from "../shared/json.js";
+import { stripSpace } from "../shared/text.js";
 import { asList, asRecord, or, pyStr, truthy } from "./python.js";
 import { epochSeconds, parseRecord } from "./records.js";
 import { newCall } from "./tool-calls.js";
@@ -71,6 +72,27 @@ export function addAgentRecord(state, seen, record, at = null) {
 }
 
 /**
+ * What one record says of a subagent's report: what it hands back, else the last thing written in it.
+ * @param {Json} record
+ * @returns {{ text: string, handed: boolean } | null}
+ */
+export function reportIn(record) {
+  const content = asRecord(record.message).content;
+  if (record.type !== "assistant" || !Array.isArray(content)) return null;
+  let said = null;
+  for (const block of content) {
+    const one = asRecord(block);
+    if (one.type === "tool_use" && one.name === HANDBACK) {
+      return { text: pyStr(getOr(asRecord(or(one.input, {})), "message", "")), handed: true };
+    }
+    if (one.type === "text" && stripSpace(pyStr(getOr(one, "text", ""))) !== "") {
+      said = { text: pyStr(one.text), handed: false };
+    }
+  }
+  return said;
+}
+
+/**
  * What Claude Code wrote beside a subagent's transcript: the tool use that started it, its type, and
  * for one that runs in the background whether it has finished.
  * @param {string | null} text the file's text, null when there is none
@@ -94,6 +116,9 @@ export function agentMeta(text) {
  * @param {import("./types.js").Placed} [placed] where `lines` are in the file
  */
 export function feedAgent(state, seen, lines, placed) {
+  // Where its report is can only be told by who has seen the file from its first line, which a parse kept
+  // by an earlier version of the mod has not.
+  if (placed?.line === 1) seen.report = { at: null, handed: false };
   for (const [index, line] of lines.entries()) {
     const record = parseRecord(line);
     if (record === null) continue;
@@ -102,7 +127,11 @@ export function feedAgent(state, seen, lines, placed) {
     if (seen.start === null && (record.type === "user" || record.type === "assistant")) {
       seen.start = epochSeconds(record.timestamp);
     }
-    addAgentRecord(state, seen, record, atLine(placed, index));
+    const at = atLine(placed, index);
+    addAgentRecord(state, seen, record, at);
+    if (seen.report === undefined || seen.report.handed) continue;
+    const said = reportIn(record);
+    if (said !== null) seen.report = { at, handed: said.handed };
   }
 }
 
@@ -110,7 +139,7 @@ export function feedAgent(state, seen, lines, placed) {
  * Whether a background subagent is still at work. A background subagent's call gets its result at
  * launch, so only this says it still runs.
  * @param {Json} meta
- * @param {Agent} seen
+ * @param {{ ended: boolean }} seen
  * @returns {boolean}
  */
 export function isRunning(meta, seen) {

@@ -7,15 +7,15 @@
 // megabytes from the top for every click. A call the parse did not place, or with no parse to go by, is
 // looked for from the top, as it was before positions were kept.
 
-import { addReport, readCalls, reportOf } from "../core/call-details.js";
+import { addReport, readCalls, reportReader } from "../core/call-details.js";
 import { pyStr } from "../core/python.js";
-import { agentMeta } from "../core/subagents.js";
+import { agentMeta, isRunning } from "../core/subagents.js";
 import { readAppended, TranscriptGone, TranscriptRewritten } from "../shared/append-reader.js";
 import { DataError, HostError } from "../shared/errors.js";
 import { transcriptOf } from "./sessions.js";
 import { loadSession, subagentFiles } from "./transcripts.js";
 
-/** @import { CallAt, Json, SessionState } from "../core/types.js" */
+/** @import { Agent, CallAt, Json, SessionState } from "../core/types.js" */
 /** @import { Cursor } from "../shared/append-reader.js" */
 /** @import { Host } from "./host-type.js" */
 /** @import { Store } from "./store.js" */
@@ -92,15 +92,28 @@ function plan(state, transcript, files, wanted) {
 }
 
 /**
+ * Where to start reading for a subagent's report: at the newest of it the parse saw, or where the parse
+ * stopped when it saw none.
+ * @param {Agent | undefined} agent
+ * @returns {Cursor}
+ */
+function reportFrom(agent) {
+  if (agent?.report === undefined) return top();
+  if (agent.report.at !== null) return earliest([agent.report.at], agent.big);
+  return { offset: agent.offset, lines: agent.lines, big: agent.big };
+}
+
+/**
  * A background subagent's result in the main transcript only says that it was launched; what it
  * reported is in its own transcript.
  * @param {Host} host
+ * @param {SessionState | null} state what the parse knows, if it could be had
  * @param {string} transcript
  * @param {Record<string, Json>} found changed in place
  * @param {boolean} full
  * @returns {Promise<void>}
  */
-async function addReports(host, transcript, found, full) {
+async function addReports(host, state, transcript, found, full) {
   const asked = new Set(
     Object.entries(found)
       .filter(([, entry]) => entry.kind === "agent")
@@ -112,12 +125,10 @@ async function addReports(host, transcript, found, full) {
     const callId = pyStr(meta.toolUseId);
     const entry = asked.has(callId) ? found[callId] : undefined;
     if (entry === undefined) continue;
-    /** @type {string[]} */
-    const lines = [];
-    await eachLine(host, file.path, top(), (more) => {
-      lines.push(...more);
-    });
-    addReport(entry, reportOf(lines), meta, full);
+    const agent = state !== null && Object.hasOwn(state.agents, file.name) ? state.agents[file.name] : undefined;
+    const report = reportReader();
+    await eachLine(host, file.path, reportFrom(agent), report.feed);
+    addReport(entry, report.text(), isRunning(meta, agent ?? { ended: false }), full);
   }
 }
 
@@ -151,6 +162,6 @@ export async function callFlow(host, store, request) {
       return read.ids.every((id) => Object.hasOwn(found, id) && found[id].done === true) ? false : undefined;
     });
   }
-  await addReports(host, transcript, found, full);
+  await addReports(host, state, transcript, found, full);
   return { calls: request.call.filter((id) => Object.hasOwn(found, id)).map((id) => found[id]) };
 }

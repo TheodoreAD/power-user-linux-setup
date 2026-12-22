@@ -3,6 +3,9 @@
 // were deleted when the panel switched to this code, and the commit before that one has both, should a
 // case ever need regenerating. One test per file: thousands of registered tests would drown the report,
 // and a failing case is named in the message.
+//
+// Changed since on purpose, because the Python was wrong: a background subagent still at work, with text
+// written, is not done (calls-flow.json, the "still watching" answers; 2026-12-22).
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";

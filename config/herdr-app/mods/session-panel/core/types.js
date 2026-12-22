@@ -94,6 +94,8 @@
  * @property {boolean} running
  * @property {Call[]} calls
  * @property {Record<string, [number, number]>} tool_index
+ * @property {{ at: CallAt | null, handed: boolean }} [report] where the newest of its report is, and whether it
+ *   was handed back; missing when its transcript was not read from the first line
  */
 
 /**

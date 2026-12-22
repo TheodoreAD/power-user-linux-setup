@@ -7,7 +7,7 @@ import { lengthOf, splitTextLines, stripEnd, stripSpace } from "../shared/text.j
 import { DIFF_LINES, unifiedDiff } from "./line-diff.js";
 import { asList, asRecord, jsonDumps, or, pyStr, truthy } from "./python.js";
 import { parseRecord } from "./records.js";
-import { HANDBACK } from "./subagents.js";
+import { reportIn } from "./subagents.js";
 import { commandLayout, kindOf } from "./tool-calls.js";
 
 /** @import { Json } from "./types.js" */
@@ -174,41 +174,49 @@ export function readCalls(lines, wanted, full, found = {}) {
 }
 
 /**
- * What a subagent reported: what it handed back, else the last thing it wrote.
- * @param {readonly string[]} lines the lines of its transcript
- * @returns {string}
+ * What a subagent reported: what it handed back, else the last thing it wrote. Its transcript can be over a
+ * hundred megabytes, so it is fed in the pieces the reader hands on and nothing of it is kept.
+ * @returns {{ feed: (lines: readonly string[]) => void | false, text: () => string }} `feed` answers false
+ *   once the report was handed back: nothing further down changes it
+ */
+export function reportReader() {
+  let report = "";
+  return {
+    feed(lines) {
+      for (const line of lines) {
+        const record = parseRecord(line);
+        const said = record === null ? null : reportIn(record);
+        if (said === null) continue;
+        report = said.text;
+        if (said.handed) return false;
+      }
+    },
+    text: () => report,
+  };
+}
+
+/**
+ * @param {readonly string[]} lines a subagent's whole transcript
+ * @returns {string} what it reported
  */
 export function reportOf(lines) {
-  let report = "";
-  for (const line of lines) {
-    const record = parseRecord(line);
-    if (record === null) continue;
-    const content = asRecord(record.message).content;
-    if (record.type !== "assistant" || !Array.isArray(content)) continue;
-    for (const block of content) {
-      const one = asRecord(block);
-      if (one.type === "tool_use" && one.name === HANDBACK) {
-        const input = asRecord(or(one.input, {}));
-        return pyStr(getOr(input, "message", ""));
-      }
-      if (one.type === "text" && stripSpace(pyStr(getOr(one, "text", ""))) !== "") report = pyStr(one.text);
-    }
-  }
-  return report;
+  const reader = reportReader();
+  reader.feed(lines);
+  return reader.text();
 }
 
 /**
  * A background subagent's result in the main transcript only says that it was launched; this puts what
- * it reported in its place.
+ * it reported in its place. What one still at work has written so far is not its report yet, so the call
+ * is not done and the panel asks for it again.
  * @param {Json} entry the call, changed in place
  * @param {string} report
- * @param {Json} meta the subagent's meta file
+ * @param {boolean} running whether the subagent is still at work
  * @param {boolean} full
  */
-export function addReport(entry, report, meta, full) {
+export function addReport(entry, report, running, full) {
   const [lines, chars] = full ? FULL_OUTPUT_CAP : OUTPUT_CAP;
   const output = capped(report, lines, chars);
   Object.assign(entry, { output: output.text, lines: output.lines, report: true });
-  const running = meta.requestShape === "background" && !truthy(meta.finished);
-  entry.done = output.text !== "" || !running;
+  entry.done = entry.done === true && !running;
 }
