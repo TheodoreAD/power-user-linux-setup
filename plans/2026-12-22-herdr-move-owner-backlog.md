@@ -71,3 +71,8 @@ this repository's installer to the tag and delete its copy (the plan named above
 The order the next session works in, ending with this hand-over, is in
 `plans/2026-12-22-finish-the-skills-then-herdr-then-hand-over-to-herdr-tsukimori.md`; it leaves
 items 1's publishing, 2 and 3 here to you.
+
+## Migrated to
+
+The plans of TheodoreAD/herdr-tsukimori, kept in the plans store, on 2026-12-22, because the mods
+live there now: `owner-backlog`, with the release item reduced to publishing the draft.

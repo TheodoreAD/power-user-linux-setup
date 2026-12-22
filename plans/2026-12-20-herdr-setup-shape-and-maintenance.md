@@ -344,3 +344,9 @@ cross-build; Rust the stricter. Not decided; the user has said they do not mind 
 **To settle before choosing:** (1) can a mod read a transcript's tail and its mtime through `exec`
 on all three OSes, cheaply enough to do every second? (2) does the shell run a mod's `exec` result
 off the UI thread? (3) is a binary's first run acceptable on Windows without signing?
+
+## Migrated to
+
+The plans of TheodoreAD/herdr-tsukimori, kept in the plans store, on 2026-12-22, because the mods
+live there now: `product-shape-and-maintenance`, without the section on moving the JavaScript gate
+into repo-tasks, which is done and described in that repository's `contributing/javascript.md`.

@@ -38,3 +38,8 @@ panel launched PowerShell 41 times a poll.
   shell above 64 MB: about 130 launches of 4 MiB each on Windows. The rename scan did the same
   before, once per run; it was not timed. "Name sessions now" runs the model and renames tabs, so it
   was not run to time it.]
+
+## Migrated to
+
+The plans of TheodoreAD/herdr-tsukimori, kept in the plans store, on 2026-12-22, because the mods
+live there now: `no-shell-leftovers`, whole, with one leftover from the tests plan added.

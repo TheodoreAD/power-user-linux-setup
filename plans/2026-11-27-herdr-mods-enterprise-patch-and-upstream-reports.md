@@ -86,3 +86,8 @@ which wasn't read.]
 
 [DEFERRED: until the user works against a GitHub Enterprise instance. Nothing on this personal
 machine needs it.]
+
+## Migrated to
+
+The plans of TheodoreAD/herdr-tsukimori, kept in the plans store, on 2026-12-22, because the mods
+live there now: `enterprise-patch-and-upstream-reports`, whole.

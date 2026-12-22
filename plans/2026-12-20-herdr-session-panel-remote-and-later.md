@@ -75,3 +75,8 @@ there too.]
 
 Do the Linux check first, in the same session as the remote-machine work, since both need that
 machine. Leave the ideas until the panel is missed for one of them.
+
+## Migrated to
+
+The plans of TheodoreAD/herdr-tsukimori, kept in the plans store, on 2026-12-22, because the mods
+live there now: `session-panel-remote-and-later`, whole.

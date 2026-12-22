@@ -104,3 +104,8 @@ is proven to be what was seen on the day.
 Look at the log when the panel says "The last read ended without an answer", and otherwise once
 after 2026-12-29. A `lost` line names the cause: fix it and retire this plan. No `lost` line by
 then: retire it, with the watchdog and the log as the answer.
+
+## Migrated to
+
+The plans of TheodoreAD/herdr-tsukimori, kept in the plans store, on 2026-12-22, because the mods
+live there now: `session-timeline-stale`, whole: the read log is to be looked at after 2026-12-29.

@@ -231,3 +231,11 @@ table) is 1 to 7 % of one core and the rest under 2 %.
 **Not verified:** any of this on native Linux or macOS with Herdr running; `/proc` reads from a mod;
 the `procStart` idea; and a Windows machine without Git for Windows (every command above avoids
 Git's tools, but the probe machine has them on PATH).
+
+## Migrated to
+
+The plans of TheodoreAD/herdr-tsukimori, kept in the plans store, on 2026-12-22, because the mods
+live there now: `mod-api-probe-results-need-a-home` (the probe results, the part worth keeping, and
+what is still unproven). The port itself is landed: its inventory and its order are the code in
+`herdr-sessions` and `session-panel`, and the lessons are in the `herdr-mods-taudelta` skill. Not
+migrated: the parity method step by step, which the golden files show.

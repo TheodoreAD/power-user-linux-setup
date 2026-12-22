@@ -42,3 +42,8 @@ waiting on agents.]
 Take the upstream report first if any: the patch exists, so it is only the writing. The PR list is a
 small panel once it is wanted. Recheck the orchestrator's commands against the current tools before
 building anything on them.
+
+## Migrated to
+
+The plans of TheodoreAD/herdr-tsukimori, kept in the plans store, on 2026-12-22, because the mods
+live there now: `ideas-carried-over-from-win-configs`, whole.

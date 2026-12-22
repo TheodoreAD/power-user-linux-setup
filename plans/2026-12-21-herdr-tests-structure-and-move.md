@@ -125,3 +125,12 @@ The no-shell reader (step 1 of the no-shell plan, retired 2026-12-21) is pushed 
        repo, no third-party account, and a check of our own that each mod declares what it runs,
        filed as a plan for herdr-tsukimori.
 9. [ ] Close-out: retire this plan and the ones it lands, per plan-conveyor.
+
+## Migrated to
+
+The plans of TheodoreAD/herdr-tsukimori, kept in the plans store, on 2026-12-22, because the mods
+live there now: nothing as a plan of its own: every step is done. The measurements and the runner
+choices are in the JavaScript and Python testing skills and repo-tasks' `contributing/`; the shell
+leftovers went into `no-shell-leftovers`; the security check into
+`mods-declare-what-they-run-read-and-send`, filed earlier. The two Host fakes stay as they are,
+decided 2026-12-21: `memory-files.js` is checked against the real `hc`.

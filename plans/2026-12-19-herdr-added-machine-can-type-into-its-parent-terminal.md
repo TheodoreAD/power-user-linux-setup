@@ -35,3 +35,8 @@ acceptable?]
 
 Say it in the skill next to the machine setup, and pass `--no-parent` where Linux starts Windows
 work.
+
+## Migrated to
+
+The plans of TheodoreAD/agent-skills, whole, on 2026-12-22: what it recommends is a change to the
+`herdr-remote` skill, which lives there.

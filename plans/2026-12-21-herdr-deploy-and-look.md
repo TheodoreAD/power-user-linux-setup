@@ -183,3 +183,9 @@ entries now. What still only the Linux machine can show, nothing of it run there
    [UNVERIFIED: that a recovered pane's terminal address survives a Linux reboot as herdr-core's
    docs say ("a lost terminal gets a shell in its last folder, with the same address"). It held on
    Windows on 2026-11-30. Linux has not been rebooted with the fix.]
+
+## Migrated to
+
+The plans of TheodoreAD/herdr-tsukimori, kept in the plans store, on 2026-12-22, because the mods
+live there now: `deploy-and-look`, whole: it is the list for the owner's eyes and for the Linux
+machine.
