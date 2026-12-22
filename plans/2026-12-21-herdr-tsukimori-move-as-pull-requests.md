@@ -430,9 +430,14 @@ plans that need no input." What that settled:
   `sync/*` by merge commit, the rest squashed) and waits for a pull ref GitHub has not made yet. The
   other filed plans (release-herald's first release and ranked changelog, pr-scribe's length budget)
   carry open design questions and stay filed; they are not built.
-- **The mods exist in two repositories until the installer switches.** A change to a mod made here
-  after the replay has to be made twice. Recommended (not yet confirmed by the owner): mod work goes
-  into herdr-tsukimori by pull request and this repository's copy stays frozen until the switch.
+- **The mods exist in two repositories until the installer switches.** [DECISION: mod work stays in
+  this repository until the switch (the owner, 2026-12-22: "we only work here for now, i'm only
+  working on some reserach in the other repo"). Changes made here are carried into `herdr-tsukimori`
+  before `v0.1.0`.]
+- **Plans for the new repository are routed to the central store**, as decided on 2026-12-21 (see
+  "Questions settled"); plan-conveyor's config now records it
+  (`repos.personal/herdr-tsukimori =
+  store`), so `where` no longer asks.
 
 ## Plans named in the replayed history, 2026-12-22
 
