@@ -15,13 +15,15 @@ email address, we have already established we won't rewrite history for that."
 
 ## Backlog (the owner's actions)
 
-1. **Cut the first release of `herdr-tsukimori`, `v0.1.0`, when you want it.** You chose to leave
-   the repository unreleased on 2026-12-22. It is a gitflow release through repo-tasks
-   (`release-start
-   --bump minor`, `release-finish`, a merge-commit merge, `release-finalize`, the
-   sync merged by commit) with release notes from release-herald, as a draft first. Until a tag
-   exists this repository's `inv herdr.install-mods` keeps installing the mods from its own
-   `config/herdr-app/`, and nothing Herdr-related here can be deleted.
+1. **Cut the first release of `herdr-tsukimori`, `v0.1.0`, when you want it, after its rehearsal.**
+   The rehearsal and the skill work it needs are in
+   `plans/2026-12-22-herdr-tsukimori-first-release.md`; the real release waits for your go. You
+   chose to leave the repository unreleased on 2026-12-22. It is a gitflow release through
+   repo-tasks (`release-start
+   --bump minor`, `release-finish`, a merge-commit merge,
+   `release-finalize`, the sync merged by commit) with release notes from release-herald, as a draft
+   first. Until a tag exists this repository's `inv herdr.install-mods` keeps installing the mods
+   from its own `config/herdr-app/`, and nothing Herdr-related here can be deleted.
 2. **Add the `herdr-mod` and `herdr-layout` topics only when you say you are very satisfied.** They
    are what makes Herdr's scraper enrol the repository.
 3. **Decide the new repository's default branch.** It is `main`, which holds only the seed commit,

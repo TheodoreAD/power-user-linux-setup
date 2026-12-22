@@ -1,0 +1,74 @@
+---
+status: idea
+updated: 2026-12-22
+---
+
+# The first release of herdr-tsukimori, rehearsed and iterated as its own mini-feature
+
+## Context
+
+The owner (2026-12-22), asked whether the pull request and release skills are good enough to use on
+`herdr-tsukimori` as they are: "run the release rehearsal first. i don't mind if we iterate a bit on
+this to get the first release generation right, it could be a sort of separate mini-feature, since
+it's special."
+
+A first release is special because nothing precedes it: there is no previous tag to range from,
+every file is new (so every pull request reads as "surface" and breaking), the release pull request
+rolls up the whole history, and the sync pull request merges a `main` that holds only a seed commit.
+The rehearsal of 2026-12-22 ran it once and showed a 3,699-word release pull request, a refused
+`collect`, and a flag that fired on every item; the skills have changed since (compact names list,
+merge method by head, length warnings), and none of that has been run through a release again.
+
+## Evidence
+
+What the first rehearsal measured, and what changed since, is in
+`plans/2026-12-21-herdr-tsukimori-move-as-pull-requests.md` ("CI, protection and release rehearsed"
+and "Close-out"). The real repository is at 39 merged pull requests on `develop`, nothing on `main`
+but the seed, no tag, protection applied.
+
+## Plan
+
+1. **Rehearse on a throwaway repository first.** Make one from the real repository's current
+   `develop` and `main` (a public throwaway, since CI and the rulesets need the host), apply
+   `protect.apply
+   --model gitflow`, and run the whole release through repo-tasks' gitflow tasks:
+   `release-start --bump
+   minor`, `release-finish --body-file` with a description from
+   `pr_scribe.py describe --rollup`, merge by commit (now `pr_scribe.py merge`'s own choice for a
+   `release/*` head), `release-finalize`, the `sync/v0.1.0` pull request merged by commit, notes
+   from release-herald as a draft. Measure the release pull request's visible words, whether the
+   sync merges clean, `semver.verify` on every branch.
+2. **Iterate on the skills until the first release reads right.** Each finding is fixed where it
+   belongs (agent-skills, repo-tasks) and rehearsed again; the owner does not mind several rounds.
+   Candidates already known: `collect` defaulting `--previous` to the root commit, the surface flag
+   quiet when there is no previous release, the release pull request carrying a proposal of the
+   notes (`plans/2026-12-22-release-pr-carries-the-release-note-proposal.md` in the agent-skills
+   store folder), and the back-merge having its own format
+   (`2026-12-22-pr-scribe-formats-by-merge-intent.md`, same folder).
+3. **Unhappy paths, as the owner asked for earlier ("do unhappy paths as well")**, each tried once
+   on the throwaway: a sync that conflicts, a release candidate cycle (`rc1`, `rc2`), a hotfix into
+   an open release, abandoning a release branch, `release-finalize` run before the merge, a
+   squash-merged release refused.
+4. **Then the real release**, only when the owner says go (the backlog plan, item 1): the same
+   commands on `herdr-tsukimori`, notes as a draft, topics still off. A draft release is the safety
+   net; publishing it is the owner's.
+
+## Done when
+
+The rehearsal's release pull request is short enough to read (target: under 500 visible words with
+the notes proposal folded), the proposal reads as the release a user will see, the sync merges
+clean, every unhappy path in step 3 ends in a printed recovery and not a surprise, and the findings
+are fixed in the skills and not worked around in a script.
+
+## Open questions
+
+- [NEEDS CLARIFICATION: Is the target for the release pull request 500 words with the notes proposal
+  folded under it, or should the proposal not count toward the length a reviewer reads, since it is
+  the thing being reviewed?]
+- [NEEDS CLARIFICATION: Does the rehearsal repository get kept for the next release's rehearsal, or
+  is a new throwaway made each time? Deleting one needs the owner (the backlog plan, item 4).]
+
+## Recommended direction
+
+A new throwaway each time, deleted in the owner's next sweep; count the proposal in the length so
+the pull request stays one thing a person can read.

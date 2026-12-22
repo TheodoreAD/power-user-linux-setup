@@ -464,6 +464,11 @@ plans that need no input." What that settled:
   `plans/2026-12-22-pr-scribe-short-descriptions-and-folded-empty-sections.md` and
   `2026-12-22-release-herald-ranked-changelog-and-data-block.md` in the agent-skills store folder.
 - **repo-tasks `v0.15.0`** is tagged and published; the new repository pins it.
+- **The first release is its own plan:** `plans/2026-12-22-herdr-tsukimori-first-release.md` (a
+  rehearsal on a throwaway repository first, iterating on the skills as needed, then the real one on
+  the owner's go), with two plans in the agent-skills store folder behind it: a release pull request
+  that carries a proposal of the release notes, and pull request formats by the intent of the merge
+  (back merge, release, hotfix, revert and the rest).
 - **What a next session here can do without asking the owner**: the headless render as a gate test,
   a `/code-review high` of the mods, the CI security audit
   (`plans/2026-12-21-herdr-tests-structure-and-move.md` steps 3, 7 and 8). Whatever it changes in a
