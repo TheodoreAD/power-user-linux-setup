@@ -196,6 +196,21 @@ existing name is refused rather than overwritten.]
 of the commit being promoted. `self.update` pulls `--ff-only`, so a sideways move would strand every
 installed checkout behind a pull that fails.]
 
+[DECISION: **both installers print the full SHA and commit date** before `bootstrap.sh` runs, as
+`get.docker.com` does with the commit it was built from. A moving ref says nothing about which code
+a machine got; the line in the terminal does.]
+
+[DECISION: **the docs site keeps building from `master`.** It can therefore describe an installer
+the published URL does not serve yet. A week of that is an acceptable gap; 231 commits was not.]
+
+[PITFALL: **the schedule promotes whatever `master` is at that moment, and a red gate then costs a
+whole week.** The trigger itself works: of the twelve scheduled runs from 2026-10-05 to 2026-12-21,
+six promoted, five found nothing new and skipped the build, and one failed. That one, on 2026-12-21
+(run 50794839991), was a single markdown file dprint would have reformatted. The container and
+installer jobs were green. `stable` stayed on the previous Monday's commit, as it should, but
+nothing retries before the next Monday. After fixing a red Monday, dispatch the workflow if the week
+matters.]
+
 Rejected without much weighing: resolving the newest version tag on the client, which is Homebrew's
 shape and would mean more installer and `self.update` code for no gain over a server-side pointer;
 and a channel manifest in the style of rustup or k3s, which is built for several channels when there
