@@ -278,6 +278,48 @@ def test_the_real_seed_files_are_all_there_and_make_a_seed_commit_with_a_nested_
     assert extract.exists()
 
 
+class _Done:
+    def __init__(self, returncode: int = 0, stdout: str = "", stderr: str = "") -> None:
+        self.returncode, self.stdout, self.stderr = returncode, stdout, stderr
+
+
+def _publish_with(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, merges: list[_Done]) -> tuple[int, int]:
+    """Run `publish` with pr-scribe replaced by a recorder; returns the pull request number and merge attempts."""
+    attempts = {"merge": 0}
+
+    def fake(cwd: Path, *args: str, check: bool = True) -> _Done:
+        if args[0] == "describe":
+            Path(args[args.index("--out") + 1]).write_text(SKELETON, encoding="utf-8")
+        if args[0] == "open":
+            return _Done(stdout="https://github.com/x/y/pull/7\n")
+        if args[0] == "merge":
+            attempts["merge"] += 1
+            return merges.pop(0)
+        return _Done()
+
+    monkeypatch.setattr(replay, "scribe", fake)
+    monkeypatch.setattr(replay, "MERGE_RETRY_SECONDS", 0)
+    stretch = replay.Stretch(replay.Bundle(1, "A title", "abc1234"), [], "abc1234")
+    number = replay.publish(tmp_path, stretch, "develop", SIGNER, tmp_path, "A summary a reviewer reads.")
+    return number, attempts["merge"]
+
+
+def test_a_merge_that_fails_on_a_pull_ref_not_there_yet_is_retried(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    not_yet = _Done(
+        1, stderr="pr_scribe: `git fetch origin pull/7/head` failed (128): fatal: couldn't find remote ref pull/7/head"
+    )
+    assert _publish_with(monkeypatch, tmp_path, [not_yet, not_yet, _Done()]) == (7, 3)
+
+
+def test_a_merge_that_fails_for_any_other_reason_is_not_retried(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    with pytest.raises(replay.ReplayError, match="did not merge"):
+        _publish_with(monkeypatch, tmp_path, [_Done(2, stdout="checks failed on abc: check")])
+
+
 def test_a_versioned_co_author_is_kept_and_not_signed_over(tmp_path: Path) -> None:
     kept = "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
     text = replay.fill(

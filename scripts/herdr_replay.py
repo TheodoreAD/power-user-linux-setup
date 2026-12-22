@@ -34,6 +34,8 @@ ROOT = Path(__file__).resolve().parent.parent
 PLAN = ROOT / "plans" / "2026-12-21-herdr-tsukimori-move-as-pull-requests.md"
 PR_SCRIBE = Path.home() / ".agents" / "skills" / "pr-scribe" / "scripts" / "pr_scribe.py"
 MAX_TITLE = 72
+MERGE_RETRIES = 6
+MERGE_RETRY_SECONDS = 5.0
 EXTRACT_REF = "refs/replay/extract-master"
 REHEARSAL_SEED = {
     "LICENSE": "MIT License\n\nCopyright (c) 2026 the herdr-tsukimori authors\n\n(a rehearsal stub)\n",
@@ -313,7 +315,14 @@ def publish(clone: Path, stretch: Stretch, base: str, signer: str, work: Path, s
             f"{checked.stdout[-1200:]}\n{checked.stderr[-1500:]}"
         )
     number = int(scribe(clone, "open", str(out), "--base", base).stdout.strip().rsplit("/", 1)[-1])
+    # GitHub makes `refs/pull/<n>/head` a moment after the pull request exists, and pr-scribe fetches it, so
+    # the first merge of a quickly opened pull request can fail on a ref that is about to be there.
     merged = scribe(clone, "merge", str(number), "--wait", "60", check=False)
+    for _ in range(MERGE_RETRIES):
+        if not merged.returncode or "couldn't find remote ref pull/" not in merged.stderr:
+            break
+        time.sleep(MERGE_RETRY_SECONDS)
+        merged = scribe(clone, "merge", str(number), "--wait", "60", check=False)
     if merged.returncode:
         raise ReplayError(
             f"bundle {stretch.bundle.number}: pull request #{number} did not merge:\n"
