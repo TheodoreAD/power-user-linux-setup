@@ -445,6 +445,33 @@ plans that need no input." What that settled:
   (`repos.personal/herdr-tsukimori =
   store`), so `where` no longer asks.
 
+**Later the same day**, so a fresh session starts from the plan and not from the transcript:
+
+- **Where things are.** The new repository's working clone is `~/projects/personal/herdr-tsukimori`
+  on `develop` (the owner has it open as a Herdr space with Claude running in it: do not reset or
+  switch it from another session). `main` there holds only the seed commit. 39 pull requests are
+  merged and none is open; CI (`check`) and the guard are green and required. Its `AGENTS.md`
+  carries the rules.
+- **Issue forms** (`bug`, `idea`, `question`, blank issues off) landed as #39. They take effect on
+  the default branch, which is still `main`; the default-branch question is in the backlog plan.
+- **pr-scribe now writes the names that moved as one bullet per file**, names inline, and 16 merged
+  descriptions were re-sealed that way with `pr_scribe.py update` (897 to 448 words for the
+  largest). Descriptions written from now on use it; the squash commit messages were not touched.
+- **agent-skills** (pr-scribe `merge` method, length warnings at 150 and 500 words, private
+  `package.json` names, compact names; release-herald's per-file rule and error message) is pushed
+  and installed on this machine through `npx skills update -g -y`. What the filed plans did not
+  build is listed at the end of each:
+  `plans/2026-12-22-pr-scribe-short-descriptions-and-folded-empty-sections.md` and
+  `2026-12-22-release-herald-ranked-changelog-and-data-block.md` in the agent-skills store folder.
+- **repo-tasks `v0.15.0`** is tagged and published; the new repository pins it.
+- **What a next session here can do without asking the owner**: the headless render as a gate test,
+  a `/code-review high` of the mods, the CI security audit
+  (`plans/2026-12-21-herdr-tests-structure-and-move.md` steps 3, 7 and 8). Whatever it changes in a
+  mod it carries into `herdr-tsukimori` before `v0.1.0`.
+- **Not mine, left alone**: `docs/configuration.md`, `docs/updating.md`, the `2026-09-07` agents-md
+  plan, `pyproject.toml` and `plans/2026-12-21-scoop-vs-self-updating-installers.md` are uncommitted
+  in this repository and belong to another session.
+
 ## Plans named in the replayed history, 2026-12-22
 
 The owner's rule: a plan is not mentioned in a commit unless the repository tracks it. The new
