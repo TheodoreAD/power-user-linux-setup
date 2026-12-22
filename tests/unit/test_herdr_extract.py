@@ -215,12 +215,15 @@ def _rewritten(message: bytes) -> bytes:
     """What `git filter-repo --message-callback` would return for a message, by running its own source."""
     body = "\n".join("    " + line for line in extract.MESSAGE_CALLBACK.splitlines())
     namespace: dict[str, Any] = {}
-    exec(f"def callback(message):\n{body}", namespace)  # noqa: S102 -- the callback source is this script's own
+    exec(f"def callback(message):\n{body}", namespace)
     return namespace["callback"](message)
 
 
 def test_a_plan_trailer_is_removed_and_the_rest_of_the_trailers_stay():
-    message = b"Subject\n\nBody.\n\nPlan: plans/2026-12-20-x.md\nVerified: pytest\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\n"
+    message = (
+        b"Subject\n\nBody.\n\nPlan: plans/2026-12-20-x.md\n"
+        b"Verified: pytest\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\n"
+    )
     assert _rewritten(message) == (
         b"Subject\n\nBody.\n\nVerified: pytest\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\n"
     )
@@ -249,7 +252,8 @@ def test_the_tags_of_the_source_are_dropped_from_the_extraction(tmp_path: Path):
     _git(repo, "tag", "v2026.12.07")
 
     assert extract.drop_tags(repo) == 2
-    assert subprocess.run(["git", "-C", str(repo), "tag", "--list"], capture_output=True, text=True).stdout == ""
+    listed = subprocess.run(["git", "-C", str(repo), "tag", "--list"], check=True, capture_output=True, text=True)
+    assert listed.stdout == ""
     assert extract.drop_tags(repo) == 0
 
 

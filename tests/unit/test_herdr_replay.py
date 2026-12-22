@@ -263,7 +263,8 @@ def test_the_replayed_commits_are_listed_with_their_dates(tmp_path: Path) -> Non
     stretch = replay.Stretch(replay.Bundle(1, "t", first[:7]), [first], first)
     listed = replay.replayed_lines(repo, stretch)
     assert listed.splitlines()[0].startswith("Commits replayed")
-    assert listed.endswith("the first change") and "a body that is not carried" not in listed
+    assert listed.endswith("the first change")
+    assert "a body that is not carried" not in listed
 
 
 def test_the_real_seed_files_are_all_there_and_make_a_seed_commit_with_a_nested_folder(tmp_path: Path) -> None:
@@ -284,7 +285,8 @@ def test_the_real_seed_files_are_all_there_and_make_a_seed_commit_with_a_nested_
     _git(tmp_path, "init", "-q", "--bare", "-b", "main", str(tmp_path / "origin.git"))
     replay.make_seed(clone, "main", "develop", SIGNER, seed)
     listed = _git(clone, "ls-tree", "-r", "--name-only", "origin/main").split()
-    assert "LICENSES/Apache-2.0.txt" in listed and "THIRD-PARTY-NOTICES.md" in listed
+    assert "LICENSES/Apache-2.0.txt" in listed
+    assert "THIRD-PARTY-NOTICES.md" in listed
     assert extract.exists()
 
 
