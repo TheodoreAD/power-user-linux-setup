@@ -139,7 +139,8 @@ and repo-tasks taken at the exact commit under test.
 - `agent-skills-release-tools`, `3b930860-3e70-47aa-a26a-56cb942cb2fd`: started 2026-12-22, running.
 - `repo-tasks-release-tools`, `a58c4bb1-4657-4e78-93a5-5fc9d3cb07cf`: started 2026-12-22, everything
   in its brief merged (`1a968f6`).
-- herdr-tsukimori: not started. Its brief is filed and waits for A and B.
+- `herdr-tsukimori-first-release`: started 2026-12-22 with the skill's `sessions.py`, in a tab of
+  the repository's space; it works in a scratch clone.
 - The session that wrote the plans ("Herdr tsukimori move") is not listed, so it can't be asked.
 - "Herdr agent orchestration plan" is told at each milestone and gives no approvals.
 
@@ -185,8 +186,22 @@ does: for herdr-tsukimori's 39 pull requests it is 283 without the list and abou
 `0f49d85`, `366a839`, `f7edd52`, `64049bd`) and the mods are loaded in the running app without
 errors.
 
-**Next**: the happy path once more on the last commits of both repositories, which are what
-herdr-tsukimori will use. Then the herdr-tsukimori session starts from its brief.
+- **Round 6, the last commits** (repo-tasks `1a968f6`, agent-skills `7aaaaaf`): the happy path
+  passed whole, with no hand edit. The release description has 273 words beside its list, the
+  draft's body is the proposal, and both branches verify. A second release with one direct commit
+  then listed that commit alone: no sync commits (`a8b7a70`), and its declared impact counts in the
+  description too (`eee8a94`). repo-tasks moved on to `8fb17e1` since, which changes one message and
+  holds the rehearsal recipe in its `contributing/release-flow.md`.
+
+**Phase A is done**, 2026-12-22. Not proven anywhere: a dependency bump opened by a real bot.
+
+**Phase C runs**: the session `herdr-tsukimori-first-release` started from its brief on 2026-12-22.
+It carries the eleven commits, moves the pin, adds the security workflow and makes the documentation
+true for that repository (it still named this one's installer). Then it waits for the driver's go:
+the driver compares both trees and reads the diffs before the release is cut.
+
+**Next here** (C3): `inv herdr.install-mods` takes the mods and the layout from a clone of
+herdr-tsukimori at `v0.1.0`; then the moved files and their tests go, each in its own commit.
 
 - [DECISION: the briefs stay in the plans store for the whole job and are never absorbed, so the
   driver can keep them current; each session keeps progress in a plan of its own. (2026-12-22)]
