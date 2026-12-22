@@ -1,6 +1,7 @@
 // Finding a session, and the prompt timeline of one. A session is found from a Herdr terminal's shell
 // pid through the process tree, from Claude Code's own record of each session that runs; or by its id,
-// or by its transcript's path.
+// or by its transcript's path. A terminal that shows a background session (`claude attach <id>`) has
+// only the attach process under it, so there the session is the one whose record has that id.
 
 import { present, stampOf } from "../core/present.js";
 import { asRecord, or, pyStr } from "../core/python.js";
@@ -45,9 +46,10 @@ export async function transcriptOf(host, store, sessionId) {
 }
 
 /**
- * The most recently updated running session whose process runs under `pid`. Which one that is only
- * changes when a session starts or ends, so the process table is not read at every poll: what is kept
- * is the session's record, which is read again for its status.
+ * The most recently updated running session whose process runs under `pid`, else the one a `claude
+ * attach` under it shows. Which one that is only changes when a session starts or ends, so the process
+ * table is not read at every poll: what is kept is the session's record, which is read again for its
+ * status.
  * @param {Host} host
  * @param {Store} store
  * @param {number} pid
@@ -66,11 +68,15 @@ export async function sessionForPid(host, store, pid) {
     }
   }
   store.pids.delete(pid);
-  const { sessions, parents } = await runningClaudeSessions(host);
+  const { sessions, parents, attached } = await runningClaudeSessions(host);
+  let under = sessions.filter((record) => descendsFrom(Number(record.pid), pid, parents));
+  if (under.length === 0) {
+    const shown = new Set([...attached].filter(([viewer]) => descendsFrom(viewer, pid, parents)).map(([, id]) => id));
+    under = sessions.filter((record) => record.jobId !== undefined && shown.has(record.jobId));
+  }
   /** @type {Json | undefined} */
   let best;
-  for (const record of sessions) {
-    if (!descendsFrom(Number(record.pid), pid, parents)) continue;
+  for (const record of under) {
     if (best === undefined || Number(or(record.updatedAt, 0)) > Number(or(best.updatedAt, 0))) best = { ...record };
   }
   if (best !== undefined)

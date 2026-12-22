@@ -108,6 +108,18 @@ test("the process table is asked for with the boot time first, on every system",
   assert.ok((processTableCommand("darwin").args[1] ?? "").includes("kern.boottime"));
 });
 
+test("of a command line, only the id of a `claude attach` is ever printed", () => {
+  const windows = script(processTableCommand("win32"));
+  assert.ok(windows.includes("$_.Name -eq 'claude.exe'"));
+  assert.deepEqual(windows.match(/'attach [^']*' -f [^}]*/gu), ["'attach {0} {1}' -f $_.ProcessId, $Matches[1] "]);
+  assert.equal(windows.split("CommandLine").length, 3, "asked for once and matched once");
+  for (const platform of ["linux", "darwin"]) {
+    const posix = processTableCommand(platform).args[1] ?? "";
+    assert.ok(posix.includes(`print "attach", $1, $5`));
+    assert.ok(!/print[^;}]*\$(?:0|3|4)/u.test(posix), posix);
+  }
+});
+
 test("requests are numbered from 0 and written as ASCII, an emoji as the two escapes JSON uses", () => {
   const line = rpcCommand("linux", [
     { method: "doc.get", params: { name: "é😀" } },

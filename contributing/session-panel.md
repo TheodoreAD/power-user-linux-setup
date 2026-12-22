@@ -57,7 +57,10 @@ shape and no code was copied.
   60 s.
 - **A terminal is mapped to its session through the process tree**, with `shared/claude-files.js`
   and `shared/process-tree.js`, which `herdr-sessions` uses too (one source each, copied by
-  `inv herdr.sync-shared`).
+  `inv herdr.sync-shared`). A tab that runs `claude attach <id>` has only the attach process under
+  it, because a background session belongs to Claude Code's service. The process listing gives the
+  id on that command line, and nothing else of any command line, and the session is the one whose
+  record has it as `jobId`.
 
 - **A slow or lost read leaves a line in `~/.config/herdr-app/data/session-panel/read-log.json`**
   (`flows/read-watch.js`). Herdr's engine ends a script that runs too long and says nothing, so a

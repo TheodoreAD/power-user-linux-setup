@@ -17,6 +17,7 @@ export const CACHE = `${HOME}/.local/share/herdr/data/session-panel`;
  * @property {Record<string, string>} [files] absolute path to text
  * @property {Record<string, number>} [mtimes] absolute path to modification time, in seconds
  * @property {Map<number, number>} [parents] the process table
+ * @property {Map<number, string>} [attached] each claude attach process and the id it shows
  * @property {number} [bootMs]
  * @property {number} [now] epoch milliseconds
  * @property {number} [offsetMinutes]
@@ -77,7 +78,7 @@ export function createFakeHost(options = {}) {
       files.set(`${CACHE}/${name}`, text);
     },
     ...access,
-    processTable: async () => ({ parents: options.parents ?? new Map(), bootMs: options.bootMs ?? 0 }),
+    processTable: async () => ({ parents: options.parents ?? new Map(), attached: options.attached ?? new Map(), bootMs: options.bootMs ?? 0 }),
   };
   return { host, files, mtimes, reads, runs, clock, pauses };
 }

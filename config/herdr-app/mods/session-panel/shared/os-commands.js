@@ -120,21 +120,23 @@ export function readFromCommand(platform, path, offset, count) {
 
 /**
  * Every running process and its parent, `pid ppid` per line, and the machine's boot time as a line
- * `boot <epoch milliseconds>` before them.
+ * `boot <epoch milliseconds>` before them. A `claude attach <id>`, which shows a session that runs in the
+ * background, adds a line `attach <pid> <id>`. Nothing else of any command line is printed: they can
+ * hold secrets.
  * @param {string} platform
  * @returns {CommandLine}
  */
 export function processTableCommand(platform) {
   if (osFamily(platform) === "windows") {
     return powershell(
-      `${UTF8_OUT}'boot '+([DateTimeOffset](Get-CimInstance Win32_OperatingSystem).LastBootUpTime).ToUnixTimeMilliseconds();Get-CimInstance -ClassName Win32_Process -Property ProcessId,ParentProcessId | ForEach-Object { '{0} {1}' -f $_.ProcessId, $_.ParentProcessId }`,
+      `${UTF8_OUT}'boot '+([DateTimeOffset](Get-CimInstance Win32_OperatingSystem).LastBootUpTime).ToUnixTimeMilliseconds();Get-CimInstance -ClassName Win32_Process -Property ProcessId,ParentProcessId,Name,CommandLine | ForEach-Object { '{0} {1}' -f $_.ProcessId, $_.ParentProcessId; if($_.Name -eq 'claude.exe' -and $_.CommandLine -match '^\\s*(?:\\x22[^\\x22]*\\x22|\\S+)\\s+attach\\s+([\\w-]+)'){ 'attach {0} {1}' -f $_.ProcessId, $Matches[1] } }`,
     );
   }
   return {
     command: "sh",
     args: [
       "-c",
-      `b=$(awk '/^btime/{print $2}' /proc/stat 2>/dev/null); [ -n "$b" ] || b=$(sysctl -n kern.boottime 2>/dev/null | sed -n 's/.*sec = \\([0-9]*\\).*/\\1/p'); [ -z "$b" ] || echo "boot $((b*1000))"; ps -axo pid=,ppid=`,
+      `b=$(awk '/^btime/{print $2}' /proc/stat 2>/dev/null); [ -n "$b" ] || b=$(sysctl -n kern.boottime 2>/dev/null | sed -n 's/.*sec = \\([0-9]*\\).*/\\1/p'); [ -z "$b" ] || echo "boot $((b*1000))"; ps -axww -o pid= -o ppid= -o args= | awk '{print $1, $2; n=split($3, p, "/"); if (p[n]=="claude" && $4=="attach" && $5 ~ /^[A-Za-z0-9_-]+$/) print "attach", $1, $5}'`,
     ],
   };
 }

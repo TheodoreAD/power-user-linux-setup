@@ -74,9 +74,9 @@ export function createOsAccess(run, platform, hc) {
     async processTable() {
       const { command, args } = processTableCommand(platform);
       const text = succeeded(await run(command, args, { timeout: COMMAND_TIMEOUT_MS }), "listing processes");
-      const { parents, bootMs } = parseProcessTable(text);
+      const { parents, attached, bootMs } = parseProcessTable(text);
       if (bootMs === undefined) throw new HostError("the machine's boot time could not be read");
-      return { parents, bootMs };
+      return { parents, attached, bootMs };
     },
   };
 }

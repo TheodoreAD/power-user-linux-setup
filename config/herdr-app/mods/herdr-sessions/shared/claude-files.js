@@ -31,10 +31,10 @@ export function claudeFolders(host) {
  * process table and boot time they were judged against.
  * @param {ClaudeHost} host
  * @param {ProcessTable} [known] a process table already read, so it is not read twice
- * @returns {Promise<{ sessions: ClaudeSession[], parents: Map<number, number>, bootMs: number }>}
+ * @returns {Promise<{ sessions: ClaudeSession[] } & ProcessTable>}
  */
 export async function runningClaudeSessions(host, known) {
-  const { parents, bootMs } = known ?? (await host.processTable());
+  const { parents, attached, bootMs } = known ?? (await host.processTable());
   const folder = claudeFolders(host).sessions;
   const names = (await host.listDir(folder)).filter((name) => name.endsWith(".json"));
   /** @type {string[]} */
@@ -43,7 +43,7 @@ export async function runningClaudeSessions(host, known) {
     const text = await host.readText(`${folder}/${name}`);
     if (text !== null) texts.push(text);
   }
-  return { sessions: liveSessions(texts, new Set(parents.keys()), bootMs), parents, bootMs };
+  return { sessions: liveSessions(texts, new Set(parents.keys()), bootMs), parents, attached, bootMs };
 }
 
 /**

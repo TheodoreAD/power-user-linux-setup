@@ -300,6 +300,34 @@ test("a terminal with no process of a session under it is told so, and a pid tha
   assert.deepEqual(await service.session({ pid: 12345 }), { error: "no running Claude Code session under that process" });
 });
 
+/** A terminal (40) showing the background session s1, whose own process (60) is under the service (9). */
+const attachedTo = (/** @type {{ alive?: boolean, direct?: boolean }} */ { alive = true, direct = false } = {}) =>
+  createFakeHost({
+    files: {
+      [TRANSCRIPT]: prompt("a", 1),
+      [`${PROJECT}/s2.jsonl`]: prompt("b", 1),
+      [`${HOME}/.claude/sessions/60.json`]: JSON.stringify({ pid: 60, sessionId: "s1", jobId: "3b930860", kind: "bg", updatedAt: 9 }),
+      [`${HOME}/.claude/sessions/52.json`]: JSON.stringify({ pid: 52, sessionId: "s2", updatedAt: 1 }),
+    },
+    // A process that is not there has no row: its parent here is one nothing else has.
+    parents: new Map([[40, 1], [51, 40], [9, 1], [alive ? 60 : 61, 9], [direct ? 52 : 53, 40]]),
+    attached: new Map([[51, "3b930860"]]),
+  });
+
+test("a terminal that shows a background session finds it through its attach process", async () => {
+  const service = createPanelService(attachedTo().host);
+  assert.equal((await service.session({ pid: 40 })).session, "s1");
+  assert.equal((await service.session({ pid: 40 })).session, "s1", "and again from what was kept");
+  assert.deepEqual(await service.session({ pid: 9 + 1 }), { error: "no running Claude Code session under that process" });
+});
+
+test("a terminal still attached to a session that ended has none, and a session of its own comes first", async () => {
+  const ended = createPanelService(attachedTo({ alive: false }).host);
+  assert.deepEqual(await ended.session({ pid: 40 }), { error: "no running Claude Code session under that process" });
+  const own = createPanelService(attachedTo({ direct: true }).host);
+  assert.equal((await own.session({ pid: 40 })).session, "s2");
+});
+
 test("which session runs under a terminal is looked up once a minute, its status each time", async () => {
   const record = { pid: 50, sessionId: "s1", updatedAt: 1, status: "busy" };
   const fake = createFakeHost({

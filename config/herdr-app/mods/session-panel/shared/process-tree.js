@@ -14,6 +14,7 @@ import { isRecord } from "./json.js";
  * @property {string | null} [name]
  * @property {number | null} [updatedAt]
  * @property {number} [startedAt] epoch milliseconds
+ * @property {string} [jobId] of a session in the background: the id `claude attach` takes
  */
 
 /** Slack for a boot time derived from an uptime counter, which moves if the clock is set. */
@@ -38,14 +39,17 @@ export function descendsFrom(pid, ancestor, parents) {
 }
 
 /**
- * The process table a per-OS command printed: `pid ppid` rows, and optionally a `boot <ms>` row with
- * the machine's boot time as epoch milliseconds. Anything else in the text is skipped.
+ * The process table a per-OS command printed: `pid ppid` rows, optionally a `boot <ms>` row with the
+ * machine's boot time as epoch milliseconds, and an `attach <pid> <id>` row for each `claude attach`.
+ * Anything else in the text is skipped.
  * @param {string} text
- * @returns {{ parents: Map<number, number>, bootMs: number | undefined }}
+ * @returns {{ parents: Map<number, number>, attached: Map<number, string>, bootMs: number | undefined }}
  */
 export function parseProcessTable(text) {
   /** @type {Map<number, number>} */
   const parents = new Map();
+  /** @type {Map<number, string>} */
+  const attached = new Map();
   /** @type {number | undefined} */
   let bootMs;
   for (const line of text.split(/\r?\n/u)) {
@@ -54,10 +58,12 @@ export function parseProcessTable(text) {
       parents.set(Number(row[1]), Number(row[2]));
       continue;
     }
+    const attach = /^\s*attach\s+(\d+)\s+([\w-]+)\s*$/u.exec(line);
+    if (attach) attached.set(Number(attach[1]), attach[2] ?? "");
     const boot = /^\s*boot\s+(\d+)\s*$/u.exec(line);
     if (boot) bootMs = Number(boot[1]);
   }
-  return { parents, bootMs };
+  return { parents, attached, bootMs };
 }
 
 /**

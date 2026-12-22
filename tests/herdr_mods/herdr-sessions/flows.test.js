@@ -40,7 +40,7 @@ function hostOver(fs, over = {}) {
   return createFakeHost({
     now: () => TAKEN,
     utcOffsetMinutes: () => 120,
-    processTable: async () => ({ parents: new Map(), bootMs: TAKEN - 3_600_000 }),
+    processTable: async () => ({ parents: new Map(), attached: new Map(), bootMs: TAKEN - 3_600_000 }),
     hcCall: async () => [LAYOUT, TERMINALS],
     readText: fs.readText,
     writeText: fs.writeText,
@@ -94,7 +94,7 @@ test("listing says what each snapshot holds and which are from before this boot"
   const fs = createMemoryFiles();
   const host = hostOver(fs);
   await saveSnapshot(host, { stateDir: STATE });
-  const later = hostOver(fs, { processTable: async () => ({ parents: new Map(), bootMs: TAKEN + 1000 }) });
+  const later = hostOver(fs, { processTable: async () => ({ parents: new Map(), attached: new Map(), bootMs: TAKEN + 1000 }) });
 
   const lines = await listSnapshots(later, { stateDir: STATE });
 
@@ -157,6 +157,9 @@ test("a process table without a boot time is an error, and with one gives the pa
   await assert.rejects(accessAnswering({ stdout: " 1 0\n" }).access.processTable(), HostError);
   const table = await accessAnswering({ stdout: "boot 1700000000000\n  1 0\n  5 1\n" }).access.processTable();
   assert.equal(table.bootMs, 1_700_000_000_000);
+  assert.equal(table.attached.size, 0);
+  const viewing = await accessAnswering({ stdout: "boot 1700000000000\r\n5 1\r\nattach 5 3b930860\r\n" }).access.processTable();
+  assert.deepEqual([[...viewing.parents], [...viewing.attached]], [[[5, 1]], [[5, "3b930860"]]]);
   assert.deepEqual([...table.parents], [
     [1, 0],
     [5, 1],

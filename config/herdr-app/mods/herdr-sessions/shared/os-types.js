@@ -22,6 +22,7 @@
 /**
  * @typedef {object} ProcessTable
  * @property {Map<number, number>} parents each running process id and its parent's
+ * @property {Map<number, string>} attached each running `claude attach` and the background session's id
  * @property {number} bootMs when the machine started, epoch milliseconds
  */
 

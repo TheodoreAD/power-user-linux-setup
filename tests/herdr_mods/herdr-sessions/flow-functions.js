@@ -57,7 +57,7 @@ function worldHost(world, fs, calls) {
   for (const id of world.transcripts) fs.files.set(`/home/test/.claude/projects/p/${id}.jsonl`, "");
   return {
     platform: world.platform,
-    processTable: async () => ({ parents: new Map(world.parents), bootMs: world.bootMs }),
+    processTable: async () => ({ parents: new Map(world.parents), attached: new Map(), bootMs: world.bootMs }),
     hcCall: async (requests) => {
       const methods = requests.map((request) => request.method).join(",");
       if (methods === "doc.get,terminal.list") {
