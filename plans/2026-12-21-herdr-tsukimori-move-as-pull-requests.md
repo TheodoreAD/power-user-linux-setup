@@ -353,18 +353,32 @@ The pull requests after the replay, in order, each with its own description and 
 standing on repo-tasks (27 files), the informational CI, the guard, the blocking CI with the version
 rules, then `AGENTS.md`.
 
-**Not done, on purpose:** the layout still has the old paths (`config/herdr-app/...`); the rename is
-its own pull request. `docs/herdr.md` and the two `contributing/` pages still speak as this
-repository. No topic is on the repository. This repository's `inv herdr.install-mods` still installs
-the mods from its own `config/herdr-app/mods`, so nothing here is deleted until the new repository
-has a tag and this takes the mods from it. [DECISION: The new repository uses repo-tasks' gitflow
-and trunkflow as they stand, with one change where they do not make sense: release and hotfix pull
-requests into `main` are merged with a merge commit and every other pull request is squashed. The
-repository allows both methods and a ruleset limits each branch to its own: `allowed_merge_methods`
-of `["squash"]` on `develop` and `["merge"]` on `main`, which a throwaway repository confirmed (a
-merge commit into `develop` and a squash into `main` were both refused by the host). `main` requires
-its checks without `strict`. (the owner, 2026-12-22: "use gitflow and trunkflow as we've already
-worked out in repo-tasks, unless something there doesn't make sense")]
+**Where the real run stands (2026-12-22).** `TheodoreAD/herdr-tsukimori` is public with the 33
+replayed pull requests merged (34 commits on `develop`, every tree equal to the extraction plus the
+seed, no tags, no topics, history scan 0 hits) and nothing after them: the first post-replay branch
+(`standalone-tasks`, gate green) is committed in the working clone and **not pushed or merged**.
+
+[PITFALL: **GitHub gives a squash commit the author name of the account profile, not the login.**
+All 33 squash commits of the replay carry the owner's real name as author (the email is the noreply
+address), as do the squash commits of every throwaway repository and of the gitflow twin's pull
+requests. The extraction rewrote the name to the login, and the squash undid it. `gh pr merge` can
+set the author **email** only. Every further squash merge adds one, so the post-replay pull requests
+wait for the owner's choice: change the profile name to the login (one setting, covers every future
+merge), accept it (the profile shows the name anyway), or recreate the repository after changing it.
+The 33 commits are published, so this is reported and not rewritten. To see it:
+`git log --format=%an origin/develop | sort | uniq -c` in a clone.] **Not done, on purpose:** the
+layout still has the old paths (`config/herdr-app/...`); the rename is its own pull request.
+`docs/herdr.md` and the two `contributing/` pages still speak as this repository. No topic is on the
+repository. This repository's `inv herdr.install-mods` still installs the mods from its own
+`config/herdr-app/mods`, so nothing here is deleted until the new repository has a tag and this
+takes the mods from it. [DECISION: The new repository uses repo-tasks' gitflow and trunkflow as they
+stand, with one change where they do not make sense: release and hotfix pull requests into `main`
+are merged with a merge commit and every other pull request is squashed. The repository allows both
+methods and a ruleset limits each branch to its own: `allowed_merge_methods` of `["squash"]` on
+`develop` and `["merge"]` on `main`, which a throwaway repository confirmed (a merge commit into
+`develop` and a squash into `main` were both refused by the host). `main` requires its checks
+without `strict`. (the owner, 2026-12-22: "use gitflow and trunkflow as we've already worked out in
+repo-tasks, unless something there doesn't make sense")]
 
 Why the one change: a local lab of release strategies (filed as a plan for repo-tasks, with the
 table) shows a squash-merged release leaves the next release conflicting, `sync/<tag>` repairs that
