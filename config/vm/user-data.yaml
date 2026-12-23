@@ -1,0 +1,17 @@
+#cloud-config
+# First boot of the Ubuntu test VM (tasks/vm.py). The VM powers itself off when this is done, which
+# is the signal that the image is ready for its clean checkpoint.
+hostname: pulse-linux
+users:
+  - name: tester
+    shell: /bin/bash
+    groups: [sudo]
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    lock_passwd: true
+    ssh_authorized_keys:
+      - __SSH_PUBLIC_KEY__
+ssh_pwauth: false
+package_update: false
+power_state:
+  mode: poweroff
+  message: pulse test image ready

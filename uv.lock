@@ -435,6 +435,7 @@ dev = [
     { name = "dprint-py" },
     { name = "hadolint-py" },
     { name = "invoke-stubs" },
+    { name = "pycdlib" },
     { name = "pyrefly" },
     { name = "pytest" },
     { name = "pytest-cov" },
@@ -462,6 +463,7 @@ dev = [
     { name = "dprint-py" },
     { name = "hadolint-py", specifier = "!=2.15.1.2" },
     { name = "invoke-stubs", git = "https://github.com/TheodoreAD/invoke-stubs" },
+    { name = "pycdlib", specifier = ">=1.23.0" },
     { name = "pyrefly", specifier = ">=1.5.3,<1.6" },
     { name = "pytest" },
     { name = "pytest-cov" },
@@ -486,6 +488,15 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/7d/ea/39b988c938f75cb75d7045b5c69f8bfed47ee2152c8837fb403de29d6fb8/prompt_toolkit-3.0.53.tar.gz", hash = "sha256:9ec8a0ad96d5c56148b3f914aa79c1564c3fde5d2e6b876e7bc327e353cf8fa6", size = 435492, upload-time = "2026-07-26T20:56:14.758Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/54/6f/84908cad2d6aa5144abcf7b42709fe4fdb459bc640ec7ac5786e7693dabc/prompt_toolkit-3.0.53-py3-none-any.whl", hash = "sha256:01c0891d7f9237d5e339f7d3e42cdae80b7534abb1c7c0e3352efba6231492f2", size = 392288, upload-time = "2026-07-26T20:56:12.512Z" },
+]
+
+[[package]]
+name = "pycdlib"
+version = "1.23.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/11/60/dabeabf9dd3f04f4db5cf2d3929a54de64fedbe8ca83eae29909ec83c1cd/pycdlib-1.23.0.tar.gz", hash = "sha256:b187faacc92b0f49af14c49a9bdd039f3195b9e79269850f0f990547e0a38c79", size = 386950, upload-time = "2026-12-09T13:49:25.093Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/6a/38/0cf20ad9d8371f5a73ebe63891ea3bff92ca9b56948bd686d4ea7c55a5e5/pycdlib-1.23.0-py3-none-any.whl", hash = "sha256:c45d8b18b49a9845e1548c697441632dbd87b29f20ecee819837577f11724a77", size = 244748, upload-time = "2026-12-09T13:49:23.853Z" },
 ]
 
 [[package]]
