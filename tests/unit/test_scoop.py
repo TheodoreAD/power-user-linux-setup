@@ -1,0 +1,98 @@
+import json
+from pathlib import Path
+
+import pytest
+from invoke import Context, Exit
+
+from tasks import scoop, util
+
+_RIPGREP: util.PackageConfig = {
+    "description": "search",
+    "method": "apt",
+    "platforms": ["linux", "windows"],
+    "tags": ["search"],
+    "zshrc": "source <(rg completion)",
+    "windows": {"method": "scoop", "package": "main/ripgrep", "verify_cmd": "rg --version"},
+}
+
+
+@pytest.fixture
+def machine(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """An empty Scoop on a Windows machine whose setup.toml declares ripgrep alone."""
+    monkeypatch.setenv("SCOOP", str(tmp_path))
+    monkeypatch.delenv("PULSE_EXCLUDE_TAGS", raising=False)
+    monkeypatch.setattr(util, "current_platform", lambda: util.Platform.WINDOWS)
+    monkeypatch.setattr(util, "load_config", lambda: {"packages": {"ripgrep": _RIPGREP}})
+    monkeypatch.setattr(util, "load_overrides", dict)
+    monkeypatch.setattr(util, "DRY_RUN", False)
+    (tmp_path / "buckets" / "main").mkdir(parents=True)
+    return tmp_path
+
+
+def _mark_installed(root: Path, app: str, record: str = "scoop-install.json") -> None:
+    current = root / "apps" / app / "current"
+    current.mkdir(parents=True)
+    _ = (current / record).write_text(json.dumps({"bucket": "main"}), encoding="utf-8", newline="\n")
+
+
+def test_the_windows_table_replaces_the_linux_install_and_leaves_its_shell_settings_behind(machine: Path):
+    cfg = util.enabled_packages()["ripgrep"]
+
+    assert (cfg.get("method"), cfg.get("package")) == ("scoop", "main/ripgrep")
+    assert cfg.get("tags") == ["search"]
+    assert "zshrc" not in cfg
+
+
+def test_linux_never_sees_the_windows_table(machine: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(util, "current_platform", lambda: util.Platform.LINUX)
+    cfg = util.enabled_packages()["ripgrep"]
+
+    assert cfg.get("method") == "apt"
+    assert "windows" not in cfg
+
+
+def test_a_windows_table_on_a_section_that_does_not_list_windows_is_an_error(
+    machine: Path, monkeypatch: pytest.MonkeyPatch
+):
+    section: util.PackageConfig = {**_RIPGREP, "platforms": ["linux"]}
+    monkeypatch.setattr(util, "load_config", lambda: {"packages": {"ripgrep": section}})
+
+    with pytest.raises(RuntimeError, match="ripgrep"):
+        _ = util.enabled_packages()
+
+
+@pytest.mark.parametrize("record", ["scoop-install.json", "install.json"])
+def test_an_installed_package_is_left_alone(machine: Path, monkeypatch: pytest.MonkeyPatch, record: str):
+    _mark_installed(machine, "ripgrep", record)
+    monkeypatch.setattr(scoop, "_run", lambda *args: pytest.fail(f"ran scoop {args}"))
+
+    scoop.install_packages.body(Context())
+
+
+def test_a_missing_package_is_installed_from_its_own_bucket(machine: Path, monkeypatch: pytest.MonkeyPatch):
+    calls: list[tuple[str, ...]] = []
+
+    def fake(*args: str) -> None:
+        calls.append(args)
+        _mark_installed(machine, "ripgrep")
+
+    monkeypatch.setattr(scoop, "_run", fake)
+    scoop.install_packages.body(Context())
+
+    assert calls == [("install", "main/ripgrep")]
+
+
+def test_an_install_that_left_nothing_behind_fails_whatever_scoop_returned(
+    machine: Path, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr(scoop, "_run", lambda *args: None)
+
+    with pytest.raises(Exit, match="main/ripgrep"):
+        scoop.install_packages.body(Context())
+
+
+def test_every_real_scoop_package_names_its_bucket():
+    for name, cfg in util.load_config()["packages"].items():
+        table = cfg.get("windows", cfg)
+        if table.get("method") == "scoop":
+            assert all(scoop.split_package(name, table))

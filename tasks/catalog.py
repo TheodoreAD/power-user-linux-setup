@@ -63,6 +63,11 @@ def _clip(summary: str) -> str:
     return summary[:_TASK_SUMMARY_LIMIT].rsplit(" ", 1)[0] + "…"
 
 
+def _method(cfg: util.PackageConfig) -> str:
+    method = f"`{cfg.get('method', '')}`"
+    return f"{method}, on Windows `{cfg['windows'].get('method', '')}`" if "windows" in cfg else method
+
+
 def catalog_rows() -> list[tuple[str, str, str, str]]:
     """(name, summary, tags, method) per catalogued package, name-sorted.
 
@@ -88,7 +93,7 @@ def catalog_rows() -> list[tuple[str, str, str, str]]:
             name,
             _summary(cfg.get("description", "")),
             ", ".join(f"`{tag}`" for tag in cfg.get("tags", [])),
-            f"`{cfg['method']}`",
+            _method(cfg),
         )
         for name, cfg in packages.items()
         if cfg.get("enabled", True) and "method" in cfg

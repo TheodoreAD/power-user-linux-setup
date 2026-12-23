@@ -278,7 +278,7 @@ machine whose `overrides.toml` asked for it.
 
 **Both are only checked by `util.packages_by_method(method)`** (`tasks/util.py`) — the dispatcher
 every _generic_ install-method task loops over: `apt`, `apt-repo`, `deb-github`, `deb-url`,
-`archive`, `uv-tool`, `script`, `binary`, `git-clone`, `wrapper-script`, `gnome-extension`,
+`archive`, `uv-tool`, `script`, `binary`, `git-clone`, `wrapper-script`, `gnome-extension`, `scoop`,
 `apparmor-profile`. An entry needs to pass **both** checks (`enabled != false` _and_ no tag in
 `PULSE_EXCLUDE_TAGS`) to be picked up by any of these.
 

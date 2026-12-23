@@ -23,6 +23,7 @@ _INVOKABLE = {
     util.PackageMethod.UV_TOOL,
     util.PackageMethod.BINARY,
     util.PackageMethod.NVM,
+    util.PackageMethod.SCOOP,
 }
 
 
@@ -233,6 +234,16 @@ def _mirror_check(target: str) -> tuple[bool, str]:
     return True, f"{target} == {source}"
 
 
+def _run_bounded(c: Context, target: str) -> None:
+    """Run one check, for _TIMEOUT_SECS at most. Windows has no coreutils `timeout`: its own program of
+    that name only waits. There invoke's limit does it, which ends the shell and, unlike coreutils,
+    not reliably what the shell started."""
+    if util.current_platform() == util.Platform.WINDOWS:
+        c.run(target, hide=True, timeout=_TIMEOUT_SECS)
+    else:
+        c.run(f"timeout {_TIMEOUT_SECS}s {target}", hide=True)
+
+
 def _classify_deploy(target: str) -> tuple[deploy.Managed, deploy.State]:
     m = deploy.lookup(target)
     if m is None:
@@ -299,7 +310,7 @@ def all(c: Context):  # noqa: A001, C901
                 raise RuntimeError(f"[verify] {name}: {message} — re-run `inv tools.install`")
             print(f"[verify] {name}: {message}")
         elif kind == "cmd":
-            c.run(f"timeout {_TIMEOUT_SECS}s {target}", hide=True)
+            _run_bounded(c, target)
             print(f"[verify] {name}: ok")
         elif kind == "nvidia":
             passed, message = _nvidia_check(target)

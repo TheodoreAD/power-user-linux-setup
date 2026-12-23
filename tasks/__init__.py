@@ -31,6 +31,7 @@ from . import (
     node,
     proxy,
     python,
+    scoop,
     screenshot,
     selfupdate,
     setup,
@@ -134,6 +135,7 @@ namespace = Collection(
     Collection.from_module(net),
     Collection.from_module(proxy),
     Collection.from_module(python),
+    Collection.from_module(scoop),
     Collection.from_module(screenshot),
     # Published as `self` rather than `selfupdate`, so the command reads the way every other
     # user-wide tool's does — `uv self update`, `rustup self update`. The module is not named

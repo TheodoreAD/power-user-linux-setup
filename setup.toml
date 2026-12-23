@@ -211,8 +211,15 @@
 #                 PULSE_EXCLUDE_TAGS are even consulted: no override can install an apt package on
 #                 Windows. Required, not defaulted (user decision 2026-11-25): a missing value fails
 #                 with the section's name instead of silently choosing where a package runs. Only
-#                 agents-md and agent-skills list "windows" today; see
+#                 agents-md and agent-skills listed "windows" at first; see
 #                 plans/2026-09-07-agents-md-and-skills-on-native-windows.md for the Windows slice.
+#
+#   windows       table saying how native Windows installs this package, where that differs:
+#                 `windows = { method = "scoop", package = "main/ripgrep" }`. There it replaces the
+#                 section, keeping only description, enabled, tags and platforms, so no Linux setting
+#                 reaches Windows by accident. `platforms` still has to list "windows".
+#                 For method = "scoop", `package` is `<bucket>/<app>`, and `inv scoop.install-packages`
+#                 installs it. Only for software that does not update itself (docs/updating.md).
 #
 #   verify_cmd    shell command `inv verify.all` runs to prove this package actually works, not
 #                 just that it's installed (default: `<check_cmd or section-name> --version`).
@@ -560,7 +567,8 @@ verify_cmd = "make --version" # multi-package bundle, no single "build-tools" co
 [packages.git]
 description = "Distributed version control system"
 method = "apt"
-platforms = ["linux"]
+platforms = ["linux", "windows"]
+windows = { method = "scoop", package = "main/git" }
 tags = ["dev", "vcs"]
 
 [packages.vim]
@@ -1155,7 +1163,8 @@ tags = ["files", "cli"]
 [packages.fd]
 description = "Fast, user-friendly alternative to find — respects .gitignore"
 method = "apt"
-platforms = ["linux"]
+platforms = ["linux", "windows"]
+windows = { method = "scoop", package = "main/fd" }
 tags = ["files", "search", "modern"]
 packages = ["fd-find"]
 symlinks = [{ src = "fdfind", dst = "fd" }]
@@ -1163,14 +1172,16 @@ symlinks = [{ src = "fdfind", dst = "fd" }]
 [packages.ripgrep]
 description = "Extremely fast recursive grep — respects .gitignore, supports regex"
 method = "apt"
-platforms = ["linux"]
+platforms = ["linux", "windows"]
+windows = { method = "scoop", package = "main/ripgrep", verify_cmd = "rg --version" }
 tags = ["search", "modern"]
 verify_cmd = "rg --version" # package name differs from the "rg" binary it provides
 
 [packages.fzf]
 description = "Interactive fuzzy finder — Ctrl+R history, Ctrl+T file picker, Alt+C directory jump, ** tab completion. Uses fd for file listing and bat for previews."
 method = "apt"
-platforms = ["linux"]
+platforms = ["linux", "windows"]
+windows = { method = "scoop", package = "main/fzf" }
 tags = ["search", "interactive"]
 zshenv = """
 # Use fd as the default source: respects .gitignore, includes hidden files, skips .git
@@ -1704,7 +1715,8 @@ symlinks = [{ src = "batcat", dst = "bat" }]
 [packages.jq]
 description = "Command-line JSON processor — query, filter, and transform JSON"
 method = "apt"
-platforms = ["linux"]
+platforms = ["linux", "windows"]
+windows = { method = "scoop", package = "main/jq" }
 tags = ["cli", "data"]
 
 [packages.jq-aliases]
@@ -1924,7 +1936,8 @@ content_file = "config/google-chrome-x11-autostart.desktop"
 [packages.gh]
 description = "GitHub CLI — create PRs, manage issues, clone repos, and authenticate from the terminal"
 method = "apt-repo"
-platforms = ["linux"]
+platforms = ["linux", "windows"]
+windows = { method = "scoop", package = "main/gh" }
 tags = ["dev", "vcs"]
 gpg_url = "https://cli.github.com/packages/githubcli-archive-keyring.gpg"
 gpg_path = "/usr/share/keyrings/githubcli-archive-keyring.gpg"
@@ -1947,7 +1960,8 @@ Kubernetes CLI — interact with clusters, apply manifests, inspect resources.
 The apt repo URL is version-specific (v1.33); update when upgrading to a new minor version.
 """
 method = "apt-repo"
-platforms = ["linux"]
+platforms = ["linux", "windows"]
+windows = { method = "scoop", package = "main/kubectl", verify_cmd = "kubectl version --client" }
 tags = ["k8s", "cloud"]
 omz_plugin = "kubectl"
 verify_cmd = "kubectl version --client" # --version is not a recognized flag
@@ -1959,7 +1973,8 @@ sources_entry = "deb [signed-by={gpg_path}] https://pkgs.k8s.io/core:/stable:/v1
 [packages.helm]
 description = "Kubernetes package manager — install and manage charts (application bundles) on a cluster"
 method = "archive"
-platforms = ["linux"]
+platforms = ["linux", "windows"]
+windows = { method = "scoop", package = "main/helm", verify_cmd = "helm version" }
 tags = ["k8s", "cloud"]
 omz_plugin = "helm"
 check_cmd = "helm"
@@ -1972,7 +1987,8 @@ bin_pick = "helm"
 [packages.kind]
 description = "Kubernetes in Docker — spin up local clusters for dev and CI without a cloud provider"
 method = "binary"
-platforms = ["linux"]
+platforms = ["linux", "windows"]
+windows = { method = "scoop", package = "main/kind" }
 tags = ["k8s", "dev"]
 url = "https://kind.sigs.k8s.io/dl/latest/kind-linux-amd64"
 check_cmd = "kind"
@@ -2020,7 +2036,8 @@ zshrc = "source <(ctlptl completion zsh)"
 [packages.k9s]
 description = "Terminal UI for Kubernetes — browse clusters, pods, logs, exec, port-forward"
 method = "deb-github"
-platforms = ["linux"]
+platforms = ["linux", "windows"]
+windows = { method = "scoop", package = "main/k9s", verify_cmd = "k9s version" }
 tags = ["k8s", "dev"]
 repo = "derailed/k9s"
 asset = "k9s_linux_amd64.deb"
@@ -2258,7 +2275,8 @@ check_cmd = "dive"
 [packages.go]
 description = "Go programming language runtime — installs to ~/.local/share/go"
 method = "archive"
-platforms = ["linux"]
+platforms = ["linux", "windows"]
+windows = { method = "scoop", package = "main/go", verify_cmd = "go version" }
 tags = ["dev", "language"]
 check_cmd = "go"
 # Absolute path, not "go version": go's bin dir only reaches PATH via the zshenv snippet below,

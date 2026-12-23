@@ -206,6 +206,8 @@ class PackageConfig(TypedDict, total=False):
     claude_plugins: list[str]
     # Native Windows: directories `inv windows.configure-path` puts first on the user PATH.
     windows_path: list[str]
+    # How native Windows installs this package, where that differs. See _for_this_platform().
+    windows: PackageConfig
     omz_plugin: str | list[str]
     cleanup_paths: list[str]
     check_cmd: str
@@ -1056,6 +1058,24 @@ class PackageMethod(StrEnum):
     GIT_CLONE = "git-clone"
     WRAPPER_SCRIPT = "wrapper-script"
     GNOME_EXTENSION = "gnome-extension"
+    SCOOP = "scoop"
+
+
+# What a `windows` table takes over from the section it sits in. Everything else in a section (zsh
+# snippets, repositories, file paths) was written for Linux and must be stated again to apply.
+_SHARED_FIELDS = ("description", "enabled", "tags", "platforms")
+
+
+def _for_this_platform(name: str, cfg: PackageConfig) -> PackageConfig:
+    """The section as this machine should read it: on Windows, its `windows` table where it has one."""
+    if "windows" not in cfg:
+        return cfg
+    if Platform.WINDOWS.value not in cfg.get("platforms", []):
+        raise RuntimeError(f'[{name}] has a `windows` table, but its `platforms` does not list "windows"')
+    if current_platform() == Platform.WINDOWS:
+        shared = {key: value for key, value in cfg.items() if key in _SHARED_FIELDS}
+        return cast(PackageConfig, cast(object, {**shared, **cfg["windows"]}))
+    return cast(PackageConfig, cast(object, {key: value for key, value in cfg.items() if key != "windows"}))
 
 
 def enabled_packages() -> dict[str, PackageConfig]:
@@ -1073,9 +1093,10 @@ def enabled_packages() -> dict[str, PackageConfig]:
     """
     excluded = _excluded_tags()
     overrides = load_overrides()
+    sections = {name: _for_this_platform(name, cfg) for name, cfg in load_config()["packages"].items()}
     return {
         name: cfg
-        for name, cfg in load_config()["packages"].items()
+        for name, cfg in sections.items()
         if applies_here(name, cfg.get("platforms"))
         and overrides.get(name, cfg.get("enabled", True))
         and not (excluded & set(cfg.get("tags", [])))
