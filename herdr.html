@@ -2552,7 +2552,7 @@
   
 
 
-<h1 id="herdr">Herdr</h1>
+<h1 id="herdr">Herdr<a class="headerlink" href="#herdr" title="Permanent link">&para;</a></h1>
 <p><a href="https://herdr.dev/">Herdr</a> runs terminals and coding agents that keep running when its window
 closes. This repo installs the desktop app on Linux and gives it, on Linux and Windows, the Estro
 layout, the mods of <a href="https://github.com/TheodoreAD/herdr-tsukimori">herdr-tsukimori</a> and a reviewed
@@ -2563,7 +2563,7 @@ skill&rsquo;s job, one of the <a href="https://github.com/TheodoreAD/agent-skill
 <code>[packages.agent-skills]</code> installs.</p>
 <p>Herdr keeps its whole configuration as plain files in <code>~/.config/herdr-app/</code> (on Windows too) and
 redraws itself within about a second of any change.</p>
-<h2 id="two-products-dont-mix-them-up">Two products, don&rsquo;t mix them up</h2>
+<h2 id="two-products-dont-mix-them-up">Two products, don&rsquo;t mix them up<a class="headerlink" href="#two-products-dont-mix-them-up" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Herdr desktop app</strong>: <code>herdr-app</code> (the window) plus <code>herdr-core</code> / <code>hc</code>, which run the terminals
   and agents and keep them running when the window closes. Extensions are <strong>mods</strong> (JavaScript, in
@@ -2572,7 +2572,7 @@ redraws itself within about a second of any change.</p>
   Its extensions are <strong>plugins</strong> (<code>herdr-plugin.toml</code>), which do <strong>not</strong> work in the desktop app.
   Not installed here.</li>
 </ul>
-<h2 id="install">Install</h2>
+<h2 id="install">Install<a class="headerlink" href="#install" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Linux:</strong> <code>inv tools.install</code> installs the app and herdr-core (<code>[packages.herdr-app]</code> in
   <code>setup.toml</code>), with telemetry off (<code>HERDR_TELEMETRY=0</code>, and a seeded <code>settings.json</code>). It installs
@@ -2606,7 +2606,7 @@ redraws itself within about a second of any change.</p>
 <li><strong><code>Ctrl+Alt+Shift+Esc</code></strong> in the app: emergency reset; sets the shown layout and <code>keys.json</code> aside
   and restores the default layout.</li>
 </ul>
-<h2 id="settings">Settings</h2>
+<h2 id="settings">Settings<a class="headerlink" href="#settings" title="Permanent link">&para;</a></h2>
 <p><code>config/herdr-app/settings.json</code> is seeded before the first start and is the app&rsquo;s own afterwards.
 On a machine that had Herdr first, set the same values in its Settings.</p>
 <ul>
@@ -2624,7 +2624,7 @@ On a machine that had Herdr first, set the same values in its Settings.</p>
 <p>Every pane gets <code>TERM=xterm-256color</code>, <code>COLORTERM=truecolor</code> and <code>TERM_PROGRAM=ghostty</code>, so programs
 use 24-bit colour. New terminals open in the login shell on Linux, and in <code>pwsh</code> on Windows when
 PowerShell 7 is installed (Windows PowerShell 5.1 otherwise).</p>
-<h2 id="windows-notes">Windows notes</h2>
+<h2 id="windows-notes">Windows notes<a class="headerlink" href="#windows-notes" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Ctrl+Alt is AltGr</strong> on Windows, so avoid Ctrl+Alt key bindings if you type characters with
   AltGr.</li>
@@ -2643,7 +2643,7 @@ PowerShell 7 is installed (Windows PowerShell 5.1 otherwise).</p>
   before a restart, from a terminal outside Herdr, may also keep them (&ldquo;parks kept terminals; next
   core start gives them shells&rdquo;, <code>hc --help</code>); not tested across a real reboot.</li>
 </ul>
-<h2 id="themes">Themes</h2>
+<h2 id="themes">Themes<a class="headerlink" href="#themes" title="Permanent link">&para;</a></h2>
 <p>Built in: <code>graphite</code>, <code>ink</code>, <code>moss</code> (dark), <code>paper</code> (light). Switch in Settings → Look, or
 <code>herdr-app do app.theme '{"name":"&lt;name&gt;"}'</code>. More: drop a JSON file into
 <code>~/.config/herdr-app/themes/</code> with <code>background</code>, <code>foreground</code>, <code>selection</code>, <code>cursor</code> and a 16-colour
@@ -2655,7 +2655,7 @@ none are installed.</p>
 the theme&rsquo;s lightness, so choosing both keeps light and dark following the system.
 <code>herdr-app do app.theme '{"name":"graphite"}'</code> and <code>'{"name":"paper"}'</code> go back to what Estro
 started with.</p>
-<h2 id="estro-layout-and-mods">Estro layout and mods</h2>
+<h2 id="estro-layout-and-mods">Estro layout and mods<a class="headerlink" href="#estro-layout-and-mods" title="Permanent link">&para;</a></h2>
 <p>Estro is <a href="https://github.com/munza/herdr-mods">munza/herdr-mods</a>&rsquo;s layout: sidebar on the left,
 session in the middle, a 368px right panel with Files, Changes, PRs and Issues, and a status bar
 with herdr-sessions at its right. It is installed <strong>without Branch Issue</strong> (Linear, not used) and
@@ -2723,13 +2723,13 @@ built with <code>GOTOOLCHAIN=local</code>.</p>
 <p>The shortcuts Better Files and Better Config offer in <code>keys.json</code> are not merged on purpose: once
 <code>keys.json</code> is edited, Herdr treats the whole file as yours and stops adding new default shortcuts
 on updates. Everything works from the toolbar. <code>Ctrl+Shift+L</code> switches back to the <code>main</code> layout.</p>
-<h3 id="one-local-edit-made-on-a-fresh-copy-only">One local edit, made on a fresh copy only</h3>
+<h3 id="one-local-edit-made-on-a-fresh-copy-only">One local edit, made on a fresh copy only<a class="headerlink" href="#one-local-edit-made-on-a-fresh-copy-only" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Better Changes shows 100 files</strong>, not 1000. The panel draws every row at once and Herdr cuts off
   slow renders, so a repo with a few hundred changed files hangs it (&ldquo;This view could not be
   re-rendered&rdquo;). The header still counts all changes. Mod settings → Better Changes changes it.</li>
 </ul>
-<h3 id="known-issues-deliberately-left-alone">Known issues, deliberately left alone</h3>
+<h3 id="known-issues-deliberately-left-alone">Known issues, deliberately left alone<a class="headerlink" href="#known-issues-deliberately-left-alone" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Better Config quoting bug (Windows).</strong> It runs PowerShell with paths inside single quotes and
   only escapes <code>'</code> (<code>shell.js:10</code>), while PowerShell also treats typographic quotes as quotes. The
@@ -2743,7 +2743,7 @@ on updates. Everything works from the toolbar. <code>Ctrl+Shift+L</code> switche
   act as a tracking pixel.</li>
 </ul>
 <p>The upstream reports and the fork-or-patch decision for these are a plan of their own.</p>
-<h3 id="uninstalling">Uninstalling</h3>
+<h3 id="uninstalling">Uninstalling<a class="headerlink" href="#uninstalling" title="Permanent link">&para;</a></h3>
 <p>Delete the mod folders and <code>layouts/estro*</code>. Leftovers (all harmless): issues&rsquo; cache in
 <code>data/issues/</code> and a few keys in <code>shared.json</code>; branch-pr&rsquo;s worktrees under <code>~/.herdr/worktrees/</code>
 and <code>branch.&lt;name&gt;.herdr-pr</code> entries in each repo&rsquo;s git config; better-config&rsquo;s backups in
