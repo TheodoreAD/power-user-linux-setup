@@ -52,8 +52,9 @@ Nothing in spowse can get around these. It can only detect them, say so and skip
 
 - **Turning WSL on** — needs admin once, and a restart. Adding a distro afterwards is per user.
 - **The Windows `ssh-agent` service** — disabled on a fresh install, and enabling it needs admin.
-  The whole "Git over SSH" section of `win-configs` depends on it. Ways round it: HTTPS through `gh`
-  or Git Credential Manager, or the agent that ships with Git.
+  Started by the user as a program it stops at once, unable to create its registry key. The whole
+  "Git over SSH" section of `win-configs` depends on it. **The agent that ships with Git does the
+  job**, see "SSH keys without admin".
 - **A Docker engine** — none runs natively without admin. The command-line clients install fine and
   can use an engine in WSL.
 - **Symbolic links** — need admin or Developer Mode. Junctions work for directories; files need a
@@ -107,6 +108,22 @@ on the development machine. It covers Python only, so the profile sets the conso
   `plans/2026-12-22-installers-without-winget-npm-or-admin.md`.
 - **Desktop apps outside Scoop** — a `win-configs` plan in the plans store, which suggests a monthly
   `winget upgrade --all`. That is a personal chore for one machine and stays out of spowse.
+
+## SSH keys without admin
+
+Tried in the VM, 2026-12-23, against the Ubuntu one with a throwaway key: Git's own `ssh-agent` runs
+for a standard user, takes a key with a passphrase once, and Git uses it from every later session.
+What it needs:
+
+- **Started through Git's shell**: `bash.exe -lc "ssh-agent -a ~/.ssh/agent.sock"`. The program
+  started directly crashes (exit -1073740612, cause not looked into).
+- **`SSH_AUTH_SOCK` for the user**, as `%USERPROFILE%\.ssh\agent.sock`. Git's `ssh` and `ssh-add`
+  accept that spelling from PowerShell.
+- **Git's `ssh-add`**, not Windows' own, which can't talk to it. Git already uses its own `ssh`.
+
+Still to find out: starting it at sign-in, a socket file left over from before a restart, and which
+agent to use on a PC where the Windows service is already on, as on the development PC. Then the
+same against GitHub and GitLab, which needs a key on the user's accounts.
 
 ## Windows 11 Pro and Enterprise
 
@@ -228,28 +245,30 @@ What driving them taught:
 
 Next, in this order:
 
-1. Agent tools and skills on Windows: the question which agents to install, and Node for the
-   `skills` CLI. `inv setup` installs none of them there yet.
-2. Git defaults, the SSH config with the agent, fonts and the PowerShell profile, from
-   `win-configs`.
-3. The uninstall.
-4. A page in `docs/` with the six lines, once `stable` includes `install.py`.
-5. `inv vm.create windows` as one command: its steps were run by hand the first time.
+- Agent tools and skills on Windows: the question which agents to install, and Node for the `skills`
+  CLI. `inv setup` installs none of them there yet.
+- SSH with Git's agent, started at sign-in; then Git defaults, fonts and the PowerShell profile from
+  `win-configs`.
+- The uninstall.
+- A page in `docs/` with the six lines, once `stable` includes `install.py`.
+- `inv vm.create windows` as one command: its steps were run by hand the first time.
 
-6. **VM tool and clean images.** Ubuntu 24.04 from the cloud image, set up by cloud-init and reached
+The steps this plan set out with:
+
+1. **VM tool and clean images.** Ubuntu 24.04 from the cloud image, set up by cloud-init and reached
    over SSH. Windows 11 Enterprise evaluation, installed unattended, with an admin account for setup
    and a standard account for tests. The evaluation lasts 90 days, so building it is one command. A
    clean checkpoint of each; every run starts by restoring it. Images live outside the repo.
-7. **Linux first**: `install.sh` and `inv setup` in the Ubuntu VM, to prove the loop on something
+2. **Linux first**: `install.sh` and `inv setup` in the Ubuntu VM, to prove the loop on something
    known to work.
-8. **Windows by hand once**: as the standard user, Scoop and the core tools, to confirm or correct
+3. **Windows by hand once**: as the standard user, Scoop and the core tools, to confirm or correct
    the blockers above, the Visual C++ question first.
-9. **Windows in spowse**: an entry point, the Scoop method, `tools.py` and `verify.py`, then a
+4. **Windows in spowse**: an entry point, the Scoop method, `tools.py` and `verify.py`, then a
    Windows setup phase. Each lands only after it passes in the VM.
-10. **Absorb `win-configs`** one piece at a time, tested in the VM, then on the host in dry-run
-    first.
-11. **WSL inside the Windows VM**, for the whole path from a clean Windows to a working distro. Then
-    Docker, kind and Tilt from Windows with only the engine in WSL:
-    `plans/2026-12-23-containers-from-windows-without-docker-desktop.md`.
-12. **Close out**: move the lasting parts to `docs/` and `contributing/`, retire this plan and
-    correct the ones it cites, then tell the user the session can be cleared.
+5. **Absorb `win-configs`** one piece at a time, tested in the VM, then on the host in dry-run
+   first.
+6. **WSL inside the Windows VM**, for the whole path from a clean Windows to a working distro. Then
+   Docker, kind and Tilt from Windows with only the engine in WSL:
+   `plans/2026-12-23-containers-from-windows-without-docker-desktop.md`.
+7. **Close out**: move the lasting parts to `docs/` and `contributing/`, retire this plan and
+   correct the ones it cites, then tell the user the session can be cleared.
