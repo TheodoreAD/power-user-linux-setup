@@ -2713,8 +2713,8 @@ is pinned to this same ref, so a build/smoke-test against <code>.devcontainer/de
 being the whole story. <code>publish-stable</code> now requires that <code>smoke-test</code>, plus <code>install-smoke</code> (the
 installer really clones and bootstraps) and <code>quality</code> (the commit lints, type checks and passes its
 tests). The latter two are <code>workflow_call</code> files that <code>.github/workflows/ci.yml</code> also calls, since
-<code>needs:</code> cannot reach across workflows. <code>docs</code> is deliberately excluded: a documentation-site build
-failure does not change what a consumer installs.</p>
+<code>needs:</code> cannot reach across workflows; <code>quality</code> is <code>repo-tasks</code>&rsquo; shared one. <code>docs</code> is
+deliberately excluded: a documentation-site build failure does not change what a consumer installs.</p>
 <p><strong><code>stable</code> moves weekly, on Monday morning (UTC), when <code>master</code> has moved and all three gates
 pass.</strong> The workflow runs on a schedule and can also be dispatched by hand to promote sooner. A week
 with nothing new costs one <code>git ls-remote</code> and builds nothing. <code>stable</code> only ever moves forward:
