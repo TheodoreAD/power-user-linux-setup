@@ -82,6 +82,11 @@ def test_a_powershell_error_is_reported_as_text():
         _ = vm._powershell("throw 'no such thing'")
 
 
+def test_output_from_windows_is_read_in_whichever_encoding_it_has():
+    assert vm.decode("── ok\r\n".encode()) == "── ok\n"
+    assert vm.decode("── ok\r\n".encode("cp437")) == "── ok\n"
+
+
 def test_a_guest_that_does_not_exist_is_refused():
     with pytest.raises(Exit, match="linux or windows"):
         _ = vm._guest("macos")

@@ -370,9 +370,18 @@ _DESKTOP_RUN = r"""
     $null = Register-ScheduledTask pulse-run -Action $action -Principal $who -Settings $always -Force
     Start-ScheduledTask pulse-run
     do { Start-Sleep 1 } while ((Get-ScheduledTask pulse-run).State -in 'Running', 'Queued')
-    Get-Content C:\pulse\out.txt -Encoding Oem
-    "pulse-exit=$((Get-ScheduledTaskInfo pulse-run).LastTaskResult)"
+    [Convert]::ToBase64String([IO.File]::ReadAllBytes('C:\pulse\out.txt'))
+    (Get-ScheduledTaskInfo pulse-run).LastTaskResult
 """
+
+
+def decode(output: bytes) -> str:
+    """Text from a Windows guest: UTF-8 from WSL and many tools, the old console code page from the rest."""
+    try:
+        text = output.decode("utf-8")
+    except UnicodeDecodeError:
+        text = output.decode("cp437")
+    return text.replace("\r\n", "\n")
 
 
 @task(positional=["guest", "command"])
@@ -389,8 +398,8 @@ def run(c: Context, guest: str, command: str):
     if which is Guest.LINUX:
         code = subprocess.run(_ssh(command), check=False, stdin=subprocess.DEVNULL).returncode
     else:
-        output, _, status = _in_windows(_DESKTOP_RUN, command).stdout.rpartition("pulse-exit=")
-        print(output, end="")
+        output, status = _in_windows(_DESKTOP_RUN, command).stdout.splitlines()
+        print(decode(base64.b64decode(output)), end="")
         code = int(status)
     if code:
         raise Exit(f"[vm] exit code {code}", code=1)
