@@ -37,6 +37,10 @@ script installs and the per-app updater choices stay in
 - [DECISION: **Every roadblock is hit for real.** Only turning WSL on may use admin in the guest;
   everything else is tried as the standard user, and what fails is recorded here.]
 
+What a corporate machine adds, the review of each app and the Python-only rule are in
+`plans/2026-12-23-corporate-locked-down-windows.md`. Its open question, whether spowse still uses
+Scoop, comes before any Scoop install method is written.
+
 ## Hard blockers for a standard user on Windows
 
 Nothing in spowse can get around these. It can only detect them, say so and skip.
