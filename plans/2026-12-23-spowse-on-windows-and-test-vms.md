@@ -168,9 +168,21 @@ task started in that session, with the output written to a file and copied out.]
 
 Nothing runs on the host beyond the VM tool itself until step 5.
 
-**State, 2026-12-23:** `inv vm.fetch-images` and `inv vm.render-media` exist, and both images are downloaded. Next is creating the two VMs, which needs the sign-out that puts the new
-Hyper-V group into effect. If driving them turns out to be fiddly, it becomes a skill in this repo,
-as the user suggested.
+**State, 2026-12-23:** `inv vm.fetch-images` and `inv vm.render-media` exist, and both images are
+downloaded. Creating the two VMs is next, and needs the sign-out that puts the new Hyper-V group
+into effect. Check with `Get-VM`, which must not answer with a permission error. If driving the VMs
+turns out to be fiddly, it becomes a skill in this repo, as the user suggested.
+
+What creating them takes, none of it tried yet:
+
+- **Ubuntu** — `qemu-img` turns the cloud image into a VHDX. Its installer, `qemu-setup.exe`, is
+  beside the images with its checksum verified; 7-Zip unpacks it, so nothing is installed. The VM
+  gets the disc `linux-answers.iso`, and Secure Boot with the `MicrosoftUEFICertificateAuthority`
+  template.
+- **Windows** — generation 2, a virtual TPM, fixed memory, and
+  `Set-VMProcessor -ExposeVirtualizationExtensions $true` for WSL. The ISO asks for a key press
+  before it boots, which has to be sent through the VM's virtual keyboard.
+- **Both** turn themselves off when they are ready. That is the moment for the clean checkpoint.
 
 1. **VM tool and clean images.** Ubuntu 24.04 from the cloud image, set up by cloud-init and reached
    over SSH. Windows 11 Enterprise evaluation, installed unattended, with an admin account for setup
