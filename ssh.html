@@ -16,7 +16,7 @@
         <link rel="prev" href="./gcloud.html">
       
       
-        <link rel="next" href="./networking.html">
+        <link rel="next" href="./secrets.html">
       
       
         
@@ -326,6 +326,8 @@
   
     
       
+      
+        
       
         
       
@@ -1395,6 +1397,8 @@
       
         
       
+        
+      
     
     
     
@@ -1695,6 +1699,33 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./secrets.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Secrets
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -2432,6 +2463,8 @@
       
         
       
+        
+      
     
     
     
@@ -2512,7 +2545,8 @@ run.</p>
   tries it, and keeps it.</li>
 <li><strong>You never see a new key&rsquo;s passphrase</strong>, and don&rsquo;t need it: on another PC, make another key.</li>
 <li><strong>Anything the store can&rsquo;t answer is asked in the terminal</strong>: a key it doesn&rsquo;t know, a server&rsquo;s
-  password, whether to trust a new host.</li>
+  password, whether to trust a new host. GitHub and GitLab are not asked about, on Linux either:
+  <code>inv ssh.configure</code> adds the keys they publish, from <code>config/ssh-known-hosts</code>, to <code>known_hosts</code>.</li>
 <li><strong>Removing one</strong>: <code>keyring del ssh-key &lt;file name&gt;</code>, after removing the public key from GitHub,
   GitLab or the server.</li>
 </ul>
@@ -2691,13 +2725,13 @@ keys are already there.</p>
         
         
           
-          <a href="./networking.html" class="md-footer__link md-footer__link--next" aria-label="Next: Networking">
+          <a href="./secrets.html" class="md-footer__link md-footer__link--next" aria-label="Next: Secrets">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Networking
+                Secrets
               </div>
             </div>
             <div class="md-footer__button md-icon">

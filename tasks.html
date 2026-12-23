@@ -345,6 +345,8 @@
       
         
       
+        
+      
     
     
     
@@ -1467,6 +1469,8 @@
       
         
       
+        
+      
     
     
     
@@ -1633,6 +1637,33 @@
     
   
   SSH
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./secrets.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Secrets
 
     
   </span>
@@ -2915,6 +2946,18 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 <tr>
 <td><code>inv screenshot.status</code></td>
 <td>Show current screenshot shortcut state: GNOME defaults vs the Flameshot bindings.</td>
+</tr>
+<tr>
+<td><code>inv secrets.check</code></td>
+<td>Is every listed secret in the credential store, and did a tool leave one in a plain file?</td>
+</tr>
+<tr>
+<td><code>inv secrets.put</code></td>
+<td>Put one secret into the credential store, and its name on this machine&rsquo;s list.</td>
+</tr>
+<tr>
+<td><code>inv secrets.remove</code></td>
+<td>Delete one secret from the store and the list, after it was revoked where it came from.</td>
 </tr>
 <tr>
 <td><code>inv self.update</code></td>
