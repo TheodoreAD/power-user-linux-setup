@@ -1626,6 +1626,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#on-native-windows-no-agent-and-no-passphrase-to-type" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        On native Windows: no agent, and no passphrase to type
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-gets-created" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2294,6 +2305,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#on-native-windows-no-agent-and-no-passphrase-to-type" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        On native Windows: no agent, and no passphrase to type
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-gets-created" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2479,6 +2501,23 @@ alias collides with an existing hand-written <code>Host</code> entry (e.g. both 
 block wins, since SSH config resolution is first-match-wins per keyword. Check the <code>ssh_hosts</code> alias
 list against the existing config&rsquo;s <code>Host</code> entries for collisions before running this on a machine
 with years of accumulated manual SSH config.</p>
+<h2 id="on-native-windows-no-agent-and-no-passphrase-to-type">On native Windows: no agent, and no passphrase to type</h2>
+<p><code>inv ssh.create-keys ssh.configure</code> is all there is to it, without admin. Each new key gets a random
+passphrase that is kept in Windows Credential Manager and nowhere else, and ssh gets it from there:
+<code>SSH_ASKPASS</code> names <code>spowse-askpass</code>, a small program installed with <code>spowse</code>. It works with
+Windows&rsquo; own <code>ssh</code> and with the one that comes with Git, after a restart too, so no agent has to
+run.</p>
+<ul>
+<li><strong>A key you already have</strong>: <code>inv ssh.store-passphrase &lt;file name&gt;</code> asks for its passphrase once,
+  tries it, and keeps it.</li>
+<li><strong>You never see a new key&rsquo;s passphrase</strong>, and don&rsquo;t need it: on another PC, make another key.</li>
+<li><strong>Anything the store can&rsquo;t answer is asked in the terminal</strong>: a key it doesn&rsquo;t know, a server&rsquo;s
+  password, whether to trust a new host.</li>
+<li><strong>Removing one</strong>: <code>keyring del ssh-key &lt;file name&gt;</code>, after removing the public key from GitHub,
+  GitLab or the server.</li>
+</ul>
+<p>Like every credential store, it protects against a lost disk and other accounts, not against a
+program you run yourself. On Linux ssh asks as described below; the GNOME keyring does the same job.</p>
 <h2 id="what-gets-created">What gets created</h2>
 <p><strong>Keys</strong> — one per unique email across your <code>ssh_hosts</code> entries, named:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>~/.ssh/&lt;email&gt;__&lt;hostname&gt;_ed25519
