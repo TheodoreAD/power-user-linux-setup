@@ -120,7 +120,7 @@ jobs:
   quality:
     needs: pending
     if: needs.pending.outputs.promote == 'true' || github.event_name == 'workflow_dispatch'
-    uses: ./.github/workflows/quality.yml
+    uses: TheodoreAD/repo-tasks/.github/workflows/check-reusable.yml@ci-v1
 
   publish-stable:
     needs: [pending, smoke-test, install-smoke, quality]

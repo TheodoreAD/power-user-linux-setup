@@ -3,7 +3,7 @@ name: Security
 # A separate workflow from CI on purpose: a failure here means this repo's dependency set has a known
 # advisory, not that its code is wrong. GitHub gives every workflow its own check run, name and
 # badge, so a green CI beside a red Security reads as exactly that, with nothing to configure.
-# Folding the audit into ci.yml or quality.yml would lose the distinction and put a network call
+# Folding the audit into ci.yml would lose the distinction and put a network call
 # inside the gate that devcontainer.yml's publish-stable requires before moving the `stable` tag.
 #
 # The audit is defined once for the whole repo-tasks family and called rather than copied, so there
@@ -28,9 +28,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Pinned to a commit, not @main: a moving ref would change this repo's audit the moment the
-  # upstream default branch moved. The trailing comment is the readable version — this commit
-  # predates repo-tasks' first release tag, so the date is what there is to name. Bump both together
-  # when that workflow changes; repo-tasks' `inv consumers.diff` reports a pin behind it.
+  # `ci-v1` is the branch every caller follows: repo-tasks' contributing/shared-ci.md.
   audit:
-    uses: TheodoreAD/repo-tasks/.github/workflows/security-reusable.yml@d17c60715e2a7fd63cf22874255c6923277b7859 # 2026-08-31
+    uses: TheodoreAD/repo-tasks/.github/workflows/security-reusable.yml@ci-v1

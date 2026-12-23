@@ -68,8 +68,8 @@ is pinned to this same ref, so a build/smoke-test against `.devcontainer/devcont
 being the whole story. `publish-stable` now requires that `smoke-test`, plus `install-smoke` (the
 installer really clones and bootstraps) and `quality` (the commit lints, type checks and passes its
 tests). The latter two are `workflow_call` files that `.github/workflows/ci.yml` also calls, since
-`needs:` cannot reach across workflows. `docs` is deliberately excluded: a documentation-site build
-failure does not change what a consumer installs.
+`needs:` cannot reach across workflows; `quality` is `repo-tasks`' shared one. `docs` is
+deliberately excluded: a documentation-site build failure does not change what a consumer installs.
 
 **`stable` moves weekly, on Monday morning (UTC), when `master` has moved and all three gates
 pass.** The workflow runs on a schedule and can also be dispatched by hand to promote sooner. A week

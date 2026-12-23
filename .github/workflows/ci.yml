@@ -12,10 +12,10 @@ permissions:
   contents: read
 
 jobs:
-  # In its own file so devcontainer.yml's publish-stable can require it before moving the `stable`
-  # tag — same reason as install-smoke below.
+  # repo-tasks' shared gate; what it runs here is `[ci]` in repo-tasks.toml. devcontainer.yml's
+  # publish-stable calls the same one before it moves the `stable` tag.
   quality:
-    uses: ./.github/workflows/quality.yml
+    uses: TheodoreAD/repo-tasks/.github/workflows/check-reusable.yml@ci-v1
 
   # The docs build is a check, and it lives here rather than in `quality.check` because it writes
   # `site/` and that gate is the read-only half by construction — `repo_tasks.quality.precommit`'s

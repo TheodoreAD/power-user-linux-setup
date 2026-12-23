@@ -15,3 +15,7 @@ trunk = "master"
 # reports it as unchecked by declaration instead of failing.
 [pyright]
 unchecked = ["plans*"]
+
+# What repo-tasks' shared CI does here beside the gate. There is no integration tier.
+[ci]
+integration = false
