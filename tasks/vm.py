@@ -355,7 +355,8 @@ def restore(c: Context, guest: str):
 
 
 # As a scheduled task in the desktop session of `tester`: a remote session is refused that account's
-# junctions, which is how Scoop installs. The policy is left alone too, since `-ExecutionPolicy`
+# junctions, which is how Scoop installs. With no input, since the task has a console and a question
+# would wait there for good. The policy is left alone too, since `-ExecutionPolicy`
 # would be inherited by every child and hide what a real user runs into.
 _DESKTOP_RUN = r"""
     param($code)
@@ -364,7 +365,7 @@ _DESKTOP_RUN = r"""
     Remove-Item C:\pulse\out.txt -ErrorAction Ignore
     $inner = 'Invoke-Expression (Get-Content -Raw C:\pulse\run.ps1)'
     $action = New-ScheduledTaskAction -Execute cmd.exe -WorkingDirectory C:\Users\tester `
-        -Argument "/c powershell.exe -NoProfile -Command `"$inner`" > C:\pulse\out.txt 2>&1"
+        -Argument "/c powershell.exe -NoProfile -Command `"$inner`" < NUL > C:\pulse\out.txt 2>&1"
     $who = New-ScheduledTaskPrincipal -UserId tester -LogonType Interactive -RunLevel Limited
     $always = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
     $null = Register-ScheduledTask pulse-run -Action $action -Principal $who -Settings $always -Force
