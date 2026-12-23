@@ -1,5 +1,7 @@
 import shutil
+import struct
 import subprocess
+import zlib
 from io import BytesIO
 from pathlib import Path
 from xml.etree import ElementTree as ET
@@ -50,6 +52,50 @@ def test_windows_tests_run_as_an_account_that_is_not_an_admin():
     assert any("DefaultUserName" in c and "/d tester" in c for c in commands)
     assert commands[-1].startswith("shutdown.exe /s")
     assert not any("powershell" in c.lower() for c in commands)
+
+
+def test_the_windows_password_is_the_one_the_installer_sets():
+    root = ET.fromstring(vm.windows_answers()["autounattend.xml"])
+    passwords = {p.findtext("u:Value", "", _NS) for p in root.iterfind(".//u:LocalAccount/u:Password", _NS)}
+
+    assert passwords == {vm._WINDOWS_PASSWORD}
+
+
+def test_a_quote_inside_a_value_cannot_end_a_powershell_string():
+    assert vm.quote("it's $HOME") == "'it''s $HOME'"
+
+
+@pytest.mark.skipif(shutil.which("powershell.exe") is None, reason="needs Windows PowerShell 5.1")
+def test_windows_powershell_loads_its_own_modules_when_started_from_powershell_7(monkeypatch, tmp_path: Path):
+    module = tmp_path / "Microsoft.PowerShell.Security"
+    module.mkdir()
+    manifest = "@{ ModuleVersion = '9.0'; PowerShellVersion = '7.0'; CmdletsToExport = 'ConvertTo-SecureString' }"
+    _ = (module / "Microsoft.PowerShell.Security.psd1").write_text(manifest, encoding="utf-8")
+    monkeypatch.setenv("PSModulePath", str(tmp_path))
+
+    assert vm._powershell("(ConvertTo-SecureString x -AsPlainText -Force).Length").stdout.strip() == "1"
+
+
+@pytest.mark.skipif(shutil.which("powershell.exe") is None, reason="needs Windows PowerShell 5.1")
+def test_a_powershell_error_is_reported_as_text():
+    with pytest.raises(Exit, match="no such thing"):
+        _ = vm._powershell("throw 'no such thing'")
+
+
+def test_a_guest_that_does_not_exist_is_refused():
+    with pytest.raises(Exit, match="linux or windows"):
+        _ = vm._guest("macos")
+
+
+def test_a_screenshot_keeps_its_colors():
+    red, green, blue, white = 0xF800, 0x07E0, 0x001F, 0xFFFF
+    image = vm.png(struct.pack("<4H", red, green, blue, white), 2, 2)
+
+    assert image.startswith(b"\x89PNG\r\n\x1a\n")
+    size = image.index(b"IDAT")
+    (length,) = struct.unpack(">I", image[size - 4 : size])
+    rows = zlib.decompress(image[size + 4 : size + 4 + length])
+    assert rows == b"\0\xff\0\0\0\xff\0" + b"\0\0\0\xff\xff\xff\xff"
 
 
 def test_the_checksum_is_the_one_listed_for_that_exact_file():

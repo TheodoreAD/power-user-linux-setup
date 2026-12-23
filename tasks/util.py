@@ -1126,6 +1126,16 @@ def command_exists(name: str) -> bool:
     return shutil.which(name) is not None
 
 
+def windows_powershell_env() -> dict[str, str]:
+    """The environment to start `powershell.exe` (5.1) with, for any program run on native Windows.
+
+    PowerShell 7 puts its own modules in PSModulePath, and everything started from it inherits that.
+    Windows PowerShell then finds those first, can't load them, and loses basic commands such as
+    ConvertTo-SecureString. Without the variable it builds its own.
+    """
+    return {name: value for name, value in os.environ.items() if name.upper() != "PSMODULEPATH"}
+
+
 # ---------------------------------------------------------------------------
 # Interactive children, and sudo
 #
