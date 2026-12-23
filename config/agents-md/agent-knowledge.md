@@ -106,6 +106,10 @@ Apply them to one real, already-working repo first, never straight from research
 artifact. A pilot surfaces what research can't: rules that are noise against a repo's deliberate
 style, and config footguns that would ship to every consumer verbatim.
 
+**When agents keep tripping over one subject, in any repo, consider a skill for it**, made from what
+actually went wrong. Then test it now and again: give a fresh session the same task with the skill
+and without it. If the skill makes no difference, cut it down or retire it.
+
 ### Machine behavior belongs in global config, not in a repo
 
 Git and agent-harness behavior comes from global config, so every repo works the same. Don't add

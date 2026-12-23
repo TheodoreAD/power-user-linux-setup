@@ -1521,6 +1521,13 @@ config-file footguns that would have silently misconfigured every repo copying t
 A skill built straight from research, with no pilot step, would have shipped all of these to every
 consumer.
 
+Extended 2026-12-23 with when to make a skill, and testing it afterwards. The user: "this goes for
+anything in any repo, whenever a subject gets too difficult or specific and the model keeps tripping
+itself, consider making a skill, but also test it against the model from time to time to make sure
+we aren't spinning our wheels". Added to this rule rather than under a heading of its own, because
+both halves are about when a skill has earned its place. It stays always-loaded because nothing else
+prompts it: a session that keeps failing at something does not think of itself as writing a skill.
+
 ## Proposing an enforcement mechanism for agent behavior
 
 Originating decision (2026-08-23): researched git-hook enforcement of the quality gate was rejected
