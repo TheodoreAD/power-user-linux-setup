@@ -64,9 +64,9 @@ Nothing in spowse can get around these. It can only detect them, say so and skip
   execution policy set by Group Policy, or PowerShell's constrained language mode. Scoop needs
   `FullLanguage` mode. Any of these stops the whole approach.
 
-[UNVERIFIED: the Visual C++ runtime. Scoop's manifests for `ripgrep`, `bat`, `btop` and others
-mention `vcredist`, whose installer needs admin. Whether they start on a clean Windows without it is
-the first thing the VM should answer.]
+**The Visual C++ runtime is not one of them.** Measured in the VM, 2026-12-23: a clean Windows has
+none, and every program `inv scoop.install-packages` installs starts without it, `rg` included.
+Scoop only suggests it. python.org's Python brings its own copy.
 
 ## What stops spowse itself, in the code
 
@@ -190,27 +190,34 @@ and without it `git add` fails past 260 characters.
 
 Nothing runs on the host beyond the VM tool itself until step 5.
 
-**State, 2026-12-23, before the restart:** both images are downloaded and `inv vm.fetch-images` and
-`inv vm.render-media` exist. **Creating the two VMs is next**, and comes before everything else,
-since all that is left waits for them. Check with `Get-VM`, which must not answer with a permission
-error. If driving the VMs turns out to be fiddly, it becomes a skill in this repo, as the user
-suggested.
+**State, 2026-12-23: both VMs exist and the loop works.** `tasks/vm.py` has it all: `inv vm.create`,
+`vm.restore`, `vm.run`, `vm.copy` and `vm.screenshot`, each for `linux` or `windows`. Both have a
+checkpoint `clean`; `pulse-windows` also has `scoop-and-wsl-on`, with Scoop's packages installed and
+WSL turned on.
 
-Written and waiting for the Windows VM: `inv scoop.install-packages`, never run for real;
-`inv docker.connect-windows`, whose sign-in entry was never written; starting spowse from
-python.org's Python, tried in a scratch folder only. Still to write: the question which agent tools
-to install, the command that starts spowse on a fresh Windows, and the uninstall.
+Done in them:
 
-What creating them takes, none of it tried yet:
+- **Linux** — `install.sh` with `inv setup`, headless, from nothing to exit 0. It failed the first
+  time, because the tag list suggested in `install.sh` kept the Docker credential helper, which
+  needs a login keyring. The list is corrected.
+- **The way in on Windows** — python.org's Python with only `curl.exe` and `tar.exe`, then
+  `inv scoop.install-packages`: 15 packages, no admin, all of them start.
+- **Scoop itself** — its documented one-line install, after setting the user's policy to
+  `RemoteSigned`. Spowse does not do this step yet; it stops and says Scoop is missing.
+- **WSL** — `wsl --install --no-distribution` by the admin and one restart. After that the standard
+  user installs a distro with `inv wsl-distro.install`.
 
-- **Ubuntu** — `qemu-img` turns the cloud image into a VHDX. Its installer, `qemu-setup.exe`, is
-  beside the images with its checksum verified; 7-Zip unpacks it, so nothing is installed. The VM
-  gets the disc `linux-answers.iso`, and Secure Boot with the `MicrosoftUEFICertificateAuthority`
-  template.
-- **Windows** — generation 2, a virtual TPM, fixed memory, and
-  `Set-VMProcessor -ExposeVirtualizationExtensions $true` for WSL. The ISO asks for a key press
-  before it boots, which has to be sent through the VM's virtual keyboard.
-- **Both** turn themselves off when they are ready. That is the moment for the clean checkpoint.
+What driving them taught:
+
+- **`wsl --install` refuses over PowerShell Direct** ("not installed", exit 1), and works as an
+  elevated scheduled task.
+- **`inv verify.all` can't pass on Windows yet**: it also checks what `inv python.install-tools`
+  installs, and that needs uv, which nothing installs there.
+- **Started from PowerShell 7, Windows PowerShell 5.1 can't load its own modules.** Fixed with
+  `util.windows_powershell_env`.
+
+Still to write: installing Scoop and uv, the question which agent tools to install, the command that
+starts spowse on a fresh Windows, and the uninstall.
 
 1. **VM tool and clean images.** Ubuntu 24.04 from the cloud image, set up by cloud-init and reached
    over SSH. Windows 11 Enterprise evaluation, installed unattended, with an admin account for setup
