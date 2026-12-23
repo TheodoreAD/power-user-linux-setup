@@ -4,6 +4,7 @@ git or touch the filesystem. See tests/README.md.
 
 from pathlib import Path
 
+from tasks import git, util
 from tasks.git import PROJECTS_ROOT, include_scopes, resolve_project_dir
 from tasks.util import GitProfile
 
@@ -57,3 +58,13 @@ def test_include_scopes_lists_the_profile_directory_first_then_each_extra():
     }
     expected = [PROJECTS_ROOT / "github.com-personal", Path.home() / "plans", _ROOT / "srv" / "notes"]
     assert include_scopes(profile) == expected
+
+
+def test_windows_decides_itself_what_its_disk_can_do(monkeypatch):
+    monkeypatch.setattr(util, "current_platform", lambda: util.Platform.WINDOWS)
+    monkeypatch.setattr(util, "command_exists", lambda _name: False)
+    assert not {"core.fileMode", "core.ignorecase", "core.editor"} & git.settings().keys()
+    assert git.settings()["core.longpaths"] == "true"
+
+    monkeypatch.setattr(util, "current_platform", lambda: util.Platform.LINUX)
+    assert git.settings() == git.SETTINGS

@@ -57,11 +57,24 @@ SETTINGS = {
 }
 
 
+def settings() -> dict[str, str]:
+    """SETTINGS as this platform needs them."""
+    if util.current_platform() != util.Platform.WINDOWS:
+        return SETTINGS
+    # Git finds out by itself, for each repo, whether the disk keeps the executable bit and tells
+    # upper from lower case. NTFS does neither, and the Linux answers make every file look changed.
+    wanted = {k: v for k, v in SETTINGS.items() if k not in ("core.fileMode", "core.ignorecase")}
+    if not util.command_exists("code"):
+        del wanted["core.editor"]
+    # Git for Windows stops at 260 characters otherwise. This needs no admin, unlike Windows' own switch.
+    return {**wanted, "core.longpaths": "true"}
+
+
 @task
 def apply_settings(c: Context):
     """Apply global git configuration (idempotent, no identity data required)."""
     if util.DRY_RUN:
-        for key, want in SETTINGS.items():
+        for key, want in settings().items():
             result = subprocess.run(
                 ["git", "config", "--global", key],
                 capture_output=True,
@@ -72,8 +85,8 @@ def apply_settings(c: Context):
             status = "ok" if current == want else f"WRONG (current: {current!r})"
             print(f"[git] {key}: {status}")
         return
-    for key, val in SETTINGS.items():
-        c.run(f"git config --global {key} {val!r}", hide=True)
+    for key, val in settings().items():
+        _ = subprocess.run(["git", "config", "--global", key, val], check=True)
     print("[git] global settings applied")
 
 
