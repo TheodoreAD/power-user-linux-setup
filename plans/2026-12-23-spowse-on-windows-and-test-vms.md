@@ -190,10 +190,16 @@ and without it `git add` fails past 260 characters.
 
 Nothing runs on the host beyond the VM tool itself until step 5.
 
-**State, 2026-12-23:** `inv vm.fetch-images` and `inv vm.render-media` exist, and both images are
-downloaded. Creating the two VMs is next, and needs the sign-out that puts the new Hyper-V group
-into effect. Check with `Get-VM`, which must not answer with a permission error. If driving the VMs
-turns out to be fiddly, it becomes a skill in this repo, as the user suggested.
+**State, 2026-12-23, before the restart:** both images are downloaded and `inv vm.fetch-images` and
+`inv vm.render-media` exist. **Creating the two VMs is next**, and comes before everything else,
+since all that is left waits for them. Check with `Get-VM`, which must not answer with a permission
+error. If driving the VMs turns out to be fiddly, it becomes a skill in this repo, as the user
+suggested.
+
+Written and waiting for the Windows VM: `inv scoop.install-packages`, never run for real;
+`inv docker.connect-windows`, whose sign-in entry was never written; starting spowse from
+python.org's Python, tried in a scratch folder only. Still to write: the question which agent tools
+to install, the command that starts spowse on a fresh Windows, and the uninstall.
 
 What creating them takes, none of it tried yet:
 
