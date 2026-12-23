@@ -48,7 +48,7 @@ def _run(*args: str) -> None:
         raise Exit(f"[scoop] Scoop is not installed: {script} does not exist")
     # A plain subprocess, not c.run: nothing here goes through cmd.exe, which invoke would start.
     command = ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "RemoteSigned", "-File", str(script), *args]
-    _ = subprocess.run(command, check=False)
+    _ = subprocess.run(command, check=False, env=util.windows_powershell_env())
 
 
 def _ensure_bucket(bucket: str) -> None:
