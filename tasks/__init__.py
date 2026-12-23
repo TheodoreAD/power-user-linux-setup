@@ -33,6 +33,7 @@ from . import (
     python,
     scoop,
     screenshot,
+    secret,
     selfupdate,
     setup,
     ssh,
@@ -137,6 +138,7 @@ namespace = Collection(
     Collection.from_module(python),
     Collection.from_module(scoop),
     Collection.from_module(screenshot),
+    Collection.from_module(secret, name="secrets"),
     # Published as `self` rather than `selfupdate`, so the command reads the way every other
     # user-wide tool's does — `uv self update`, `rustup self update`. The module is not named
     # `self.py` for the reason its own docstring gives; this is the same rename-on-publication the

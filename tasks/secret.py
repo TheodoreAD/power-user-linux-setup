@@ -1,0 +1,296 @@
+"""The secrets this machine uses: what should be in the OS credential store, and what a tool left in a file.
+
+Published as `inv secrets.*`; the module can't have that name without hiding the standard library's.
+`docs/secrets.md` is the page for people. No value is ever printed, put on a command line or written
+to a file here. `secrets.toml` lists names only.
+"""
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import tomllib
+from collections.abc import Callable
+from dataclasses import dataclass
+from enum import StrEnum
+from pathlib import Path
+from typing import cast
+
+from invoke import Context, Exit, task
+
+from . import docker, util
+
+LIST_PATH = util.PULSE_CONFIG_DIR / "secrets.toml"
+_LIST_HEADER = (
+    "# Names of the secrets this machine keeps in its credential store, never their values.\n"
+    "# Written by `inv secrets.put` and `inv secrets.remove`.\n"
+)
+_PROBE = ("spowse-check", "round-trip")
+
+
+class Verdict(StrEnum):
+    ACCEPTED = "accepted"  # the user let this one through
+    QUARANTINE = "quarantine"  # has no way into the store, waits for the user's decision
+    MOVE = "move it"  # can use the store
+
+
+@dataclass(frozen=True)
+class PlainFile:
+    tool: str
+    path: Path
+    verdict: Verdict
+    advice: str
+    holds_secret: Callable[[str], bool]
+
+
+def _matches(pattern: str) -> Callable[[str], bool]:
+    return lambda text: re.search(pattern, text, re.MULTILINE) is not None
+
+
+def _not_empty(text: str) -> bool:
+    return bool(text.strip())
+
+
+def _registry_logins(text: str) -> bool:
+    try:
+        config = util.parse_json(text)
+    except json.JSONDecodeError:
+        return False
+    return isinstance(config, dict) and docker.plaintext_auth_count(config) > 0
+
+
+def plain_files() -> list[PlainFile]:
+    """Where each tool puts a secret when it doesn't use the store. The tools' own source is the evidence."""
+    home = Path.home()
+    windows = util.current_platform() == util.Platform.WINDOWS
+    config = Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config")
+    data = Path(os.environ.get("XDG_DATA_HOME") or home / ".local" / "share")
+    roaming = Path(os.environ.get("APPDATA") or home / "AppData" / "Roaming") if windows else config
+    local = Path(os.environ.get("LOCALAPPDATA") or home / "AppData" / "Local") if windows else config
+
+    accepted, quarantine, move = Verdict.ACCEPTED, Verdict.QUARANTINE, Verdict.MOVE
+    no_store = "it can't use the store"
+    npm_secret = r"_(authToken|auth|password)\s*=\s*(?!\$\{)\S"
+    opencode_secret = r'"(key|access|refresh)"'
+    use_helper = "`inv docker.configure-credential-store`, then log in again"
+    return [
+        PlainFile("Claude Code", home / ".claude" / ".credentials.json", accepted, no_store, _not_empty),
+        PlainFile("npm", home / ".npmrc", quarantine, no_store, _matches(npm_secret)),
+        PlainFile("gcloud", roaming / "gcloud" / "credentials.db", quarantine, no_store, _not_empty),
+        PlainFile(
+            "gcloud (for programs)",
+            roaming / "gcloud" / "application_default_credentials.json",
+            quarantine,
+            no_store,
+            _not_empty,
+        ),
+        PlainFile("gmailctl", home / ".gmailctl" / "token.json", quarantine, no_store, _not_empty),
+        PlainFile("gmailctl", local / "gmailctl" / "token.json", quarantine, no_store, _not_empty),
+        PlainFile("opencode", data / "opencode" / "auth.json", quarantine, no_store, _matches(opencode_secret)),
+        PlainFile("atuin", home / ".atuin" / "data" / "key", quarantine, no_store, _not_empty),
+        PlainFile("atuin", data / "atuin" / "key", quarantine, no_store, _not_empty),
+        PlainFile("Gemini CLI", home / ".gemini" / "oauth_creds.json", quarantine, "its Google login", _not_empty),
+        PlainFile(
+            "Terraform",
+            (roaming / "terraform.d" if windows else home / ".terraform.d") / "credentials.tfrc.json",
+            quarantine,
+            "needs a credentials_helper program",
+            _matches(r'"token"\s*:\s*"\S'),
+        ),
+        PlainFile("docker", home / ".docker" / "config.json", move, use_helper, _registry_logins),
+        PlainFile("helm", roaming / "helm" / "registry" / "config.json", move, use_helper, _registry_logins),
+        PlainFile(
+            "gh",
+            (roaming / "GitHub CLI" if windows else config / "gh") / "hosts.yml",
+            move,
+            "`gh auth logout`, then `gh auth login`",
+            _matches(r"^\s*oauth_token:\s*\S"),
+        ),
+        PlainFile(
+            "glab",
+            local / "glab-cli" / "config.yml",
+            move,
+            "`glab auth logout`, then log in with GLAB_USE_KEYRING=true",
+            _matches(r"^\s*token:[ \t]*(!!null[ \t]+)?[^\s#!\"']"),
+        ),
+        PlainFile(
+            "Codex",
+            home / ".codex" / "auth.json",
+            move,
+            'cli_auth_credentials_store = "keyring" in ~/.codex/config.toml, then log in again',
+            _not_empty,
+        ),
+        PlainFile(
+            "Copilot CLI",
+            home / ".copilot" / "config.json",
+            move,
+            "log out, log in, and refuse the plain file",
+            _matches(r"\b(gh[opsu]_|github_pat_)\w"),
+        ),
+        PlainFile(
+            "uv",
+            (roaming if windows else data) / "uv" / "credentials" / "credentials.toml",
+            move,
+            "`uv auth logout`, then `inv secrets.put` for the index",
+            _not_empty,
+        ),
+        PlainFile("git", home / ".git-credentials", move, "use an SSH key or `gh auth setup-git`", _not_empty),
+        PlainFile("git", config / "git" / "credentials", move, "use an SSH key or `gh auth setup-git`", _not_empty),
+        PlainFile(
+            "kubectl",
+            home / ".kube" / "config",
+            move,
+            "an `exec` entry that asks a command for it",
+            _matches(r"^\s*-?\s*(token|password):\s*\S"),
+        ),
+    ]
+
+
+def found_plain_files(files: list[PlainFile]) -> list[PlainFile]:
+    found: list[PlainFile] = []
+    for file in files:
+        try:
+            text = file.path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        if file.holds_secret(text):
+            found.append(file)
+    return found
+
+
+def _listed() -> list[dict[str, str]]:
+    if not LIST_PATH.is_file():
+        return []
+    parsed = tomllib.loads(LIST_PATH.read_text(encoding="utf-8"))
+    return cast(list[dict[str, str]], parsed.get("secrets", []))
+
+
+def _write_list(entries: list[dict[str, str]]) -> None:
+    # A JSON string is a valid TOML one.
+    tables = [
+        "[[secrets]]\n" + "".join(f"{key} = {json.dumps(value, ensure_ascii=False)}\n" for key, value in entry.items())
+        for entry in entries
+    ]
+    LIST_PATH.parent.mkdir(parents=True, exist_ok=True)
+    _ = LIST_PATH.write_text("\n".join([_LIST_HEADER, *tables]), encoding="utf-8", newline="\n")
+
+
+def _same(entry: dict[str, str], service: str, name: str) -> bool:
+    return entry.get("service") == service and entry.get("name") == name
+
+
+def _store_answers() -> bool:
+    service, name = _PROBE
+    if util.keyring_entry("set", service, name, "ok") is None:
+        return False
+    answer = util.keyring_entry("get", service, name)
+    _ = util.keyring_entry("del", service, name)
+    return answer == "ok"
+
+
+def _keys_without_passphrase() -> list[str]:
+    if shutil.which("ssh-keygen") is None:
+        return []
+    keys = [public.with_suffix("") for public in sorted((Path.home() / ".ssh").glob("*.pub"))]
+    return [
+        key.name
+        for key in keys
+        if key.is_file()
+        and subprocess.run(
+            ["ssh-keygen", "-y", "-P", "", "-f", str(key)], stdin=subprocess.DEVNULL, capture_output=True, check=False
+        ).returncode
+        == 0
+    ]
+
+
+def _check_store(c: Context) -> int:
+    if not _store_answers():
+        windows = util.current_platform() == util.Platform.WINDOWS
+        print("[secrets] store: does not answer")
+        print(f"  {'is `keyring` installed? `inv python.install-tools`' if windows else util.secret_store_remedy(c)}")
+        return 1
+    print("[secrets] store: ok")
+    missing = 0
+    for entry in _listed():
+        service, name = entry.get("service", ""), entry.get("name", "")
+        there = util.keyring_entry("get", service, name) is not None
+        missing += not there
+        print(f"[secrets] {service} / {name}: {'ok' if there else f'MISSING, `inv secrets.put {service} {name}`'}")
+    return missing
+
+
+@task
+def check(c: Context):
+    """Is every listed secret in the credential store, and did a tool leave one in a plain file?
+
+    Prints names and paths, never a value. Changes nothing, except for a throwaway entry it writes,
+    reads and deletes to see that the store answers. Exits 1 when something should be done; files in
+    quarantine are shown and don't count.
+    """
+    problems = _check_store(c)
+    for file in found_plain_files(plain_files()):
+        problems += file.verdict == Verdict.MOVE
+        print(f"[secrets] {file.tool}: in a plain file, {file.verdict}: {file.path}\n  {file.advice}")
+    for name in _keys_without_passphrase():
+        problems += 1
+        print(f"[secrets] SSH key {name}: no passphrase\n  `ssh-keygen -p -f` gives it one, or make a new key")
+    if problems:
+        raise Exit(f"[secrets] {problems} to look at", code=1)
+    print("[secrets] nothing to do")
+
+
+def _from_bitwarden(item: str) -> str:
+    bw = shutil.which("bw")
+    if bw is None:
+        raise Exit("[secrets] Bitwarden's command line is missing: `scoop install main/bitwarden-cli`. Never from npm.")
+    # Its question for the master password goes to the terminal; only the answer is captured.
+    asked = subprocess.run([bw, "get", "password", item], stdout=subprocess.PIPE, check=False)
+    value = asked.stdout.decode("utf-8").rstrip("\r\n")
+    if asked.returncode != 0 or not value:
+        raise Exit(f"[secrets] Bitwarden gave no password for {item!r}; nothing was stored")
+    return value
+
+
+@task(
+    help={
+        "service": "The name the tool looks the secret up by, e.g. `Px`",
+        "name": "The account, e.g. your login there",
+        "bitwarden": "Take it from the password of this Bitwarden item instead of typing it",
+        "revoke": "Where it can be revoked, for `secrets.remove` to show later",
+    }
+)
+def put(c: Context, service: str, name: str, bitwarden: str | None = None, revoke: str | None = None):
+    """Put one secret into the credential store, and its name on this machine's list.
+
+    Replaces the one that is there. Asks for the value, or takes it from Bitwarden, which asks for the
+    master password itself.
+    """
+    if bitwarden:
+        value = _from_bitwarden(bitwarden)
+        stored = util.keyring_entry("set", service, name, value) is not None
+        if not stored or util.keyring_entry("get", service, name) != value:
+            limit = " Windows takes 1280 characters at most." if len(value) > 1280 else ""
+            raise Exit(f"[secrets] the store did not keep {service} / {name}.{limit}")
+    else:
+        _ = util.run_interactive(["keyring", "set", service, name])
+    old = next((entry for entry in _listed() if _same(entry, service, name)), {})
+    entry = {**old, "service": service, "name": name}
+    entry |= {key: value for key, value in (("bitwarden", bitwarden), ("revoke", revoke)) if value}
+    _write_list([*(other for other in _listed() if not _same(other, service, name)), entry])
+    print(f"[secrets] {service} / {name}: stored")
+
+
+@task(help={"service": "As given to `secrets.put`", "name": "As given to `secrets.put`", "yes": "Don't ask"})
+def remove(c: Context, service: str, name: str, yes: bool = False):
+    """Delete one secret from the store and the list, after it was revoked where it came from."""
+    entry = next((entry for entry in _listed() if _same(entry, service, name)), {})
+    print(f"[secrets] deleting it here does not revoke it. Revoke it first: {entry.get('revoke', 'at the service')}")
+    if not yes and not util.confirm(f"Delete {service} / {name} from this machine's store?", default=False):
+        print("[secrets] nothing deleted")
+        return
+    if util.keyring_entry("get", service, name) is not None and util.keyring_entry("del", service, name) is None:
+        raise Exit(f"[secrets] the store did not delete {service} / {name}")
+    if entry:
+        _write_list([other for other in _listed() if not _same(other, service, name)])
+    print(f"[secrets] {service} / {name}: gone from this machine")

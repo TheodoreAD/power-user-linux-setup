@@ -33,6 +33,7 @@ def test_namespace_contains_every_top_level_collection():
         "proxy",
         "python",
         "screenshot",
+        "secrets",
         "ssh",
         "system",
         "tools",

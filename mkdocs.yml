@@ -139,6 +139,7 @@ nav:
       - gitlab.md
       - gcloud.md
       - ssh.md
+      - secrets.md
       - networking.md
       - net-doctor.md
       - corporate-proxy.md
