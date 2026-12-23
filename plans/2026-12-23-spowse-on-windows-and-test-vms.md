@@ -173,6 +173,19 @@ task started in that session, with the output written to a file and copied out.]
 - **A company network** — proxy and certificates have Linux tasks only.
 - **Updating**, not just installing: a second run a month later, on a machine that has drifted.
 
+## The other repos on Windows, 2026-12-23
+
+Each repo's own `inv quality.check`, run on the development PC:
+
+- **Passed as they were** — repo-tasks, agent-skills, invoke-stubs, whatsapp-polite-client.
+- **Pass after a small fix** — hekate, ingesta (time zone data, and a test that broke asyncio),
+  scaffoldapy (long paths).
+- **Not checked** — ataraxia and herdr-tsukimori, where other sessions were working; nexus, whose
+  tasks did not load, and freshful-polite-mcp, which has no such task.
+
+For spowse's Git settings on Windows: `core.longpaths` on, for the user. Git needs no admin for it,
+and without it `git add` fails past 260 characters.
+
 ## Recommended direction
 
 Nothing runs on the host beyond the VM tool itself until step 5.
