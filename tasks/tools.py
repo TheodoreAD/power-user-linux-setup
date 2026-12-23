@@ -1,11 +1,14 @@
+import os
 import shutil
+import subprocess
+from collections.abc import Callable
 from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 from urllib.parse import urlparse
 
-from invoke import Context, task
+from invoke import Context, Exit, task
 
-from . import deploy, util
+from . import apt, deploy, python, scoop, util, windows
 
 
 def _expand(value: str) -> str:
@@ -19,6 +22,26 @@ def _check_tool(name: str, cfg: util.PackageConfig) -> bool:
     return util.command_exists(cfg.get("check_cmd", name))
 
 
+def _install_powershell_script(name: str, cfg: util.PackageConfig) -> None:
+    """A vendor's own installer on native Windows, run by the PowerShell every Windows has."""
+    print(f"[{name}] installing...", flush=True)
+    env = {**util.windows_powershell_env(), **cfg.get("env", {})}
+    before = windows.user_environment()
+    with TemporaryDirectory(prefix="pulse-script-", ignore_cleanup_errors=True) as tmp:
+        script = Path(tmp) / "install.ps1"
+        # Windows' own curl: a file it saves is not marked as downloaded, so RemoteSigned runs it.
+        curl = Path(os.environ["SYSTEMROOT"]) / "System32" / "curl.exe"
+        got = subprocess.run([str(curl), "-fsSL", "-o", str(script), cfg.get("script_url", "")], check=False)
+        if got.returncode == 0:
+            command = ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "RemoteSigned", "-File", str(script)]
+            _ = subprocess.run(command, check=False, env=env, stdin=subprocess.DEVNULL)
+    windows.adopt_changes(before, windows.user_environment())
+    # Not by its exit code: several of them exit 0 after an error.
+    if not _check_tool(name, cfg):
+        raise Exit(f"[{name}] did not install; its installer's own message is above")
+    print(f"[{name}] installed")
+
+
 def _install_script(c: Context, name: str, cfg: util.PackageConfig) -> None:
     if util.DRY_RUN:
         print(f"[{name}] {util.ok_label(_check_tool(name, cfg))}")
@@ -29,6 +52,9 @@ def _install_script(c: Context, name: str, cfg: util.PackageConfig) -> None:
 
     if "script_url" not in cfg:
         raise util.missing_fields(name, "script_url")
+    if util.current_platform() == util.Platform.WINDOWS:
+        _install_powershell_script(name, cfg)
+        return
     env = {k: _expand(v) for k, v in cfg.get("env", {}).items()}
     shell = cfg.get("shell", "sh")
     print(f"[{name}] installing...")
@@ -251,8 +277,15 @@ _INSTALLERS = (
 )
 
 
-@task
-def install(c: Context):
+def _methods_here() -> tuple[tuple[util.PackageMethod, Callable[[Context, str, util.PackageConfig], None]], ...]:
+    # The others download Linux programs; `inv deploy.all` writes the wrapper scripts on Windows.
+    if util.current_platform() == util.Platform.WINDOWS:
+        return ((util.PackageMethod.SCRIPT, _install_script),)
+    return _INSTALLERS
+
+
+@task(help={"name": "Install this one package only"})
+def install(c: Context, name: str | None = None):
     """Install tools that use official installer scripts, direct binary downloads, or archives.
 
     Each package's `config_files` are seeded right after it installs, the same as the apt and deb
@@ -261,10 +294,75 @@ def install(c: Context):
     it waited for a separate `inv deploy.all` that a fresh machine has no reason to run, while
     `inv verify.all`, at the end of this very phase, requires every declared destination to exist.
     """
-    for method, installer in _INSTALLERS:
-        for name, cfg in util.packages_by_method(method).items():
-            installer(c, name, cfg)
-            deploy.apply_config_files(name, cfg)
+    if util.current_platform() == util.Platform.WINDOWS:
+        windows.adopt_user_path()
+    for method, installer in _methods_here():
+        for package, cfg in util.packages_by_method(method).items():
+            if name in (None, package):
+                installer(c, package, cfg)
+                deploy.apply_config_files(package, cfg)
+
+
+def optional_packages() -> dict[str, util.PackageConfig]:
+    """What setup.toml declares for this platform and leaves off."""
+    return {
+        name: cfg
+        for name, cfg in util.load_config()["packages"].items()
+        if not cfg.get("enabled", True) and util.applies_here(name, cfg.get("platforms"))
+    }
+
+
+def _remember(name: str) -> None:
+    """Turn `name` on in overrides.toml, this machine's own file, so that later runs keep it."""
+    said = util.load_overrides().get(name)
+    if said is False:
+        raise Exit(f"[{name}] is off in {util.OVERRIDES_PATH}; change that line first")
+    if said is None:
+        old = util.OVERRIDES_PATH.read_text(encoding="utf-8") if util.OVERRIDES_PATH.is_file() else ""
+        new = f"{old.rstrip()}\n\n[packages.{name}]\nenabled = true\n".lstrip()
+        util.OVERRIDES_PATH.parent.mkdir(parents=True, exist_ok=True)
+        _ = util.OVERRIDES_PATH.write_text(new, encoding="utf-8", newline="\n")
+        util.load_overrides.cache_clear()
+        print(f"[{name}] on for this machine, in {util.OVERRIDES_PATH}")
+
+
+def _install_one(c: Context, name: str, method: util.PackageMethod) -> None:
+    # A method without a choice of one package installs whatever else it finds missing too.
+    if method == util.PackageMethod.SCOOP:
+        scoop.install_packages(c, name=name)
+    elif method == util.PackageMethod.UV_TOOL:
+        python.install_tools(c)
+    elif method == util.PackageMethod.APT:
+        apt.install_base(c)
+    elif method == util.PackageMethod.APT_REPO:
+        apt.install_repos(c)
+    elif method in (util.PackageMethod.DEB_GITHUB, util.PackageMethod.DEB_URL):
+        apt.install_debs(c)
+    else:
+        install(c, name=name)
+
+
+@task
+def list_optional(c: Context):
+    """List the packages that are off by default, for `inv tools.enable`, and which are on here. Read-only."""
+    on = util.enabled_packages()
+    for name, cfg in sorted(optional_packages().items()):
+        print(f"{name}{' (on here)' if name in on else ''}: {cfg.get('description', '').strip()}")
+
+
+@task(help={"name": "The package, as `inv tools.list-optional` calls it"})
+def enable(c: Context, name: str):
+    """Turn an optional package on for this machine and install it."""
+    if name not in optional_packages():
+        raise Exit(f"[{name}] is not an optional package here; `inv tools.list-optional` has them all")
+    if util.DRY_RUN:
+        print(f"[{name}] would be turned on and installed")
+        return
+    _remember(name)
+    cfg = util.enabled_packages().get(name)
+    if cfg is None:
+        raise Exit(f"[{name}] stays off: PULSE_EXCLUDE_TAGS excludes one of its tags")
+    _install_one(c, name, util.PackageMethod(cfg.get("method", "")))
 
 
 # Matches [packages.rust]'s CARGO_HOME in setup.toml. Only the registry (downloaded crate

@@ -1,0 +1,3 @@
+# Seeded by power-user-linux-setup ([packages.codex]); yours to change.
+# The login goes to the OS credential store. The default is a plain file, ~/.codex/auth.json.
+cli_auth_credentials_store = "keyring"

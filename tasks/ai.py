@@ -173,6 +173,9 @@ def _skills_command(command: str) -> str | None:
     it, and which a non-interactive `inv` process cannot see without sourcing nvm.sh. A bare call
     exited 127 and took a whole unattended container build down with it.
     """
+    if util.current_platform() == util.Platform.WINDOWS:
+        # Through npx, which keeps nothing installed: the user wants no global npm packages there.
+        return f"npx --yes {command}" if util.command_exists("npx") else None
     if util.command_exists("skills"):
         return command
     return node.nvm_command(command)
@@ -245,7 +248,9 @@ def _install_skill(c: Context, entry: util.SkillEntry, *, label: str, yes: bool)
     for a in agents:
         cmd += ["--agent", a]
     cmd += ["--skill", *(names or ["*"])]
-    command = _skills_command(shlex.join(cmd))
+    # cmd.exe, which invoke uses on Windows, takes single quotes for part of the word.
+    windows = util.current_platform() == util.Platform.WINDOWS
+    command = _skills_command(subprocess.list2cmdline(cmd) if windows else shlex.join(cmd))
     if command is None:
         ui.warn(
             f"[{label}] {desc}: skipped — the `skills` CLI isn't available yet. It's a global npm "
@@ -973,6 +978,13 @@ def install_skills(c: Context, dir: str | None = None, yes: bool = False, skill:
         _apply_declared_hooks()
         _apply_declared_plugins()
         _note_copilot_permissions()
+
+
+def install_skills_only(c: Context) -> None:
+    """What inv setup does on native Windows: the skills, and no Claude Code setting. Those are the user's own
+    there, permissions above all; `inv ai.install-skills` writes them for whoever wants them."""
+    _ensure_agents_skills(Path.home(), label="ai.install-skills")
+    _install_declared_skills(c, Path.home(), yes=True)
 
 
 @task(name="update-skills")

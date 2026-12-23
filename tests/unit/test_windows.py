@@ -76,3 +76,10 @@ def test_every_task_refuses_off_windows(monkeypatch, task):
     monkeypatch.setattr(sys, "platform", "linux")
     with pytest.raises(Exit, match="native Windows"):
         task(MockContext())
+
+
+def test_a_program_installed_since_this_terminal_started_is_found(monkeypatch):
+    monkeypatch.setenv("PATH", r"C:\Windows;C:\mine")
+    monkeypatch.setattr(windows, "_read_user", lambda _name: r"c:\MINE\;C:\new")
+    windows.adopt_user_path()
+    assert os.environ["PATH"] == r"C:\Windows;C:\mine;C:\new"

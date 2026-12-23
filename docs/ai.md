@@ -6,6 +6,25 @@ whichever agent you choose, it starts on this machine already knowing how this m
 
 You choose the tools. This repo's job is to make the machine good for whichever ones you choose.
 
+## Which agents get installed
+
+Claude Code, on Linux and native Windows. The others are off until you ask for one:
+
+```shell
+inv tools.list-optional        # everything that is off by default, agents and other tools
+inv tools.enable codex         # on for this machine from now on, and installed
+```
+
+- **`codex`** — OpenAI's Codex CLI.
+- **`copilot-cli`** — GitHub Copilot CLI.
+- **`grok-build`** — Grok Build, which Cursor became on 2026-11-30. It answers to `grok` and `agent`
+  and replaces the Cursor CLI, which its makers call legacy now.
+- **`antigravity-cli`** — Google's Antigravity CLI, `agy`.
+- **`opencode`** — opencode.
+
+Gemini CLI is missing because it only comes from npm. On native Windows `inv setup` installs the
+skills but writes no Claude Code settings; `inv ai.install-skills` does both.
+
 ## What PULSE installs
 
 | Tool               | How                                                                                            |

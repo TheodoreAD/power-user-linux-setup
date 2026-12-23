@@ -174,7 +174,8 @@ def _skills_cli_on_path(monkeypatch):
     """`skills` is a global npm package under nvm, so whether a bare call works depends on the
     machine running the tests — it does on the developer's, and doesn't in CI or a container.
     Pin it, so these tests assert on this module's behaviour rather than on the environment.
-    The unpinned branches get their own tests below."""
+    The unpinned branches get their own tests below. Windows goes through npx, tested apart."""
+    monkeypatch.setattr(ai.util, "current_platform", lambda: util.Platform.LINUX)
     monkeypatch.setattr(ai.util, "command_exists", lambda name: name == "skills")
 
 
@@ -190,6 +191,18 @@ def test_install_skill_reaches_the_cli_through_nvm_when_it_is_not_on_path(monkey
 
     assert c.commands == [
         "bash -c 'nvm && skills add owner/repo --global --yes --agent universal --agent claude-code --skill '*''"
+    ]
+
+
+def test_install_skill_on_windows_installs_no_global_package_and_quotes_for_cmd(monkeypatch):
+    c = _FakeContext()
+    monkeypatch.setattr(ai.util, "current_platform", lambda: util.Platform.WINDOWS)
+    monkeypatch.setattr(ai.util, "command_exists", lambda name: name == "npx")
+
+    ai._install_skill(c, {"repo": "owner/repo"}, label="test", yes=True)
+
+    assert c.commands == [
+        "npx --yes skills add owner/repo --global --yes --agent universal --agent claude-code --skill *"
     ]
 
 

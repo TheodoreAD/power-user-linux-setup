@@ -53,8 +53,8 @@ PACKAGES_NOTE = (
 SHELL_PHASE = [zsh.configure_omz, zsh.configure, zsh.configure_p10k, zsh.set_default_shell]
 SHELL_NOTE = "Oh My Zsh theme/plugins, zsh config blocks, Powerlevel10k baseline, default shell"
 
-# Native Windows, as a user without admin. Skills and the agents themselves are not in it yet: which
-# agents to install is still a question.
+# Native Windows, as a user without admin. Claude Code is the only agent it installs; `inv tools.enable`
+# adds another.
 WINDOWS_PHASE = [
     windows.configure_python_utf8,
     scoop.install_packages,
@@ -64,11 +64,13 @@ WINDOWS_PHASE = [
     git.apply_settings,
     node.install,
     python.install_tools,
+    tools.install,
+    ai.install_skills_only,
     deploy.all_,
     verify.all,
 ]
 WINDOWS_NOTE = (
-    "Scoop and its packages, the user PATH, Git settings, Node, Python tools, dotfiles, "
+    "Scoop and its packages, the user PATH, Git settings, Node, Python tools, Claude Code, skills, dotfiles, "
     "then a check that everything just installed works. Nothing asks for admin"
 )
 

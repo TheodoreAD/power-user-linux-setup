@@ -770,7 +770,7 @@ tags = ["desktop", "gui", "gnome"]
 [packages.shellcheck]
 description = "Static analysis and linting for shell scripts"
 method = "uv-tool"
-platforms = ["linux"]
+platforms = ["linux", "windows"]
 package = "shellcheck-py"
 check_cmd = "shellcheck"
 tags = ["dev", "linting"]
@@ -778,7 +778,7 @@ tags = ["dev", "linting"]
 [packages.shfmt]
 description = "Formatter for shell scripts — the shellcheck-py sibling package, wrapping the real shfmt binary"
 method = "uv-tool"
-platforms = ["linux"]
+platforms = ["linux", "windows"]
 package = "shfmt-py"
 check_cmd = "shfmt"
 tags = ["dev", "linting"]
@@ -786,7 +786,7 @@ tags = ["dev", "linting"]
 [packages.actionlint]
 description = "Static checker for GitHub Actions workflow files — same shellcheck-py pattern, wrapping the real actionlint binary"
 method = "uv-tool"
-platforms = ["linux"]
+platforms = ["linux", "windows"]
 package = "actionlint-py"
 check_cmd = "actionlint"
 tags = ["dev", "linting"]
@@ -1261,7 +1261,9 @@ fi
 [packages.claude-code]
 description = "Claude Code CLI — Anthropic's terminal coding agent, via the native self-updating installer"
 method = "script"
-platforms = ["linux"]
+platforms = ["linux", "windows"]
+# `inv setup` writes none of the settings below on Windows; `inv ai.install-skills` does.
+windows = { method = "script", script_url = "https://claude.ai/install.ps1", check_cmd = "claude", windows_path = ["~/.local/bin"] }
 tags = ["ai"]
 script_url = "https://claude.ai/install.sh"
 # Installer uses bash-only syntax — the "script" method's default shell ("sh", i.e. dash on
@@ -1419,6 +1421,112 @@ if [ -n "${CLAUDECODE:-}" ]; then
   setopt PIPE_FAIL
   export REPO_TASKS_RUN_REPORT=1
 fi'''
+
+# The other coding agents. Off by default, as the user decided on 2026-12-23: `inv tools.enable codex` turns
+# one on for this machine and installs it. Each installer below checks its download against a published
+# hash, except opencode's on Linux. Gemini CLI is missing because it comes from npm only.
+[packages.codex]
+description = "Codex CLI — OpenAI's terminal coding agent, via its own self-updating installer"
+method = "script"
+platforms = ["linux", "windows"]
+windows = { method = "script", script_url = "https://chatgpt.com/codex/install.ps1", check_cmd = "codex", env = { CODEX_NON_INTERACTIVE = "1" }, config_files = [{ src = "config/codex.toml", dst = "~/.codex/config.toml" }] }
+enabled = false
+tags = ["ai"]
+script_url = "https://chatgpt.com/codex/install.sh"
+check_cmd = "codex"
+env = { CODEX_NON_INTERACTIVE = "1" }
+config_files = [{ src = "config/codex.toml", dst = "~/.codex/config.toml" }]
+
+[packages.copilot-cli]
+description = "GitHub Copilot CLI — GitHub's terminal coding agent"
+method = "script"
+platforms = ["linux", "windows"]
+# Its own installer needs winget on Windows.
+windows = { method = "scoop", package = "main/copilot-cli", check_cmd = "copilot" }
+enabled = false
+tags = ["ai"]
+script_url = "https://gh.io/copilot-install"
+shell = "bash"
+check_cmd = "copilot"
+
+# What Cursor became on 2026-11-30: its command-line agent and Grok's are one program now, and the docs call
+# the old `cursor-agent` legacy. This one answers to `grok` and `agent`.
+[packages.grok-build]
+description = "Grok Build — the terminal coding agent that replaced the Cursor CLI, via its own self-updating installer"
+method = "script"
+platforms = ["linux", "windows"]
+windows = { method = "script", script_url = "https://x.ai/cli/unified/install.ps1", check_cmd = "grok" }
+enabled = false
+tags = ["ai"]
+script_url = "https://x.ai/cli/unified/install.sh"
+shell = "bash"
+check_cmd = "grok"
+
+[packages.antigravity-cli]
+description = "Antigravity CLI — Google's terminal coding agent, `agy`, via its own self-updating installer"
+method = "script"
+platforms = ["linux", "windows"]
+windows = { method = "script", script_url = "https://antigravity.google/cli/install.ps1", check_cmd = "agy" }
+enabled = false
+tags = ["ai"]
+script_url = "https://antigravity.google/cli/install.sh"
+shell = "bash"
+check_cmd = "agy"
+
+[packages.opencode]
+description = "opencode — open-source terminal coding agent for many model providers"
+method = "script"
+platforms = ["linux", "windows"]
+# It has no installer for Windows. Scoop's package turns its self-update off.
+windows = { method = "scoop", package = "main/opencode" }
+enabled = false
+tags = ["ai"]
+script_url = "https://opencode.ai/install"
+shell = "bash -s -- --no-modify-path"
+check_cmd = "opencode"
+# Where its installer always puts it.
+symlink_from = "~/.opencode/bin/opencode"
+
+[packages.obsidian]
+description = "Obsidian — notes in plain Markdown files; the vaults the agents' second brain lives in"
+method = "deb-github"
+platforms = ["linux", "windows"]
+windows = { method = "scoop", package = "extras/obsidian", check_path = "~/scoop/apps/obsidian/current/Obsidian.exe" }
+tags = ["gui", "desktop", "windows-native"]
+repo = "obsidianmd/obsidian-releases"
+asset = "obsidian_{version}_amd64.deb"
+check_cmd = "obsidian"
+verify_cmd = "test -x /usr/bin/obsidian" # running it opens the window
+
+[packages.syncthing]
+description = "Syncthing — keeps folders the same on several devices, without a server"
+method = "apt-repo"
+platforms = ["linux", "windows"]
+# Scoop's package turns its self-update off.
+windows = { method = "scoop", package = "main/syncthing" }
+enabled = false
+tags = ["files"]
+gpg_url = "https://syncthing.net/release-key.gpg"
+gpg_path = "/usr/share/keyrings/syncthing-archive-keyring.gpg"
+sources_path = "/etc/apt/sources.list.d/syncthing.list"
+sources_entry = "deb [signed-by={gpg_path}] https://apt.syncthing.net/ syncthing stable-v2"
+
+# Everything here works with Windows' own PowerShell 5.1 too. Update it from there, not from inside itself:
+# `powershell -Command scoop update pwsh`.
+[packages.pwsh]
+description = "PowerShell 7, on native Windows"
+method = "scoop"
+platforms = ["windows"]
+tags = ["shell"]
+package = "main/pwsh"
+
+[packages.7zip]
+description = "7-Zip — packs and unpacks archives, on native Windows"
+method = "scoop"
+platforms = ["windows"]
+tags = ["files"]
+package = "main/7zip"
+verify_cmd = "7z"
 
 [packages.agents-md]
 description = "Global ~/.agents/AGENTS.md — sudo, git/ssh, allowlist-discipline, and project-convention instructions for every agent CLI on this machine; copied into each installed agent's own instruction path"
@@ -1710,13 +1818,15 @@ dest = "~/.oh-my-zsh/custom/plugins/zsh-syntax-highlighting"
 [packages.eza]
 description = "Modern replacement for ls with colour, icons, and git status"
 method = "apt"
-platforms = ["linux"]
+platforms = ["linux", "windows"]
+windows = { method = "scoop", package = "main/eza" }
 tags = ["files", "modern"]
 
 [packages.bat]
 description = "Cat clone with syntax highlighting and git diff integration"
 method = "apt"
-platforms = ["linux"]
+platforms = ["linux", "windows"]
+windows = { method = "scoop", package = "main/bat" }
 tags = ["cli", "modern"]
 symlinks = [{ src = "batcat", dst = "bat" }]
 
@@ -1759,7 +1869,8 @@ tags = ["monitor", "cli"]
 [packages.btop]
 description = "Modern resource monitor with mouse support, themes, and detailed per-process stats"
 method = "apt"
-platforms = ["linux"]
+platforms = ["linux", "windows"]
+windows = { method = "scoop", package = "main/btop" }
 tags = ["monitor", "cli", "modern"]
 
 [packages.ncdu]
@@ -2459,7 +2570,8 @@ eval "$(uvx --generate-shell-completion zsh)"
 [packages.dprint]
 description = "Fast pluggable code formatter for JSON, TOML, Markdown and YAML"
 method = "script"
-platforms = ["linux"]
+platforms = ["linux", "windows"]
+windows = { method = "uv-tool", package = "dprint-py", check_cmd = "dprint" }
 script_url = "https://dprint.dev/install.sh"
 check_cmd = "dprint"
 single_binary = true

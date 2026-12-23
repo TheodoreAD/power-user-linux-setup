@@ -107,6 +107,14 @@ def adopt_changes(before: dict[str, str], after: dict[str, str]) -> None:
             os.environ[name] = os.path.expandvars(value)
 
 
+def adopt_user_path() -> None:
+    """Add what the user's PATH has by now and this process doesn't: a terminal keeps the one it started
+    with, and a program installed since would look missing."""
+    had = os.environ["PATH"].split(";")
+    now = [os.path.expandvars(entry) for entry in _read_user("Path").split(";") if entry]
+    os.environ["PATH"] = ";".join([*had, *(e for e in now if not any(_same(e, h, _expansions()) for h in had))])
+
+
 def set_user_variable(name: str, value: str) -> bool:
     """Set one of the user's own environment variables, for this process too. False if it was so."""
     os.environ[name] = value

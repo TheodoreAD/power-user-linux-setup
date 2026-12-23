@@ -1,0 +1,80 @@
+"""Unit tests for `inv tools.enable` in tasks/tools.py: what it writes and what it refuses."""
+
+import sys
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+from invoke import Context, Exit
+
+from tasks import tools, util
+
+_OTHER = "linux" if sys.platform == "win32" else "windows"
+_PACKAGES: dict[str, util.PackageConfig] = {
+    "always": {"method": "script", "platforms": ["linux", "windows"]},
+    "extra": {"method": "script", "platforms": ["linux", "windows"], "enabled": False, "tags": ["ai"]},
+    "elsewhere": {"method": "script", "platforms": [_OTHER], "enabled": False},
+}
+
+
+@pytest.fixture
+def overrides(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[Path]:
+    path = tmp_path / "config" / "overrides.toml"
+    monkeypatch.setattr(util, "OVERRIDES_PATH", path)
+    monkeypatch.setattr(util, "load_config", lambda: {"packages": _PACKAGES})
+    monkeypatch.setattr(util, "DRY_RUN", False)
+    monkeypatch.delenv("PULSE_EXCLUDE_TAGS", raising=False)
+    util.load_overrides.cache_clear()
+    yield path
+    util.load_overrides.cache_clear()
+
+
+@pytest.fixture
+def installed(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    names: list[str] = []
+    monkeypatch.setattr(tools, "_install_one", lambda _c, name, _method: names.append(name))
+    return names
+
+
+def test_an_optional_package_is_remembered_once_and_installed(overrides: Path, installed: list[str]):
+    overrides.parent.mkdir()
+    _ = overrides.write_text("# mine\n[packages.always]\nenabled = false\n", encoding="utf-8")
+
+    tools.enable.body(Context(), "extra")
+    tools.enable.body(Context(), "extra")
+
+    assert installed == ["extra", "extra"]
+    assert overrides.read_text(encoding="utf-8") == (
+        "# mine\n[packages.always]\nenabled = false\n\n[packages.extra]\nenabled = true\n"
+    )
+    assert "extra" in util.enabled_packages()
+
+
+@pytest.mark.parametrize("name", ["always", "elsewhere", "no-such-thing"])
+def test_only_an_optional_package_of_this_platform_can_be_turned_on(overrides: Path, installed: list[str], name: str):
+    with pytest.raises(Exit, match="not an optional package"):
+        tools.enable.body(Context(), name)
+    assert installed == []
+    assert not overrides.exists()
+
+
+def test_a_no_in_the_users_own_file_is_theirs_to_change(overrides: Path, installed: list[str]):
+    overrides.parent.mkdir()
+    _ = overrides.write_text("[packages.extra]\nenabled = false\n", encoding="utf-8")
+    with pytest.raises(Exit, match="change that line"):
+        tools.enable.body(Context(), "extra")
+    assert installed == []
+
+
+def test_an_excluded_tag_still_wins(overrides: Path, installed: list[str], monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("PULSE_EXCLUDE_TAGS", "ai")
+    with pytest.raises(Exit, match="PULSE_EXCLUDE_TAGS"):
+        tools.enable.body(Context(), "extra")
+    assert installed == []
+
+
+def test_listing_changes_nothing(overrides: Path, installed: list[str], capsys: pytest.CaptureFixture[str]):
+    tools.list_optional.body(Context())
+    assert "extra" in capsys.readouterr().out
+    assert installed == []
+    assert not overrides.exists()
