@@ -122,27 +122,52 @@ Service, but it was not run there. On a GNOME desktop the keyring already unlock
 
 ## Open questions
 
-- [NEEDS CLARIFICATION: Is there a password manager that holds what can't simply be made again on a
-  new PC, such as recovery codes or a key somebody else issued? Most have a command that prints one
-  entry, which could feed `keyring set` directly. Recommended: yes, whichever is in use already, and
-  spowse only knows the command to call. Until answered, a person pastes the value once.]
-- [NEEDS CLARIFICATION: What about Claude Code's own login, which can't be in the store?
-  Recommended: accept the file, since it is limited to the user's own folder, rests on disk
-  encryption, and can be revoked; name it as the known exception in the check.]
+- [DECISION: Bitwarden holds what can't be made again. User, 2026-12-23: _"i use bitwarden."_]
+- [DECISION: A tool that can only keep its secret in a plain file is **in quarantine** until the
+  user decides about it. User, 2026-12-23: _"it's ok for claude if there's no alternative, it could
+  be even for others, but we keep them in quarantine until we decide"_. Claude Code is let through.]
+- [NEEDS CLARIFICATION: Which quarantined tools are let through? See the next section.]
 - [UNVERIFIED: WSL using the Windows store. A distro can start Windows programs, so
   `docker-credential-wincred.exe` or Git Credential Manager could serve both sides, without the
-  Linux keyring that stays locked there. This would be the cleanest for WSL and is worth trying
-  first.]
+  Linux keyring that stays locked there.]
+
+## Quarantine
+
+Read here as: spowse doesn't install the tool on a new PC, doesn't sign in to it, and the check
+names the file. Nothing is removed where it is in use already.
+
+- **Let through** — Claude Code.
+- **Waiting** — npm's token, gcloud, gmailctl, opencode, atuin, and Gemini CLI's Google login.
+- **Only until its setting is written** — Codex and Terraform, which can use the store.
+
+## Bitwarden
+
+From its documentation and packages, 2026-12-23; nothing was run.
+
+- **For** recovery codes, keys somebody else issued, and anything needed on a second PC. Everything
+  else is made again on each PC.
+- **From Scoop** (`main/bitwarden-cli`, the plain program with a hash), **never from npm**: that
+  package carried malware for 93 minutes on 2026-04-22, and only that route was affected.
+- **In**: `bw get password <item>` prints one value, for `keyring set` to read. The master password
+  is typed by a person every time. It, the session key and the API key are never stored by us.
+- **Its desktop app is also an SSH agent.** Keys then live in the vault and it can ask before each
+  use, but the app has to be open and unlocked. On Windows it takes the place of Windows' own agent
+  and needs Git to use Windows' `ssh`, which may be the setup the user remembers. Not chosen: the
+  passphrase in the store works with nothing running.
 
 ## Recommended direction
 
-1. **The SSH helper**, in Python with `keyring`, for both systems; `inv ssh.create-keys` makes the
-   passphrase and stores it. Then `tasks/ssh.py` on Windows, which today calls `uname`.
+1. ~~**The SSH helper**~~, done on Windows 2026-12-23: `spowse_askpass/`, `tasks/ssh.py`, and
+   `docs/ssh.md`, "On native Windows". The helper itself passed on Linux too, with an unlocked GNOME
+   keyring; there ssh still uses `askpass-zenity`, and switching it is the next decision, since the
+   desktop unlocks SSH keys already. Host keys of GitHub and GitLab could be put in place too: a
+   first connection stops to ask, and an agent's shell has nobody to answer.
 2. **docker and helm on Windows**: install `docker-credential-wincred` with its checksum and set
    `credsStore`, as the Linux task does. Then try WSL with the same program.
 3. **One list of the secrets** a machine uses, in the config directory and without values: service,
    name, which tool, how it gets in, where to revoke it. `inv secrets.check` walks it, tries the
-   store, and looks for the plain files named above. `inv secrets.put` and `secrets.remove` follow.
+   store, and looks for the plain files named above. `inv secrets.put`, which can take a value from
+   Bitwarden, and `secrets.remove` follow.
 4. **Settings that force the store**: Codex, `glab`, Git Credential Manager on Linux; after
    `gh auth login`, a check that no token landed in its file.
 5. **Correct `contributing/credential-storage.md`**: helm now uses oras 2.7.1, which looks for the
