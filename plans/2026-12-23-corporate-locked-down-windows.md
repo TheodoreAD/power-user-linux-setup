@@ -29,6 +29,24 @@ lockdown to test. The VMs and the port itself are in
 - [DECISION: **The development PC is not touched** until spowse is right on the VMs. Moving its
   winget apps elsewhere waits for that.]
 
+- [DECISION: **Home machines matter as much as corporate ones.** Zero to a working setup, without
+  IT, on both; the locked-down machine is the hard case of the same road, not another product.]
+- [DECISION: **Agent tools are optional, and the user is asked which ones to install** at the start.
+  _"most people have one"_.]
+- [DECISION: **No Syncthing by default and no Flameshot on Windows.** Flameshot stays on Linux,
+  without uploads: version 14.0.0, the one installed, is built with Imgur switched off, so nothing
+  has to change.]
+- [DECISION: **Signing is worth recording, not a requirement.** The user hasn't met a machine that
+  asks for it. The strictest stage below still tests it.]
+
+### Selling point: no admin
+
+The user, 2026-12-23: _"the pitch could be it's safe because it doesn't ask for admin"_. It is a
+good one, said exactly: **spowse never asks for admin, so it can't change Windows itself, other
+people's accounts or drivers, and everything it installs sits in your own folders, where it can be
+removed.** Not "it's safe": a program without admin can still read every file its user can. Two
+things make it more than a missing prompt: the list of what each app talks to, and a real uninstall.
+
 ## What such a machine does to an installer
 
 From Microsoft's pages, read 2026-12-23, and from the programs themselves:
@@ -73,8 +91,9 @@ with. Defender's rules are the stand-in, since they can be switched on in the VM
    than that, except that `claude` and `antigravity` end by running the program's own `install`
    step. Each entry keeps the hash of the script it was written from, so a changed script asks for a
    new review.
-3. **Plain archives only.** No `.msi`, no self-extracting `.exe`. Git comes as MinGit instead of
-   Scoop's `.7z.exe`; `7zip`, `freelens` and `rust` are `.msi` in Scoop and need another form.
+3. **Nothing is run to unpack it.** Scoop opens Git's self-extracting file with 7-Zip instead of
+   running it. It may unpack `.msi` files with `msiexec`, 7-Zip's own among them, so that is what a
+   machine with `DisableMSI` tests first. VS Code and PyCharm also come as plain archives.
 4. **Windows' own `curl`, `tar` and `ssh` are used**, and nothing on `PATH` shares their names.
 5. **A report for the IT department**: every program with its publisher and hash, every host with
    the reason for it. An unsigned program can only be allowed by someone else, so spowse makes
@@ -85,39 +104,49 @@ with. Defender's rules are the stand-in, since they can be switched on in the VM
 One model plays the three roles, so this is a structured second look, not three opinions.
 **Verdicts:** yes, yes with a setting, ask first, no. "Setting" is what spowse sets.
 
-| **App**             | **Talks to**                                                   | **IT security**                                            | **Data security**                                                        | **IT admin**                        | **Verdict**                                |
-| ------------------- | -------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------ | ----------------------------------- | ------------------------------------------ |
-| **claude**          | `downloads.claude.ai`, `api.anthropic.com` and others it lists | Signed. Script read: hash checked                          | Sends code to the model by design. Survey and `/feedback` can send more  | Needs its host list allowed         | Yes                                        |
-| **codex**           | `releases.openai.com`, GitHub                                  | Installer signed and hash checked                          | As above; usage data on, `[analytics] enabled = false`                   | As above                            | Yes                                        |
-| **copilot**         | GitHub, `*.githubcopilot.com`                                  | Signed. Its script needs winget: use the zip               | As above                                                                 | Usually already approved            | Yes                                        |
-| **antigravity**     | A Google Cloud Run address, `storage.googleapis.com`           | Signed. Script read: hash checked, falls back to certutil  | Its terms let Google use interactions to improve products, off for teams | The download host looks improvised  | Ask first: business account only           |
-| **opencode**        | `opencode.ai`, npm, the chosen model                           | Installer is bash only                                     | Has a share feature that publishes a session                             | Has a managed policy                | With a setting: `share` disabled           |
-| **herdr**           | `herdr.dev`, GitHub                                            | Hash checked                                               | Can keep what a terminal showed on disk; runs over SSH                   | Small vendor                        | With a setting: `HERDR_TELEMETRY=0`        |
-| **uv**              | `releases.astral.sh`, GitHub, PyPI                             | Signed. The Python it downloads is not                     | No telemetry found                                                       | Mirrors can be set                  | Yes, with python.org's Python              |
-| **git, ssh**        | The Git server                                                 | MinGit, and Windows' own `ssh`                             | A push is how code leaves: the company's own controls apply              | SSH out may be blocked              | Yes                                        |
-| **gh**              | `github.com`                                                   | Signed                                                     | Usage data on by default                                                 | Common                              | With a setting: `GH_TELEMETRY=0`           |
-| **glab**            | The GitLab server in use                                       | Not checked                                                | Usage data goes to that same server                                      | Common                              | With a setting: `GLAB_SEND_TELEMETRY=0`    |
-| **rg, fd, jq, fzf** | Nothing                                                        | Unsigned                                                   | Nothing leaves                                                           | Needs a hash rule for every version | Ask first where signing is enforced        |
-| **kubectl, helm**   | The cluster, chart servers                                     | Unsigned                                                   | Only what the user sends                                                 | Same                                | Ask first where signing is enforced        |
-| **tilt**            | `events.windmill.build`                                        | Unsigned                                                   | Sends unsalted hashes of the repo's address                              | Same                                | With a setting: `TILT_DISABLE_ANALYTICS=1` |
-| **terraform**       | `checkpoint.hashicorp.com`                                     | Not checked                                                | A lasting random ID on every run                                         | Common                              | With a setting: `CHECKPOINT_DISABLE=1`     |
-| **go**              | `proxy.golang.org`, `sum.golang.org`                           | Unsigned                                                   | **Sends the names of private modules**                                   | Common                              | With a setting: `GOPRIVATE`, asked for     |
-| **fnm, node, npm**  | `nodejs.org`, npm                                              | `fnm` unsigned; packages run code on install               | Nothing by design                                                        | npm often goes through a mirror     | Ask first                                  |
-| **pwsh**            | Microsoft                                                      | Signed                                                     | Usage data on by default                                                 | Welcome                             | With `POWERSHELL_TELEMETRY_OPTOUT=1`       |
-| **oh-my-posh**      | `cdn.ohmyposh.dev`                                             | Signed. Its script installs an MSIX: use the plain program | Nothing found; update check off by default                               | A cosmetic extra                    | Yes, optional                              |
-| **dprint**          | GitHub, `plugins.dprint.dev`                                   | **Its script checks no hash**                              | Nothing leaves                                                           | Fine                                | Yes, from PyPI as today                    |
-| **wezterm**         | GitHub, once a day                                             | Unsigned                                                   | Nothing leaves                                                           | Windows Terminal is already there   | Not by default                             |
-| **atuin**           | Its sync server, once signed in                                | Not checked                                                | **Shell history holds secrets**                                          | Hard to justify                     | No sync, not by default                    |
-| **flameshot**       | Imgur, when asked to upload                                    | Not checked                                                | **One click publishes a screenshot**                                     | Windows has its own                 | No                                         |
-| **syncthing**       | Public discovery and relay servers, crash reports, GitHub      | Signed. Opens ports                                        | **Moves files past every control**                                       | Often banned outright               | No                                         |
-| **obsidian**        | Its update server, community plugins                           | Signed. Plugins run any code                               | Sync puts notes in another company's cloud                               | Ask                                 | Ask first, no sync or plugins              |
-| **vscode**          | Microsoft, the marketplace                                     | Signed. Extensions run any code                            | Usage data on; settings sync                                             | Usually provided already            | Leave to IT; `telemetryLevel` off          |
-| **PyCharm**         | JetBrains                                                      | Not checked                                                | Error reports on by default                                              | Licensed by the company             | Leave to IT                                |
+| **App**              | **Talks to**                                                   | **IT security**                                            | **Data security**                                                                                                                           | **IT admin**                            | **Verdict**                                          |
+| -------------------- | -------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- | ---------------------------------------------------- |
+| **claude**           | `downloads.claude.ai`, `api.anthropic.com` and others it lists | Signed. Script read: hash checked                          | Sends code to the model by design. Survey and `/feedback` can send more                                                                     | Needs its host list allowed             | Yes                                                  |
+| **codex**            | `releases.openai.com`, GitHub                                  | Installer signed and hash checked                          | As above; usage data on, `[analytics] enabled = false`                                                                                      | As above                                | Yes                                                  |
+| **copilot**          | GitHub, `*.githubcopilot.com`                                  | Signed. Its script needs winget: use the zip               | As above                                                                                                                                    | Usually already approved                | Yes                                                  |
+| **antigravity**      | A Google Cloud Run address, `storage.googleapis.com`           | Signed. Script read: hash checked, falls back to certutil  | Its terms let Google use interactions to improve products, off for teams                                                                    | The download host looks improvised      | Ask first: business account only                     |
+| **opencode**         | `opencode.ai`, npm, the chosen model                           | Installer is bash only                                     | Has a share feature that publishes a session                                                                                                | Has a managed policy                    | With a setting: `share` disabled                     |
+| **herdr**            | `herdr.dev`, GitHub                                            | Hash checked                                               | Can keep what a terminal showed on disk; runs over SSH                                                                                      | Small vendor                            | With a setting: `HERDR_TELEMETRY=0`                  |
+| **uv**               | `releases.astral.sh`, GitHub, PyPI                             | Signed. The Python it downloads is not                     | No telemetry found                                                                                                                          | Mirrors can be set                      | Yes, with python.org's Python                        |
+| **git, ssh**         | The Git server                                                 | MinGit, and Windows' own `ssh`                             | A push is how code leaves: the company's own controls apply                                                                                 | SSH out may be blocked                  | Yes                                                  |
+| **gh**               | `github.com`                                                   | Signed                                                     | Usage data on by default                                                                                                                    | Common                                  | With a setting: `GH_TELEMETRY=0`                     |
+| **glab**             | The GitLab server in use                                       | Not checked                                                | Usage data goes to that same server                                                                                                         | Common                                  | With a setting: `GLAB_SEND_TELEMETRY=0`              |
+| **rg, fd, jq, fzf**  | Nothing                                                        | Unsigned                                                   | Nothing leaves                                                                                                                              | Needs a hash rule for every version     | Ask first where signing is enforced                  |
+| **kubectl, helm**    | The cluster, chart servers                                     | Unsigned                                                   | Only what the user sends                                                                                                                    | Same                                    | Ask first where signing is enforced                  |
+| **tilt**             | `events.windmill.build`                                        | Unsigned                                                   | Sends unsalted hashes of the repo's address                                                                                                 | Same                                    | With a setting: `TILT_DISABLE_ANALYTICS=1`           |
+| **terraform**        | `checkpoint.hashicorp.com`                                     | Not checked                                                | A lasting random ID on every run                                                                                                            | Common                                  | With a setting: `CHECKPOINT_DISABLE=1`               |
+| **go**               | `proxy.golang.org`, `sum.golang.org`                           | Unsigned                                                   | **Sends the names of private modules**                                                                                                      | Common                                  | With a setting: `GOPRIVATE`, asked for               |
+| **fnm, node, npm**   | `nodejs.org`, npm                                              | `fnm` unsigned; packages run code on install               | Nothing by design                                                                                                                           | npm often goes through a mirror         | Ask first                                            |
+| **pwsh**             | Microsoft                                                      | Signed                                                     | Usage data on by default                                                                                                                    | Welcome                                 | With `POWERSHELL_TELEMETRY_OPTOUT=1`                 |
+| **oh-my-posh**       | `cdn.ohmyposh.dev`                                             | Signed. Its script installs an MSIX: use the plain program | Nothing found; update check off by default                                                                                                  | A cosmetic extra                        | Yes, optional                                        |
+| **dprint**           | GitHub, `plugins.dprint.dev`                                   | **Its script checks no hash**                              | Nothing leaves                                                                                                                              | Fine                                    | Yes, from PyPI as today                              |
+| **wezterm**          | GitHub, once a day                                             | Unsigned                                                   | Nothing leaves                                                                                                                              | Windows Terminal is already there       | Not by default                                       |
+| **atuin**            | Its sync server, once signed in; an update check               | Not checked                                                | Keeps what PowerShell and bash keep too, plus folder, host and exit code. Only its sync is new, end-to-end encrypted and needing an account | Fine without sync                       | With a setting: `auto_sync` and `update_check` off   |
+| **flameshot**        | An update check                                                | Not checked                                                | Imgur upload is not compiled into the version we use                                                                                        | Windows has its own                     | Linux only                                           |
+| **syncthing**        | Public discovery and relay servers, crash reports, GitHub      | Signed. Opens ports                                        | **Moves files past every control**                                                                                                          | Often banned outright                   | Not by default on Windows                            |
+| **obsidian**         | Its update server, community plugins                           | Signed. Plugins run any code                               | Sync puts notes in another company's cloud                                                                                                  | Ask                                     | Ask first, no sync or plugins                        |
+| **vscode**           | Microsoft, the marketplace                                     | Signed. Extensions run any code                            | Usage data on; settings sync                                                                                                                | Installs for the user alone, without IT | With a setting: `telemetryLevel` off for `corporate` |
+| **PyCharm, Toolbox** | JetBrains                                                      | Not checked                                                | Error reports on by default                                                                                                                 | Needs a licence, not IT                 | Yes; error reports are a box to untick               |
 
-**Which installers were read, 2026-12-23:** `claude`, `antigravity`, `oh-my-posh` and `dprint` in
-full. No tracking in any of the four. `codex`, `herdr`, `uv`, `scoop`, `copilot` and `opencode` were
-only searched for addresses, hash checks and system changes, so each still needs a full read before
-spowse uses it.
+**Every installer was read to the end, 2026-12-23.** None has tracking, a unique ID or any report
+home. What they check before installing differs a lot:
+
+- **Always a hash** — `claude`, `antigravity`, `codex`, `herdr`. It comes from the same vendor as
+  the file, so it catches damage and not a break-in at the vendor. `herdr` doesn't check again what
+  is already there.
+- **The package's signature** — `oh-my-posh`, through Windows' own MSIX install.
+- **A hash that is skipped without a word** when its list can't be downloaded — `copilot`, Linux
+  only. On Windows its script just calls winget.
+- **Nothing** — `uv`, `scoop`, `dprint`, `opencode`. Scoop takes the newest `master`, whatever that
+  is.
+- **A token can leak** — with `UV_GITHUB_TOKEN` set, uv's script sends it to Astral's server first;
+  with `GITHUB_TOKEN` set, Copilot's puts it in a command line others can see. Spowse is to clear
+  both.
 
 [UNVERIFIED: what `opencode`, `atuin`, `flameshot`, `fnm`, `obsidian` and `dprint` send comes from
 general knowledge or from only part of their documentation. Two of the pages looked for were gone.
@@ -145,17 +174,26 @@ down.
 
 ## Open questions
 
-- [NEEDS CLARIFICATION: Does spowse still use Scoop? On 2026-12-21 the user said _"i love scoop"_
-  and that ordinary packages stay on it. Since then: only Python, few package managers, locked-down
-  machines. Scoop is PowerShell and doesn't install under App Control. Recommended: spowse reads
-  Scoop's package files, which are plain JSON with the address and hash of every version, and does
-  the download itself. That keeps Scoop's catalogue and its updates without running Scoop.]
+- [DECISION: Scoop is the main package manager for everything that does not update itself, and
+  spowse does not rewrite it. User, 2026-12-23: "we should consider scoop the main pacakge manager
+  for non-self-updating things, and do a workaround for the rare cases, we don't want to rewrite
+  scoop. the workaround could be deferred if it's complex." (decided 2026-12-23)]
+  - The question as it stood: Does spowse still use Scoop? On 2026-12-21 the user said _"i love
+    scoop"_ and that ordinary packages stay on it. Since then: only Python, few package managers,
+    locked-down machines. Scoop is PowerShell and doesn't install under App Control. Recommended:
+    spowse reads Scoop's package files, which are plain JSON with the address and hash of every
+    version, and does the download itself. That keeps Scoop's catalogue and its updates without
+    running Scoop.
 
 ## Recommended direction
 
-1. The way in: python.org's Python, `curl.exe` and `tar.exe`, then spowse.
-2. A Windows install method in Python: archive or single program, hash and signature checked, one
-   folder per version, removable. Try it with `rg`, `gh`, MinGit and `claude`.
+1. The way in: python.org's Python, `curl.exe` and `tar.exe`, then spowse. **Tried 2026-12-23** in a
+   scratch folder with only Windows' own folders on `PATH`: spowse lists its tasks and does a dry
+   run from that Python plus the `invoke` package. What is left is the command a person types.
+2. **Done 2026-12-23:** the Scoop method, `inv scoop.install-packages`, with a `windows` table for
+   11 packages. Not run for real yet. Self-updating apps are next, in Python, starting with the
+   agents and the question which ones to install. The workaround for machines where Scoop can't run
+   is deferred until a test shows it is needed.
 3. The IT report, from the same data.
 4. The four stages in the VM, strictest first, with the DNS log on.
 5. Shell files that are part of installing — `install.sh`, `bootstrap.sh`,

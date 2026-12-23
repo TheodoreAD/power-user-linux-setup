@@ -38,8 +38,7 @@ script installs and the per-app updater choices stay in
   everything else is tried as the standard user, and what fails is recorded here.]
 
 What a corporate machine adds, the review of each app and the Python-only rule are in
-`plans/2026-12-23-corporate-locked-down-windows.md`. Its open question, whether spowse still uses
-Scoop, comes before any Scoop install method is written.
+`plans/2026-12-23-corporate-locked-down-windows.md`. Scoop stays the main package manager.
 
 ## Hard blockers for a standard user on Windows
 
@@ -67,12 +66,12 @@ the first thing the VM should answer.]
 
 - **No way in.** `install.sh` and `bootstrap.sh` are shell scripts; there is no Windows entry point.
 - **`[packages.spowse]` lists only Linux**, and `setup` calls `ensure_sudo` before anything else.
-- **No Scoop install method.** Of 144 packages, 5 list Windows. About 47 of the rest have a package
-  of the same name, or of the same command, in Scoop's buckets (name match only, not reviewed).
+- ~~**No Scoop install method.**~~ Written 2026-12-23, `tasks/scoop.py`, for 11 packages; more of
+  the 47 with a match in Scoop's buckets can follow.
 - **`tasks/tools.py` is POSIX-only** — scripts are fed to `sh`, binaries get `chmod +x`, archives
   need GNU `tar --wildcards`.
-- **`tasks/verify.py` wraps each check in coreutils `timeout`.** Windows' own `timeout.exe` is a
-  different program that only waits.
+- ~~**`tasks/verify.py` wraps each check in coreutils `timeout`.**~~ On Windows it uses invoke's own
+  limit since 2026-12-23.
 - **The shell phase is zsh.** Windows needs the PowerShell profile as its counterpart.
 
 ## Windows PowerShell 5.1, and code pages
