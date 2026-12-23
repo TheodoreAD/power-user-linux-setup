@@ -36,8 +36,8 @@ the second brain that needs it and i will try to push. syncthing optional, not b
 
 - **SSH addresses for pushes** — `win-configs` rewrites GitHub's HTTPS address to SSH when pushing.
   Every Git user would get it, so it isn't in Git's shared settings.
-- **On Linux, not on Windows** — WezTerm, Herdr, VS Code, JetBrains Toolbox, `dive`, `freelens`,
-  `act`, `hyperfine`, `terraform`.
+- **On Linux, not on Windows** — `dive`, `freelens`, `act`, `hyperfine`, `terraform`. Herdr,
+  WezTerm, VS Code and JetBrains Toolbox are on both since 2026-12-23.
 - **On neither** — Bitwarden's command line, `smartmontools`, Ghostscript and PDFtk, `nexus-brain`,
   the list of editor extensions.
 - **Stays in `win-configs`** — Oh My Posh and its theme, the shell profile, color schemes, dark
@@ -45,5 +45,4 @@ the second brain that needs it and i will try to push. syncthing optional, not b
 
 ## Recommended direction
 
-1. Herdr and WezTerm on Windows, then the editors.
-2. Close out: what was added is in `docs/packages.md`, and this plan retires.
+1. Close out: what was added is in `docs/packages.md`, and this plan retires.

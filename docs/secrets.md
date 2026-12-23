@@ -34,8 +34,9 @@ unlocked, services included, and there is one place for the secrets of both side
 - **Moved over**: everything built on `keyring` (uv, Px, `inv secrets.*`), docker, helm, and SSH
   passphrases. SSH keys made in WSL are its own, with entries of their own, named after the distro.
 - **`gh`** in WSL uses the login of `gh` on Windows, asked for at each call.
-- **Not possible**: `glab`, Copilot CLI, Codex, `jira-cli` and `gog` in WSL. They only speak to a
-  Linux keyring. Use them on Windows, or unlock the keyring for them; refuse a plain file.
+- **Still in the distro's own keyring**: `glab`, Copilot CLI, Codex, `jira-cli` and `gog`, which
+  speak to nothing else. It works as on plain Linux, but has to be unlocked after each start of WSL:
+  a window asks for its password, or see [wsl.md](wsl.md#the-secret-store-and-unlocking-it).
 - **What was in the Linux keyring stays there.** Put it in again, or sign in again.
 - **It needs** Windows' `PATH` in WSL, which is the default, and permission to start Windows
   programs from it, which a company may take away.

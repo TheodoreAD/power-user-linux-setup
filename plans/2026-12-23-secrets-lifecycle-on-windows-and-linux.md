@@ -50,6 +50,10 @@ Only is not quite possible: `glab`, Copilot CLI, Codex, `jira-cli` and `gog` spe
 Service and nothing else. No ready program offers Windows' store as one (searched 2026-12-23).
 Writing it is an option if one of them is needed in WSL.
 
+They work with the distro's own keyring, as on plain Linux, once it is unlocked. Tried with Codex
+and a made-up key, on Ubuntu and in WSL, 2026-12-23: the login lands in the keyring and in no file.
+With the keyring locked it fails, and in WSL a window asks for the keyring's password.
+
 ## Open questions
 
 - [UNVERIFIED: Where opencode keeps its database, and that a real Bitwarden login works with

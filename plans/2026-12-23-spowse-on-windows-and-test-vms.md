@@ -66,8 +66,9 @@ Nothing in spowse can get around these. It can only detect them, say so and skip
   `FullLanguage` mode. Any of these stops the whole approach.
 
 **The Visual C++ runtime is not one of them.** Measured in the VM, 2026-12-23: a clean Windows has
-none, and every program `inv scoop.install-packages` installs starts without it, `rg` included.
-Scoop only suggests it. python.org's Python brings its own copy.
+none, and its installer needs admin. Everything from Scoop starts without it, `rg` included, but
+Herdr does not. `inv windows.configure-vc-runtime` gives it the signed copy that python.org's Python
+brings.
 
 ## What stops spowse itself, in the code
 
