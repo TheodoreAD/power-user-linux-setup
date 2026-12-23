@@ -19,13 +19,13 @@ belongs in `win-configs`.
 
 ## Missing, and spowse needs it
 
-- **Node** — `npx` installs every skill, so agent skills can't be installed on Windows without it.
-  The PC uses `main/fnm`. Linux uses nvm, which has no Windows version.
+Node through `fnm`, both Cascadia Code Nerd Fonts and Git's settings were on this list and are in
+`inv setup` on Windows since 2026-12-23. What is left:
+
 - **Claude Code** — its own installer, no admin. It updates itself, so not Scoop. Waits for the
   answer on which agents Windows gets.
-- **A Nerd Font** — `nerd-fonts/CascadiaCode-NF`. `inv fonts.install` is for Linux only.
-- **Git's settings** — `core.autocrlf`, the SSH address for pushes, and which `ssh` Git uses. The PC
-  has Git on Windows' own `ssh`, set by hand. Both work with `spowse-askpass`.
+- **SSH addresses for pushes** — `win-configs` rewrites GitHub's HTTPS address to SSH when pushing.
+  Every Git user would get it, so it isn't in Git's shared settings.
 
 ## On the PC, and a good fit
 
@@ -67,13 +67,11 @@ Cheap to add: one line each in `setup.toml`.
 
 ## Open questions
 
-- [NEEDS CLARIFICATION: Which of these go in? Recommended: the first list whole, then PowerShell 7,
-  7-Zip, the gate's four tools and `bat`, `eza`, `btop`. Obsidian and Syncthing as opt-in, on both
-  systems.]
+- [NEEDS CLARIFICATION: Which of these go in? Recommended: PowerShell 7, 7-Zip, the gate's four
+  tools and `bat`, `eza`, `btop`. Obsidian and Syncthing as opt-in, on both systems.]
 
 ## Recommended direction
 
-1. Node, the font and Git's settings, which a new Windows PC needs before agents work there.
-2. The Scoop one-liners, tried together in the Windows VM.
-3. The agents, once decided.
-4. Close out: what was added is in `docs/packages.md`, and this plan retires.
+1. The Scoop one-liners, tried together in the Windows VM.
+2. The agents, once decided.
+3. Close out: what was added is in `docs/packages.md`, and this plan retires.

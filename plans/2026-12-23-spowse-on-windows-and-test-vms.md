@@ -225,6 +225,8 @@ What driving them taught:
 
 - **`wsl --install` refuses over PowerShell Direct** ("not installed", exit 1), and works as an
   elevated scheduled task.
+- **`Restart-VM` is a hard reset**, and Windows forgets a feature that was just turned on. Restart
+  from inside, with `shutdown /r /t 0`.
 - **Scoop's uv package moves uv's folders** with user variables (`UV_TOOL_DIR` and four more), which
   only programs started later see. Tools installed in the same run were invisible to uv from the
   next sign-in on. `windows.adopt_changes` gives them to the running process.
@@ -235,10 +237,10 @@ What driving them taught:
 
 Next, in this order:
 
-- Agent tools and skills on Windows: the question which agents to install, and Node for the `skills`
-  CLI. `inv setup` installs none of them there yet.
-- Secrets, the SSH helper first; then Git defaults, fonts and the PowerShell profile from
-  `win-configs`.
+- Agent tools and skills on Windows: the question which agents to install. `inv setup` installs none
+  of them there yet. Node is there.
+- The PowerShell profile from `win-configs`; Git defaults, fonts and `fnm` are done. What else a PC
+  in daily use has is in `plans/2026-12-23-windows-tools-spowse-lacks.md`.
 - The uninstall.
 - A page in `docs/` with the six lines, once `stable` includes `install.py`.
 

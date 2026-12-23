@@ -39,12 +39,25 @@ gcloud, atuin and glab are off by default in `setup.toml` anyway.
   login. For Gemini `GEMINI_FORCE_ENCRYPTED_FILE_STORAGE=true` tries the store first; not tried
   here.
 
+## WSL can use the Windows store
+
+Tried in the Windows VM, 2026-12-23, from a fresh Ubuntu-24.04 distro with nothing set up in it:
+
+- **`docker-credential-wincred.exe`** stored, read and erased an entry, 0.5 s for the first. Docker
+  runs `docker-credential-<credsStore>`, so `"credsStore": "wincred.exe"` in the distro names it.
+- **`keyring.exe`** did the same. Its output ends in CRLF, so a reader strips both characters.
+
+Nothing has to be unlocked, unlike the GNOME keyring there. It works through Windows' `PATH`, which
+WSL adds by default (`appendWindowsPath`), and starts Windows programs, which a company may turn
+off.
+
 ## Open questions
 
+- [NEEDS CLARIFICATION: Should spowse in WSL use the Windows store? Recommended: yes, when the
+  distro's own store doesn't answer and the Windows program does, for docker, helm, uv and
+  `inv secrets.*`. One place for each secret on that PC. Without an answer WSL stays as it is.]
+
 - [NEEDS CLARIFICATION: Which quarantined tools are let through?]
-- [UNVERIFIED: WSL using the Windows store. A distro can start Windows programs, so
-  `docker-credential-wincred.exe` or Git Credential Manager could serve both sides, without the
-  Linux keyring that stays locked there.]
 - [UNVERIFIED: Where opencode keeps its database, and that a real Bitwarden login works with
   `secrets.put --bitwarden`: that needs the user's own account.]
 - [NEEDS CLARIFICATION: Should Linux's ssh use `spowse-askpass` too? It passed there with an
@@ -52,6 +65,6 @@ gcloud, atuin and glab are off by default in `setup.toml` anyway.
 
 ## Recommended direction
 
-1. WSL with the Windows store.
+1. WSL with the Windows store, once decided.
 2. Bitwarden for real, with the user there to type the master password.
 3. Close out: the decisions above move to `contributing/credential-storage.md`, this plan retires.
