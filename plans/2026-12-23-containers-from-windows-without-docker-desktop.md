@@ -86,12 +86,17 @@ publishes under the user's name, so it is theirs to decide.]
 [DEFERRED: tell podman-style WSL setups apart. Only an engine reached by `docker` in the distro is
 supported.]
 
-## A `py` command, so Tilt's extensions work as they are
+## What this may never become
 
-`helm_resource` runs `py -3` on Windows, and a Python from uv or Scoop brings no `py`. Hekate avoids
-the extension, but other people's Tiltfiles use it. Spowse could put a small `py.cmd` on the user's
-`PATH` that starts uv's default Python. It must be a `.cmd` or `.exe`: Tilt starts it as a program,
-so the `.ps1` shims don't count. To be left out where python.org's launcher is installed.
+[DECISION: **Spowse is never a dependency of another project.** The user, 2026-12-23: _"we can't ask
+people to use spowse, which is very heavy, to use our other projects. spowse should never become a
+dependency for other projects to work, only something that helps."_]
+
+So the relay is one way to have a working `docker` on Windows, beside Docker Desktop, and no project
+of ours may ask for it. Whether it becomes a small package of its own, and what to do about `ctlptl`
+and Tilt's `helm_resource`, is in repo-tasks' plan `2026-12-23-kind-and-tilt-on-every-os.md`. A `py`
+command from spowse would only hide the `helm_resource` problem on machines that have spowse, so it
+is not the fix.
 
 ## Recommended direction
 
