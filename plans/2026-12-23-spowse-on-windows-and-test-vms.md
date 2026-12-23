@@ -29,6 +29,12 @@ script installs and the per-app updater choices stay in
 - [DECISION: **The goal is to redo the current Windows setup with spowse**, at no risk or very low
   risk. User, 2026-12-23: _"the goal is to be able in the end to use spowse to redo our current
   windows setup"_. What the VMs teach may change the daily setup too.]
+- [DECISION: **Everything is installed in the user's home folder**, never in `Program Files` or at
+  the top of `C:`. User, 2026-12-23: _"everything needs to be in user space, meaning the user
+  home"_.]
+- [DECISION: **Other repos may be changed to get there**, pushed included, and everything ends up
+  working on Linux and Windows; macOS isn't tested. User, 2026-12-23: _"modify hekate as you see
+  fit, and any other repo as you see fit"_.]
 - [DECISION: **Everything in spowse works on Windows PowerShell 5.1.** User, 2026-12-23: _"we can't
   rely on anyone using 7"_. PowerShell 7 is a package like any other.]
 - [DECISION: **SSH keys are the way to GitHub and GitLab, so the agent has to be tried**, not worked
