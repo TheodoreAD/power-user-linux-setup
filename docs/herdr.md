@@ -4,7 +4,7 @@
 closes. This repo installs the desktop app on Linux and gives it, on Linux and Windows, the Estro
 layout, the mods of [herdr-tsukimori](https://github.com/TheodoreAD/herdr-tsukimori) and a reviewed
 set of upstream ones. What the tsukimori mods do and how to use them is
-[that repo's page](https://github.com/TheodoreAD/herdr-tsukimori/blob/v0.1.0/docs/herdr.md).
+[that repo's page](https://github.com/TheodoreAD/herdr-tsukimori/blob/v0.2.0/docs/herdr.md).
 Connecting another machine (a Windows PC and its WSL distro) to Herdr over SSH is the `herdr-remote`
 skill's job, one of the [agent-skills](https://github.com/TheodoreAD/agent-skills) that
 `[packages.agent-skills]` installs.
@@ -128,19 +128,18 @@ herdr-app do layout.switch '{"name":"estro"}'
 
 Nothing is installed from a branch. `tasks/herdr.py` pins every source by commit:
 
-- **herdr-tsukimori** at the release `v0.1.0`: the layout, the themes and the `tsukimori-*`,
-  `session-panel` and `herdr-sessions` mods. Its checkout stays in `~/.local/share/herdr-tsukimori`,
-  because `inv deploy.status` and `inv home.list-claims` compare the machine to it. A tag that no
-  longer points at the pinned commit is refused.
+- **herdr-tsukimori** at the release `v0.2.0`: the layout, the themes and the `tsukimori-*`,
+  `session-panel`, `plans-panel` and `herdr-sessions` mods. Its checkout stays in
+  `~/.local/share/herdr-tsukimori`, because `inv deploy.status` and `inv home.list-claims` compare
+  the machine to it. A tag that no longer points at the pinned commit is refused.
 - **munza/herdr-mods** at `35425e69` (2026-11-26, Apache-2.0, reviewed 2026-12-20).
 - **jankeesvw/herdr-issues** at `15ffaad0` (2026-11-03).
 
 Bump a pin only after reviewing the diff. The tsukimori mods and themes are updated on every run,
 and a file you edited is shown as a diff before it is overwritten. An upstream mod already installed
-is left alone (delete its folder to reinstall it), except that the patch in `tasks/herdr.py`'s
-`_ADDED_PATCHES`, which draws agent states as the forest spirits, is added where missing. The layout
-is seeded: a machine that has it keeps its copy, so delete `layouts/estro.json` and re-run to take a
-newer one. Branch PR's Go helper is built with `GOTOOLCHAIN=local`.
+is left alone (delete its folder to reinstall it). The layout is seeded: a machine that has it keeps
+its copy, so delete `layouts/estro.json` and re-run to take a newer one. Branch PR's Go helper is
+built with `GOTOOLCHAIN=local`.
 
 The upstream mods and what their review found:
 

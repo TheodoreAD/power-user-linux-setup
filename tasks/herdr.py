@@ -61,26 +61,21 @@ _BRANCH_PR = "branch-pr"
 _BRANCH_PR_HELPER = "branch-pr/helper"
 
 _TSUKIMORI_REPO = "https://github.com/TheodoreAD/herdr-tsukimori"
-_TSUKIMORI_TAG = "v0.1.0"
-_TSUKIMORI_COMMIT = "7ec04b3b9e3280070fbf664b0ac1ef5251177de9"
+_TSUKIMORI_TAG = "v0.2.0"
+_TSUKIMORI_COMMIT = "fc893a8261f6f13f8d178abb9b0fbd62f4e55d89"
 # Kept, not a temporary clone: `deploy.status`, `home.list-claims` and `deploy.prune` compare the
 # deployed files to it, so they need it between two installs.
 TSUKIMORI = Path.home() / ".local" / "share" / "herdr-tsukimori"
 
-# How the clones and patches below write lines, whatever this machine's git is set to.
+# How the clones below write lines, whatever this machine's git is set to.
 _MOD_ATTRIBUTES = "config/herdr-app/mods-gitattributes"
 
 # From here on, paths inside the checkout of herdr-tsukimori.
 _APP_FILES = "config/herdr-app"
-# Added to a mod that lacks them, however long ago it was installed.
-_ADDED_PATCHES = (
-    # Agent states as forest spirits: the patch swaps the mod's marks for `shared/creature.js`.
-    ("better-changes", f"{_APP_FILES}/patches/better-changes-creatures.patch"),
-)
-# Where `shared/creature.js` is copied to as `views/creature.js` on deploy: a mod that is patched to
-# import it, and the tsukimori sidebar, which imports it as written.
+# Where `shared/creature.js` is copied to as `views/creature.js` on deploy: the mods that import it, and Better
+# Changes, since a copy installed before v0.2.0 carries a patch that does.
 _CREATURE_JS = f"{_APP_FILES}/shared/creature.js"
-_CREATURE_MODS = ("better-changes", "tsukimori-sidebar")
+_CREATURE_MODS = ("better-changes", "tsukimori-clearing", "tsukimori-sidebar")
 # Better Changes draws every changed file at once and Herdr interrupts a slow render, so a repo
 # with a few hundred changes hangs the panel; 100 is the README's value.
 _CHANGES_FILE_LIMIT = 100
@@ -159,33 +154,8 @@ def _limit_changes(mod_json: Path) -> None:
 
 
 def _git() -> str:
-    """`git` for cloning and patching upstream mods, with this repo's line-ending attributes."""
+    """`git` for cloning upstream mods, with this repo's line-ending attributes."""
     return f"git -c core.attributesFile={_REPO_ROOT / _MOD_ATTRIBUTES}"
-
-
-def _add_patch(c: Context, mod: str, patch: str) -> None:
-    """Apply `patch` to an installed mod unless it already carries it, fresh copy or not, so a patch
-    added here reaches a machine that has the mod. A folder the patch does not fit is left alone."""
-    git = f"{_git()} -C {MODS_DIR / mod} apply"
-    path = TSUKIMORI / patch
-    env = {"GIT_CEILING_DIRECTORIES": str(MODS_DIR)}
-
-    def fits(options: str) -> bool:
-        result = c.run(f"{git} {options} --check {path}", env=env, warn=True, hide=True)
-        return bool(result and result.ok)
-
-    if fits("--reverse"):
-        return
-    if fits(""):
-        c.run(f"{git} {path}", env=env)
-    else:
-        print(f"[herdr] {mod}: differs from the reviewed copy, so {Path(patch).name} is not applied —")
-        print(f"[herdr]   delete {MODS_DIR / mod} and re-run to add it")
-
-
-def _add_patches(c: Context) -> None:
-    for mod, patch in _ADDED_PATCHES:
-        _add_patch(c, mod, patch)
 
 
 def _check(mod: Path) -> None:
@@ -248,7 +218,7 @@ def install_mods(c: Context):
     are updated on every run, with the spirit copied in beside the views that draw it. Upstream mods
     come from the reviewed commits. Start Herdr once first, so it creates its config
     folder. Never replaces an upstream mod that is already there: delete that mod's folder to
-    reinstall it. Better Changes shows agent states as forest spirits, patched in if not there yet.
+    reinstall it.
     Afterwards, switch to the layout with `herdr-app do layout.switch '{"name":"estro"}'`.
     """
     if not MODS_DIR.is_dir():
@@ -282,8 +252,6 @@ def install_mods(c: Context):
     for managed in managed_files():
         managed.path.parent.mkdir(parents=True, exist_ok=True)
         deploy.deploy(managed)
-    # After the deploy: the patched mod imports the spirit deployed above, and Herdr reloads on each write.
-    _add_patches(c)
     for name in [*mod_names(), *tsukimori_mod_names()]:
         _check(MODS_DIR / name)
     print("""[herdr] done — switch to it with: herdr-app do layout.switch '{"name":"estro"}'""")
