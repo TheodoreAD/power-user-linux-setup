@@ -199,6 +199,8 @@ What creating them takes, none of it tried yet:
    Windows setup phase. Each lands only after it passes in the VM.
 5. **Absorb `win-configs`** one piece at a time, tested in the VM, then on the host in dry-run
    first.
-6. **WSL inside the Windows VM**, for the whole path from a clean Windows to a working distro.
+6. **WSL inside the Windows VM**, for the whole path from a clean Windows to a working distro. Then
+   Docker, kind and Tilt from Windows with only the engine in WSL:
+   `plans/2026-12-23-containers-from-windows-without-docker-desktop.md`.
 7. **Close out**: move the lasting parts to `docs/` and `contributing/`, retire this plan and
    correct the ones it cites, then tell the user the session can be cleared.
