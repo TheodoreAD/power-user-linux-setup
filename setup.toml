@@ -221,6 +221,9 @@
 #                 For method = "scoop", `package` is `<bucket>/<app>`, and `inv scoop.install-packages`
 #                 installs it. Only for software that does not update itself (docs/updating.md).
 #                 For an app no bucket has, `package` is a package file here: `config/scoop/<app>.json`.
+#   installer     Native Windows: a vendor's own installer program, run silently for this user, in
+#                 `inv tools.install`. `release_url` answers with JSON; `url_field` and `sha256_field` are
+#                 the paths in it (`TBA.0.link`) to the download and its hash, or to a page with the hash.
 #                 `hold = true` keeps `scoop update *` away from it. `check_path` is for one without a command.
 #
 #   verify_cmd    shell command `inv verify.all` runs to prove this package actually works, not
@@ -1936,7 +1939,10 @@ a release of herdr-tsukimori, are `inv herdr.install-mods` (tasks/herdr.py), whi
 have started once; docs/herdr.md covers both, on Linux and Windows.
 """
 method = "script"
-platforms = ["linux"]
+platforms = ["linux", "windows"]
+# The app and herdr-core under %LOCALAPPDATA%\Programs, no admin; it updates itself. Checked by its file:
+# started from a terminal it opens its window.
+windows = { method = "script", script_url = "https://releases.herdr.dev/app/install.ps1", check_path = "~/AppData/Local/Programs/herdr-app/herdr-app.exe", config_files = [{ src = "config/herdr-app/settings.json", dst = "~/.config/herdr-app/settings.json" }] }
 tags = ["terminal", "ai", "desktop", "gui"]
 script_url = "https://releases.herdr.dev/app/install.sh"
 check_cmd = "herdr-app"
@@ -2281,7 +2287,9 @@ sources_entry = "deb [arch=amd64 signed-by={gpg_path}] https://packages.microsof
 [packages.vscode]
 description = "Visual Studio Code — Microsoft official apt repo; auto-updates via apt. Snap avoided: sandboxing breaks SSH Remote Dev and slows extension loading."
 method = "apt-repo"
-platforms = ["linux"]
+platforms = ["linux", "windows"]
+# Microsoft's per-user installer: no admin, on PATH, and it updates itself.
+windows = { method = "installer", release_url = "https://update.code.visualstudio.com/api/update/win32-x64-user/stable/latest", url_field = "url", sha256_field = "sha256hash", installer_args = ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/MERGETASKS=!runcode"], check_cmd = "code" }
 tags = ["dev", "editor", "ide", "gui"]
 packages = ["code"]
 verify_cmd = "code --version" # real binary name, not "vscode"
@@ -2293,7 +2301,9 @@ sources_entry = "deb [arch=amd64 signed-by={gpg_path}] https://packages.microsof
 [packages.jetbrains-toolbox]
 description = "JetBrains Toolbox App — manages all JetBrains IDEs (PyCharm, IntelliJ, etc.) with automatic updates. Run once to install; toolbox then self-manages."
 method = "archive"
-platforms = ["linux"]
+platforms = ["linux", "windows"]
+# Per user, no admin. It updates itself and installs the IDEs, PyCharm among them.
+windows = { method = "installer", release_url = "https://data.services.jetbrains.com/products/releases?code=TBA&latest=true&type=release", url_field = "TBA.0.downloads.windows.link", sha256_field = "TBA.0.downloads.windows.checksumLink", installer_args = ["/S"], check_path = "~/AppData/Local/JetBrains/Toolbox/bin/jetbrains-toolbox.exe" }
 tags = ["dev", "ide", "gui"]
 check_path = "~/.local/share/jetbrains-toolbox/jetbrains-toolbox"
 version_cmd = "curl -fsSL 'https://data.services.jetbrains.com/products/releases?code=TBA&latest=true&type=release' | python3 -c \"import json,sys; lnk=json.load(sys.stdin)['TBA'][0]['downloads']['linux']['link']; print(lnk.rsplit('/',1)[1].replace('jetbrains-toolbox-','').replace('.tar.gz',''))\""
@@ -2307,7 +2317,8 @@ symlinks = [{ src = "jetbrains-toolbox", dst = "jetbrains-toolbox" }]
 [packages.wezterm]
 description = "WezTerm — GPU-accelerated terminal emulator with Lua config, split panes, tabs, and SSH multiplexing. Configured via config/wezterm.lua."
 method = "deb-github"
-platforms = ["linux"]
+platforms = ["linux", "windows"]
+windows = { method = "scoop", package = "extras/wezterm", config_files = [{ src = "config/wezterm.lua", dst = "~/.config/wezterm/wezterm.lua" }] }
 tags = ["gui", "terminal", "dev", "windows-native"]
 repo = "wez/wezterm"
 tag = "nightly"

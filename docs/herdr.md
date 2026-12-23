@@ -27,19 +27,16 @@ redraws itself within about a second of any change.
   `setup.toml`), with telemetry off (`HERDR_TELEMETRY=0`, and a seeded `settings.json`). It installs
   once: the `script` method skips a package whose `herdr-app` already exists, and the app updates
   itself after that. If its updater is ever turned off, nothing here updates it.
-- **Windows:** the one-liner from [herdr.dev/download](https://herdr.dev/download/). It installs per
-  user under `%LOCALAPPDATA%\Programs\herdr-app` and `%LOCALAPPDATA%\Programs\herdr-core`, adds a
-  Start menu entry, and has no entry in Windows' installed apps list. The app updates itself.
-
-  ```powershell
-  powershell -c "irm https://releases.herdr.dev/app/install.ps1 | iex"
-  ```
+- **Windows:** `inv setup`, or `inv tools.install` for the apps alone, with the same settings
+  seeded, telemetry off among them. It uses Herdr's own installer, which works per user under
+  `%LOCALAPPDATA%\Programs\herdr-app` and `%LOCALAPPDATA%\Programs\herdr-core`, adds a Start menu
+  entry, and has no entry in Windows' installed apps list. The app updates itself.
 
 Then, on both:
 
 1. Start Herdr once, so it creates `~/.config/herdr-app/`.
-2. From a checkout of this repo, run `inv herdr.install-mods` (below). On Windows that works from
-   the repo's own `.venv` (`.venv\Scripts\inv.exe`); there is no native-Windows `inv setup`.
+2. From a checkout of this repo, run `inv herdr.install-mods` (below), or
+   `spowse herdr.install-mods` from anywhere.
 3. Read `~/.config/herdr-app/AGENTS.md`. It is the full manual for agents working on Herdr's config
    (layouts, `keys.json`, `settings.json`, mods, the `herdr-app` CLI): ask an agent to read it first
    whenever it changes Herdr. Don't edit `AGENTS.md`, the `.d.ts` files or `frame/`: the app
@@ -60,9 +57,8 @@ Useful CLI:
 
 ## Settings
 
-`config/herdr-app/settings.json` is seeded on Linux before the first start and is the app's own
-afterwards. On Windows, set the same values in Herdr's Settings or in
-`~/.config/herdr-app/settings.json` by hand.
+`config/herdr-app/settings.json` is seeded before the first start and is the app's own afterwards.
+On a machine that had Herdr first, set the same values in its Settings.
 
 - **`"font": "CaskaydiaCove Nerd Font Mono"`, `"font_weight": 300`**: Cascadia with Nerd Font icons,
   drawn by the font itself (the Oh My Posh prompt, the Claude status line). The Mono variant keeps

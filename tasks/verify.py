@@ -24,6 +24,7 @@ _INVOKABLE = {
     util.PackageMethod.BINARY,
     util.PackageMethod.NVM,
     util.PackageMethod.SCOOP,
+    util.PackageMethod.INSTALLER,
 }
 
 
@@ -42,7 +43,8 @@ def _path_only(name: str, cfg: util.PackageConfig, method: util.PackageMethod) -
         if "profile" not in cfg:
             raise util.missing_fields(name, "profile")
         return "path", cfg["profile"]
-    if method == util.PackageMethod.SCOOP and (check_path := cfg.get("check_path")):  # a font
+    on_windows = (util.PackageMethod.SCOOP, util.PackageMethod.INSTALLER)
+    if method in on_windows and (check_path := cfg.get("check_path")):  # a font, or an app that opens a window
         return "path", check_path
     return None
 

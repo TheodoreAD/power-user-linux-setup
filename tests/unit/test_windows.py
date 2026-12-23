@@ -83,3 +83,34 @@ def test_a_program_installed_since_this_terminal_started_is_found(monkeypatch):
     monkeypatch.setattr(windows, "_read_user", lambda _name: r"c:\MINE\;C:\new")
     windows.adopt_user_path()
     assert os.environ["PATH"] == r"C:\Windows;C:\mine;C:\new"
+
+
+@pytest.mark.parametrize("windows_has_it", [True, False])
+def test_pythons_visual_cpp_runtime_is_used_only_where_windows_has_none(monkeypatch, tmp_path, windows_has_it: bool):
+    home, system, python = tmp_path / "home", tmp_path / "Windows" / "System32", tmp_path / "python"
+    for folder in (home, system, python):
+        folder.mkdir(parents=True)
+    for name in windows._VC_RUNTIME:
+        _ = (python / name).write_bytes(b"signed by Microsoft")
+    if windows_has_it:
+        _ = (system / "vcruntime140.dll").write_bytes(b"")
+    written: list[str] = []
+    monkeypatch.setattr(windows, "_require_windows", lambda: None)
+    monkeypatch.setattr(windows, "_read_user", lambda _name: written[-1] if written else r"C:\mine")
+    monkeypatch.setattr(windows, "_write_user", lambda _name, value: written.append(value))
+    monkeypatch.setattr(windows, "_expansions", lambda: {"USERPROFILE": str(home)})
+    monkeypatch.setattr(windows.Path, "home", lambda: home)
+    monkeypatch.setattr(windows.sys, "base_prefix", str(python))
+    monkeypatch.setattr(util, "DRY_RUN", False)
+    monkeypatch.setenv("SYSTEMROOT", str(tmp_path / "Windows"))
+    monkeypatch.setenv("PATH", os.environ["PATH"])
+
+    windows.configure_vc_runtime.body(MockContext())
+    windows.configure_vc_runtime.body(MockContext())
+
+    copied = sorted(path.name for path in home.rglob("*.dll"))
+    if windows_has_it:
+        assert (copied, written) == ([], [])
+    else:
+        assert copied == sorted(windows._VC_RUNTIME)
+        assert written[0] == r"C:\mine;%USERPROFILE%\.local\share\vc-runtime"

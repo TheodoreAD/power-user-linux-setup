@@ -6,6 +6,11 @@ local config = wezterm.config_builder()
 config.font = wezterm.font "CaskaydiaCove Nerd Font Mono"
 config.font_size = 12.0
 
+-- On Windows it would start cmd.exe otherwise.
+if wezterm.target_triple:find "windows" then
+  config.default_prog = { "pwsh.exe", "-NoLogo" }
+end
+
 -- Start maximized with a 2x2 grid of panes; top-left gets focus.
 -- Split order matters: panes are indexed by their position in the split tree
 -- (left-to-right, top-to-bottom), so building the row divider first keeps the

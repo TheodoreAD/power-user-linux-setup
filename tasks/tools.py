@@ -1,9 +1,12 @@
+import hashlib
+import json
 import os
 import shutil
 import subprocess
 from collections.abc import Callable
 from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
+from typing import cast
 from urllib.parse import urlparse
 
 from invoke import Context, Exit, task
@@ -22,6 +25,47 @@ def _check_tool(name: str, cfg: util.PackageConfig) -> bool:
     return util.command_exists(cfg.get("check_cmd", name))
 
 
+def _windows_download(url: str, target: Path) -> bool:
+    # Windows' own curl: a file it saves is not marked as downloaded, so nothing stops to ask about it.
+    curl = Path(os.environ["SYSTEMROOT"]) / "System32" / "curl.exe"
+    return subprocess.run([str(curl), "-fsSL", "-o", str(target), url], check=False).returncode == 0
+
+
+def json_field(data: object, path: str) -> str:
+    """`TBA.0.link` in parsed JSON: names and positions, joined by dots."""
+    for part in path.split("."):
+        data = cast(list[object], data)[int(part)] if isinstance(data, list) else cast(dict[str, object], data)[part]
+    return str(data)
+
+
+def _install_program(_c: Context, name: str, cfg: util.PackageConfig) -> None:
+    """A vendor's installer program on native Windows, run only when its hash is the published one."""
+    if util.DRY_RUN or _check_tool(name, cfg):
+        print(f"[{name}] {util.ok_label(_check_tool(name, cfg))}")
+        return
+    print(f"[{name}] installing...", flush=True)
+    before = windows.user_environment()
+    with TemporaryDirectory(prefix="pulse-installer-", ignore_cleanup_errors=True) as tmp:
+        release, program, published = Path(tmp) / "release.json", Path(tmp) / "setup.exe", Path(tmp) / "sha256"
+        if not _windows_download(cfg.get("release_url", ""), release):
+            raise Exit(f"[{name}] could not find out the newest version")
+        data = cast(object, json.loads(release.read_text(encoding="utf-8")))
+        wanted = json_field(data, cfg.get("sha256_field", ""))
+        if wanted.startswith("https://"):
+            wanted = published.read_text(encoding="utf-8") if _windows_download(wanted, published) else ""
+        if not _windows_download(json_field(data, cfg.get("url_field", "")), program):
+            raise Exit(f"[{name}] the download failed")
+        with program.open("rb") as file:
+            got = hashlib.file_digest(file, "sha256").hexdigest()
+        if got != (wanted.split() or [""])[0].lower():
+            raise Exit(f"[{name}] the download does not have the published hash, so it was not run")
+        _ = subprocess.run([str(program), *cfg.get("installer_args", [])], check=False, stdin=subprocess.DEVNULL)
+    windows.adopt_changes(before, windows.user_environment())
+    if not _check_tool(name, cfg):
+        raise Exit(f"[{name}] did not install")
+    print(f"[{name}] installed")
+
+
 def _install_powershell_script(name: str, cfg: util.PackageConfig) -> None:
     """A vendor's own installer on native Windows, run by the PowerShell every Windows has."""
     print(f"[{name}] installing...", flush=True)
@@ -29,10 +73,7 @@ def _install_powershell_script(name: str, cfg: util.PackageConfig) -> None:
     before = windows.user_environment()
     with TemporaryDirectory(prefix="pulse-script-", ignore_cleanup_errors=True) as tmp:
         script = Path(tmp) / "install.ps1"
-        # Windows' own curl: a file it saves is not marked as downloaded, so RemoteSigned runs it.
-        curl = Path(os.environ["SYSTEMROOT"]) / "System32" / "curl.exe"
-        got = subprocess.run([str(curl), "-fsSL", "-o", str(script), cfg.get("script_url", "")], check=False)
-        if got.returncode == 0:
+        if _windows_download(cfg.get("script_url", ""), script):
             command = ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "RemoteSigned", "-File", str(script)]
             _ = subprocess.run(command, check=False, env=env, stdin=subprocess.DEVNULL)
     windows.adopt_changes(before, windows.user_environment())
@@ -280,7 +321,7 @@ _INSTALLERS = (
 def _methods_here() -> tuple[tuple[util.PackageMethod, Callable[[Context, str, util.PackageConfig], None]], ...]:
     # The others download Linux programs; `inv deploy.all` writes the wrapper scripts on Windows.
     if util.current_platform() == util.Platform.WINDOWS:
-        return ((util.PackageMethod.SCRIPT, _install_script),)
+        return ((util.PackageMethod.SCRIPT, _install_script), (util.PackageMethod.INSTALLER, _install_program))
     return _INSTALLERS
 
 

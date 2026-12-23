@@ -17,6 +17,7 @@ already running keeps the old PATH until it is restarted.
 
 import ntpath
 import os
+import shutil
 import sys
 from pathlib import Path
 from typing import cast
@@ -181,6 +182,39 @@ def configure_path(c: Context):
         return
     _write_user("Path", ";".join(wanted))
     print(f"[windows] user PATH now starts with: {'; '.join(dirs)} (restart programs to pick it up)")
+
+
+_VC_RUNTIME = ("vcruntime140.dll", "vcruntime140_1.dll")
+
+
+@task
+def configure_vc_runtime(c: Context):
+    """Give programs the Visual C++ runtime where Windows has none, without admin. Herdr doesn't start without it.
+
+    A new Windows lacks it and Microsoft's installer needs admin. Python comes with Microsoft's own signed
+    files, so they are copied to a folder that is last on the user PATH, where Windows looks for them too.
+    """
+    _require_windows()
+    system = Path(os.environ["SYSTEMROOT"]) / "System32"
+    ours = Path.home() / ".local" / "share" / "vc-runtime"
+    if (system / _VC_RUNTIME[0]).is_file():
+        print("[windows] Visual C++ runtime: ok  (Windows has it)")
+        return
+    entries = [entry for entry in _read_user("Path").split(";") if entry]
+    listed = any(_same(entry, str(ours), _expansions()) for entry in entries)
+    if util.DRY_RUN or (listed and all((ours / name).is_file() for name in _VC_RUNTIME)):
+        print(f"[windows] Visual C++ runtime: {util.ok_label(listed)}  ({ours})")
+        return
+    ours.mkdir(parents=True, exist_ok=True)
+    for name in _VC_RUNTIME:
+        source = Path(sys.base_prefix) / name
+        if not source.is_file():
+            raise Exit(f"[windows] this Python has no {name}, so the Visual C++ runtime is missing")
+        _ = shutil.copy2(source, ours / name)
+    if not listed:
+        _write_user("Path", ";".join([*entries, r"%USERPROFILE%\.local\share\vc-runtime"]))
+    os.environ["PATH"] += f";{ours}"
+    print(f"[windows] Visual C++ runtime: Python's copy, in {ours} (restart programs to pick it up)")
 
 
 @task

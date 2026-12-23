@@ -204,6 +204,11 @@ class PackageConfig(TypedDict, total=False):
     # Plugins from this repo's own marketplace, config/claude-plugins/, installed at user scope by
     # ai.install-skills. See ai._apply_declared_plugins.
     claude_plugins: list[str]
+    # installer: where the newest release is described, and the fields in it that matter.
+    release_url: str
+    url_field: str
+    sha256_field: str
+    installer_args: list[str]
     # Scoop: keep `scoop update *` away from this one.
     hold: bool
     # Native Windows: directories `inv windows.configure-path` puts first on the user PATH.
@@ -1071,6 +1076,7 @@ class PackageMethod(StrEnum):
     WRAPPER_SCRIPT = "wrapper-script"
     GNOME_EXTENSION = "gnome-extension"
     SCOOP = "scoop"
+    INSTALLER = "installer"
 
 
 # What a `windows` table takes over from the section it sits in. Everything else in a section (zsh

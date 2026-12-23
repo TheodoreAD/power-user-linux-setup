@@ -61,16 +61,19 @@ WINDOWS_PHASE = [
     docker.configure_credential_store,
     # Before the uv tools, whose folder it puts on PATH for the rest of this run too.
     windows.configure_path,
-    git.apply_settings,
+    windows.configure_vc_runtime,
     node.install,
     python.install_tools,
     tools.install,
+    # After VS Code, which it makes Git's editor.
+    git.apply_settings,
     ai.install_skills_only,
     deploy.all_,
     verify.all,
 ]
 WINDOWS_NOTE = (
-    "Scoop and its packages, the user PATH, Git settings, Node, Python tools, Claude Code, skills, dotfiles, "
+    "Scoop and its packages, the user PATH, Git settings, Node, Python tools, Claude Code, Herdr, "
+    "editors, skills, dotfiles, "
     "then a check that everything just installed works. Nothing asks for admin"
 )
 
