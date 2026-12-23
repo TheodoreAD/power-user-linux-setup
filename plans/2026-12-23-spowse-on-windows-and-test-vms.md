@@ -53,8 +53,8 @@ Nothing in spowse can get around these. It can only detect them, say so and skip
 - **Turning WSL on** — needs admin once, and a restart. Adding a distro afterwards is per user.
 - **The Windows `ssh-agent` service** — disabled on a fresh install, and enabling it needs admin.
   Started by the user as a program it stops at once, unable to create its registry key. The whole
-  "Git over SSH" section of `win-configs` depends on it. **The agent that ships with Git does the
-  job**, see "SSH keys without admin".
+  "Git over SSH" section of `win-configs` depends on it. **It can be done without**, see "SSH keys
+  without admin".
 - **A Docker engine** — none runs natively without admin. The command-line clients install fine and
   can use an engine in WSL.
 - **Symbolic links** — need admin or Developer Mode. Junctions work for directories; files need a
@@ -111,19 +111,9 @@ on the development machine. It covers Python only, so the profile sets the conso
 
 ## SSH keys without admin
 
-Tried in the VM, 2026-12-23, against the Ubuntu one with a throwaway key: Git's own `ssh-agent` runs
-for a standard user, takes a key with a passphrase once, and Git uses it from every later session.
-What it needs:
-
-- **Started through Git's shell**: `bash.exe -lc "ssh-agent -a ~/.ssh/agent.sock"`. The program
-  started directly crashes (exit -1073740612, cause not looked into).
-- **`SSH_AUTH_SOCK` for the user**, as `%USERPROFILE%\.ssh\agent.sock`. Git's `ssh` and `ssh-add`
-  accept that spelling from PowerShell.
-- **Git's `ssh-add`**, not Windows' own, which can't talk to it. Git already uses its own `ssh`.
-
-Still to find out: starting it at sign-in, a socket file left over from before a restart, and which
-agent to use on a PC where the Windows service is already on, as on the development PC. Then the
-same against GitHub and GitLab, which needs a key on the user's accounts.
+No agent is needed: the key's passphrase is in Windows Credential Manager and `ssh` gets it through
+a small helper. Tried in the VM, 2026-12-23. That and every other secret is in
+`plans/2026-12-23-secrets-lifecycle-on-windows-and-linux.md`.
 
 ## Windows 11 Pro and Enterprise
 
@@ -247,7 +237,7 @@ Next, in this order:
 
 - Agent tools and skills on Windows: the question which agents to install, and Node for the `skills`
   CLI. `inv setup` installs none of them there yet.
-- SSH with Git's agent, started at sign-in; then Git defaults, fonts and the PowerShell profile from
+- Secrets, the SSH helper first; then Git defaults, fonts and the PowerShell profile from
   `win-configs`.
 - The uninstall.
 - A page in `docs/` with the six lines, once `stable` includes `install.py`.
