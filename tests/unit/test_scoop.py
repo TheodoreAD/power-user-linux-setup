@@ -145,6 +145,21 @@ def test_one_package_can_be_installed_by_name(machine: Path, monkeypatch: pytest
         scoop.install_packages.body(Context(), name="nothing")
 
 
+def test_a_package_file_of_our_own_is_installed_by_its_path(machine: Path, monkeypatch: pytest.MonkeyPatch):
+    own: util.PackageConfig = {**_RIPGREP, "windows": {"method": "scoop", "package": "config/scoop/thing.json"}}
+    monkeypatch.setattr(util, "load_config", lambda: {"packages": {"thing": own}})
+    calls: list[tuple[str, ...]] = []
+
+    def fake(*args: str) -> None:
+        calls.append(args)
+        _mark_installed(machine, "thing")
+
+    monkeypatch.setattr(scoop, "_run", fake)
+    scoop.install_packages.body(Context())
+
+    assert calls == [("install", str(scoop._REPO_ROOT / "config/scoop/thing.json"))]
+
+
 def test_what_scoop_installs_is_found_in_the_same_run(machine: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("PATH", "elsewhere")
     _mark_installed(machine, "ripgrep")
@@ -159,4 +174,8 @@ def test_every_real_scoop_package_names_its_bucket():
     for name, cfg in util.load_config()["packages"].items():
         table = cfg.get("windows", cfg)
         if table.get("method") == "scoop":
-            assert all(scoop.split_package(name, table))
+            bucket, app = scoop.split_package(name, table)
+            if bucket is None:
+                manifest = json.loads((scoop._REPO_ROOT / table.get("package", "")).read_text(encoding="utf-8"))
+                assert all(len(arch["hash"]) == 64 for arch in manifest["architecture"].values()), app
+                assert all(f"v{manifest['version']}/" in arch["url"] for arch in manifest["architecture"].values())

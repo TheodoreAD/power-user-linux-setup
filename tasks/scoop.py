@@ -20,6 +20,7 @@ from invoke import Context, Exit, task
 from . import deploy, util, windows
 
 _INSTALLER = "https://get.scoop.sh"
+_REPO_ROOT = Path(__file__).parent.parent
 
 # Where a bucket that Scoop does not know by name comes from.
 _BUCKETS = {"tilt-dev": "https://github.com/tilt-dev/scoop-bucket"}
@@ -30,10 +31,14 @@ def root() -> Path:
     return Path(configured) if configured else Path.home() / "scoop"
 
 
-def split_package(name: str, cfg: util.PackageConfig) -> tuple[str, str]:
+def split_package(name: str, cfg: util.PackageConfig) -> tuple[str | None, str]:
     """(bucket, app) from `package = "main/ripgrep"`. The bucket is required: without one Scoop takes
-    the app from whichever bucket has it first, so adding a bucket could change what is installed."""
-    bucket, slash, app = cfg.get("package", "").partition("/")
+    the app from whichever bucket has it first, so adding a bucket could change what is installed.
+    A path to a package file in this repo, `config/scoop/<app>.json`, has no bucket."""
+    package = cfg.get("package", "")
+    if package.endswith(".json"):
+        return None, Path(package).stem
+    bucket, slash, app = package.partition("/")
     if not (bucket and slash and app):
         raise util.missing_fields(name, 'package ("bucket/app")')
     return bucket, app
@@ -132,15 +137,19 @@ def install_packages(c: Context, name: str | None = None):
     for name, cfg in packages.items():
         bucket, app = split_package(name, cfg)
         if util.DRY_RUN:
-            print(f"[{name}] {util.ok_label(installed(app))}  ({bucket}/{app})")
+            print(f"[{name}] {util.ok_label(installed(app))}  ({cfg.get('package')})")
             continue
         if installed(app):
             print(f"[{name}] already installed")
         else:
-            _ensure_bucket(bucket)
-            print(f"[{name}] installing {bucket}/{app}")
-            _run("install", f"{bucket}/{app}")
+            if bucket is None:
+                wanted = str(_REPO_ROOT / cfg.get("package", ""))
+            else:
+                _ensure_bucket(bucket)
+                wanted = f"{bucket}/{app}"
+            print(f"[{name}] installing {wanted}")
+            _run("install", wanted)
             # Checked on disk: Scoop's exit code is 0 for some failed installs.
             if not installed(app):
-                raise Exit(f"[{name}] Scoop did not install {bucket}/{app}; its own message is above")
+                raise Exit(f"[{name}] Scoop did not install {wanted}; its own message is above")
         deploy.apply_config_files(name, cfg)

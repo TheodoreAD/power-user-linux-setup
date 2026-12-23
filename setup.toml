@@ -220,6 +220,7 @@
 #                 reaches Windows by accident. `platforms` still has to list "windows".
 #                 For method = "scoop", `package` is `<bucket>/<app>`, and `inv scoop.install-packages`
 #                 installs it. Only for software that does not update itself (docs/updating.md).
+#                 For an app no bucket has, `package` is a package file here: `config/scoop/<app>.json`.
 #
 #   verify_cmd    shell command `inv verify.all` runs to prove this package actually works, not
 #                 just that it's installed (default: `<check_cmd or section-name> --version`).
@@ -2127,6 +2128,16 @@ check_cmd = "docker-credential-secretservice"
 version_cmd = "curl -fsSL https://api.github.com/repos/docker/docker-credential-helpers/releases/latest | python3 -c \"import json,sys; print(json.load(sys.stdin)['tag_name'])\""
 url = "https://github.com/docker/docker-credential-helpers/releases/download/{version}/docker-credential-secretservice-{version}.linux-amd64"
 verify_cmd = "docker-credential-secretservice version"
+
+[packages.docker-credential-wincred]
+description = "Docker credential helper for native Windows — keeps registry passwords in Windows Credential Manager instead of base64 in ~/.docker/config.json; helm uses it too"
+method = "scoop"
+platforms = ["windows"]
+tags = ["dev", "containers"]
+# No Scoop bucket has it. A new version is a new version, address and hash in that file; the hashes are
+# in the release's checksums.txt.
+package = "config/scoop/docker-credential-wincred.json"
+verify_cmd = "docker-credential-wincred version"
 
 [packages.terraform]
 description = "Hashicorp Terraform — infrastructure as code"

@@ -137,8 +137,8 @@ def test_plaintext_auth_count_counts_only_entries_that_carry_a_secret():
     config: util.JsonObject = {
         "auths": {"a.example": {"auth": "eA=="}, "b.example": {}, "c.example": {"identitytoken": "t"}}
     }
-    assert docker._plaintext_auth_count(config) == 2
-    assert docker._plaintext_auth_count({}) == 0
+    assert docker.plaintext_auth_count(config) == 2
+    assert docker.plaintext_auth_count({}) == 0
 
 
 def test_purge_keeps_an_email_entry_and_drops_an_empty_one(docker_config):
@@ -193,7 +193,7 @@ def test_configure_credential_store_leaves_plaintext_alone_by_default(docker_con
     docker.configure_credential_store(_round_trip_context())
 
     assert (
-        docker._plaintext_auth_count(cast(util.JsonObject, json.loads(docker_config.read_text(encoding="utf-8")))) == 1
+        docker.plaintext_auth_count(cast(util.JsonObject, json.loads(docker_config.read_text(encoding="utf-8")))) == 1
     )
 
 
@@ -204,7 +204,7 @@ def test_configure_credential_store_purges_only_when_asked(docker_config, monkey
     docker.configure_credential_store(_round_trip_context(), purge_plaintext=True)
 
     assert (
-        docker._plaintext_auth_count(cast(util.JsonObject, json.loads(docker_config.read_text(encoding="utf-8")))) == 0
+        docker.plaintext_auth_count(cast(util.JsonObject, json.loads(docker_config.read_text(encoding="utf-8")))) == 0
     )
 
 
@@ -218,7 +218,7 @@ def test_purge_cannot_run_when_the_store_did_not_answer(docker_config, monkeypat
         docker.configure_credential_store(_round_trip_context(store_ok=False), purge_plaintext=True)
 
     assert (
-        docker._plaintext_auth_count(cast(util.JsonObject, json.loads(docker_config.read_text(encoding="utf-8")))) == 1
+        docker.plaintext_auth_count(cast(util.JsonObject, json.loads(docker_config.read_text(encoding="utf-8")))) == 1
     )
 
 

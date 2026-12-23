@@ -62,10 +62,19 @@ Decided with the user 2026-09-05. Noble ships `golang-docker-credential-helpers`
 (`0.6.4+ds1-1ubuntu0.24.04.3`) against an upstream `v0.9.9` from 2026-08-26 — three minor versions
 and years apart. That gap is too wide to wave through for the one component that **fails hard rather
 than degrading**: docker checks the helper binary exists before selecting it
-(`exec.LookPath("docker-credential-" + name)`) and falls back to plaintext, but oras does not —
-`getPlatformDefaultHelperSuffix` returns `"secretservice"` unconditionally when `pass` is absent and
-`getStore` returns a native store with no existence check and no fallback, so a stale or missing
-helper is a `helm registry login` that dies when it execs.
+(`exec.LookPath("docker-credential-" + name)`) and falls back to plaintext, but oras did not:
+`getPlatformDefaultHelperSuffix` returned `"secretservice"` unconditionally when `pass` was absent
+and `getStore` returned a native store with no existence check and no fallback, so a stale or
+missing helper was a `helm registry login` that died when it exec'd.
+
+**That is oras 2.6.2. In 2.7.1, which helm uses since, detection looks for the helper first** and
+writes a plain file without a word when there is none (`native_store.go`, `getDefaultHelperSuffix`;
+read 2026-12-23). Only an explicit `credsStore` with a missing helper still fails. So the two
+failures have swapped places, and the reason for writing `credsStore` explicitly is stronger, not
+weaker.
+
+On native Windows the helper is `docker-credential-wincred`, from the same release. No Scoop bucket
+has it, so its package file is ours: `config/scoop/docker-credential-wincred.json`.
 
 No PyPI wrapper exists (`docker-credential-helpers`, `docker-credential-secretservice` and
 `dockercredentialhelpers` all 404 on PyPI), so the `uv-tool` route `~/.agents/AGENTS.md` prefers was

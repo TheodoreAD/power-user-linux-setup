@@ -1,3 +1,4 @@
+import io
 import json
 import os
 import re
@@ -8,14 +9,14 @@ import time
 from pathlib import Path
 from typing import cast
 
-from invoke import Context, Exit, task
+from invoke import Context, Exit, Result, task
 
 from . import certs, docker_pipe, proxy, util
 
 _DAEMON_JSON = Path("/etc/docker/daemon.json")
 
 DOCKER_CONFIG = Path.home() / ".docker" / "config.json"
-CREDS_STORE = "secretservice"
+CREDS_STORE = "wincred" if sys.platform == "win32" else "secretservice"
 CREDENTIAL_HELPER = f"docker-credential-{CREDS_STORE}"
 # Nothing resolves, so a stray entry left by an interrupted probe can never be used against a real
 # registry. The secret is a constant for the same reason it is discardable: it is compared against
@@ -362,7 +363,7 @@ def _plaintext_secret_hosts(config: util.JsonObject) -> list[str]:
     ]
 
 
-def _plaintext_auth_count(config: util.JsonObject) -> int:
+def plaintext_auth_count(config: util.JsonObject) -> int:
     """How many registries still hold a secret in the file. Counted, never named: a registry hostname
     here is likely to be work infrastructure, and this output goes into a public repo's CI logs and an
     agent's transcript."""
@@ -410,17 +411,34 @@ def _credential_round_trip(c: Context) -> str | None:
     were wrong. So presence is not the question; whether the store answers is.
     """
     payload = json.dumps({"ServerURL": _PROBE_SERVER, "Username": _PROBE_USERNAME, "Secret": _PROBE_SECRET})
-    stored = c.run(f"printf '%s' '{payload}' | {CREDENTIAL_HELPER} store", hide=True, warn=True)
+
+    def ask(verb: str, text: str) -> Result:
+        # On its input rather than through a pipe: invoke uses cmd.exe on Windows, which has no printf.
+        return c.run(f"{CREDENTIAL_HELPER} {verb}", hide=True, warn=True, in_stream=io.StringIO(text))
+
+    stored = ask("store", payload)
     if not stored.ok:
         return f"`{CREDENTIAL_HELPER} store` failed: {(stored.stderr or stored.stdout).strip()}"
-    got = c.run(f"printf '%s' '{_PROBE_SERVER}' | {CREDENTIAL_HELPER} get", hide=True, warn=True)
+    got = ask("get", _PROBE_SERVER)
     # Erased before the result is judged, so a mismatch does not also leave the probe behind.
-    c.run(f"printf '%s' '{_PROBE_SERVER}' | {CREDENTIAL_HELPER} erase", hide=True, warn=True)
+    _ = ask("erase", _PROBE_SERVER)
     if not got.ok:
         return f"`{CREDENTIAL_HELPER} get` failed: {(got.stderr or got.stdout).strip()}"
     if cast(util.JsonObject, util.parse_json(got.stdout)).get("Secret") != _PROBE_SECRET:
         return f"`{CREDENTIAL_HELPER}` returned a different secret than was stored"
     return None
+
+
+def _store_silent(c: Context, reason: str) -> Exit:
+    if util.current_platform() == util.Platform.WINDOWS:
+        return Exit(f"[docker-credentials] Windows Credential Manager did not answer, nothing written: {reason}")
+    return Exit(
+        f"[docker-credentials] the credential helper is installed but the secret store did not answer: {reason}\n"
+        f"  Nothing was written. {util.secret_store_remedy(c)}\n"
+        "  `gh auth status` reporting `(keyring)` is a quick independent check that the "
+        "service is up.",
+        code=1,
+    )
 
 
 def _write_creds_store() -> bool:
@@ -479,20 +497,14 @@ def configure_credential_store(c: Context, purge_plaintext: bool = False):
         return
 
     config = _read_docker_config()
-    plaintext = _plaintext_auth_count(config)
+    plaintext = plaintext_auth_count(config)
     if util.DRY_RUN:
         configured = config.get("credsStore") == CREDS_STORE
         print(f"[docker-credentials] credsStore:{util.ok_label(configured)}  plaintext auths: {plaintext}")
         return
 
     if reason := _credential_round_trip(c):
-        raise Exit(
-            f"[docker-credentials] the credential helper is installed but the secret store did not answer: {reason}\n"
-            f"  Nothing was written. {util.secret_store_remedy(c)}\n"
-            "  `gh auth status` reporting `(keyring)` is a quick independent check that the "
-            "service is up.",
-            code=1,
-        )
+        raise _store_silent(c, reason)
 
     if _write_creds_store():
         print(f"[docker-credentials] credsStore={CREDS_STORE} written to {DOCKER_CONFIG}")
