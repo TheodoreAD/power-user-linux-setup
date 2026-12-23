@@ -86,6 +86,13 @@ publishes under the user's name, so it is theirs to decide.]
 [DEFERRED: tell podman-style WSL setups apart. Only an engine reached by `docker` in the distro is
 supported.]
 
+## A `py` command, so Tilt's extensions work as they are
+
+`helm_resource` runs `py -3` on Windows, and a Python from uv or Scoop brings no `py`. Hekate avoids
+the extension, but other people's Tiltfiles use it. Spowse could put a small `py.cmd` on the user's
+`PATH` that starts uv's default Python. It must be a `.cmd` or `.exe`: Tilt starts it as a program,
+so the `.ps1` shims don't count. To be left out where python.org's launcher is installed.
+
 ## Recommended direction
 
 Run the list above once the VM exists. Then take `win-configs`' "WSL and Docker" section out, since
