@@ -2414,6 +2414,15 @@ method = "uv-tool"
 platforms = ["linux"]
 package = "zensical"
 
+[packages.uv]
+description = "Python package and project manager on native Windows; on Linux `bootstrap.sh` installs it"
+method = "scoop"
+platforms = ["windows"]
+tags = ["dev", "python"]
+package = "main/uv"
+# Where `uv tool install` puts commands, on Windows too.
+windows_path = ["~/.local/bin"]
+
 [packages.uv-env]
 description = "uv shell completions — the machine's default Python is a uv global pin, see inv python.pin-default"
 method = "zsh"

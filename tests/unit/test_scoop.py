@@ -1,4 +1,6 @@
 import json
+import os
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -25,7 +27,11 @@ def machine(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setattr(util, "load_config", lambda: {"packages": {"ripgrep": _RIPGREP}})
     monkeypatch.setattr(util, "load_overrides", dict)
     monkeypatch.setattr(util, "DRY_RUN", False)
+    monkeypatch.setattr(scoop, "_allow_local_scripts", lambda: None)
     (tmp_path / "buckets" / "main").mkdir(parents=True)
+    script = scoop._script()
+    script.parent.mkdir(parents=True)
+    script.touch()
     return tmp_path
 
 
@@ -89,6 +95,47 @@ def test_an_install_that_left_nothing_behind_fails_whatever_scoop_returned(
 
     with pytest.raises(Exit, match="main/ripgrep"):
         scoop.install_packages.body(Context())
+
+
+def test_scoop_itself_is_installed_only_when_it_is_missing(machine: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("SYSTEMROOT", "C:/Windows")
+    commands: list[list[str]] = []
+
+    def fake(command: list[str], **_: object) -> None:
+        commands.append(command)
+        if "-o" in command:
+            Path(command[command.index("-o") + 1]).touch()
+        else:
+            scoop._script().touch()
+
+    monkeypatch.setattr(subprocess, "run", fake)
+    scoop._ensure_scoop()
+    assert commands == []
+
+    scoop._script().unlink()
+    scoop._ensure_scoop()
+    download, install = commands
+    assert download[-1] == "https://get.scoop.sh"
+    assert install[0] == "powershell.exe"
+
+
+def test_a_failed_scoop_download_stops_the_run(machine: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("SYSTEMROOT", "C:/Windows")
+    scoop._script().unlink()
+    monkeypatch.setattr(subprocess, "run", lambda *_, **__: None)
+
+    with pytest.raises(Exit, match="Scoop did not install"):
+        scoop._ensure_scoop()
+
+
+def test_what_scoop_installs_is_found_in_the_same_run(machine: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("PATH", "elsewhere")
+    _mark_installed(machine, "ripgrep")
+
+    scoop.install_packages.body(Context())
+    scoop.install_packages.body(Context())
+
+    assert os.environ["PATH"].split(os.pathsep) == [str(machine / "shims"), "elsewhere"]
 
 
 def test_every_real_scoop_package_names_its_bucket():

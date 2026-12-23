@@ -11,11 +11,15 @@ endpoint security watches for the other one.
 
 import os
 import subprocess
+import sys
+import tempfile
 from pathlib import Path
 
 from invoke import Context, Exit, task
 
 from . import deploy, util
+
+_INSTALLER = "https://get.scoop.sh"
 
 # Where a bucket that Scoop does not know by name comes from.
 _BUCKETS = {"tilt-dev": "https://github.com/tilt-dev/scoop-bucket"}
@@ -42,13 +46,59 @@ def installed(app: str) -> bool:
     return any((current / record).is_file() for record in ("scoop-install.json", "install.json"))
 
 
-def _run(*args: str) -> None:
-    script = root() / "apps" / "scoop" / "current" / "bin" / "scoop.ps1"
-    if not script.is_file():
-        raise Exit(f"[scoop] Scoop is not installed: {script} does not exist")
+def _script() -> Path:
+    return root() / "apps" / "scoop" / "current" / "bin" / "scoop.ps1"
+
+
+def _powershell(script: Path, *args: str) -> None:
     # A plain subprocess, not c.run: nothing here goes through cmd.exe, which invoke would start.
     command = ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "RemoteSigned", "-File", str(script), *args]
+    # Ours first: Python holds its output back when it isn't a terminal, and PowerShell doesn't.
+    sys.stdout.flush()
     _ = subprocess.run(command, check=False, env=util.windows_powershell_env())
+
+
+def _run(*args: str) -> None:
+    _powershell(_script(), *args)
+
+
+def _ensure_scoop() -> None:
+    """Install Scoop with its own installer, for this user and without admin. It takes the newest
+    version there is and checks no hash, which is how Scoop is published."""
+    if _script().is_file():
+        return
+    print("[scoop] installing Scoop itself, from get.scoop.sh")
+    with tempfile.TemporaryDirectory() as folder:
+        installer = Path(folder) / "install-scoop.ps1"
+        # Windows' own curl, which uses Windows' certificates and never Git's copy of either.
+        curl = Path(os.environ["SYSTEMROOT"]) / "System32" / "curl.exe"
+        _ = subprocess.run([str(curl), "-fsSL", "-o", str(installer), _INSTALLER], check=False)
+        if installer.is_file():
+            _powershell(installer)
+    if not _script().is_file():
+        raise Exit("[scoop] Scoop did not install; its own message is above")
+
+
+def _use_shims() -> None:
+    """Put Scoop's commands on this process's PATH. Its installer changes the user's, which only
+    programs started later see, and Scoop itself needs the git it has just installed."""
+    shims = str(root() / "shims")
+    if shims.lower() not in os.environ["PATH"].lower().split(os.pathsep):
+        os.environ["PATH"] = shims + os.pathsep + os.environ["PATH"]
+
+
+def _allow_local_scripts() -> None:
+    """Let this user's own PowerShell run scripts that are on this PC, which a new Windows refuses.
+
+    Scoop's commands and our `python.ps1` shims are such scripts. Only an undecided or `Restricted`
+    policy changes, and one set by an organization always wins over it.
+    """
+    # Each read in the shell the user will use, not one started with a policy of its own.
+    query = "if ((Get-ExecutionPolicy) -eq 'Restricted') { Set-ExecutionPolicy RemoteSigned -Scope CurrentUser -Force }"
+    env = {k: v for k, v in util.windows_powershell_env().items() if k.upper() != "PSEXECUTIONPOLICYPREFERENCE"}
+    command = ["powershell.exe", "-NoProfile", "-Command", query]
+    if subprocess.run(command, check=False, env=env).returncode:
+        print("[scoop] could not allow local scripts for this user; an organization's policy may forbid it")
 
 
 def _ensure_bucket(bucket: str) -> None:
@@ -63,9 +113,15 @@ def _ensure_bucket(bucket: str) -> None:
 
 @task
 def install_packages(c: Context):
-    """Install every package declared for Scoop, on native Windows. Skips what is installed."""
+    """Install every package declared for Scoop, on native Windows, and Scoop itself. Skips what is there."""
     if util.current_platform() != util.Platform.WINDOWS:
         raise Exit("[scoop] runs on native Windows only")
+    if util.DRY_RUN:
+        print(f"[scoop] {util.ok_label(_script().is_file())}  ({_script()})")
+    else:
+        _allow_local_scripts()
+        _ensure_scoop()
+        _use_shims()
     for name, cfg in util.packages_by_method(util.PackageMethod.SCOOP).items():
         bucket, app = split_package(name, cfg)
         if util.DRY_RUN:
