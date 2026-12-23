@@ -63,6 +63,15 @@ tooling/skills/mcps/programming related stuff, not for standard non-engineer end
 or games". `skill-authoring-taudelta` has the table, the resolution order and what to do with a file
 already at a platform location.
 
+### Writing or changing code in any repo of the user's: which OS it runs on
+
+**It runs on Linux and Windows unless the thing itself belongs to one OS** (an apt package, cgroups,
+the registry, a program inside a Linux container). That holds for an application, its tests, its
+gate and its tasks. macOS isn't tested, only expected to follow from POSIX. Python rather than bash
+or PowerShell; no single quotes, pipes or `/dev/null` in an invoke command, since `cmd.exe` runs it
+on Windows; and a module tied to one OS still imports on the other, so only the tests that need it
+are skipped. Where this costs more than it gives in a repo, say so instead of doing it.
+
 ### Giving a tool an API key or another secret [needs python-keyring]
 
 **A secret lives in the operating system's credential store, and our own tools read it with the

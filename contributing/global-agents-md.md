@@ -2965,3 +2965,16 @@ Without the rule a session pushes, finds no run, and either reports the push as 
 re-enables the workflow. Both misses follow from something the agent cannot know from the repo's
 files, which still hold the workflow. It is silent and costs money, so it stays in the always-loaded
 file.
+
+## Writing or changing code in any repo of the user's: which OS it runs on
+
+The user, 2026-12-23: "in the end everything we do should be doable cross platform. ... our scripts
+should be as os agnostic as possible, where they aren't tied to an os specific tool ... most of our
+repos are applications, not system stuff, in essence, so their code should be as cross platform as
+possible where it's not onerous. push back if this doesn't make sense for a particular repo."
+
+Each clause was a real failure that day, the first time hekate's gate ran on Windows: a
+single-quoted `docker info --format '…'` reached Docker as two arguments, so a check reported a
+running engine as unreachable; and two modules that only work on Linux failed at import, which
+stopped every other test from being collected. The agent they belong to runs in a Linux container
+and stayed as it is.
