@@ -99,12 +99,12 @@ def adopt_changes(before: dict[str, str], after: dict[str, str]) -> None:
     for name, value in after.items():
         if before.get(name) == value:
             continue
-        expanded = os.path.expandvars(value)
-        if name.upper() == "PATH":
+        if name.upper() == "PATH":  # the registry spells it Path
             old = before.get(name, "").split(";")
             new = [os.path.expandvars(entry) for entry in value.split(";") if entry and entry not in old]
-            expanded = ";".join(with_dirs_first(os.environ["PATH"].split(";"), new, _expansions()))
-        os.environ[name] = expanded
+            os.environ["PATH"] = ";".join(with_dirs_first(os.environ["PATH"].split(";"), new, _expansions()))
+        else:
+            os.environ[name] = os.path.expandvars(value)
 
 
 def _write_user(variable: str, value: str) -> None:
