@@ -209,9 +209,9 @@ and without it `git add` fails past 260 characters.
 Nothing runs on the host beyond the VM tool itself until step 5.
 
 **State, 2026-12-23: both VMs exist and the loop works.** `tasks/vm.py` has it all: `inv vm.create`,
-`vm.restore`, `vm.run`, `vm.copy` and `vm.screenshot`, each for `linux` or `windows`. Both have a
-checkpoint `clean`; `pulse-windows` also has `scoop-and-wsl-on`, with Scoop's packages installed and
-WSL turned on.
+`vm.restore`, `vm.run`, `vm.copy` and `vm.screenshot`, each for `linux` or `windows`. Each builds
+with one command and has one checkpoint, `clean`; Windows takes about ten minutes. WSL has to be
+turned on again there before the next Docker test.
 
 Done in them:
 
@@ -251,7 +251,6 @@ Next, in this order:
   `win-configs`.
 - The uninstall.
 - A page in `docs/` with the six lines, once `stable` includes `install.py`.
-- `inv vm.create windows` as one command: its steps were run by hand the first time.
 
 The steps this plan set out with:
 
