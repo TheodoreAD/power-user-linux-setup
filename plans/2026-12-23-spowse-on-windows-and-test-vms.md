@@ -200,32 +200,33 @@ and without it `git add` fails past 260 characters.
 The user, 2026-12-23: _"why can't we have a graphics driver? i'd like agents to be able to simulate
 whole experiences in the vm, which means screenshots."_
 
-- **What works** — `inv vm.run` starts programs in the signed-in user's desktop, and
-  `inv vm.screenshot` takes a picture. Herdr opens and shows. It found what no check did: a program
-  that was installed, passed `verify.all`, and showed only an error box.
-- **What doesn't** — Hyper-V's own display has no 3D, so WezTerm finds OpenGL too old and opens no
-  window. Pictures are 1024x768. Nothing clicks or types yet, except the keys sent through Hyper-V
-  while Windows installs.
-- **Ways to get graphics**, cheapest first, none tried:
-  1. A program's own software drawing: WezTerm's `front_end = "WebGpu"` with
-     `webgpu_force_fallback_adapter`, in a test config.
-  2. Mesa's software OpenGL for the whole guest (`opengl32.dll`, project mesa-dist-win). Slow, good
-     enough for pictures, and the same on every PC.
-  3. A share of the real graphics card, `Add-VMGpuPartitionAdapter`. It needs the host's driver
-     files copied into the guest and again after each driver update, and is said to get in the way
-     of checkpoints, which every test here starts from.
-- **Then** — a larger screen, and `inv vm.click`, `vm.type` and `vm.key` beside `vm.screenshot`, for
-  both VMs. Ubuntu there has no desktop at all yet; the GNOME half of this repo has never been
-  tested in one.
+- **Works today, tried 2026-12-23** — `inv vm.run` starts a program on the signed-in user's desktop,
+  `System.Windows.Forms.SendKeys` in the same script types into it, and `inv vm.screenshot` takes
+  the picture. Herdr was opened from the Start menu that way, and WezTerm ran a typed
+  `bat --version` in its four panes. It found what no check did: Herdr was installed, passed
+  `verify.all`, and showed only an error box.
+- **Graphics: no driver is needed for WezTerm.** Hyper-V's display has no 3D, but Windows draws
+  Direct3D 12 in software. A test config with `config.front_end = "WebGpu"` and
+  `config.webgpu_force_fallback_adapter = true` opens the window. `front_end = "Software"` and the
+  default both exit. The setting belongs in the test, not in `config/wezterm.lua`: a real PC has a
+  graphics card.
+- **For a program that insists on OpenGL**: Mesa's software one, `opengl32.dll` from mesa-dist-win
+  (26.3.2, with hashes), beside the program. Not tried.
+- **The real graphics card**: `Add-VMGpuPartitionAdapter`, and this host offers both of its GPUs for
+  it. The guest needs a copy of the host's driver files, again after each driver update, and it is
+  said to get in the way of checkpoints, which every test here starts from. Only if software drawing
+  is too slow.
+- **To build** — `inv vm.type`, `vm.key` and `vm.click` beside `vm.screenshot`, for both VMs; a
+  larger screen, since the guest runs at 1024x768 and `vm.screenshot` asks for that size
+  (`Set-VMVideo`, VM off); and a GNOME desktop in the Ubuntu VM, which has none. The GNOME half of
+  this repo has never been tested in a VM.
 
 ## Recommended direction
 
-**Where the work stands, 2026-12-23 19:15.** Everything below the next heading is built and
-committed. `940ea8b` and `277eaab` are **not pushed**: another session's `061e55e` (CI's shared
-quality gate) sits under them, also unpushed, and pushing publishes it. The user was asked and has
-not answered. Both VMs are off; `pulse-windows` is not at a checkpoint and has WSL, every agent and
-every app in it. A shared folder with another live session: commit by path, and run the gate in a
-worktree of its own.
+**Where the work stands, 2026-12-23 19:35.** Everything built so far is committed and pushed,
+`f0551da` the last with code before it. Both VMs are off; `pulse-windows` is not at its checkpoint
+and has WSL, every agent and every app in it. Other sessions work in the same folder: commit by
+path, and run the gate in a worktree of its own.
 
 Next: graphics and input for the VMs (above), WSL's keyring without a password
 (`plans/2026-12-23-secrets-lifecycle-on-windows-and-linux.md`), then the PowerShell profile and
