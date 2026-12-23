@@ -362,16 +362,21 @@ _DESKTOP_RUN = r"""
     param($code)
     $null = New-Item -ItemType Directory -Force C:\pulse
     Set-Content C:\pulse\run.ps1 $code -Encoding UTF8
-    Remove-Item C:\pulse\out.txt -ErrorAction Ignore
+    # One file for each run, read while shared: a program left running keeps its output open.
+    $out = "C:\pulse\out-$([guid]::NewGuid().ToString('N')).txt"
     $inner = 'Invoke-Expression (Get-Content -Raw C:\pulse\run.ps1)'
     $action = New-ScheduledTaskAction -Execute cmd.exe -WorkingDirectory C:\Users\tester `
-        -Argument "/c powershell.exe -NoProfile -Command `"$inner`" < NUL > C:\pulse\out.txt 2>&1"
+        -Argument "/c powershell.exe -NoProfile -Command `"$inner`" < NUL > $out 2>&1"
     $who = New-ScheduledTaskPrincipal -UserId tester -LogonType Interactive -RunLevel Limited
     $always = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
     $null = Register-ScheduledTask pulse-run -Action $action -Principal $who -Settings $always -Force
     Start-ScheduledTask pulse-run
     do { Start-Sleep 1 } while ((Get-ScheduledTask pulse-run).State -in 'Running', 'Queued')
-    [Convert]::ToBase64String([IO.File]::ReadAllBytes('C:\pulse\out.txt'))
+    $file = [IO.File]::Open($out, 'Open', 'Read', 'ReadWrite')
+    $copy = New-Object IO.MemoryStream
+    $file.CopyTo($copy)
+    $file.Close()
+    [Convert]::ToBase64String($copy.ToArray())
     (Get-ScheduledTaskInfo pulse-run).LastTaskResult
 """
 
