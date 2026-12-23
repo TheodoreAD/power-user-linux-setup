@@ -2515,6 +2515,24 @@ grant).</p>
 <td><code>apt-repo</code></td>
 </tr>
 <tr>
+<td><code>docker-buildx</code></td>
+<td>Docker&rsquo;s image builder on native Windows, as a plugin of the docker client</td>
+<td><code>dev</code>, <code>containers</code></td>
+<td><code>scoop</code></td>
+</tr>
+<tr>
+<td><code>docker-cli</code></td>
+<td>Docker&rsquo;s client on native Windows; the engine runs in WSL, reached with <code>inv docker.connect-windows</code></td>
+<td><code>dev</code>, <code>containers</code></td>
+<td><code>scoop</code></td>
+</tr>
+<tr>
+<td><code>docker-compose</code></td>
+<td>Docker Compose on native Windows, as a plugin of the docker client</td>
+<td><code>dev</code>, <code>containers</code></td>
+<td><code>scoop</code></td>
+</tr>
+<tr>
 <td><code>docker-credential-secretservice</code></td>
 <td>Docker credential helper backed by the Secret Service — keeps registry passwords in the OS keyring instead of base64 in ~/.docker/config.json</td>
 <td><code>workstation</code></td>
@@ -2926,7 +2944,7 @@ grant).</p>
 <td><code>tilt</code></td>
 <td>Live-update dev environment for Kubernetes — rebuilds and hot-reloads on file changes</td>
 <td><code>k8s</code>, <code>dev</code></td>
-<td><code>archive</code></td>
+<td><code>archive</code>, on Windows <code>scoop</code></td>
 </tr>
 <tr>
 <td><code>tmux</code></td>

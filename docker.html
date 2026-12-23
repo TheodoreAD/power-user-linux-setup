@@ -1409,6 +1409,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#from-windows-with-the-engine-in-wsl" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        From Windows, with the engine in WSL
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#troubleshooting" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2316,6 +2327,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#from-windows-with-the-engine-in-wsl" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        From Windows, with the engine in WSL
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#troubleshooting" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2475,25 +2497,52 @@ log space (3 × 50 MB). Per-container overrides work via <code>--log-opt</code> 
 docker-compose.</p>
 <p><strong>DNS:</strong> optional but makes containers use Cloudflare, matching <code>inv system.configure-dns</code>. Without
 it, Docker falls back to <code>8.8.8.8</code> automatically. See <a href="networking.html">networking.md</a>.</p>
+<h2 id="from-windows-with-the-engine-in-wsl">From Windows, with the engine in WSL<a class="headerlink" href="#from-windows-with-the-engine-in-wsl" title="Permanent link">&para;</a></h2>
+<p>Windows programs can use the Docker engine that runs in WSL, without Docker Desktop and without
+admin:</p>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>inv<span class="w"> </span>docker.connect-windows<span class="w">                      </span><span class="c1"># now, and at every sign-in</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>inv<span class="w"> </span>docker.connect-windows<span class="w"> </span>--distro<span class="w"> </span>Ubuntu-24.04<span class="w">  </span><span class="c1"># when it isn&#39;t WSL&#39;s default distro</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>inv<span class="w"> </span>docker.disconnect-windows<span class="w">                   </span><span class="c1"># undo it</span>
+</span></code></pre></div>
+<p>After that <code>docker</code>, <code>docker compose</code>, <code>docker buildx</code>, <code>kind</code>, <code>tilt</code> and IDEs work from any
+Windows terminal with nothing to set. A small program listens on the named pipe they all look for,
+<code>\\.\pipe\docker_engine</code>, and carries each connection to the engine through <code>wsl.exe</code>. What that
+means:</p>
+<ul>
+<li><strong>No network port is open.</strong> The usual advice, an engine listening on <code>tcp://127.0.0.1:2375</code>,
+  gives every program on the computer full control of the engine.</li>
+<li><strong>Windows folders can be mounted.</strong> <code>-v C:\code:/app</code>, <code>-v .:/app</code> and relative paths in a compose
+  file are translated to the path WSL uses. Files under <code>C:</code> are slower there than files in WSL.</li>
+<li><strong>WSL starts on first use</strong> and stays awake while a container runs. Ten minutes after the last
+  use, with nothing running, it may stop again.</li>
+<li><strong>Published ports</strong> are on <code>localhost</code> in Windows, as WSL does for every port.</li>
+<li><strong>Remove <code>DOCKER_HOST</code></strong> if it is set: it overrides all this.</li>
+</ul>
+<p>Its log is <code>~/.local/state/power-user-linux-setup/docker-pipe.log</code>.</p>
+<p><strong><code>ctlptl</code> can&rsquo;t create a cluster this way.</strong> On Windows it takes every local engine for Docker
+Desktop and fails without it. <code>kind create cluster</code> works, and kind&rsquo;s guide has the few commands for
+<a href="https://kind.sigs.k8s.io/docs/user/local-registry/">a local registry</a>. Tilt works, except for its
+<code>helm_resource</code> extension, which needs a <code>py</code> command; <code>k8s_yaml(local("helm template …"))</code> does
+not.</p>
 <h2 id="troubleshooting">Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permanent link">&para;</a></h2>
 <p><strong>Daemon masked</strong> (<code>Loaded: masked</code>): <code>inv docker.configure</code> detects and fixes this automatically.
 To fix manually:</p>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>sudo<span class="w"> </span>systemctl<span class="w"> </span>unmask<span class="w"> </span>docker
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>sudo<span class="w"> </span>systemctl<span class="w"> </span>start<span class="w"> </span>docker
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>sudo<span class="w"> </span>systemctl<span class="w"> </span>unmask<span class="w"> </span>docker
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>sudo<span class="w"> </span>systemctl<span class="w"> </span>start<span class="w"> </span>docker
 </span></code></pre></div>
 <p><strong>Socket permission error</strong> (temporary workaround if the group change hasn&rsquo;t propagated):</p>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>sudo<span class="w"> </span>chown<span class="w"> </span><span class="nv">$USER</span>:docker<span class="w"> </span>/var/run/docker.sock
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>sudo<span class="w"> </span>chown<span class="w"> </span><span class="nv">$USER</span>:docker<span class="w"> </span>/var/run/docker.sock
 </span></code></pre></div>
 <h2 id="corporate-networks">Corporate networks<a class="headerlink" href="#corporate-networks" title="Permanent link">&para;</a></h2>
 <p><code>inv docker.configure</code> handles neither a registry mirror nor a proxy nor a corporate CA —
 <code>inv docker.configure-corporate</code> does, driven entirely by an optional <code>[docker]</code> table in
 <code>~/.config/power-user-linux-setup/identity.toml</code> (see <code>config/identity.toml.example</code>):</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="k">[docker]</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">registry_mirrors</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;https://registry.corp.example.com&quot;</span><span class="p">]</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">proxy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;http://127.0.0.1:3128&quot;</span><span class="w"> </span><span class="c1"># dockerd&#39;s own outbound proxy</span>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="n">container_proxy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;http://172.17.0.1:3128&quot;</span><span class="w"> </span><span class="c1"># what processes inside containers see</span>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="n">no_proxy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;localhost,127.0.0.1,*.corp.example.com&quot;</span>
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="n">registries</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;registry.corp.example.com:5000&quot;</span><span class="p">]</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="k">[docker]</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">registry_mirrors</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;https://registry.corp.example.com&quot;</span><span class="p">]</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="n">proxy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;http://127.0.0.1:3128&quot;</span><span class="w"> </span><span class="c1"># dockerd&#39;s own outbound proxy</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="n">container_proxy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;http://172.17.0.1:3128&quot;</span><span class="w"> </span><span class="c1"># what processes inside containers see</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="n">no_proxy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;localhost,127.0.0.1,*.corp.example.com&quot;</span>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="n">registries</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;registry.corp.example.com:5000&quot;</span><span class="p">]</span>
 </span></code></pre></div>
 <p>Each key is independent and a key you leave out is simply not configured; with no <code>[docker]</code> table
 at all the task exits cleanly having done nothing. Four mechanisms, easy to conflate and not

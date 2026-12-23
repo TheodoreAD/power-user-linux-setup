@@ -2673,6 +2673,14 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 <td>Point docker (and, through oras, helm) at the OS secret store instead of a plaintext file.</td>
 </tr>
 <tr>
+<td><code>inv docker.connect-windows</code></td>
+<td>Let Windows programs (docker, kind, Tilt, compose, IDEs) use the Docker engine in WSL.</td>
+</tr>
+<tr>
+<td><code>inv docker.disconnect-windows</code></td>
+<td>Undo <code>docker.connect-windows</code>: stop it now and at sign-in.</td>
+</tr>
+<tr>
 <td><code>inv docs.build</code></td>
 <td>Build the docs site with zensical in strict mode (fails on any warning).</td>
 </tr>

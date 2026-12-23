@@ -2958,6 +2958,8 @@ box. This needs <code>systemd=true</code> from the prerequisites above; <code>do
 <p><code>inv wsl.check</code> tells you which situation you&rsquo;re in — presence of a local <code>dockerd</code> binary is a
 reliable signal for &ldquo;native&rdquo;, its absence alongside a working <code>docker</code> CLI means Desktop
 integration.</p>
+<p><strong>Windows programs can use that engine too</strong>, without Docker Desktop: <code>inv docker.connect-windows</code>,
+run on Windows. See <a href="docker.html#from-windows-with-the-engine-in-wsl">docs/docker.md</a>.</p>
 <h2 id="gui-wslg-and-clipboard">GUI, WSLg, and clipboard<a class="headerlink" href="#gui-wslg-and-clipboard" title="Permanent link">&para;</a></h2>
 <p>WSLg (default on current Windows 11 builds; check with <code>inv wsl.check</code>) runs a real Wayland
 compositor (<code>weston</code>) plus PulseAudio/PipeWire inside the WSL2 VM, and bridges individual app
