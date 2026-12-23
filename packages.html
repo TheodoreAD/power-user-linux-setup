@@ -2352,7 +2352,7 @@
   
 
 
-<h1 id="package-catalog">Package catalog<a class="headerlink" href="#package-catalog" title="Permanent link">&para;</a></h1>
+<h1 id="package-catalog">Package catalog</h1>
 <p>Everything a full <code>inv setup</code> installs on a workstation, in one table. This is the answer to &ldquo;what
 do I actually get&rdquo; — <a href="configuration.html">How it works</a> is the answer to &ldquo;how&rdquo;, and
 <a href="apt_packages.html">apt_packages.md</a> explains the install <em>methods</em> the <code>Method</code> column names.</p>
@@ -2389,6 +2389,12 @@ grant).</p>
 </tr>
 </thead>
 <tbody>
+<tr>
+<td><code>7zip</code></td>
+<td>7-Zip — packs and unpacks archives, on native Windows</td>
+<td><code>files</code></td>
+<td><code>scoop</code></td>
+</tr>
 <tr>
 <td><code>act</code></td>
 <td>Runs GitHub Actions workflows locally in Docker containers (nektos/act) — act-bin wraps the real binary</td>
@@ -2429,13 +2435,13 @@ grant).</p>
 <td><code>bat</code></td>
 <td>Cat clone with syntax highlighting and git diff integration</td>
 <td><code>cli</code>, <code>modern</code></td>
-<td><code>apt</code></td>
+<td><code>apt</code>, on Windows <code>scoop</code></td>
 </tr>
 <tr>
 <td><code>btop</code></td>
 <td>Modern resource monitor with mouse support, themes, and detailed per-process stats</td>
 <td><code>monitor</code>, <code>cli</code>, <code>modern</code></td>
-<td><code>apt</code></td>
+<td><code>apt</code>, on Windows <code>scoop</code></td>
 </tr>
 <tr>
 <td><code>build-tools</code></td>
@@ -2471,7 +2477,7 @@ grant).</p>
 <td><code>claude-code</code></td>
 <td>Claude Code CLI — Anthropic&rsquo;s terminal coding agent, via the native self-updating installer</td>
 <td><code>ai</code></td>
-<td><code>script</code></td>
+<td><code>script</code>, on Windows <code>script</code></td>
 </tr>
 <tr>
 <td><code>claude-daemon-notice</code></td>
@@ -2585,7 +2591,7 @@ grant).</p>
 <td><code>dprint</code></td>
 <td>Fast pluggable code formatter for JSON, TOML, Markdown and YAML</td>
 <td></td>
-<td><code>script</code></td>
+<td><code>script</code>, on Windows <code>uv-tool</code></td>
 </tr>
 <tr>
 <td><code>edge</code></td>
@@ -2597,7 +2603,7 @@ grant).</p>
 <td><code>eza</code></td>
 <td>Modern replacement for ls with colour, icons, and git status</td>
 <td><code>files</code>, <code>modern</code></td>
-<td><code>apt</code></td>
+<td><code>apt</code>, on Windows <code>scoop</code></td>
 </tr>
 <tr>
 <td><code>fd</code></td>
@@ -2888,6 +2894,12 @@ grant).</p>
 <td><code>apt</code></td>
 </tr>
 <tr>
+<td><code>obsidian</code></td>
+<td>Obsidian — notes in plain Markdown files; the vaults the agents&rsquo; second brain lives in</td>
+<td><code>gui</code>, <code>desktop</code>, <code>windows-native</code></td>
+<td><code>deb-github</code>, on Windows <code>scoop</code></td>
+</tr>
+<tr>
 <td><code>oh-my-zsh</code></td>
 <td>Oh My Zsh — zsh configuration framework with plugins and themes</td>
 <td><code>shell</code>, <code>zsh</code></td>
@@ -2916,6 +2928,12 @@ grant).</p>
 <td>Devcontainer/no-systemd fallback starter for the Px proxy daemon (inv proxy.fix/install use this when systemd &ndash;user isn&rsquo;t available)</td>
 <td><code>corporate</code></td>
 <td><code>wrapper-script</code></td>
+</tr>
+<tr>
+<td><code>pwsh</code></td>
+<td>PowerShell 7, on native Windows</td>
+<td><code>shell</code></td>
+<td><code>scoop</code></td>
 </tr>
 <tr>
 <td><code>px-proxy</code></td>
@@ -3113,7 +3131,7 @@ grant).</p>
 </table>
 <!-- /PULSE::package-catalog -->
 
-<h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
+<h2 id="see-also">See also</h2>
 <ul>
 <li><a href="apt_packages.html">Install methods</a> — what each value in the <code>Method</code> column does</li>
 <li><a href="configuration.html">How it works</a> — how tags decide which of these a machine gets</li>
