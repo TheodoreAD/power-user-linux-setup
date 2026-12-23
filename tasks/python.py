@@ -1,8 +1,11 @@
 import re
+import subprocess
 import sys
+import tomllib
 from pathlib import Path
+from typing import cast
 
-from invoke import Context, task
+from invoke import Context, Exit, task
 
 from . import deploy, util
 
@@ -25,6 +28,31 @@ def _interpreter(version: str) -> str:
     return version
 
 
+def _own_tool_works() -> bool:
+    """Whether this repo's own tool has every command pyproject.toml declares, and starts. Its files
+    being there is not enough: an install that was interrupted leaves commands that import nothing."""
+    project = tomllib.loads((_REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    commands = list(cast(dict[str, dict[str, dict[str, str]]], project)["project"]["scripts"])
+    if not all(util.command_exists(command) for command in commands):
+        return False
+    return subprocess.run([commands[0], "--version"], capture_output=True, check=False).returncode == 0
+
+
+def _runs_as_uv_tool() -> bool:
+    return (Path(sys.prefix) / "uv-receipt.toml").is_file()
+
+
+def _skip_own_reinstall() -> bool:
+    """On Windows a running program can't be replaced: uv removes half of it and stops, and `spowse`
+    is broken from then on. Nothing is lost by leaving a working one alone, since it is editable."""
+    if util.current_platform() != util.Platform.WINDOWS or not _runs_as_uv_tool():
+        return False
+    if _own_tool_works():
+        return True
+    again = f'& "{Path(sys.base_prefix) / "python.exe"}" "{_REPO_ROOT / "install.py"}"'
+    raise Exit(f"[python] spowse can't replace itself while it runs on Windows. Finish with:\n  {again}")
+
+
 @task
 def install_tools(c: Context):
     """Install global Python CLI tools via uv tool install."""
@@ -43,8 +71,11 @@ def install_tools(c: Context):
             raise util.missing_fields(name, "package")
         package = cfg["package"]
         if util.DRY_RUN:
-            ok = util.command_exists(cfg.get("check_cmd", name))
+            ok = _own_tool_works() if cfg.get("editable") else util.command_exists(cfg.get("check_cmd", name))
             print(f"[{name}] {util.ok_label(ok)}  ({package})")
+            continue
+        if cfg.get("editable") and _skip_own_reinstall():
+            print(f"[{name}] ok, and in use right now, so not installed again")
             continue
         python = cfg.get("python", default_python)
         extras = cfg.get("extras", [])

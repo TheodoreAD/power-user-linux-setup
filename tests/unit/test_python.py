@@ -9,13 +9,14 @@ a preference. So the flag is asserted both at the command that gets built and at
 declaration behind it.
 """
 
+import subprocess
 import sys
 from collections.abc import Sequence
 from pathlib import Path
 from typing import override
 
 import pytest
-from invoke import Context, Result, UnexpectedExit
+from invoke import Context, Exit, Result, UnexpectedExit
 
 from tasks import python as python_tasks
 from tasks import util
@@ -86,6 +87,27 @@ def test_on_windows_a_tool_gets_the_python_that_runs_this(monkeypatch: pytest.Mo
 
     assert f'--python "{Path(sys.base_prefix) / "python.exe"}"' in same
     assert "--python 3.9" in other
+
+
+def test_spowse_never_replaces_itself_while_it_runs_on_windows(monkeypatch: pytest.MonkeyPatch):
+    packages: dict[str, util.PackageConfig] = {"spowse": {"package": ".", "editable": True}}
+    monkeypatch.setattr(python_tasks, "_runs_as_uv_tool", lambda: True)
+    monkeypatch.setattr(python_tasks, "_own_tool_works", lambda: True)
+    assert len(_run_with(monkeypatch, packages)) == 1  # Linux can
+
+    monkeypatch.setattr(util, "current_platform", lambda: util.Platform.WINDOWS)
+    assert _run_with(monkeypatch, packages) == []
+
+    monkeypatch.setattr(python_tasks, "_own_tool_works", lambda: False)
+    with pytest.raises(Exit, match=r"install\.py"):
+        _ = _run_with(monkeypatch, packages)
+
+
+def test_a_tool_whose_commands_no_longer_start_counts_as_missing(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(subprocess, "run", lambda command, **_: subprocess.CompletedProcess(command, 1))
+    assert not python_tasks._own_tool_works()
+    monkeypatch.setattr(subprocess, "run", lambda command, **_: subprocess.CompletedProcess(command, 0))
+    assert python_tasks._own_tool_works()
 
 
 def test_setup_toml_still_declares_the_shim_as_editable():
