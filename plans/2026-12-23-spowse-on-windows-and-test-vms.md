@@ -195,7 +195,42 @@ Each repo's own `inv quality.check`, run on the development PC:
 For spowse's Git settings on Windows: `core.longpaths` on, for the user. Git needs no admin for it,
 and without it `git add` fails past 260 characters.
 
+## Agents that use the VMs like a person
+
+The user, 2026-12-23: _"why can't we have a graphics driver? i'd like agents to be able to simulate
+whole experiences in the vm, which means screenshots."_
+
+- **What works** — `inv vm.run` starts programs in the signed-in user's desktop, and
+  `inv vm.screenshot` takes a picture. Herdr opens and shows. It found what no check did: a program
+  that was installed, passed `verify.all`, and showed only an error box.
+- **What doesn't** — Hyper-V's own display has no 3D, so WezTerm finds OpenGL too old and opens no
+  window. Pictures are 1024x768. Nothing clicks or types yet, except the keys sent through Hyper-V
+  while Windows installs.
+- **Ways to get graphics**, cheapest first, none tried:
+  1. A program's own software drawing: WezTerm's `front_end = "WebGpu"` with
+     `webgpu_force_fallback_adapter`, in a test config.
+  2. Mesa's software OpenGL for the whole guest (`opengl32.dll`, project mesa-dist-win). Slow, good
+     enough for pictures, and the same on every PC.
+  3. A share of the real graphics card, `Add-VMGpuPartitionAdapter`. It needs the host's driver
+     files copied into the guest and again after each driver update, and is said to get in the way
+     of checkpoints, which every test here starts from.
+- **Then** — a larger screen, and `inv vm.click`, `vm.type` and `vm.key` beside `vm.screenshot`, for
+  both VMs. Ubuntu there has no desktop at all yet; the GNOME half of this repo has never been
+  tested in one.
+
 ## Recommended direction
+
+**Where the work stands, 2026-12-23 19:15.** Everything below the next heading is built and
+committed. `940ea8b` and `277eaab` are **not pushed**: another session's `061e55e` (CI's shared
+quality gate) sits under them, also unpushed, and pushing publishes it. The user was asked and has
+not answered. Both VMs are off; `pulse-windows` is not at a checkpoint and has WSL, every agent and
+every app in it. A shared folder with another live session: commit by path, and run the gate in a
+worktree of its own.
+
+Next: graphics and input for the VMs (above), WSL's keyring without a password
+(`plans/2026-12-23-secrets-lifecycle-on-windows-and-linux.md`), then the PowerShell profile and
+Claude Code's settings from `win-configs`, the uninstall, and a page in `docs/` once `stable` has
+`install.py`.
 
 Nothing runs on the host beyond the VM tool itself until step 5.
 

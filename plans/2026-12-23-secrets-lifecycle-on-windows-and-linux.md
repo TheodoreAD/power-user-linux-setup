@@ -54,6 +54,20 @@ They work with the distro's own keyring, as on plain Linux, once it is unlocked.
 and a made-up key, on Ubuntu and in WSL, 2026-12-23: the login lands in the keyring and in no file.
 With the keyring locked it fails, and in WSL a window asks for the keyring's password.
 
+### Its own keyring, without a password to type
+
+The user, 2026-12-23: _"can't we use sudoless wsl that doesn't need a paswword, or something?"_
+
+The keyring's password has nothing to do with sudo, which `inv wsl-distro.install` already makes
+passwordless. A keyring with an empty password never asks, but is then a readable file.
+
+**Proposed**: a random password that nobody knows, made by spowse and kept in the Windows store.
+When the distro starts, a systemd user service reads it from there and unlocks the keyring.
+`docs/wsl.md` rules out an unattended unlock because the password would lie on the same disk as the
+keyring; here it doesn't. Things to settle while building it: a keyring that exists already with
+another password is left alone, and the service needs `keyring.exe` by its full path, as
+`config/wsl/keyring/` has it.
+
 ## Open questions
 
 - [UNVERIFIED: Where opencode keeps its database, and that a real Bitwarden login works with
