@@ -646,3 +646,16 @@ def test_keyring_remedy_does_not_guess_when_the_probe_could_not_answer(monkeypat
     remedy = util.secret_store_remedy(MockContext())
     assert "could not tell" in remedy
     assert "dbus-send not installed" in remedy
+
+
+@pytest.mark.parametrize("default", [True, False])
+def test_a_question_nobody_can_answer_takes_its_default(monkeypatch, default: bool):
+    """Windows calls NUL a terminal, so an unattended run gets as far as asking."""
+
+    def ended(_question: str) -> str:
+        raise EOFError
+
+    monkeypatch.setattr("sys.stdin.isatty", lambda: True, raising=False)
+    monkeypatch.setattr("builtins.input", ended)
+
+    assert util.confirm("Go on?", default=default) is default

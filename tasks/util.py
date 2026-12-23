@@ -700,7 +700,12 @@ def confirm(question: str, default: bool = True) -> bool:
         return default
     suffix = " [Y/n] " if default else " [y/N] "
     while True:
-        answer = input(question + suffix).strip().lower()
+        try:
+            answer = input(question + suffix).strip().lower()
+        except EOFError:
+            # Nobody there after all: Windows calls its NUL device a terminal.
+            print()
+            return default
         if not answer:
             return default
         if answer in ("y", "yes"):
