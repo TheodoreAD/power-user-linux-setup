@@ -26,13 +26,7 @@ def _missing_ssh_keys(identity: util.Identity) -> list[str]:
 def _ssh_config_applied(identity: util.Identity) -> bool:
     if not ssh.SSH_CONFIG.exists():
         return False
-    node = ssh.current_node()
-    blocks: list[str] = []
-    for h in identity.get("ssh_hosts", []):
-        key = ssh.key_path(h["email"], node)
-        blocks.append(f"Host {h['alias']}\n  HostName {h['hostname']}\n  IdentityFile {key}\n  User {h['user']}")
-    blocks.append(ssh.HOST_STAR)
-    content = "\n\n".join(blocks)
+    content = ssh.config_block(identity)
     text = ssh.SSH_CONFIG.read_text(encoding="utf-8")
     _, status = util.ensure_block_text(text, "ssh", content)
     return status == util.BlockStatus.OK

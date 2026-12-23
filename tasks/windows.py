@@ -107,6 +107,15 @@ def adopt_changes(before: dict[str, str], after: dict[str, str]) -> None:
             os.environ[name] = os.path.expandvars(value)
 
 
+def set_user_variable(name: str, value: str) -> bool:
+    """Set one of the user's own environment variables, for this process too. False if it was so."""
+    os.environ[name] = value
+    if _read_user(name) == value:
+        return False
+    _write_user(name, value)
+    return True
+
+
 def _write_user(variable: str, value: str) -> None:
     if sys.platform != "win32":
         return
@@ -181,6 +190,5 @@ def configure_python_utf8(c: Context):
     if util.DRY_RUN:
         print(f"[windows] PYTHONUTF8: {util.ok_label(False)}")
         return
-    os.environ["PYTHONUTF8"] = "1"
-    _write_user("PYTHONUTF8", "1")
+    _ = set_user_variable("PYTHONUTF8", "1")
     print("[windows] PYTHONUTF8=1 set for this user (restart programs to pick it up)")

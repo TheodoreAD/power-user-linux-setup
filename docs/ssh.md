@@ -55,6 +55,25 @@ block wins, since SSH config resolution is first-match-wins per keyword. Check t
 list against the existing config's `Host` entries for collisions before running this on a machine
 with years of accumulated manual SSH config.
 
+## On native Windows: no agent, and no passphrase to type
+
+`inv ssh.create-keys ssh.configure` is all there is to it, without admin. Each new key gets a random
+passphrase that is kept in Windows Credential Manager and nowhere else, and ssh gets it from there:
+`SSH_ASKPASS` names `spowse-askpass`, a small program installed with `spowse`. It works with
+Windows' own `ssh` and with the one that comes with Git, after a restart too, so no agent has to
+run.
+
+- **A key you already have**: `inv ssh.store-passphrase <file name>` asks for its passphrase once,
+  tries it, and keeps it.
+- **You never see a new key's passphrase**, and don't need it: on another PC, make another key.
+- **Anything the store can't answer is asked in the terminal**: a key it doesn't know, a server's
+  password, whether to trust a new host.
+- **Removing one**: `keyring del ssh-key <file name>`, after removing the public key from GitHub,
+  GitLab or the server.
+
+Like every credential store, it protects against a lost disk and other accounts, not against a
+program you run yourself. On Linux ssh asks as described below; the GNOME keyring does the same job.
+
 ## What gets created
 
 **Keys** — one per unique email across your `ssh_hosts` entries, named:

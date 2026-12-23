@@ -20,6 +20,7 @@ dependencies = ["invoke"]
 [project.scripts]
 spowse = "tasks.cli:main"
 spouse = "tasks.cli:main"
+spowse-askpass = "spowse_askpass:main"
 
 [dependency-groups]
 dev = [
@@ -55,7 +56,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["tasks"]
+packages = ["tasks", "spowse_askpass"]
 
 [tool.uv]
 # `docs` is a default group, not an opt-in one: `inv dev-env.setup` (and CI's ci-bootstrap.sh,

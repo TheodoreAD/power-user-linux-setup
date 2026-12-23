@@ -1,11 +1,16 @@
 import os
+import platform
 import re
+import secrets
+import shutil
 import subprocess
 from pathlib import Path
 
-from invoke import Context, task
+from invoke import Context, Exit, task
 
-from . import util
+import spowse_askpass
+
+from . import util, windows
 
 _SSH_DIR = Path.home() / ".ssh"
 SSH_CONFIG = _SSH_DIR / "config"
@@ -85,7 +90,7 @@ Host *
 
 
 def current_node() -> str:
-    return subprocess.run(["uname", "-n"], capture_output=True, text=True, check=False).stdout.strip()
+    return platform.node()  # what `uname -n` prints, on Windows too
 
 
 # Preference order. A key this repo mints is always the first; the others are adopted, never made.
@@ -107,9 +112,92 @@ def key_path(email: str, node: str) -> Path:
     return _SSH_DIR / f"{email}__{node}_{KEY_TYPES[0]}"
 
 
+def _ensure_ssh_dir() -> None:
+    if util.current_platform() == util.Platform.WINDOWS:
+        # Without a mode: Python turns 0700 into a rule for "OWNER RIGHTS", every file in the folder
+        # inherits it, and Windows' ssh then refuses them. The profile folder is private already.
+        _SSH_DIR.mkdir(exist_ok=True)
+    else:
+        _SSH_DIR.mkdir(mode=0o700, exist_ok=True)
+
+
+def config_block(identity: util.Identity) -> str:
+    """What `configure` writes to ~/.ssh/config, one Host for each ssh_hosts entry and the defaults."""
+    node = current_node()
+    blocks: list[str] = []
+    for h in identity.get("ssh_hosts", []):
+        # Forward slashes, which every ssh on Windows reads; quotes, for a user name with a space.
+        key = key_path(h["email"], node).as_posix()
+        spelled = f'"{key}"' if " " in key else key
+        blocks.append(f"Host {h['alias']}\n  HostName {h['hostname']}\n  IdentityFile {spelled}\n  User {h['user']}")
+    return "\n\n".join([*blocks, HOST_STAR])
+
+
+def _askpass() -> str:
+    found = shutil.which("spowse-askpass")
+    if found is None:
+        raise Exit("[ssh] spowse-askpass is not installed; run `inv python.install-tools` first")
+    return found
+
+
+def _askpass_env(key: Path) -> dict[str, str]:
+    """For an ssh-keygen that gets this one key's passphrase from the store, and asks nobody."""
+    asked = {"SSH_ASKPASS": _askpass(), "SSH_ASKPASS_REQUIRE": "force", spowse_askpass.THIS_KEY: key.name}
+    return {**os.environ, **asked}
+
+
+def _opens(key: Path) -> bool:
+    """Whether the store's passphrase opens this key, asked the way ssh will."""
+    command = ["ssh-keygen", "-y", "-f", str(key)]
+    return (
+        spowse_askpass.stored(key.name) is not None
+        and subprocess.run(command, capture_output=True, check=False, env=_askpass_env(key)).returncode == 0
+    )
+
+
+def _keyring(*args: str, value: str | None = None) -> bool:
+    command = ["keyring", args[0], spowse_askpass.SERVICE, *args[1:]]
+    return subprocess.run(command, input=value, text=True, capture_output=True, check=False).returncode == 0
+
+
+def _create_with_stored_passphrase(key: Path, comment: str) -> None:
+    """A key whose passphrase is random and only in the OS store. Nobody has to know it: on another
+    PC another key is made. The key file alone, in a backup or on a lost disk, opens nothing."""
+    passphrase = secrets.token_urlsafe(32)
+    if not _keyring("set", key.name, value=passphrase) or spowse_askpass.stored(key.name) != passphrase:
+        raise Exit("[ssh] the credential store did not keep the passphrase, so no key was made")
+    command = ["ssh-keygen", "-q", "-t", "ed25519", "-C", comment, "-f", str(key)]
+    made = subprocess.run(command, check=False, env=_askpass_env(key), stdin=subprocess.DEVNULL).returncode == 0
+    if not (made and _opens(key)):
+        for leftover in (key, Path(f"{key}.pub")):
+            leftover.unlink(missing_ok=True)
+        _ = _keyring("del", key.name)
+        raise Exit("[ssh] ssh-keygen did not take the passphrase from the store, so the key was removed again")
+    print(f"[ssh] created {key.name}; its passphrase is in the OS credential store")
+
+
+@task(help={"key": "The private key's file name in ~/.ssh, or its path"})
+def store_passphrase(c: Context, key: str):
+    """Put an existing key's passphrase into the OS credential store. Asks for it once, and tries it."""
+    path = Path(key).expanduser() if re.search(r"[\\/]", key) else _SSH_DIR / key
+    if not path.is_file():
+        raise Exit(f"[ssh] there is no key at {path}")
+    util.run_interactive(["keyring", "set", spowse_askpass.SERVICE, path.name])
+    if util.DRY_RUN:
+        return
+    if not _opens(path):
+        _ = _keyring("del", path.name)
+        raise Exit("[ssh] that passphrase does not open the key, so it was not kept")
+    print(f"[ssh] {path.name}: passphrase stored, and it opens the key")
+
+
 @task
 def create_keys(c: Context):
-    """Create ed25519 SSH keys for each unique email in identity.toml (skips existing, of any type)."""
+    """Create ed25519 SSH keys for each unique email in identity.toml (skips existing, of any type).
+
+    On native Windows each gets a random passphrase, kept in Windows Credential Manager, where
+    `spowse-askpass` finds it for ssh. Elsewhere ssh-keygen asks for one.
+    """
     identity = util.load_identity()
     hosts = identity.get("ssh_hosts", [])
     emails = sorted({h["email"] for h in hosts})
@@ -122,11 +210,14 @@ def create_keys(c: Context):
             print(f"[ssh] key {key.name}: {status}")
         return
 
-    _SSH_DIR.mkdir(mode=0o700, exist_ok=True)
+    _ensure_ssh_dir()
     for email in emails:
         key = key_path(email, node)
         if key.exists():
             print(f"[ssh] key exists: {key.name}")
+            continue
+        if util.current_platform() == util.Platform.WINDOWS:
+            _create_with_stored_passphrase(key, f"{email}__{node}")
             continue
         print(f"[ssh] creating key for {email}:")
         util.run_interactive(["ssh-keygen", "-t", "ed25519", "-C", f"{email}__{node}", "-f", str(key)])
@@ -134,7 +225,8 @@ def create_keys(c: Context):
 
 @task
 def configure(c: Context):
-    """Write ~/.ssh/config from identity.toml (idempotent PULSE block)."""
+    """Write ~/.ssh/config from identity.toml (idempotent PULSE block). On native Windows, also have ssh
+    ask `spowse-askpass` for passphrases."""
     identity = util.load_identity()
     hosts = identity.get("ssh_hosts", [])
     node = current_node()
@@ -145,17 +237,16 @@ def configure(c: Context):
             print(f"[ssh] Host {h['alias']} → {h['hostname']} key={key.name}")
         return
 
-    _SSH_DIR.mkdir(mode=0o700, exist_ok=True)
+    _ensure_ssh_dir()
 
-    blocks: list[str] = []
-    for h in hosts:
-        key = key_path(h["email"], node)
-        blocks.append(f"Host {h['alias']}\n  HostName {h['hostname']}\n  IdentityFile {key}\n  User {h['user']}")
-    blocks.append(HOST_STAR)
-
-    status = util.ensure_block(SSH_CONFIG, "ssh", "\n\n".join(blocks))
+    status = util.ensure_block(SSH_CONFIG, "ssh", config_block(identity))
     SSH_CONFIG.chmod(0o600)
     print(f"[ssh] config: {status.value}")
+    if util.current_platform() == util.Platform.WINDOWS:
+        # `force`, not `prefer`: that one still needs a DISPLAY, which Windows never has.
+        variables = {"SSH_ASKPASS": _askpass(), "SSH_ASKPASS_REQUIRE": "force"}
+        changed = [name for name, value in variables.items() if windows.set_user_variable(name, value)]
+        print(f"[ssh] passphrases from the credential store: {'set, restart programs' if changed else 'ok'}")
 
 
 @task
