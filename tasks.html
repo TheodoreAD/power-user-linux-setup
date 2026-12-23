@@ -3041,12 +3041,28 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 <td>Prove every package this run installed actually works, not just that it&rsquo;s present.</td>
 </tr>
 <tr>
-<td><code>inv vm.fetch-images</code></td>
-<td>Download the Ubuntu cloud image and the Windows 11 evaluation ISO.</td>
+<td><code>inv vm.copy</code></td>
+<td>Copy a file from this PC into the home folder of a test VM&rsquo;s standard user.</td>
 </tr>
 <tr>
-<td><code>inv vm.render-media</code></td>
-<td>Write the two discs that answer the installers&rsquo; questions, and the key that opens Ubuntu.</td>
+<td><code>inv vm.create</code></td>
+<td>Build a test VM from nothing, <code>linux</code> or <code>windows</code>, and keep a clean checkpoint of it.</td>
+</tr>
+<tr>
+<td><code>inv vm.fetch-images</code></td>
+<td>Download the Ubuntu cloud image, the Windows 11 evaluation ISO and QEMU.</td>
+</tr>
+<tr>
+<td><code>inv vm.restore</code></td>
+<td>Return a test VM to its clean checkpoint, dropping everything since, and start it.</td>
+</tr>
+<tr>
+<td><code>inv vm.run</code></td>
+<td>Run a command in a test VM as its standard user: bash in <code>linux</code>, PowerShell 5.1 in <code>windows</code>.</td>
+</tr>
+<tr>
+<td><code>inv vm.screenshot</code></td>
+<td>Save what a test VM shows on its screen, for when it answers nothing else.</td>
 </tr>
 <tr>
 <td><code>inv windows.check-path</code></td>
