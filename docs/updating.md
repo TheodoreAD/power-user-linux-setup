@@ -41,6 +41,11 @@ Use the package manager (`apt`/`apt-repo` on Linux, Scoop on Windows) for:
   `wezterm`, `ludusavi`), or
 - software whose built-in auto-updater is explicitly disabled in its config/manifest.
 
+On Windows, everything is installed for the user alone, without admin. That rules out `winget`,
+which cannot be relied on where the user is not an admin, and npm's global packages stay out to keep
+the setup simple. Where a vendor's own installer needs either, use its plain download with a
+checksum instead.
+
 Check a package's updater behavior before choosing its install channel. For tools that update
 frequently on their own cadence (such as Copilot CLI), keep them decoupled from non-self-updating
 siblings (such as `gh`).

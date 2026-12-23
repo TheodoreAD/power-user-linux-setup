@@ -164,6 +164,6 @@ Published in `docs/updating.md#install-channel-rule` and linked from `docs/confi
 5. **Declare `[packages.antigravity-cli]` in `setup.toml`** (Linux: `install.sh` via `bash`;
    Windows: `install.ps1` via PowerShell, `check_cmd = "agy"`), and align `[packages.claude-code]`
    for Windows if desired. Keep `gh` in `apt-repo` / Scoop and install `copilot` separately so their
-   update cadences stay decoupled (Linux: `https://gh.io/copilot-install`; Windows: choose between
-   `npm install -g @github/copilot` and `winget install GitHub.Copilot`, noting WinGet may lag or
-   bypass background updates).
+   update cadences stay decoupled (Linux: `https://gh.io/copilot-install`; Windows: the one VS Code
+   installs, or the release zip with its checksum, since winget and global npm packages are ruled
+   out by `plans/2026-12-22-installers-without-winget-npm-or-admin.md`).
