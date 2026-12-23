@@ -1,5 +1,5 @@
 ---
-status: idea
+status: in-progress
 updated: 2026-12-23
 ---
 
@@ -25,6 +25,17 @@ script installs and the per-app updater choices stay in
   needs admin.]
 - [DECISION: **`win-configs` ends as a dotfiles repo at most.** Opinionated setup stays out of
   spowse: _"spowse should stay sensible, as its title suggests"_.]
+
+- [DECISION: **The goal is to redo the current Windows setup with spowse**, at no risk or very low
+  risk. User, 2026-12-23: _"the goal is to be able in the end to use spowse to redo our current
+  windows setup"_. What the VMs teach may change the daily setup too.]
+- [DECISION: **Everything in spowse works on Windows PowerShell 5.1.** User, 2026-12-23: _"we can't
+  rely on anyone using 7"_. PowerShell 7 is a package like any other.]
+- [DECISION: **SSH keys are the way to GitHub and GitLab, so the agent has to be tried**, not worked
+  around with HTTPS. User, 2026-12-23: _"ssh agent should be tried, we want ssh keys to be used with
+  github and gitlab"_.]
+- [DECISION: **Every roadblock is hit for real.** Only turning WSL on may use admin in the guest;
+  everything else is tried as the standard user, and what fails is recorded here.]
 
 ## Hard blockers for a standard user on Windows
 
@@ -59,6 +70,33 @@ the first thing the VM should answer.]
 - **`tasks/verify.py` wraps each check in coreutils `timeout`.** Windows' own `timeout.exe` is a
   different program that only waits.
 - **The shell phase is zsh.** Windows needs the PowerShell profile as its counterpart.
+
+## Windows PowerShell 5.1, and code pages
+
+Measured on 5.1, 2026-12-23. PowerShell 7 does none of these:
+
+- **It reads a file without a BOM in the machine's code page.** One arrow comes back as three
+  characters, with no error. So every `.ps1` file we ship stays plain ASCII, which
+  `tests/unit/test_vm.py` checks.
+- **`Set-Content -Encoding UTF8` writes a BOM, and `>` writes UTF-16.** A BOM alone makes a
+  `SKILL.md` unreadable. So Python writes the files, not PowerShell.
+- **No `&&`, `||`, `??` or `? :`.** The Git identity block in `win-configs` uses `? :` and fails.
+- **`curl` is an alias** for something else. Call `curl.exe`.
+- **Scripts are blocked by default**, our own `python.ps1` shims included, until the user's own
+  policy is `RemoteSigned`. That is the entry point's first step.
+
+`PYTHONUTF8=1` for the user is part of spowse's Windows setup: it needs no admin and is already set
+on the development machine. It covers Python only, so the profile sets the console's encoding too.
+
+## Auto-updating apps and Scoop: what we already have
+
+- **The rule** — `docs/updating.md`, "Install channel rule".
+- **Each Scoop app checked, and the choices still open** —
+  `plans/2026-12-21-scoop-vs-self-updating-installers.md`.
+- **No winget and no global npm, with how each app installs without them** —
+  `plans/2026-12-22-installers-without-winget-npm-or-admin.md`.
+- **Desktop apps outside Scoop** — a `win-configs` plan in the plans store, which suggests a monthly
+  `winget upgrade --all`. That is a personal chore for one machine and stays out of spowse.
 
 ## Windows 11 Pro and Enterprise
 
@@ -99,17 +137,40 @@ task started in that session, with the output written to a file and copied out.]
 
 ## Open questions
 
-- [NEEDS CLARIFICATION: Is Hyper-V for both guests confirmed? It needs one admin prompt on the host,
-  to join the Hyper-V Administrators group, then signing out and in.]
-- [NEEDS CLARIFICATION: What moves from `win-configs` into spowse? Proposed: Scoop and its core tool
-  set, fonts, `PATH`, Git defaults, the SSH config, `PYTHONUTF8`, `fnm`, and a plain PowerShell
-  profile. Staying out as personal: the prompt theme, PyCharm and WezTerm looks, the Claude status
-  line and preferences, `set-refresh.py`, Obsidian and Syncthing. `drive-salvage` would go to
-  `agent-skills`.]
+- [DECISION: Hyper-V for both guests. User, 2026-12-23: "go with hyper v, it seems like a clean
+  single solution". The account joined Hyper-V Administrators the same day; it takes effect after
+  signing out and in. (decided 2026-12-23)]
+  - The question as it stood: Is Hyper-V for both guests confirmed? It needs one admin prompt on the
+    host, to join the Hyper-V Administrators group, then signing out and in.
+- [DECISION: The proposed split stands. User, 2026-12-23: "your proposed split in 2 is fine".
+  (decided 2026-12-23)]
+  - The question as it stood: What moves from `win-configs` into spowse? Proposed: Scoop and its
+    core tool set, fonts, `PATH`, Git defaults, the SSH config, `PYTHONUTF8`, `fnm`, and a plain
+    PowerShell profile. Staying out as personal: the prompt theme, PyCharm and WezTerm looks, the
+    Claude status line and preferences, `set-refresh.py`, Obsidian and Syncthing. `drive-salvage`
+    would go to `agent-skills`.
+
+## Easy to miss
+
+- **GitLab** — the SSH config in `win-configs` covers GitHub only. The Linux side already handles
+  any host through `[[ssh_hosts]]`; Windows should use the same `identity.toml`.
+- **Testing SSH without touching a real account** — sign in from the Windows VM to the Ubuntu one
+  with a throwaway key. Only the last check needs GitHub and GitLab themselves.
+- **A user name with a space, and a Documents folder moved into OneDrive** — both are common, and
+  both break paths and `$PROFILE`. A second standard account covers the first.
+- **Undo** — before spowse touches the real machine it has to show what it would change, keep what
+  it replaces, and remove what it installed. A dry run in the VM is compared with a dry run on the
+  host.
+- **A company network** — proxy and certificates have Linux tasks only.
+- **Updating**, not just installing: a second run a month later, on a machine that has drifted.
 
 ## Recommended direction
 
 Nothing runs on the host beyond the VM tool itself until step 5.
+
+**State, 2026-12-23:** `inv vm.fetch-images` and `inv vm.render-media` exist, and both images are downloaded. Next is creating the two VMs, which needs the sign-out that puts the new
+Hyper-V group into effect. If driving them turns out to be fiddly, it becomes a skill in this repo,
+as the user suggested.
 
 1. **VM tool and clean images.** Ubuntu 24.04 from the cloud image, set up by cloud-init and reached
    over SSH. Windows 11 Enterprise evaluation, installed unattended, with an admin account for setup
