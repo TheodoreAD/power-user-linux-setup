@@ -70,8 +70,9 @@ Scoop only suggests it. python.org's Python brings its own copy.
 
 ## What stops spowse itself, in the code
 
-- **No way in.** `install.sh` and `bootstrap.sh` are shell scripts; there is no Windows entry point.
-- **`[packages.spowse]` lists only Linux**, and `setup` calls `ensure_sudo` before anything else.
+- ~~**No way in.**~~ `install.py`, since 2026-12-23.
+- ~~**`[packages.spowse]` lists only Linux**, and `setup` calls `ensure_sudo` before anything
+  else.~~ `inv setup` has a Windows phase since 2026-12-23.
 - ~~**No Scoop install method.**~~ Written 2026-12-23, `tasks/scoop.py`, for 11 packages; more of
   the 47 with a match in Scoop's buckets can follow.
 - **`tasks/tools.py` is POSIX-only** — scripts are fed to `sh`, binaries get `chmod +x`, archives
@@ -200,8 +201,10 @@ Done in them:
 - **Linux** — `install.sh` with `inv setup`, headless, from nothing to exit 0. It failed the first
   time, because the tag list suggested in `install.sh` kept the Docker credential helper, which
   needs a login keyring. The list is corrected.
-- **The way in on Windows** — python.org's Python with only `curl.exe` and `tar.exe`, then
-  `inv scoop.install-packages`: 15 packages, no admin, all of them start.
+- **The whole way on Windows** — six lines pasted into PowerShell (they are in `install.py`'s
+  docstring), no admin: python.org's Python, Scoop, Git, the clone, then `inv setup`, which ends
+  with `inv verify.all` passing. After a restart `spowse` runs, and a second setup finds nothing to
+  do.
 - **Scoop itself** — `inv scoop.install-packages` now installs it with Scoop's own installer, after
   allowing local scripts for the user. uv comes with it, as `main/uv`.
 - **uv with python.org's signed Python** — works when that Python's folder is on `PATH` and
@@ -215,28 +218,38 @@ What driving them taught:
 
 - **`wsl --install` refuses over PowerShell Direct** ("not installed", exit 1), and works as an
   elevated scheduled task.
-- **`inv verify.all` can't pass on Windows yet**: it also checks what `inv python.install-tools`
-  installs, and no single task runs both there.
+- **Scoop's uv package moves uv's folders** with user variables (`UV_TOOL_DIR` and four more), which
+  only programs started later see. Tools installed in the same run were invisible to uv from the
+  next sign-in on. `windows.adopt_changes` gives them to the running process.
+- **Windows calls `NUL` a terminal**, so an unattended run reached a question and crashed on it.
+  `util.confirm` takes the default now.
 - **Started from PowerShell 7, Windows PowerShell 5.1 can't load its own modules.** Fixed with
   `util.windows_powershell_env`.
 
-Still to write: a Windows setup phase that runs these in order, the command that starts spowse on a
-fresh Windows, the question which agent tools to install, and the uninstall.
+Next, in this order:
 
-1. **VM tool and clean images.** Ubuntu 24.04 from the cloud image, set up by cloud-init and reached
+1. Agent tools and skills on Windows: the question which agents to install, and Node for the
+   `skills` CLI. `inv setup` installs none of them there yet.
+2. Git defaults, the SSH config with the agent, fonts and the PowerShell profile, from
+   `win-configs`.
+3. The uninstall.
+4. A page in `docs/` with the six lines, once `stable` includes `install.py`.
+5. `inv vm.create windows` as one command: its steps were run by hand the first time.
+
+6. **VM tool and clean images.** Ubuntu 24.04 from the cloud image, set up by cloud-init and reached
    over SSH. Windows 11 Enterprise evaluation, installed unattended, with an admin account for setup
    and a standard account for tests. The evaluation lasts 90 days, so building it is one command. A
    clean checkpoint of each; every run starts by restoring it. Images live outside the repo.
-2. **Linux first**: `install.sh` and `inv setup` in the Ubuntu VM, to prove the loop on something
+7. **Linux first**: `install.sh` and `inv setup` in the Ubuntu VM, to prove the loop on something
    known to work.
-3. **Windows by hand once**: as the standard user, Scoop and the core tools, to confirm or correct
+8. **Windows by hand once**: as the standard user, Scoop and the core tools, to confirm or correct
    the blockers above, the Visual C++ question first.
-4. **Windows in spowse**: an entry point, the Scoop method, `tools.py` and `verify.py`, then a
+9. **Windows in spowse**: an entry point, the Scoop method, `tools.py` and `verify.py`, then a
    Windows setup phase. Each lands only after it passes in the VM.
-5. **Absorb `win-configs`** one piece at a time, tested in the VM, then on the host in dry-run
-   first.
-6. **WSL inside the Windows VM**, for the whole path from a clean Windows to a working distro. Then
-   Docker, kind and Tilt from Windows with only the engine in WSL:
-   `plans/2026-12-23-containers-from-windows-without-docker-desktop.md`.
-7. **Close out**: move the lasting parts to `docs/` and `contributing/`, retire this plan and
-   correct the ones it cites, then tell the user the session can be cleared.
+10. **Absorb `win-configs`** one piece at a time, tested in the VM, then on the host in dry-run
+    first.
+11. **WSL inside the Windows VM**, for the whole path from a clean Windows to a working distro. Then
+    Docker, kind and Tilt from Windows with only the engine in WSL:
+    `plans/2026-12-23-containers-from-windows-without-docker-desktop.md`.
+12. **Close out**: move the lasting parts to `docs/` and `contributing/`, retire this plan and
+    correct the ones it cites, then tell the user the session can be cleared.
