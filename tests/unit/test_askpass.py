@@ -102,12 +102,10 @@ def test_a_key_that_does_not_open_with_its_stored_passphrase_is_not_left_behind(
     key = tmp_path / "id_me"
     store: dict[str, str] = {}
 
-    def keyring(verb: str, name: str, value: str | None = None) -> bool:
+    def keyring(verb: str, name: str, value: str | None = None) -> str | None:
         if verb == "set":
             store[name] = value or ""
-        else:
-            del store[name]
-        return True
+        return store.pop(name) if verb == "del" else store.get(name)
 
     def ssh_keygen(command: list[str], **_: object) -> subprocess.CompletedProcess[str]:
         assert not any(passphrase in part for passphrase in store.values() for part in command)
@@ -116,7 +114,6 @@ def test_a_key_that_does_not_open_with_its_stored_passphrase_is_not_left_behind(
         return subprocess.CompletedProcess(command, 0)
 
     monkeypatch.setattr(ssh, "_keyring", keyring)
-    monkeypatch.setattr(spowse_askpass, "stored", store.get)
     monkeypatch.setattr(ssh, "_askpass", lambda: "spowse-askpass")
     monkeypatch.setattr(ssh, "_opens", lambda _key: False)
     monkeypatch.setattr(subprocess, "run", ssh_keygen)
@@ -125,6 +122,10 @@ def test_a_key_that_does_not_open_with_its_stored_passphrase_is_not_left_behind(
         ssh._create_with_stored_passphrase(key, "me")
     assert list(tmp_path.iterdir()) == []
     assert store == {}
+
+
+def test_the_tasks_and_the_helper_mean_the_same_entry():
+    assert (ssh.KEYRING_SERVICE, ssh.ASKPASS_KEY) == (spowse_askpass.SERVICE, spowse_askpass.THIS_KEY)
 
 
 def test_windows_is_told_to_ask_the_helper(monkeypatch, tmp_path: Path):

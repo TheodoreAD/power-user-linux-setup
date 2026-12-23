@@ -3,6 +3,11 @@ top-level collection name, and _import_repo_tasks_modules' degraded branch (repo
 importable, e.g. bootstrap.sh's zero-install path) is exercised directly via its
 simulate_missing parameter rather than faking an import failure via sys.modules patching."""
 
+import subprocess
+import sys
+from pathlib import Path
+
+import invoke
 import pytest
 from invoke import Collection
 
@@ -119,3 +124,16 @@ def test_runner_degrades_when_repo_tasks_is_missing(monkeypatch: pytest.MonkeyPa
     collection = Collection()
     assert tasks._configure_runner(collection, simulate_missing=True) is False
     assert "runners" not in collection.configuration()
+
+
+def test_a_bare_invoke_loads_the_tasks_with_nothing_of_this_repo_installed():
+    """What bootstrap.sh leaves on a new machine. `-S` skips the .pth file that makes this checkout
+    importable here, which is what hid a missing package until CI and every fresh install failed."""
+    repo = Path(tasks.__file__).parent.parent
+    code = (
+        "import sys; sys.path.append(sys.argv[1]); from invoke.loader import FilesystemLoader; "
+        "FilesystemLoader(start=sys.argv[2]).load('tasks')"
+    )
+    command = [sys.executable, "-I", "-S", "-c", code, str(Path(invoke.__file__).parent.parent), str(repo)]
+    loaded = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", check=False)
+    assert loaded.returncode == 0, loaded.stderr

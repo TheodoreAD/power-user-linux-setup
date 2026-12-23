@@ -8,12 +8,15 @@ from pathlib import Path
 
 from invoke import Context, Exit, task
 
-import spowse_askpass
-
 from . import util, windows
 
 _SSH_DIR = Path.home() / ".ssh"
 SSH_CONFIG = _SSH_DIR / "config"
+
+# Both are spowse_askpass's too, and tests/unit/test_askpass.py keeps them the same. Not imported: a bare
+# `inv` on a new machine finds this package by its path and no other package of this repo.
+KEYRING_SERVICE = "ssh-key"
+ASKPASS_KEY = "SPOWSE_ASKPASS_KEY"
 
 # `ssh-add -l` exit codes. 1 and 2 look alike from a failed command but mean opposite things:
 # 1 is a healthy agent holding nothing, 2 is no agent reachable at all. Telling them apart is the
@@ -142,7 +145,7 @@ def _askpass() -> str:
 
 def _askpass_env(key: Path) -> dict[str, str]:
     """For an ssh-keygen that gets this one key's passphrase from the store, and asks nobody."""
-    asked = {"SSH_ASKPASS": _askpass(), "SSH_ASKPASS_REQUIRE": "force", spowse_askpass.THIS_KEY: key.name}
+    asked = {"SSH_ASKPASS": _askpass(), "SSH_ASKPASS_REQUIRE": "force", ASKPASS_KEY: key.name}
     return {**os.environ, **asked}
 
 
@@ -150,21 +153,26 @@ def _opens(key: Path) -> bool:
     """Whether the store's passphrase opens this key, asked the way ssh will."""
     command = ["ssh-keygen", "-y", "-f", str(key)]
     return (
-        spowse_askpass.stored(key.name) is not None
+        _keyring("get", key.name) is not None
         and subprocess.run(command, capture_output=True, check=False, env=_askpass_env(key)).returncode == 0
     )
 
 
-def _keyring(*args: str, value: str | None = None) -> bool:
-    command = ["keyring", args[0], spowse_askpass.SERVICE, *args[1:]]
-    return subprocess.run(command, input=value, text=True, capture_output=True, check=False).returncode == 0
+def _keyring(verb: str, name: str, value: str | None = None) -> str | None:
+    """`keyring get|set|del` for one key: what it printed, or None when it failed or the store is locked."""
+    command = ["keyring", verb, KEYRING_SERVICE, name]
+    try:
+        done = subprocess.run(command, input=value or "", text=True, capture_output=True, check=False, timeout=15)
+    except subprocess.TimeoutExpired:
+        return None
+    return done.stdout.rstrip("\r\n") if done.returncode == 0 else None
 
 
 def _create_with_stored_passphrase(key: Path, comment: str) -> None:
     """A key whose passphrase is random and only in the OS store. Nobody has to know it: on another
     PC another key is made. The key file alone, in a backup or on a lost disk, opens nothing."""
     passphrase = secrets.token_urlsafe(32)
-    if not _keyring("set", key.name, value=passphrase) or spowse_askpass.stored(key.name) != passphrase:
+    if _keyring("set", key.name, passphrase) is None or _keyring("get", key.name) != passphrase:
         raise Exit("[ssh] the credential store did not keep the passphrase, so no key was made")
     command = ["ssh-keygen", "-q", "-t", "ed25519", "-C", comment, "-f", str(key)]
     made = subprocess.run(command, check=False, env=_askpass_env(key), stdin=subprocess.DEVNULL).returncode == 0
@@ -182,7 +190,7 @@ def store_passphrase(c: Context, key: str):
     path = Path(key).expanduser() if re.search(r"[\\/]", key) else _SSH_DIR / key
     if not path.is_file():
         raise Exit(f"[ssh] there is no key at {path}")
-    util.run_interactive(["keyring", "set", spowse_askpass.SERVICE, path.name])
+    util.run_interactive(["keyring", "set", KEYRING_SERVICE, path.name])
     if util.DRY_RUN:
         return
     if not _opens(path):
