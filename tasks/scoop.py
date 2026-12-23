@@ -17,7 +17,7 @@ from pathlib import Path
 
 from invoke import Context, Exit, task
 
-from . import deploy, util
+from . import deploy, util, windows
 
 _INSTALLER = "https://get.scoop.sh"
 
@@ -59,7 +59,9 @@ def _powershell(script: Path, *args: str) -> None:
 
 
 def _run(*args: str) -> None:
+    before = windows.user_environment()
     _powershell(_script(), *args)
+    windows.adopt_changes(before, windows.user_environment())
 
 
 def _ensure_scoop() -> None:
@@ -111,8 +113,8 @@ def _ensure_bucket(bucket: str) -> None:
         raise Exit(f"[scoop] adding the bucket {bucket} failed; Scoop's own message is above")
 
 
-@task
-def install_packages(c: Context):
+@task(help={"name": "Install this one package only"})
+def install_packages(c: Context, name: str | None = None):
     """Install every package declared for Scoop, on native Windows, and Scoop itself. Skips what is there."""
     if util.current_platform() != util.Platform.WINDOWS:
         raise Exit("[scoop] runs on native Windows only")
@@ -122,7 +124,12 @@ def install_packages(c: Context):
         _allow_local_scripts()
         _ensure_scoop()
         _use_shims()
-    for name, cfg in util.packages_by_method(util.PackageMethod.SCOOP).items():
+    packages = util.packages_by_method(util.PackageMethod.SCOOP)
+    if name is not None:
+        if name not in packages:
+            raise Exit(f"[scoop] no package called {name} is declared for Scoop")
+        packages = {name: packages[name]}
+    for name, cfg in packages.items():
         bucket, app = split_package(name, cfg)
         if util.DRY_RUN:
             print(f"[{name}] {util.ok_label(installed(app))}  ({bucket}/{app})")

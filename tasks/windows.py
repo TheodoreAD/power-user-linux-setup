@@ -1,5 +1,5 @@
-"""Native Windows host settings that a package needs and no other mechanism here writes: today, the
-user PATH entries declared by `windows_path` (first user: [packages.venv-shims]).
+"""Native Windows host settings that a package needs and no other mechanism here writes: the user PATH
+entries declared by `windows_path` (first user: [packages.venv-shims]), and Python's UTF-8 mode.
 
 The user PATH lives in the registry (HKCU\\Environment, value `Path`), not in a file, so the deploy
 manifest cannot track it. `configure-path` puts each declared directory first, in declaration
@@ -65,27 +65,56 @@ def with_dirs_first(entries: list[str], dirs: list[str], expand: dict[str, str])
     return [*dirs, *rest]
 
 
-def _read_user_path() -> tuple[str, int]:
+def _read_user(variable: str) -> str:
+    """One of the user's own environment variables as the registry has it, or empty."""
     if sys.platform != "win32":
-        return "", 0
+        return ""
     import winreg  # noqa: PLC0415 — Windows-only module, imported after the platform check
 
     with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _ENV_KEY) as key:
         try:
-            value = cast(object, winreg.QueryValueEx(key, "Path")[0])
+            value = cast(object, winreg.QueryValueEx(key, variable)[0])
         except FileNotFoundError:
-            return "", winreg.REG_EXPAND_SZ
-    return (value if isinstance(value, str) else ""), winreg.REG_EXPAND_SZ
+            return ""
+    return value if isinstance(value, str) else ""
 
 
-def _write_user_path(value: str) -> None:
+def user_environment() -> dict[str, str]:
+    """All of the user's own environment variables, as the next program they start will get them."""
+    if sys.platform != "win32":
+        return {}
+    import winreg  # noqa: PLC0415 — Windows-only module, imported after the platform check
+
+    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _ENV_KEY) as key:
+        values = [winreg.EnumValue(key, i) for i in range(winreg.QueryInfoKey(key)[1])]
+    return {name: cast(str, value) for name, value, kind in values if kind in (winreg.REG_SZ, winreg.REG_EXPAND_SZ)}
+
+
+def adopt_changes(before: dict[str, str], after: dict[str, str]) -> None:
+    """Give this process what an installer changed in the user's environment between two readings.
+
+    A new terminal would have it and this one doesn't. Without it, uv put its tools in one folder
+    during `inv setup` and looked for them in another ever after.
+    """
+    for name, value in after.items():
+        if before.get(name) == value:
+            continue
+        expanded = os.path.expandvars(value)
+        if name.upper() == "PATH":
+            old = before.get(name, "").split(";")
+            new = [os.path.expandvars(entry) for entry in value.split(";") if entry and entry not in old]
+            expanded = ";".join(with_dirs_first(os.environ["PATH"].split(";"), new, _expansions()))
+        os.environ[name] = expanded
+
+
+def _write_user(variable: str, value: str) -> None:
     if sys.platform != "win32":
         return
     import ctypes  # noqa: PLC0415 — the broadcast below exists on Windows only
     import winreg  # noqa: PLC0415 — Windows-only module, imported after the platform check
 
     with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _ENV_KEY, 0, winreg.KEY_SET_VALUE) as key:
-        winreg.SetValueEx(key, "Path", 0, winreg.REG_EXPAND_SZ, value)
+        winreg.SetValueEx(key, variable, 0, winreg.REG_EXPAND_SZ, value)
     # Tell running programs (Explorer, and so anything started from it) that the environment changed.
     hwnd_broadcast, wm_settingchange, smto_abortifhung = 0xFFFF, 0x001A, 0x0002
     ctypes.windll.user32.SendMessageTimeoutW(
@@ -102,7 +131,7 @@ def check_path(c: Context):
     """Report whether every declared `windows_path` directory is first on the user PATH. Read-only."""
     _require_windows()
     dirs = declared_dirs()
-    entries = _read_user_path()[0].split(";")
+    entries = _read_user("Path").split(";")
     wanted = with_dirs_first(entries, dirs, _expansions())
     ok = [e for e in entries if e] == wanted
     print(f"[windows] user PATH: {'ok' if ok else 'needs `inv windows.configure-path`'} ({len(dirs)} declared)")
@@ -117,18 +146,41 @@ def configure_path(c: Context):
     """Put every declared `windows_path` directory first on the user PATH (HKCU), in order.
 
     Every other entry keeps its place. Restart terminals, editors and Claude Code afterwards: a
-    running program keeps the PATH it started with.
+    running program keeps the PATH it started with. This one gets them at once, so that later steps
+    of `inv setup` find what they install there.
     """
     _require_windows()
     dirs = declared_dirs()
-    current, _ = _read_user_path()
-    entries = current.split(";")
+    if not util.DRY_RUN:
+        expanded = [os.path.expandvars(d) for d in dirs]
+        os.environ["PATH"] = ";".join(with_dirs_first(os.environ["PATH"].split(";"), expanded, _expansions()))
+    entries = _read_user("Path").split(";")
     wanted = with_dirs_first(entries, dirs, _expansions())
     if [e for e in entries if e] == wanted:
         print(f"[windows] user PATH already starts with the {len(dirs)} declared director(y/ies)")
         return
     if util.DRY_RUN:
-        print(f"[windows] would set the user PATH to start with: {'; '.join(dirs)}")
+        print(f"[windows] user PATH: {util.ok_label(False)}  (would start with: {'; '.join(dirs)})")
         return
-    _write_user_path(";".join(wanted))
+    _write_user("Path", ";".join(wanted))
     print(f"[windows] user PATH now starts with: {'; '.join(dirs)} (restart programs to pick it up)")
+
+
+@task
+def configure_python_utf8(c: Context):
+    """Make every Python the user runs read and write UTF-8 (PYTHONUTF8=1), unless they chose otherwise.
+
+    Without it Python on Windows uses the machine's old code page for files, and for output that
+    goes to a file or another program: a character that page lacks is an error, not a question mark.
+    """
+    _require_windows()
+    current = _read_user("PYTHONUTF8")
+    if current:
+        print(f"[windows] PYTHONUTF8: ok  (already {current})")
+        return
+    if util.DRY_RUN:
+        print(f"[windows] PYTHONUTF8: {util.ok_label(False)}")
+        return
+    os.environ["PYTHONUTF8"] = "1"
+    _write_user("PYTHONUTF8", "1")
+    print("[windows] PYTHONUTF8=1 set for this user (restart programs to pick it up)")

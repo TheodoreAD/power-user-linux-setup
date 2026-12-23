@@ -1,4 +1,5 @@
 import re
+import sys
 from pathlib import Path
 
 from invoke import Context, task
@@ -15,11 +16,25 @@ _EXTRA_RE = re.compile(r"(?m)^(\s*uv_python_extra\s*=\s*)\[[^\]]*\]")
 UV_GLOBAL_PIN = Path.home() / ".config" / "uv" / ".python-version"
 
 
+def _interpreter(version: str) -> str:
+    """What to hand `uv tool install --python`. On native Windows the Python running this, when it is
+    that version: uv would download its own, which is not signed, and a locked-down PC refuses it."""
+    running = f"{sys.version_info.major}.{sys.version_info.minor}"
+    if util.current_platform() == util.Platform.WINDOWS and version == running:
+        return f'"{Path(sys.base_prefix) / "python.exe"}"'
+    return version
+
+
 @task
 def install_tools(c: Context):
     """Install global Python CLI tools via uv tool install."""
     if not util.command_exists("uv"):
-        raise RuntimeError("uv not found — run ./bootstrap.sh first")
+        if util.DRY_RUN:
+            # On native Windows an earlier step of `inv setup` installs it, and the dry run that
+            # decides whether to run the steps at all comes before that.
+            print(f"[uv] {util.ok_label(False)}")
+            return
+        raise RuntimeError("uv not found — run ./bootstrap.sh, or on Windows `inv scoop.install-packages`, first")
 
     default_python = util.load_config().get("settings", {}).get("uv_python_default", "")
 
@@ -33,7 +48,7 @@ def install_tools(c: Context):
             continue
         python = cfg.get("python", default_python)
         extras = cfg.get("extras", [])
-        flags = f" --python {python}" if python else ""
+        flags = f" --python {_interpreter(python)}" if python else ""
         flags += "".join(f" --with {e}" for e in extras)
         if cfg.get("editable"):
             # A tool installed from a path in this repo rather than from an index, and it has to be

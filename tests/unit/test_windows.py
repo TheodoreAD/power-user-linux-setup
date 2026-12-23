@@ -3,6 +3,7 @@ touched here; `inv windows.configure-path` was run against the real user PATH on
 tests/README.md.
 """
 
+import os
 import sys
 
 import pytest
@@ -42,7 +43,35 @@ def test_declared_dirs_are_spelled_relative_to_the_profile(monkeypatch):
     assert windows.declared_dirs() == [_SHIMS]
 
 
-@pytest.mark.parametrize("task", [windows.check_path, windows.configure_path])
+def test_what_an_installer_changed_reaches_this_process(monkeypatch):
+    monkeypatch.setenv("PATH", r"C:\session;C:\old")
+    monkeypatch.setenv("KEPT", "mine")
+    monkeypatch.setenv("UV_TOOL_DIR", "")
+    before = {"Path": r"C:\old", "KEPT": "theirs"}
+    after = {"Path": r"C:\new;C:\old", "KEPT": "theirs", "UV_TOOL_DIR": r"C:\tools"}
+
+    windows.adopt_changes(before, after)
+
+    assert os.environ["PATH"] == r"C:\new;C:\session;C:\old"
+    assert os.environ["UV_TOOL_DIR"] == r"C:\tools"
+    assert os.environ["KEPT"] == "mine"
+
+
+@pytest.mark.parametrize(("chosen", "written"), [("", [("PYTHONUTF8", "1")]), ("0", [])])
+def test_utf8_mode_is_set_unless_the_user_already_chose(monkeypatch, chosen: str, written: list[tuple[str, str]]):
+    writes: list[tuple[str, str]] = []
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setattr(util, "DRY_RUN", False)
+    monkeypatch.setenv("PYTHONUTF8", "")
+    monkeypatch.setattr(windows, "_read_user", lambda _name: chosen)
+    monkeypatch.setattr(windows, "_write_user", lambda name, value: writes.append((name, value)))
+
+    windows.configure_python_utf8(MockContext())
+
+    assert writes == written
+
+
+@pytest.mark.parametrize("task", [windows.check_path, windows.configure_path, windows.configure_python_utf8])
 def test_every_task_refuses_off_windows(monkeypatch, task):
     monkeypatch.setattr(sys, "platform", "linux")
     with pytest.raises(Exit, match="native Windows"):

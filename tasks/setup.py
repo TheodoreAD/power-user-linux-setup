@@ -1,6 +1,24 @@
 from invoke import Context, task
 
-from . import ai, apt, docker, fonts, next_steps, node, phases, python, system, tools, util, verify, wsl, zsh
+from . import (
+    ai,
+    apt,
+    deploy,
+    docker,
+    fonts,
+    next_steps,
+    node,
+    phases,
+    python,
+    scoop,
+    system,
+    tools,
+    util,
+    verify,
+    windows,
+    wsl,
+    zsh,
+)
 
 # Module-level so tasks/devcontainer.py's check() can dry-run the exact same phase composition
 # `inv setup` uses (via phases.probe) instead of a second, driftable copy.
@@ -34,14 +52,35 @@ PACKAGES_NOTE = (
 SHELL_PHASE = [zsh.configure_omz, zsh.configure, zsh.configure_p10k, zsh.set_default_shell]
 SHELL_NOTE = "Oh My Zsh theme/plugins, zsh config blocks, Powerlevel10k baseline, default shell"
 
+# Native Windows, as a user without admin. Skills and the agents themselves are not in it yet: which
+# agents to install is still a question, and the `skills` CLI needs Node.
+WINDOWS_PHASE = [
+    windows.configure_python_utf8,
+    scoop.install_packages,
+    # Before the uv tools, whose folder it puts on PATH for the rest of this run too.
+    windows.configure_path,
+    python.install_tools,
+    deploy.all_,
+    verify.all,
+]
+WINDOWS_NOTE = (
+    "Scoop and its packages, the user PATH, Python tools, dotfiles, "
+    "then a check that everything just installed works. Nothing asks for admin"
+)
+
 
 @task
 def setup(c: Context):
     """Run full machine setup, in phases (system, packages, shell, desktop) — delegates to
     wsl.install under WSL. Each phase is skippable (default: skip) if it already looks done.
     Skips the system/desktop phases automatically in a container or other environment with no
-    systemd (and not WSL) — see docs/dev-container.md.
+    systemd (and not WSL) — see docs/dev-container.md. On native Windows it is one phase, without
+    admin.
     """
+    if util.current_platform() == util.Platform.WINDOWS:
+        phases.run_phase(c, "windows", WINDOWS_PHASE, note=WINDOWS_NOTE)
+        return
+
     if util.is_wsl():
         print(
             "[setup] WSL detected — delegating to `inv wsl.install` (different tag exclusions, "

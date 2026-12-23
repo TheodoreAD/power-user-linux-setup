@@ -128,6 +128,23 @@ def test_a_failed_scoop_download_stops_the_run(machine: Path, monkeypatch: pytes
         scoop._ensure_scoop()
 
 
+def test_one_package_can_be_installed_by_name(machine: Path, monkeypatch: pytest.MonkeyPatch):
+    git: util.PackageConfig = {**_RIPGREP, "windows": {"method": "scoop", "package": "main/git"}}
+    monkeypatch.setattr(util, "load_config", lambda: {"packages": {"ripgrep": _RIPGREP, "git": git}})
+    calls: list[tuple[str, ...]] = []
+
+    def fake(*args: str) -> None:
+        calls.append(args)
+        _mark_installed(machine, "git")
+
+    monkeypatch.setattr(scoop, "_run", fake)
+    scoop.install_packages.body(Context(), name="git")
+
+    assert calls == [("install", "main/git")]
+    with pytest.raises(Exit, match="nothing"):
+        scoop.install_packages.body(Context(), name="nothing")
+
+
 def test_what_scoop_installs_is_found_in_the_same_run(machine: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("PATH", "elsewhere")
     _mark_installed(machine, "ripgrep")

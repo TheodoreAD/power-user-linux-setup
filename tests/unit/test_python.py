@@ -9,6 +9,7 @@ a preference. So the flag is asserted both at the command that gets built and at
 declaration behind it.
 """
 
+import sys
 from collections.abc import Sequence
 from pathlib import Path
 from typing import override
@@ -42,6 +43,7 @@ class _FakeContext(Context):
 def _live_mode(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(util, "DRY_RUN", False)
     monkeypatch.setattr(util, "command_exists", lambda _name: True)
+    monkeypatch.setattr(util, "current_platform", lambda: util.Platform.LINUX)
 
 
 def _run_with(monkeypatch: pytest.MonkeyPatch, packages: dict[str, util.PackageConfig]) -> list[str]:
@@ -71,6 +73,19 @@ def test_editable_composes_with_python_and_extras(monkeypatch: pytest.MonkeyPatc
     assert "--python 3.14" in commands[0]
     assert "--with rich" in commands[0]
     assert "--editable" in commands[0]
+
+
+def test_on_windows_a_tool_gets_the_python_that_runs_this(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(util, "current_platform", lambda: util.Platform.WINDOWS)
+    running = f"{sys.version_info.major}.{sys.version_info.minor}"
+    packages: dict[str, util.PackageConfig] = {
+        "same": {"package": "same", "python": running},
+        "other": {"package": "other", "python": "3.9"},
+    }
+    same, other = _run_with(monkeypatch, packages)
+
+    assert f'--python "{Path(sys.base_prefix) / "python.exe"}"' in same
+    assert "--python 3.9" in other
 
 
 def test_setup_toml_still_declares_the_shim_as_editable():

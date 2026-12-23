@@ -811,7 +811,7 @@ tags = ["dev"]
 [packages.spowse]
 description = "PULSE's own machine-administration CLI — Sensible POWer-user SEtup. The tasks that set up and maintain this machine, callable from any directory instead of only from inside the checkout."
 method = "uv-tool"
-platforms = ["linux"]
+platforms = ["linux", "windows"]
 # This repo, installed from its own checkout rather than from an index — see the `editable` field in
 # the header for why a non-editable install fails silently rather than loudly. tasks/cli.py builds
 # the namespace: PULSE's own collections minus every task marked @util.dev_only, and none of the
@@ -2419,9 +2419,9 @@ description = "Python package and project manager on native Windows; on Linux `b
 method = "scoop"
 platforms = ["windows"]
 tags = ["dev", "python"]
+# Scoop's package moves uv's tools, their commands and its cache under ~/scoop/persist/uv, and puts the
+# commands on the user PATH.
 package = "main/uv"
-# Where `uv tool install` puts commands, on Windows too.
-windows_path = ["~/.local/bin"]
 
 [packages.uv-env]
 description = "uv shell completions — the machine's default Python is a uv global pin, see inv python.pin-default"
