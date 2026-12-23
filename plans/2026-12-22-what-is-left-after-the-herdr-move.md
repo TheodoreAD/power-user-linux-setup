@@ -38,8 +38,6 @@ In this order, as decided 2026-12-22 by the session the user passed the question
 
 **Small items, any time:**
 
-- **Remove `fonttools`** from the development dependencies in `pyproject.toml`, then run
-  `inv deps.lock`. Nothing in the repo has used it since the Herdr mods left.
 - **Check that the scheduled run on 2026-12-28 moved `stable`**:
   `git ls-remote --tags origin stable`. It has been at `v2026.12.14` since the run on 2026-12-21
   failed on one unformatted file, which is fixed. Don't move the tag by hand, and don't start the
