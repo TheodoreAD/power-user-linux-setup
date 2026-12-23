@@ -5,7 +5,7 @@ extends = ".repo-tasks/pyrefly-base.toml"
 
 # This repo's own trees, as top-level globs. `inv configs.check-include` reports tracked Python none
 # of them covers.
-project-includes = ["src*", "tests*", "tasks*"]
+project-includes = ["src*", "tests*", "tasks*", "install.py"]
 
 # The floor from `requires-python`. pyrefly never reads it, so `inv quality.type-check` fails
 # when the two disagree rather than checking against whichever interpreter it finds.

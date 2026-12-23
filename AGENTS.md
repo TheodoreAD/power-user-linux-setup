@@ -268,11 +268,13 @@ README without opening either file.
 **Three things no single file can tell you**, which is the reason they are here and not in a
 comment:
 
-- **`stable` is shared.** `install.sh` and `bootstrap-devcontainer.sh` pin the same tag, so whatever
-  moves it moves both consumers at once. Only `devcontainer.yml`'s `publish-stable` should. It is
-  gated on three jobs, moves `stable` forward only, and cuts an immutable `vYYYY.MM.DD[.N]` tag on
-  every promotion. **Those version tags are never moved or deleted.** Each one records what a
-  machine installed on that day, and nothing else does.
+- **`stable` is shared.** `install.sh`, `install.py` (its counterpart for native Windows) and
+  `bootstrap-devcontainer.sh` pin the same tag, so whatever moves it moves all of them at once. The
+  jobs that gate it run on Linux only: `install.py` is tested by hand, in `inv vm.create windows`.
+  Only `devcontainer.yml`'s `publish-stable` should. It is gated on three jobs, moves `stable`
+  forward only, and cuts an immutable `vYYYY.MM.DD[.N]` tag on every promotion. **Those version tags
+  are never moved or deleted.** Each one records what a machine installed on that day, and nothing
+  else does.
 - **Never move that tag by hand** — done once, and it published a regression to both consumers. And
   a local tag is not evidence about what is published: a plain `git fetch` never updates a tag that
   moved, so ask the host with `git ls-remote --tags origin stable`.
