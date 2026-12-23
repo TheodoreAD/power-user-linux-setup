@@ -237,8 +237,8 @@ What driving them taught:
 
 Next, in this order:
 
-- Agent tools and skills on Windows: the question which agents to install. `inv setup` installs none
-  of them there yet. Node is there.
+- Claude Code's own settings on Windows: `inv setup` installs it and the skills, and leaves the
+  settings, which `win-configs` has. They would move here with the rest of it.
 - The PowerShell profile from `win-configs`; Git defaults, fonts and `fnm` are done. What else a PC
   in daily use has is in `plans/2026-12-23-windows-tools-spowse-lacks.md`.
 - The uninstall.
