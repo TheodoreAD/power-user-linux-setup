@@ -202,8 +202,12 @@ Done in them:
   needs a login keyring. The list is corrected.
 - **The way in on Windows** — python.org's Python with only `curl.exe` and `tar.exe`, then
   `inv scoop.install-packages`: 15 packages, no admin, all of them start.
-- **Scoop itself** — its documented one-line install, after setting the user's policy to
-  `RemoteSigned`. Spowse does not do this step yet; it stops and says Scoop is missing.
+- **Scoop itself** — `inv scoop.install-packages` now installs it with Scoop's own installer, after
+  allowing local scripts for the user. uv comes with it, as `main/uv`.
+- **uv with python.org's signed Python** — works when that Python's folder is on `PATH` and
+  `UV_PYTHON_DOWNLOADS=never`. It takes the full `python-<version>-amd64.zip`, not the embeddable
+  one, which has no `venv`. `python.org/ftp/python/index-windows.json` lists each with its hash.
+- **Docker from Windows** — `plans/2026-12-23-containers-from-windows-without-docker-desktop.md`.
 - **WSL** — `wsl --install --no-distribution` by the admin and one restart. After that the standard
   user installs a distro with `inv wsl-distro.install`.
 
@@ -212,12 +216,12 @@ What driving them taught:
 - **`wsl --install` refuses over PowerShell Direct** ("not installed", exit 1), and works as an
   elevated scheduled task.
 - **`inv verify.all` can't pass on Windows yet**: it also checks what `inv python.install-tools`
-  installs, and that needs uv, which nothing installs there.
+  installs, and no single task runs both there.
 - **Started from PowerShell 7, Windows PowerShell 5.1 can't load its own modules.** Fixed with
   `util.windows_powershell_env`.
 
-Still to write: installing Scoop and uv, the question which agent tools to install, the command that
-starts spowse on a fresh Windows, and the uninstall.
+Still to write: a Windows setup phase that runs these in order, the command that starts spowse on a
+fresh Windows, the question which agent tools to install, and the uninstall.
 
 1. **VM tool and clean images.** Ubuntu 24.04 from the cloud image, set up by cloud-init and reached
    over SSH. Windows 11 Enterprise evaluation, installed unattended, with an admin account for setup

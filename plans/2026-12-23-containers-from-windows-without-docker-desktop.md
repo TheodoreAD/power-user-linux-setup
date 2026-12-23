@@ -72,13 +72,20 @@ On the development PC, with WSL's defaults:
 In the Windows VM of `plans/2026-12-23-spowse-on-windows-and-test-vms.md`, as the user without
 admin:
 
-1. `inv docker.connect-windows` itself. Its sign-in entry in the registry was never written on the
-   development PC, only the relay was run by hand. Does endpoint security accept a `Run` entry?
-2. A real WSL stop and a restart of Windows, then `docker ps` and a cluster.
-3. `docker login` with `wincred` as the credential store.
-4. `networkingMode=mirrored`, a VPN, and a company proxy.
-5. File watching and speed on files under `C:`.
-6. Testcontainers, and an IDE's Docker panel.
+1. Does endpoint security accept a `Run` entry?
+2. `docker login`. Scoop's Docker client comes without a credential helper and Scoop has no package
+   for one, so passwords land in `~/.docker/config.json` as plain text. Docker publishes
+   `docker-credential-wincred.exe` on GitHub.
+3. `networkingMode=mirrored`, a VPN, and a company proxy.
+4. File watching and speed on files under `C:`.
+5. Testcontainers, and an IDE's Docker panel.
+
+**Passed there, 2026-12-23**, on a clean Windows as the user without admin: the distro from
+`inv wsl-distro.install`, its engine from `inv wsl.install --docker` and `inv docker.configure`,
+then `inv docker.connect-windows`. A folder under `C:` mounts, and `kind` makes a cluster. After a
+real restart of Windows the sign-in entry had the relay running, the first `docker ps` took 9 s with
+WSL starting, and the cluster was ready 3 s after `docker start`. `inv docker.disconnect-windows`
+left no entry and no process.
 
 [DEFERRED: report `ctlptl`'s and `helm_resource`'s Windows problems to their projects. That
 publishes under the user's name, so it is theirs to decide.]
@@ -100,5 +107,5 @@ is not the fix.
 
 ## Recommended direction
 
-Run the list above once the VM exists. Then take `win-configs`' "WSL and Docker" section out, since
-`docs/docker.md` replaces it, and retire this plan.
+Run the rest of the list above, `docker login` first. Then take `win-configs`' "WSL and Docker"
+section out, since `docs/docker.md` replaces it, and retire this plan.
