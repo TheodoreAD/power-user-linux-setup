@@ -104,7 +104,7 @@ def linux_answers(public_key: str) -> dict[str, bytes]:
 
 
 def windows_answers() -> dict[str, bytes]:
-    return {name: (_ANSWERS / name).read_bytes() for name in ("autounattend.xml", "finish-setup.ps1")}
+    return {"autounattend.xml": (_ANSWERS / "autounattend.xml").read_bytes()}
 
 
 @task
@@ -119,7 +119,7 @@ def render_media(c: Context):
         command = ["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "pulse-vm", "-f", str(key)]
         _ = subprocess.run(command, check=True)
     public_key = key.with_name("id_ed25519.pub").read_text(encoding="utf-8")
-    # cloud-init finds its answers by this label, finish-setup.ps1 is found by the other.
+    # cloud-init finds its disc by this label. Windows looks for the file on every disc.
     write_iso(root / "linux-answers.iso", "CIDATA", linux_answers(public_key))
     write_iso(root / "windows-answers.iso", "PULSE", windows_answers())
     print(f"[vm] answer discs written to {root}")

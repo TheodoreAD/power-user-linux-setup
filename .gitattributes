@@ -5,6 +5,11 @@
 # dprint's markdown plugin and every shell script run in WSL or Linux expect LF.
 * text=auto eol=lf
 
+# PowerShell that runs on the user's machine, such as the profile and the venv shims. LF works in
+# Windows PowerShell 5.1 too. These files stay plain ASCII, because 5.1 reads a file without a BOM in
+# the machine's own code page (tests/unit/test_vm.py checks).
+*.ps1  text eol=lf
+
 # Windows batch files can misbehave with LF: keep them CRLF
 *.bat  text eol=crlf
 *.cmd  text eol=crlf

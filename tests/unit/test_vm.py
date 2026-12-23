@@ -46,7 +46,10 @@ def test_windows_tests_run_as_an_account_that_is_not_an_admin():
     groups = {a.findtext("u:Name", "", _NS): a.findtext("u:Group", "", _NS) for a in accounts}
 
     assert groups == {"setup": "Administrators", "tester": "Users"}
-    assert b"DefaultUserName 'tester'" in vm.windows_answers()["finish-setup.ps1"]
+    commands = [c.text or "" for c in root.iterfind(".//u:FirstLogonCommands//u:CommandLine", _NS)]
+    assert any("DefaultUserName" in c and "/d tester" in c for c in commands)
+    assert commands[-1].startswith("shutdown.exe /s")
+    assert not any("powershell" in c.lower() for c in commands)
 
 
 def test_the_checksum_is_the_one_listed_for_that_exact_file():
@@ -69,7 +72,7 @@ def test_the_directory_comes_from_the_config_file_when_there_is_one(tmp_path: Pa
 def test_every_powershell_file_parses_under_windows_powershell():
     """5.1 is the only PowerShell every Windows has. It reads a file without a BOM in the machine's
     own code page, so anything beyond ASCII would change on the way in."""
-    scripts = sorted((_REPO / "config").glob("*.ps1")) + sorted((_REPO / "config" / "vm").glob("*.ps1"))
+    scripts = sorted((_REPO / "config").glob("*.ps1"))
     assert scripts
     for script in scripts:
         assert script.read_bytes().isascii(), f"{script.name} has a character beyond ASCII"

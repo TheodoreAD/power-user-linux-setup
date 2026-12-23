@@ -117,11 +117,48 @@
           <PlainText>true</PlainText>
         </Password>
       </AutoLogon>
+      <!-- Tests run in a real desktop session of the standard account: Windows refuses that account's
+           junctions, and so everything Scoop installed, in a remote one. Plain commands, no script. -->
       <FirstLogonCommands>
         <SynchronousCommand wcm:action="add">
           <Order>1</Order>
-          <Description>Finish the test image</Description>
-          <CommandLine>powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "&amp; ((Get-Volume -FileSystemLabel PULSE).DriveLetter + ':\finish-setup.ps1')"</CommandLine>
+          <Description>Sign the test account in from the next start</Description>
+          <CommandLine>reg.exe add &quot;HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon&quot; /v AutoAdminLogon /t REG_SZ /d 1 /f</CommandLine>
+        </SynchronousCommand>
+        <SynchronousCommand wcm:action="add">
+          <Order>2</Order>
+          <Description>... as tester</Description>
+          <CommandLine>reg.exe add &quot;HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon&quot; /v DefaultUserName /t REG_SZ /d tester /f</CommandLine>
+        </SynchronousCommand>
+        <SynchronousCommand wcm:action="add">
+          <Order>3</Order>
+          <Description>... on this machine</Description>
+          <CommandLine>reg.exe add &quot;HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon&quot; /v DefaultDomainName /t REG_SZ /d PULSE-WINDOWS /f</CommandLine>
+        </SynchronousCommand>
+        <SynchronousCommand wcm:action="add">
+          <Order>4</Order>
+          <Description>... with its password</Description>
+          <CommandLine>reg.exe add &quot;HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon&quot; /v DefaultPassword /t REG_SZ /d pulse-test /f</CommandLine>
+        </SynchronousCommand>
+        <SynchronousCommand wcm:action="add">
+          <Order>5</Order>
+          <Description>... every time, not once</Description>
+          <CommandLine>reg.exe delete &quot;HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon&quot; /v AutoLogonCount /f</CommandLine>
+        </SynchronousCommand>
+        <SynchronousCommand wcm:action="add">
+          <Order>6</Order>
+          <Description>No restart for updates in the middle of a run</Description>
+          <CommandLine>reg.exe add HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU /v NoAutoUpdate /t REG_DWORD /d 1 /f</CommandLine>
+        </SynchronousCommand>
+        <SynchronousCommand wcm:action="add">
+          <Order>7</Order>
+          <Description>No sleep</Description>
+          <CommandLine>powercfg.exe /change standby-timeout-ac 0</CommandLine>
+        </SynchronousCommand>
+        <SynchronousCommand wcm:action="add">
+          <Order>8</Order>
+          <Description>Off: the image is ready for its clean checkpoint</Description>
+          <CommandLine>shutdown.exe /s /t 5</CommandLine>
         </SynchronousCommand>
       </FirstLogonCommands>
     </component>
