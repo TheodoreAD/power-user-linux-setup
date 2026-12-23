@@ -1,6 +1,6 @@
 ---
 status: idea
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 # Mesh network and vault sync
@@ -161,6 +161,51 @@ community fork, Syncthing-Fork, changed maintainers in late 2025 and now lives a
 [UNVERIFIED: that Syncthing-Fork is still maintained as of today. Check F-Droid before relying on it
 for the `family` vault on phones.]
 
+### Tailscale's own risks
+
+Added 2026-12-24, when the user asked whether Tailscale has risks of its own, after Meshnet's
+shutdown scare. Sources: Tailscale's own docs, fetched as markdown (they have no repository), and
+news write-ups of its October 2026 security bulletins.
+
+- **Tailscale's servers decide who joins the network.** The coordination server hands every
+  machine's public key to the others. A compromised or malicious Tailscale could add a machine of
+  its own and talk to yours. The traffic itself is end-to-end encrypted (WireGuard), and Tailscale's
+  relays only see ciphertext. The fix is **Tailnet Lock**, which is available on the Personal plan
+  and off by default. New machines then need a signature from a machine you trust. It costs some
+  care:
+  - at least two signing machines
+  - ten "disablement secrets", shown once and only once, to store in a password manager. Losing them
+    without having given one to Tailscale support makes the tailnet unrecoverable.
+  - an Android phone can't sign
+- **Logging in goes through a third-party account** (Google, Microsoft, GitHub or Apple). Losing
+  that account means losing the admin console. Use an account with strong 2FA, and note which one in
+  the docs.
+- **Machines drop off after 180 days by default** unless someone logs in again on them. Turn key
+  expiry off for machines that run unattended, or a headless machine goes silent.
+- **The October 2026 security bulletins** (TS-2026-014 to 017, fixed in client 1.104.4 around 28
+  October) hit **Tailscale SSH** and **`tailscale serve` pointed at a Unix socket or with several
+  TLS mounts**. A machine allowed to SSH in could reach root-only sockets such as Docker's.
+  Mitigations:
+  - keep using ordinary OpenSSH (Herdr already does) rather than Tailscale SSH
+  - point `serve` at TCP ports only
+  - keep the client updated, which the apt repository does through ordinary upgrades
+
+  Earlier bulletins TS-2026-004 and 005 were the same family. Tailscale publishes its bulletins
+  openly, which counts in its favour.
+- **The company could change the free plan**, as with any venture-funded service. Its record so far
+  runs the other way: a free Personal plan from late 2024, raised from 3 to 6 users in April 2026.
+  If it ever changed, **Headscale** (a self-hosted coordination server) keeps the same clients
+  working, and the clients themselves are open source. Contrast Meshnet, where NordVPN runs both the
+  service and the only client.
+- **Logs are uploaded by default.** `--no-logs-no-support` turns that off.
+
+[DECISION: if Tailscale is chosen, turn on Tailnet Lock from the start. Signing on the Linux
+workstation and the Windows desktop covers the two-signer minimum, and the disablement secrets go
+into the password manager. Turn key expiry off for both, and don't use Tailscale SSH.]
+
+[UNVERIFIED: the October 2026 bulletin details come from secondary write-ups, which disagree on
+severity. Tailscale's own page, tailscale.com/security-bulletins, was not read.]
+
 ### Options weighed
 
 - **NordVPN Meshnet as the mesh.**
@@ -170,7 +215,9 @@ for the `family` vault on phones.]
 - **Tailscale as the mesh.**
   - For: the most mature option. The free Personal plan covers 6 users and unlimited devices since
     April 2026. It has `tailscale serve` for HTTPS, and fixed, documented routing numbers.
-  - Against: a second client next to NordVPN, and they share an address range with Meshnet.
+  - Against: a second client next to NordVPN, and they share an address range with Meshnet. You
+    trust Tailscale's servers until Tailnet Lock is on. Its 2026 bulletins centred on Tailscale SSH
+    and `serve`. See "Tailscale's own risks".
 - **Headscale, NetBird, ZeroTier.**
   - For: self-hosting (Headscale) or open-source alternatives.
   - Against: more to run, and no gain for this setup.
