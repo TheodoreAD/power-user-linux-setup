@@ -221,6 +221,7 @@
 #                 For method = "scoop", `package` is `<bucket>/<app>`, and `inv scoop.install-packages`
 #                 installs it. Only for software that does not update itself (docs/updating.md).
 #                 For an app no bucket has, `package` is a package file here: `config/scoop/<app>.json`.
+#                 `hold = true` keeps `scoop update *` away from it. `check_path` is for one without a command.
 #
 #   verify_cmd    shell command `inv verify.all` runs to prove this package actually works, not
 #                 just that it's installed (default: `<check_cmd or section-name> --version`).
@@ -2463,10 +2464,33 @@ plugins = ["json", "toml", "markdown", "g-plane/pretty_yaml", "dockerfile"]
 [packages.dprint.env]
 DPRINT_INSTALL = "~/.local"
 
+# On native Windows, where the font is a Scoop package. On Linux `inv fonts.install` reads
+# [settings.fonts]. Held, because Windows keeps every font file open from sign-in on: Scoop can't
+# replace it, and `scoop update *` stops there.
+[packages.nerd-font]
+description = "Cascadia Code Nerd Font for editors, on native Windows"
+method = "scoop"
+platforms = ["windows"]
+tags = ["fonts"]
+package = "nerd-fonts/CascadiaCode-NF"
+hold = true
+check_path = "~/AppData/Local/Microsoft/Windows/Fonts/CaskaydiaCoveNerdFont-Regular.ttf"
+
+[packages.nerd-font-mono]
+description = "Cascadia Code Nerd Font for terminals, every symbol one cell wide, on native Windows"
+method = "scoop"
+platforms = ["windows"]
+tags = ["fonts"]
+package = "nerd-fonts/CascadiaCode-NF-Mono"
+hold = true
+check_path = "~/AppData/Local/Microsoft/Windows/Fonts/CaskaydiaCoveNerdFontMono-Regular.ttf"
+
 [packages.node]
-description = "Node.js LTS via nvm — installs to ~/.local/share/nvm"
+description = "Node.js LTS via nvm — installs to ~/.local/share/nvm; via fnm on native Windows"
 method = "nvm"
-platforms = ["linux"]
+platforms = ["linux", "windows"]
+# `inv node.install` gets Node itself. The folder is a link fnm keeps on its default version.
+windows = { method = "scoop", package = "main/fnm", windows_path = ["~/scoop/persist/fnm/aliases/default"], verify_cmd = "node --version" }
 omz_plugin = "nvm"
 version = "lts"
 nvm_dir = "~/.local/share/nvm"

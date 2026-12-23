@@ -1,7 +1,9 @@
 import shlex
+import shutil
+import subprocess
 from pathlib import Path
 
-from invoke import Context, task
+from invoke import Context, Exit, task
 
 from . import util
 
@@ -52,9 +54,30 @@ def nvm_command(command: str) -> str | None:
     return f"bash -c {shlex.quote(f'{nvm_sh} && {command}')}"
 
 
+def _install_with_fnm() -> None:
+    """Native Windows: `inv scoop.install-packages` brought fnm, and this gets it the newest LTS Node.
+
+    fnm normally needs a hook in each shell's profile. [packages.node]'s `windows_path` names the folder
+    of its default version instead, so `node` and `npx` work in every program.
+    """
+    fnm = shutil.which("fnm")
+    if util.DRY_RUN or fnm is None:
+        print(f"[node] {util.ok_label(shutil.which('node') is not None)}")
+        if fnm is None and not util.DRY_RUN:
+            raise Exit("[node] fnm is not installed; run `inv scoop.install-packages` first")
+        return
+    for args in (["install", "--lts"], ["default", "lts-latest"]):
+        if subprocess.run([fnm, *args], check=False).returncode:
+            raise Exit(f"[node] `fnm {' '.join(args)}` failed; its own message is above")
+    print("[node] the newest LTS is the default")
+
+
 @task
 def install(c: Context):
-    """Install nvm, Node.js, and global npm packages from config."""
+    """Install nvm, Node.js, and global npm packages from config. On native Windows, Node.js with fnm."""
+    if util.current_platform() == util.Platform.WINDOWS:
+        _install_with_fnm()
+        return
     cfg, nvm_dir, nvm_sh = _node_cfg()
     version = cfg.get("version", "lts")
     global_packages = cfg.get("global_packages", [])

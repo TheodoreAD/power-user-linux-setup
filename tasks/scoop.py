@@ -118,6 +118,21 @@ def _ensure_bucket(bucket: str) -> None:
         raise Exit(f"[scoop] adding the bucket {bucket} failed; Scoop's own message is above")
 
 
+def _install(name: str, cfg: util.PackageConfig, bucket: str | None, app: str) -> None:
+    if bucket is None:
+        wanted = str(_REPO_ROOT / cfg.get("package", ""))
+    else:
+        _ensure_bucket(bucket)
+        wanted = f"{bucket}/{app}"
+    print(f"[{name}] installing {wanted}")
+    _run("install", wanted)
+    # Checked on disk: Scoop's exit code is 0 for some failed installs.
+    if not installed(app):
+        raise Exit(f"[{name}] Scoop did not install {wanted}; its own message is above")
+    if cfg.get("hold"):
+        _run("hold", app)
+
+
 @task(help={"name": "Install this one package only"})
 def install_packages(c: Context, name: str | None = None):
     """Install every package declared for Scoop, on native Windows, and Scoop itself. Skips what is there."""
@@ -142,14 +157,5 @@ def install_packages(c: Context, name: str | None = None):
         if installed(app):
             print(f"[{name}] already installed")
         else:
-            if bucket is None:
-                wanted = str(_REPO_ROOT / cfg.get("package", ""))
-            else:
-                _ensure_bucket(bucket)
-                wanted = f"{bucket}/{app}"
-            print(f"[{name}] installing {wanted}")
-            _run("install", wanted)
-            # Checked on disk: Scoop's exit code is 0 for some failed installs.
-            if not installed(app):
-                raise Exit(f"[{name}] Scoop did not install {wanted}; its own message is above")
+            _install(name, cfg, bucket, app)
         deploy.apply_config_files(name, cfg)

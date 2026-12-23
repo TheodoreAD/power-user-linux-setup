@@ -204,6 +204,8 @@ class PackageConfig(TypedDict, total=False):
     # Plugins from this repo's own marketplace, config/claude-plugins/, installed at user scope by
     # ai.install-skills. See ai._apply_declared_plugins.
     claude_plugins: list[str]
+    # Scoop: keep `scoop update *` away from this one.
+    hold: bool
     # Native Windows: directories `inv windows.configure-path` puts first on the user PATH.
     windows_path: list[str]
     # How native Windows installs this package, where that differs. See _for_this_platform().

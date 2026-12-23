@@ -160,6 +160,24 @@ def test_a_package_file_of_our_own_is_installed_by_its_path(machine: Path, monke
     assert calls == [("install", str(scoop._REPO_ROOT / "config/scoop/thing.json"))]
 
 
+def test_a_held_package_is_held_once(machine: Path, monkeypatch: pytest.MonkeyPatch):
+    font: util.PackageConfig = {**_RIPGREP, "windows": {"method": "scoop", "package": "main/font", "hold": True}}
+    monkeypatch.setattr(util, "load_config", lambda: {"packages": {"font": font}})
+    (machine / "buckets" / "main").mkdir(parents=True, exist_ok=True)
+    calls: list[tuple[str, ...]] = []
+
+    def fake(*args: str) -> None:
+        calls.append(args)
+        if args[0] == "install":
+            _mark_installed(machine, "font")
+
+    monkeypatch.setattr(scoop, "_run", fake)
+    scoop.install_packages.body(Context())
+    scoop.install_packages.body(Context())
+
+    assert calls == [("install", "main/font"), ("hold", "font")]
+
+
 def test_what_scoop_installs_is_found_in_the_same_run(machine: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("PATH", "elsewhere")
     _mark_installed(machine, "ripgrep")

@@ -42,6 +42,8 @@ def _path_only(name: str, cfg: util.PackageConfig, method: util.PackageMethod) -
         if "profile" not in cfg:
             raise util.missing_fields(name, "profile")
         return "path", cfg["profile"]
+    if method == util.PackageMethod.SCOOP and (check_path := cfg.get("check_path")):  # a font
+        return "path", check_path
     return None
 
 
@@ -88,6 +90,9 @@ def _resolve(name: str, cfg: util.PackageConfig, method: util.PackageMethod) -> 
     if verify_cmd := cfg.get("verify_cmd"):
         return "cmd", verify_cmd
 
+    if path_only := _path_only(name, cfg, method):
+        return path_only
+
     if method in _INVOKABLE:
         return "cmd", f"{cfg.get('check_cmd', name)} --version"
 
@@ -101,9 +106,6 @@ def _resolve(name: str, cfg: util.PackageConfig, method: util.PackageMethod) -> 
 
     if method == util.PackageMethod.WRAPPER_SCRIPT:
         return _resolve_wrapper_script(name, cfg)
-
-    if path_only := _path_only(name, cfg, method):
-        return path_only
 
     if method == util.PackageMethod.GNOME_EXTENSION:
         # Always skipped by default, not just tag-gated: no automated path — not even inv setup —
