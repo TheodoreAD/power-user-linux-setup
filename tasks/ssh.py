@@ -12,6 +12,7 @@ from . import util, windows
 
 _SSH_DIR = Path.home() / ".ssh"
 SSH_CONFIG = _SSH_DIR / "config"
+_KNOWN_HOSTS = Path(__file__).parent.parent / "config" / "ssh-known-hosts"
 
 # Both are spowse_askpass's too, and tests/unit/test_askpass.py keeps them the same. Not imported: a bare
 # `inv` on a new machine finds this package by its path and no other package of this repo.
@@ -136,6 +137,30 @@ def config_block(identity: util.Identity) -> str:
     return "\n\n".join([*blocks, HOST_STAR])
 
 
+def missing_host_keys(known: str, hosts: set[str]) -> list[str]:
+    """The lines of config/ssh-known-hosts for `hosts` that `known`, a known_hosts file, lacks.
+
+    A host already in it with other keys is left alone: that is either the user's choice or the very
+    warning ssh is there to give.
+    """
+    listed = {name for line in known.splitlines() if line.split() for name in line.split()[0].split(",")}
+    ours = [line for line in _KNOWN_HOSTS.read_text(encoding="utf-8").splitlines() if not line.startswith("#")]
+    return [line for line in ours if line and line.split()[0] in hosts - listed]
+
+
+def _add_host_keys(identity: util.Identity) -> None:
+    """So that the first connection to GitHub or GitLab doesn't stop to ask, which nobody answers when an
+    agent or a script makes it."""
+    target = _SSH_DIR / "known_hosts"
+    known = target.read_text(encoding="utf-8") if target.is_file() else ""
+    lines = missing_host_keys(known, {h["hostname"] for h in identity.get("ssh_hosts", [])})
+    if lines:
+        separator = "" if not known or known.endswith("\n") else "\n"
+        _ = target.write_text(known + separator + "\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+        added = ", ".join(sorted({line.split()[0] for line in lines}))
+        print(f"[ssh] known_hosts: added the published keys of {added}")
+
+
 def _askpass() -> str:
     found = shutil.which("spowse-askpass")
     if found is None:
@@ -159,13 +184,7 @@ def _opens(key: Path) -> bool:
 
 
 def _keyring(verb: str, name: str, value: str | None = None) -> str | None:
-    """`keyring get|set|del` for one key: what it printed, or None when it failed or the store is locked."""
-    command = ["keyring", verb, KEYRING_SERVICE, name]
-    try:
-        done = subprocess.run(command, input=value or "", text=True, capture_output=True, check=False, timeout=15)
-    except subprocess.TimeoutExpired:
-        return None
-    return done.stdout.rstrip("\r\n") if done.returncode == 0 else None
+    return util.keyring_entry(verb, KEYRING_SERVICE, name, value)
 
 
 def _create_with_stored_passphrase(key: Path, comment: str) -> None:
@@ -250,6 +269,7 @@ def configure(c: Context):
     status = util.ensure_block(SSH_CONFIG, "ssh", config_block(identity))
     SSH_CONFIG.chmod(0o600)
     print(f"[ssh] config: {status.value}")
+    _add_host_keys(identity)
     if util.current_platform() == util.Platform.WINDOWS:
         # `force`, not `prefer`: that one still needs a DISPLAY, which Windows never has.
         variables = {"SSH_ASKPASS": _askpass(), "SSH_ASKPASS_REQUIRE": "force"}

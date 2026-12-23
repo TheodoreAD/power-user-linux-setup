@@ -1166,6 +1166,20 @@ def windows_powershell_env() -> dict[str, str]:
 # ---------------------------------------------------------------------------
 
 
+def keyring_entry(verb: str, service: str, name: str, value: str | None = None) -> str | None:
+    """`keyring get|set|del` for one entry of the OS credential store: what it printed, or None when it
+    failed, isn't installed, or the store is locked, which would otherwise wait for good."""
+    command = ["keyring", verb, service, name]
+    env = {**os.environ, "PYTHONUTF8": "1"}
+    try:
+        done = subprocess.run(
+            command, input=value or "", encoding="utf-8", capture_output=True, check=False, timeout=15, env=env
+        )
+    except subprocess.TimeoutExpired, FileNotFoundError:
+        return None
+    return done.stdout.rstrip("\r\n") if done.returncode == 0 else None
+
+
 def run_interactive(cmd: Sequence[str], *, check: bool = True) -> int:
     """Run a command that needs the user's terminal — password/passphrase prompts, anything
     reading /dev/tty — as a plain subprocess inheriting this process's stdin/stdout/stderr.

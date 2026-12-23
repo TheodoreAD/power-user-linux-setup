@@ -249,3 +249,13 @@ def test_key_path_prefers_ed25519_when_both_exist(ssh_dir: Path):
 def test_key_path_ignores_another_nodes_key(ssh_dir: Path):
     (ssh_dir / "me@example.com__OTHER_rsa").touch()
     assert ssh.key_path("me@example.com", "NODE") == ssh_dir / "me@example.com__NODE_ed25519"
+
+
+def test_only_the_hosts_in_use_and_not_yet_known_get_their_published_keys():
+    lines = ssh.missing_host_keys("", {"github.com", "10.0.0.1"})
+    assert {line.split()[0] for line in lines} == {"github.com"}
+    assert {line.split()[1] for line in lines} == {"ssh-ed25519", "ecdsa-sha2-nistp256", "ssh-rsa"}
+
+
+def test_a_host_that_is_known_with_another_key_is_left_to_ssh():
+    assert ssh.missing_host_keys("github.com,140.82.0.1 ssh-ed25519 AAAAother\n", {"github.com"}) == []

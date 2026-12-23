@@ -67,7 +67,8 @@ run.
   tries it, and keeps it.
 - **You never see a new key's passphrase**, and don't need it: on another PC, make another key.
 - **Anything the store can't answer is asked in the terminal**: a key it doesn't know, a server's
-  password, whether to trust a new host.
+  password, whether to trust a new host. GitHub and GitLab are not asked about, on Linux either:
+  `inv ssh.configure` adds the keys they publish, from `config/ssh-known-hosts`, to `known_hosts`.
 - **Removing one**: `keyring del ssh-key <file name>`, after removing the public key from GitHub,
   GitLab or the server.
 
