@@ -1,7 +1,7 @@
 # Machine setup configuration.
 # Each [packages.*] section declares one installable unit and how to install it.
 # Supported methods: apt, apt-repo, deb-github, deb-url, archive, uv-tool, nvm, script, binary,
-#                     git-clone, wrapper-script, gnome-extension, apparmor-profile, zsh
+#                     git-clone, wrapper-script, gnome-extension, apparmor-profile, zsh, scoop
 #
 # Common fields (all methods):
 #   description   human-readable summary of what the package is/does
@@ -1997,7 +1997,8 @@ zshrc = "source <(kind completion zsh)"
 [packages.tilt]
 description = "Live-update dev environment for Kubernetes — rebuilds and hot-reloads on file changes"
 method = "archive"
-platforms = ["linux"]
+platforms = ["linux", "windows"]
+windows = { method = "scoop", package = "tilt-dev/tilt", verify_cmd = "tilt version", config_files = [{ src = "config/tilt-analytics-choice.txt", dst = "~/.tilt-dev/analytics/user/choice.txt" }] }
 tags = ["k8s", "dev"]
 check_cmd = "tilt"
 version_cmd = "curl -fsSL https://api.github.com/repos/tilt-dev/tilt/releases/latest | python3 -c \"import json,sys; print(json.load(sys.stdin)['tag_name'].lstrip('v'))\""
@@ -2062,6 +2063,30 @@ check_cmd = "freelens"
 # (/usr/bin/test), so it survives the `timeout 15s <cmd>` wrapper — a shell builtin like `command -v`
 # would not.
 verify_cmd = "test -x /usr/bin/freelens"
+
+[packages.docker-cli]
+description = "Docker's client on native Windows; the engine runs in WSL, reached with `inv docker.connect-windows`"
+method = "scoop"
+platforms = ["windows"]
+tags = ["dev", "containers"]
+package = "main/docker"
+verify_cmd = "docker --version"
+
+[packages.docker-compose]
+description = "Docker Compose on native Windows, as a plugin of the docker client"
+method = "scoop"
+platforms = ["windows"]
+tags = ["dev", "containers"]
+package = "main/docker-compose"
+verify_cmd = "docker compose version"
+
+[packages.docker-buildx]
+description = "Docker's image builder on native Windows, as a plugin of the docker client"
+method = "scoop"
+platforms = ["windows"]
+tags = ["dev", "containers"]
+package = "main/docker-buildx"
+verify_cmd = "docker buildx version"
 
 [packages.docker]
 description = "Docker CE container runtime with Compose and Buildx plugins"

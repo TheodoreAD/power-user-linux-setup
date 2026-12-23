@@ -2,12 +2,15 @@ import json
 import os
 import re
 import shlex
+import subprocess
+import sys
+import time
 from pathlib import Path
 from typing import cast
 
 from invoke import Context, Exit, task
 
-from . import certs, proxy, util
+from . import certs, docker_pipe, proxy, util
 
 _DAEMON_JSON = Path("/etc/docker/daemon.json")
 
@@ -545,3 +548,95 @@ def clean_full(c: Context):
     for why. Opt-in, not part of `inv setup` — see `inv clean.all-full`.
     """
     _prune(c, "docker.clean-full", "-af", "stopped containers, all unused images, unused networks/build cache")
+
+
+# The name under HKCU\Software\Microsoft\Windows\CurrentVersion\Run, which Windows starts at sign-in.
+_RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
+_RUN_NAME = "PULSE Docker in WSL"
+_PIPE_LOG = util.PULSE_STATE_DIR / "docker-pipe.log"
+
+
+def pipe_command(distro: str | None) -> list[str]:
+    """What Windows runs at sign-in. The base interpreter rather than a venv's, which may be rebuilt,
+    and `pythonw`, which opens no window."""
+    interpreter = Path(sys.base_prefix) / "pythonw.exe"
+    chosen = ["--distro", distro] if distro else []
+    return [str(interpreter), str(Path(docker_pipe.__file__).resolve()), "--log", str(_PIPE_LOG), *chosen]
+
+
+def _pipes() -> set[str]:
+    return {pipe.name for pipe in Path("//./pipe/").iterdir()}
+
+
+def _served_by_us() -> bool:
+    return (docker_pipe.PIPE + docker_pipe.STOP_SUFFIX).rpartition("\\")[2] in _pipes()
+
+
+def _wait_until(served: bool) -> bool:
+    for _ in range(50):
+        if _served_by_us() == served:
+            return True
+        time.sleep(0.1)
+    return False
+
+
+def _stop_pipe() -> None:
+    if _served_by_us():
+        with Path(docker_pipe.PIPE + docker_pipe.STOP_SUFFIX).open("rb"):
+            pass
+        if not _wait_until(served=False):
+            raise Exit("[docker] the running copy did not stop")
+
+
+def _require_windows() -> None:
+    if util.current_platform() != util.Platform.WINDOWS:
+        raise Exit("[docker] this is for native Windows; elsewhere the engine is reached directly")
+
+
+@task(help={"distro": "The WSL distro the engine runs in (default: WSL's own default distro)"})
+def connect_windows(c: Context, distro: str | None = None):
+    """Let Windows programs (docker, kind, Tilt, compose, IDEs) use the Docker engine in WSL.
+
+    Puts it on the pipe they all look for, now and at every sign-in, for this user only. No admin, no
+    network port and no DOCKER_HOST. See docs/docker.md.
+    """
+    _require_windows()
+    command = pipe_command(distro)
+    if util.DRY_RUN:
+        print(f"[docker] serving now: {_served_by_us()}; would run at sign-in: {subprocess.list2cmdline(command)}")
+        return
+    _stop_pipe()
+    if docker_pipe.PIPE.rpartition("\\")[2] in _pipes():
+        raise Exit("[docker] another program already serves Docker's pipe, most likely Docker Desktop. Quit it first")
+    _ = subprocess.Popen(command, close_fds=True, creationflags=docker_pipe.DETACHED)
+    if not _wait_until(served=True):
+        raise Exit(f"[docker] it did not start; see {_PIPE_LOG}")
+    if sys.platform == "win32":
+        import winreg  # noqa: PLC0415  Windows-only module
+
+        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, _RUN_KEY) as key:
+            winreg.SetValueEx(key, _RUN_NAME, 0, winreg.REG_SZ, subprocess.list2cmdline(command))
+    print("[docker] Windows programs now reach the engine in WSL, and will after every sign-in")
+    if host := os.environ.get("DOCKER_HOST"):
+        print(f"[docker] but DOCKER_HOST is set to {host}, which overrides this: remove it")
+    if util.command_exists("docker"):
+        c.run("docker version", warn=True)
+
+
+@task
+def disconnect_windows(c: Context):
+    """Undo `docker.connect-windows`: stop it now and at sign-in. The engine in WSL is not touched."""
+    _require_windows()
+    if util.DRY_RUN:
+        print(f"[docker] serving now: {_served_by_us()}")
+        return
+    if sys.platform == "win32":
+        import winreg  # noqa: PLC0415  Windows-only module
+
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _RUN_KEY, 0, winreg.KEY_SET_VALUE) as key:
+                winreg.DeleteValue(key, _RUN_NAME)
+        except FileNotFoundError:
+            pass
+    _stop_pipe()
+    print("[docker] Windows programs no longer reach the engine in WSL")

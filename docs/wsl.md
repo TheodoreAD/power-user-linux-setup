@@ -258,6 +258,9 @@ box. This needs `systemd=true` from the prerequisites above; `docker.configure`'
 reliable signal for "native", its absence alongside a working `docker` CLI means Desktop
 integration.
 
+**Windows programs can use that engine too**, without Docker Desktop: `inv docker.connect-windows`,
+run on Windows. See [docs/docker.md](docker.md#from-windows-with-the-engine-in-wsl).
+
 ## GUI, WSLg, and clipboard
 
 WSLg (default on current Windows 11 builds; check with `inv wsl.check`) runs a real Wayland

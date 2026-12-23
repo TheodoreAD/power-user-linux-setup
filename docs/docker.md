@@ -60,6 +60,39 @@ docker-compose.
 **DNS:** optional but makes containers use Cloudflare, matching `inv system.configure-dns`. Without
 it, Docker falls back to `8.8.8.8` automatically. See [networking.md](networking.md).
 
+## From Windows, with the engine in WSL
+
+Windows programs can use the Docker engine that runs in WSL, without Docker Desktop and without
+admin:
+
+```shell
+inv docker.connect-windows                      # now, and at every sign-in
+inv docker.connect-windows --distro Ubuntu-24.04  # when it isn't WSL's default distro
+inv docker.disconnect-windows                   # undo it
+```
+
+After that `docker`, `docker compose`, `docker buildx`, `kind`, `tilt` and IDEs work from any
+Windows terminal with nothing to set. A small program listens on the named pipe they all look for,
+`\\.\pipe\docker_engine`, and carries each connection to the engine through `wsl.exe`. What that
+means:
+
+- **No network port is open.** The usual advice, an engine listening on `tcp://127.0.0.1:2375`,
+  gives every program on the computer full control of the engine.
+- **Windows folders can be mounted.** `-v C:\code:/app`, `-v .:/app` and relative paths in a compose
+  file are translated to the path WSL uses. Files under `C:` are slower there than files in WSL.
+- **WSL starts on first use** and stays awake while a container runs. Ten minutes after the last
+  use, with nothing running, it may stop again.
+- **Published ports** are on `localhost` in Windows, as WSL does for every port.
+- **Remove `DOCKER_HOST`** if it is set: it overrides all this.
+
+Its log is `~/.local/state/power-user-linux-setup/docker-pipe.log`.
+
+**`ctlptl` can't create a cluster this way.** On Windows it takes every local engine for Docker
+Desktop and fails without it. `kind create cluster` works, and kind's guide has the few commands for
+[a local registry](https://kind.sigs.k8s.io/docs/user/local-registry/). Tilt works, except for its
+`helm_resource` extension, which needs a `py` command; `k8s_yaml(local("helm template …"))` does
+not.
+
 ## Troubleshooting
 
 **Daemon masked** (`Loaded: masked`): `inv docker.configure` detects and fixes this automatically.
