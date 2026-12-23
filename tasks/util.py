@@ -504,6 +504,11 @@ def is_wsl() -> bool:
         return False
 
 
+def windows_store_reachable() -> bool:
+    """In WSL, with the two programs spowse installs on Windows that reach its credential store."""
+    return is_wsl() and all(command_exists(f"{name}.exe") for name in ("keyring", "docker-credential-wincred"))
+
+
 def is_docker_desktop_wsl_integration() -> bool:
     """True if the `docker` CLI is present but there's no local `dockerd` — Docker Desktop's WSL
     integration, not a native install. In that case the daemon isn't running inside this distro at

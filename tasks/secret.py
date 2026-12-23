@@ -19,7 +19,7 @@ from typing import cast
 
 from invoke import Context, Exit, task
 
-from . import docker, util
+from . import deploy, docker, ui, util
 
 LIST_PATH = util.PULSE_CONFIG_DIR / "secrets.toml"
 _LIST_HEADER = (
@@ -90,6 +90,7 @@ def plain_files() -> list[PlainFile]:
         PlainFile("opencode", data / "opencode" / "auth.json", quarantine, no_store, _matches(opencode_secret)),
         PlainFile("atuin", home / ".atuin" / "data" / "key", quarantine, no_store, _not_empty),
         PlainFile("atuin", data / "atuin" / "key", quarantine, no_store, _not_empty),
+        PlainFile("Grok Build", home / ".grok" / "auth.json", quarantine, no_store, _not_empty),
         PlainFile("Gemini CLI", home / ".gemini" / "oauth_creds.json", quarantine, "its Google login", _not_empty),
         PlainFile(
             "Terraform",
@@ -238,6 +239,56 @@ def check(c: Context):
     if problems:
         raise Exit(f"[secrets] {problems} to look at", code=1)
     print("[secrets] nothing to do")
+
+
+KEYRING_CONFIG = Path.home() / ".config" / "python_keyring" / "keyringrc.cfg"
+GH_WRAPPER = deploy.Managed(
+    path=Path.home() / ".local" / "bin" / "gh",
+    package="gh",
+    source="config/wsl/gh.sh",
+    mechanism=deploy.Mechanism.WRAPPER_SCRIPT,
+)
+
+
+def _keyring_config(program: str) -> str:
+    folder = Path(__file__).parent.parent / "config" / "wsl" / "keyring"
+    return (
+        "[backend]\ndefault-keyring=spowse_windows_store.WindowsStore\n"
+        f"keyring-path={folder}\n\n[spowse]\nwindows-keyring={program}"
+    )
+
+
+@task
+def use_windows_store(c: Context):
+    """In WSL: keep secrets in Windows Credential Manager, which needs no unlocking, instead of the Linux keyring.
+
+    It covers whatever is built on `keyring` (uv, Px, SSH passphrases, `secrets.put`), docker, helm and gh.
+    What is in the Linux keyring already stays there: put it in again, or sign in again. Undo it by
+    deleting the PULSE block in ~/.config/python_keyring/keyringrc.cfg and ~/.local/bin/gh.
+    """
+    if not util.is_wsl():
+        raise Exit("[secrets] this is for WSL")
+    program = shutil.which("keyring.exe")
+    if program is None or not util.windows_store_reachable():
+        print("[secrets] Windows' store: not reachable from here, so this distro keeps its own")
+        print("  Run `spowse setup` on Windows first. WSL also has to have Windows' PATH, as it does by default.")
+        return
+    if util.DRY_RUN:
+        print(f"[secrets] Windows' store: {util.ok_label(KEYRING_CONFIG.is_file())}")
+        return
+    text = KEYRING_CONFIG.read_text(encoding="utf-8") if KEYRING_CONFIG.is_file() else ""
+    if "default-keyring" in util.remove_block_text(text, "windows-store")[0]:
+        ui.warn(f"[secrets] {KEYRING_CONFIG} already chooses a store, so it was left alone")
+        return
+    status = util.ensure_block(KEYRING_CONFIG, "windows-store", _keyring_config(program))
+    if not _store_answers():
+        _ = util.remove_block(KEYRING_CONFIG, "windows-store")
+        ui.warn("[secrets] Windows' store did not answer, so this distro keeps its own")
+        return
+    print(f"[secrets] Windows' store: {status.value}, and it answers")
+    if util.command_exists("gh.exe") and Path("/usr/bin/gh").is_file():
+        _ = deploy.deploy(GH_WRAPPER)
+    docker.configure_credential_store(c)
 
 
 def _from_bitwarden(item: str) -> str:

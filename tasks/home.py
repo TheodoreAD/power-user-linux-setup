@@ -41,7 +41,24 @@ from pathlib import Path
 
 from invoke import Context, task
 
-from . import certs, chrome, deploy, docker, fonts, git, gnome, herdr, ide, proxy, python, screenshot, ssh, system, util
+from . import (
+    certs,
+    chrome,
+    deploy,
+    docker,
+    fonts,
+    git,
+    gnome,
+    herdr,
+    ide,
+    proxy,
+    python,
+    screenshot,
+    secret,
+    ssh,
+    system,
+    util,
+)
 
 _HOME = Path.home()
 
@@ -272,7 +289,8 @@ def runtime_managed() -> list[deploy.Managed]:
     nothing here, which is the right answer rather than rows reporting a file that was never going
     to exist.
     """
-    return [proxy.UNIT, proxy.ENV_MANAGED, *ide.managed_files(), *herdr.managed_files()]
+    in_wsl = [secret.GH_WRAPPER] if util.is_wsl() else []
+    return [proxy.UNIT, proxy.ENV_MANAGED, *ide.managed_files(), *herdr.managed_files(), *in_wsl]
 
 
 def _undeclared_whole_file_claims() -> Iterator[Claim]:
@@ -353,6 +371,7 @@ def _block_claims() -> Iterator[Claim]:
         (ssh.SSH_CONFIG, "ssh", "inv ssh.configure", "identity.toml hosts", Tier.MACHINE),
         (certs.ZSHENV, "certs", "inv certs.install", "identity.toml [certs]", Tier.MACHINE),
         (proxy.ZSHENV, "proxy", "inv proxy.install", "identity.toml [proxy]", Tier.MACHINE),
+        (secret.KEYRING_CONFIG, "windows-store", "inv secrets.use-windows-store", "tasks/secret.py", Tier.MACHINE),
         (system.CURLRC, "curlrc", "inv system.write-curlrc", "tasks/system.py", Tier.PUBLIC),
     )
     for path, block, owner, source, tier in coded:

@@ -3,7 +3,7 @@ from pathlib import Path
 
 from invoke import Context, task
 
-from . import ai, apt, netdoctor, next_steps, node, phases, python, system, tools, ui, util, verify, zsh
+from . import ai, apt, netdoctor, next_steps, node, phases, python, secret, system, tools, ui, util, verify, zsh
 
 _WSL_CONF = Path("/etc/wsl.conf")
 _RESOLV_CONF = Path("/etc/resolv.conf")
@@ -569,6 +569,7 @@ def install(c: Context, wslg: str = "auto", docker: bool = False, dns: str = "au
             node.install,
             # After node.install — see the same ordering note in tasks/setup.py.
             ai.install_skills,
+            secret.use_windows_store,
             verify.all,
         ],
         note=(

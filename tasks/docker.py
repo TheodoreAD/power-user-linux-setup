@@ -16,7 +16,16 @@ from . import certs, docker_pipe, proxy, util
 _DAEMON_JSON = Path("/etc/docker/daemon.json")
 
 DOCKER_CONFIG = Path.home() / ".docker" / "config.json"
-CREDS_STORE = "wincred" if sys.platform == "win32" else "secretservice"
+
+
+def _creds_store() -> str:
+    if sys.platform == "win32":
+        return "wincred"
+    # Docker and helm run `docker-credential-<this>`, and WSL starts a Windows program by its full name.
+    return "wincred.exe" if util.windows_store_reachable() else "secretservice"
+
+
+CREDS_STORE = _creds_store()
 CREDENTIAL_HELPER = f"docker-credential-{CREDS_STORE}"
 # Nothing resolves, so a stray entry left by an interrupted probe can never be used against a real
 # registry. The secret is a constant for the same reason it is discardable: it is compared against

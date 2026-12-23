@@ -25,6 +25,21 @@ one.
 - **On a Linux desktop** signing in opens it. In WSL and on a server it stays locked until somebody
   types its password; see [wsl.md](wsl.md), "The secret store, and unlocking it".
 
+## In WSL: the Windows store
+
+`inv secrets.use-windows-store` makes a distro keep its secrets in Windows Credential Manager. It is
+part of `inv setup` in WSL, and does nothing where Windows doesn't have spowse. Nothing has to be
+unlocked, services included, and there is one place for the secrets of both sides.
+
+- **Moved over**: everything built on `keyring` (uv, Px, `inv secrets.*`), docker, helm, and SSH
+  passphrases. SSH keys made in WSL are its own, with entries of their own, named after the distro.
+- **`gh`** in WSL uses the login of `gh` on Windows, asked for at each call.
+- **Not possible**: `glab`, Copilot CLI, Codex, `jira-cli` and `gog` in WSL. They only speak to a
+  Linux keyring. Use them on Windows, or unlock the keyring for them; refuse a plain file.
+- **What was in the Linux keyring stays there.** Put it in again, or sign in again.
+- **It needs** Windows' `PATH` in WSL, which is the default, and permission to start Windows
+  programs from it, which a company may take away.
+
 ## How each tool gets its secret
 
 **In the store by themselves:**
@@ -47,12 +62,14 @@ one.
 **In the store after a setting of your own:**
 
 - **Codex** — `cli_auth_credentials_store = "keyring"` in `~/.codex/config.toml`, before signing in.
+  `inv tools.enable codex` writes it.
 - **kubectl** — an `exec` entry in the kubeconfig that names a command. Otherwise the token is in
   it.
 
 **In quarantine**, because they can only use a plain file:
 
-- npm's token, gcloud, gmailctl, opencode, atuin, Terraform, and Gemini CLI's Google login.
+- npm's token, gcloud, gmailctl, opencode, atuin, Terraform, Grok Build, and Gemini CLI's Google
+  login.
 - `secrets.check` shows them on every run but doesn't fail because of them.
 - **Claude Code** is the one let through: only on macOS does it use the store.
 

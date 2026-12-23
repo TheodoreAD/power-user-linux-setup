@@ -124,8 +124,14 @@ def test_a_key_that_does_not_open_with_its_stored_passphrase_is_not_left_behind(
     assert store == {}
 
 
-def test_the_tasks_and_the_helper_mean_the_same_entry():
-    assert (ssh.KEYRING_SERVICE, ssh.ASKPASS_KEY) == (spowse_askpass.SERVICE, spowse_askpass.THIS_KEY)
+def test_the_tasks_and_the_helper_mean_the_same_entry(monkeypatch):
+    assert spowse_askpass.THIS_KEY == ssh.ASKPASS_KEY
+    monkeypatch.delenv("WSL_DISTRO_NAME", raising=False)
+    on_windows = ssh.keyring_service()
+    assert spowse_askpass.service() == on_windows
+
+    monkeypatch.setenv("WSL_DISTRO_NAME", "Ubuntu-24.04")
+    assert spowse_askpass.service() == ssh.keyring_service() != on_windows
 
 
 def test_windows_is_told_to_ask_the_helper(monkeypatch, tmp_path: Path):

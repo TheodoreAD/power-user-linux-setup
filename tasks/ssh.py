@@ -14,9 +14,16 @@ _SSH_DIR = Path.home() / ".ssh"
 SSH_CONFIG = _SSH_DIR / "config"
 _KNOWN_HOSTS = Path(__file__).parent.parent / "config" / "ssh-known-hosts"
 
+
 # Both are spowse_askpass's too, and tests/unit/test_askpass.py keeps them the same. Not imported: a bare
 # `inv` on a new machine finds this package by its path and no other package of this repo.
-KEYRING_SERVICE = "ssh-key"
+def keyring_service() -> str:
+    """WSL has Windows' computer name, so a key made there is called the same as the one on Windows, and
+    both may be in Windows' store. One must not replace the other's passphrase."""
+    distro = os.environ.get("WSL_DISTRO_NAME")
+    return f"ssh-key-{distro}" if distro else "ssh-key"
+
+
 ASKPASS_KEY = "SPOWSE_ASKPASS_KEY"
 
 # `ssh-add -l` exit codes. 1 and 2 look alike from a failed command but mean opposite things:
@@ -116,6 +123,11 @@ def key_path(email: str, node: str) -> Path:
     return _SSH_DIR / f"{email}__{node}_{KEY_TYPES[0]}"
 
 
+def uses_stored_passphrases() -> bool:
+    """Where ssh gets passphrases from the OS store by itself. A Linux desktop's keyring does its own."""
+    return util.current_platform() == util.Platform.WINDOWS or util.windows_store_reachable()
+
+
 def _ensure_ssh_dir() -> None:
     if util.current_platform() == util.Platform.WINDOWS:
         # Without a mode: Python turns 0700 into a rule for "OWNER RIGHTS", every file in the folder
@@ -184,7 +196,7 @@ def _opens(key: Path) -> bool:
 
 
 def _keyring(verb: str, name: str, value: str | None = None) -> str | None:
-    return util.keyring_entry(verb, KEYRING_SERVICE, name, value)
+    return util.keyring_entry(verb, keyring_service(), name, value)
 
 
 def _create_with_stored_passphrase(key: Path, comment: str) -> None:
@@ -209,7 +221,7 @@ def store_passphrase(c: Context, key: str):
     path = Path(key).expanduser() if re.search(r"[\\/]", key) else _SSH_DIR / key
     if not path.is_file():
         raise Exit(f"[ssh] there is no key at {path}")
-    util.run_interactive(["keyring", "set", KEYRING_SERVICE, path.name])
+    util.run_interactive(["keyring", "set", keyring_service(), path.name])
     if util.DRY_RUN:
         return
     if not _opens(path):
@@ -222,8 +234,8 @@ def store_passphrase(c: Context, key: str):
 def create_keys(c: Context):
     """Create ed25519 SSH keys for each unique email in identity.toml (skips existing, of any type).
 
-    On native Windows each gets a random passphrase, kept in Windows Credential Manager, where
-    `spowse-askpass` finds it for ssh. Elsewhere ssh-keygen asks for one.
+    On native Windows, and in WSL beside it, each gets a random passphrase, kept in Windows Credential
+    Manager, where `spowse-askpass` finds it for ssh. Elsewhere ssh-keygen asks for one.
     """
     identity = util.load_identity()
     hosts = identity.get("ssh_hosts", [])
@@ -243,7 +255,7 @@ def create_keys(c: Context):
         if key.exists():
             print(f"[ssh] key exists: {key.name}")
             continue
-        if util.current_platform() == util.Platform.WINDOWS:
+        if uses_stored_passphrases():
             _create_with_stored_passphrase(key, f"{email}__{node}")
             continue
         print(f"[ssh] creating key for {email}:")

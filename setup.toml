@@ -1250,6 +1250,12 @@ zshenv = """
 export SUDO_ASKPASS="${HOME}/.local/bin/askpass-zenity"
 export SSH_ASKPASS="${HOME}/.local/bin/askpass-zenity"
 export SSH_ASKPASS_REQUIRE="prefer"
+# In WSL with `inv secrets.use-windows-store`: passphrases come from Windows' store, and the dialog above
+# is only asked for what that doesn't have.
+if [ -n "${WSL_DISTRO_NAME}" ] && [ -x "${HOME}/.local/bin/spowse-askpass" ] && grep -qs windows-keyring "${HOME}/.config/python_keyring/keyringrc.cfg"; then
+  export SSH_ASKPASS="${HOME}/.local/bin/spowse-askpass"
+  export SSH_ASKPASS_REQUIRE="force"
+fi
 """
 
 [packages.claude-code]

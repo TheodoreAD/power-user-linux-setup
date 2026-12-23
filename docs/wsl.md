@@ -398,6 +398,11 @@ machine that is configured correctly and an IDE that cannot see it.
 
 ## The secret store, and unlocking it
 
+**Where Windows has spowse too, none of this is needed**: `inv secrets.use-windows-store`, part of
+`inv setup`, keeps the distro's secrets in Windows' own store, which is always open. See
+[secrets.md](secrets.md#in-wsl-the-windows-store). The rest of this section is for a distro without
+it.
+
 `inv proxy.install` writes the corporate proxy credential into the OS keyring because that is where
 Px reads it back at its own startup; `inv docker.configure-credential-store` uses the same store for
 registry passwords. On a desktop that store arrives with the GNOME session. Under WSL it does not,

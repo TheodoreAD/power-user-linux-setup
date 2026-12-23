@@ -19,7 +19,14 @@ import subprocess
 import sys
 from pathlib import Path
 
-SERVICE = "ssh-key"
+
+def service() -> str:
+    """Each WSL distro has entries of its own: it may share Windows' store, and it always shares the
+    computer's name, which is part of a key's name."""
+    distro = os.environ.get("WSL_DISTRO_NAME")
+    return f"ssh-key-{distro}" if distro else "ssh-key"
+
+
 # Set by this repo's own tasks while they make or try a key: ssh-keygen asks for its passphrase without
 # always saying which key it means. A name only, never the passphrase. Nobody is asked while it is
 # set, since the task runs ssh-keygen out of sight and a question would wait there for good.
@@ -42,7 +49,7 @@ def stored(name: str) -> str | None:
     keyring = shutil.which("keyring")
     if keyring is None:
         return None
-    command = [keyring, "get", SERVICE, name]
+    command = [keyring, "get", service(), name]
     try:
         found = subprocess.run(
             command, capture_output=True, text=True, check=False, timeout=_TIMEOUT_SECS, stdin=subprocess.DEVNULL
