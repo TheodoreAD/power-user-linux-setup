@@ -39,7 +39,9 @@ set -euo pipefail
 #                           corporate mirror, or a local path. The CI smoke test uses this to
 #                           install the commit under test rather than whatever is published.
 #   --exclude-tags <tags>   comma-separated PULSE_EXCLUDE_TAGS for the `inv setup` run — e.g.
-#                           gui,desktop,gnome for a headless box. See docs/configuration.md.
+#                           gui,desktop,gnome,workstation,corporate for a headless box, which has
+#                           no login keyring for workstation's credential helper to use. See
+#                           docs/configuration.md.
 #   --bootstrap-only        stop after bootstrap.sh; print the `inv setup` command instead of
 #                           running it.
 #   --yes                   skip the confirmation before `inv setup`.
