@@ -260,6 +260,12 @@ Added 2026-12-24.
   usage reporting declined, auto-upgrade off (apt updates it). Those options are not declared in
   `setup.toml` yet.
 
+- **The phone is a Syncthing peer of the workstation**, with no folders shared yet. Syncthing-Fork
+  from Google Play (nel0x's build) has the same options off. It connects directly over TCP to the
+  phone's tailnet address. The phone lists the workstation by tailnet IP, because Syncthing on
+  Android did not resolve the MagicDNS short name, which the workstation side does. So the phone's
+  entry needs updating after the tailnet move.
+
 [DEFERRED: declare Syncthing's options rather than setting them by hand, once peers exist (they need
 the daemon running, so a `post_install` races its first start).]
 
