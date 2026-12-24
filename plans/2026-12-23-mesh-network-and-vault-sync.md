@@ -168,8 +168,14 @@ The official Android app was discontinued in December 2024 and removed from the 
 community fork, Syncthing-Fork, changed maintainers in late 2025 and now lives at
 `researchxxl/syncthing-android`. Forum posts reported it active in February 2026.
 
-[UNVERIFIED: that Syncthing-Fork is still maintained as of today. Check F-Droid before relying on it
-for the `family` vault on phones.]
+The user installs phone apps from Google Play only. Syncthing-Fork is there, published by nel0x
+(package `com.github.catfriend1.syncthingandroid`) from the researchxxl source, with about 500K
+downloads. A researchxxl issue from April 2026 found the Play build several versions behind
+upstream, which does not affect compatibility. BasicSync, the other maintained wrapper, is on
+F-Droid only.
+
+[UNVERIFIED: that the Play build is still updated. Check its release date in the Play listing before
+relying on it for the `family` vault.]
 
 ### Tailscale's own risks
 
@@ -252,19 +258,31 @@ Added 2026-12-24. The user-facing how-to is `docs/remote-access.md`.
   within two weeks. Tailscale can't move a tailnet to a different login, and its docs don't say
   whether a renamed account can still log in. Connected machines are unaffected until their keys
   expire in June 2027.
-
 - **Startup without a login.** `inv herdr.start-at-boot` installs a user unit that runs
   `hc server start` at boot, and lingering is on. Syncthing 2.2.0 is installed with its user unit
   enabled (`[packages.syncthing]`'s `post_install`). Its options were set by hand with
   `syncthing cli config options`: global discovery, relays, NAT traversal and crash reporting off,
   usage reporting declined, auto-upgrade off (apt updates it). Those options are not declared in
   `setup.toml` yet.
-
+- **The phone is on the tailnet** (Tailscale from Google Play). It has Android's Always-on VPN on,
+  and Honor's per-app launch management set to manual (auto-launch, secondary launch, run in
+  background) so the system doesn't stop it. With the phone on mobile data, a `tailscale ping` from
+  the workstation got a direct reply.
 - **The phone is a Syncthing peer of the workstation**, with no folders shared yet. Syncthing-Fork
-  from Google Play (nel0x's build) has the same options off. It connects directly over TCP to the
-  phone's tailnet address. The phone lists the workstation by tailnet IP, because Syncthing on
-  Android did not resolve the MagicDNS short name, which the workstation side does. So the phone's
-  entry needs updating after the tailnet move.
+  from Google Play (nel0x's build) has the same options off, "Respect Android battery saving" off,
+  and the same launch management. It connects directly over TCP to the phone's tailnet address. The
+  phone lists the workstation by tailnet IP, because Syncthing on Android did not resolve the
+  MagicDNS short name, which the workstation side does. So the phone's entry needs updating after
+  the tailnet move.
+- **Herdr's official phone app** (`dev.herdr.app`; "Herdr Mobile", `dev.herdr.mobile`, is a third
+  party's) reaches the workstation's Herdr over ordinary SSH on the tailnet. The user checked the
+  workstation's host-key fingerprint, logged in once with the password, and the app then installed
+  its own ED25519 key in `authorized_keys`. Its later logins use that key, as sshd's log shows. Not
+  Tailscale SSH. The user saw this session's terminal from the phone.
+- **Keys in the workstation's `authorized_keys` are added by hand** (the Windows desktop's, from
+  GitHub) or by the Herdr app itself. Nothing in this repo manages that file.
+- **A personal record** with the real device names, tailnet addresses, Syncthing device IDs and key
+  fingerprints is kept outside this repository, because the repository is public.
 
 [DEFERRED: declare Syncthing's options rather than setting them by hand, once peers exist (they need
 the daemon running, so a `post_install` races its first start).]
@@ -287,7 +305,18 @@ boot, not UEFI). The user chose to decide later between three options:
 Google login avoids repeating this on any later GitHub change). On each machine, `tailscale logout`
 then `tailscale up`, done while physically at that machine, since logging out cuts any session that
 runs over Tailscale. Then delete the old tailnet while its login still works. Turn on Tailnet Lock
-and turn off key expiry in the new tailnet, per the decision above.]
+and turn off key expiry in the new tailnet, per the decision above. Afterwards, re-point what names
+the old tailnet:
+
+- the phone's Syncthing entry for the workstation, which uses a tailnet IP
+- the phone's Herdr app machine entry
+- the Windows desktop's Herdr machine entry
+- `hc machine ls` on the workstation]
+
+[DEFERRED: declare the Windows desktop's side, which belongs to `win-configs` or to this repo's
+native-Windows methods. `[packages.syncthing]` already has a Scoop entry for Windows.
+`[packages.tailscale]` is Linux-only, so the desktop uses Tailscale's own installer until a Windows
+method is declared.]
 
 ## Open questions
 
@@ -311,19 +340,32 @@ side belongs to `win-configs`.]
 
 ## Recommended direction
 
-1. **Tailscale on every machine** (done on the workstation and the phone, Windows desktop next).
-   Move to a new tailnet with the GitHub account change, per the DEFERRED entry under "Current
-   state", and turn on Tailnet Lock there.
-2. **Syncthing on every machine**, inside the tailnet: peers by short tailnet name, global
-   discovery, relays and NAT traversal off, crash reporting off. Use nexus's folder layout: four
-   separate folders, `family` shared only with family devices, versioning on the machine that is on
-   most. Better done after the tailnet move, so peer addresses are set once.
-3. **NordVPN stays an occasional VPN only**, with its tunnel off by default for the captcha reason.
+Done on 2026-12-24: the workstation and the phone are on the tailnet, Herdr and Syncthing start at
+boot, the phone reaches the workstation's Herdr and Syncthing, and `docs/remote-access.md` covers
+each human step. What remains, in order:
+
+1. **The Windows desktop joins the tailnet.** The user does this at the other location:
+   - install Tailscale from its own installer and sign in with the same GitHub account
+   - set it to start at sign-in
+   - `ssh <user>@<workstation>` from PowerShell, which uses the key already authorized
+   - `hc machine add <user>@<workstation>` in its Herdr
+2. **BIOS on the workstation:** AC BACK set to Always On, ErP Disabled, the USB SSD first in the
+   boot order. That gets it powered on after a cut, but not past the disk passphrase.
+3. **Decide unattended recovery from a power cut**: a UPS, TPM auto-unlock or dropbear (the DEFERRED
+   entry under "Current state"). Until then, a cut while away means waiting for someone at home.
+4. **Move to a new tailnet with the GitHub account change**, within about two weeks. Follow the
+   DEFERRED entry: a Google login, Tailnet Lock with the workstation and the desktop as signers, key
+   expiry off, each device re-logged while physically at it, then re-point the entries it lists.
+5. **The vaults in Syncthing**, after the move so peer addresses are set once:
+   - Syncthing on the desktop (its Scoop entry)
+   - split the old `obsidian` folder into nexus's four, `main`, `archive`, `family` and `work`
+   - share each only with the devices that need it, the phone getting `family`
+   - versioning on the machine that is on most (an open question)
+   - declare the Syncthing options in `setup.toml` instead of setting them by hand
+6. **NordVPN stays an occasional VPN only**, with its tunnel off by default for the captcha reason.
    Meshnet is not used, because it shares Tailscale's address range.
-4. **One line in the docs** for each human step: Tailscale login, and that machine names become
-   public once HTTPS certificates are turned on.
-5. **Write the work-VPN rule** into the docs alongside: NordVPN's tunnel off while a work VPN is up,
-   and check the work VPN's address range against 100.64.0.0/10.
+7. **Write the work-VPN rule** into `docs/remote-access.md`: NordVPN's tunnel off while a work VPN
+   is up, and check the work VPN's address range against 100.64.0.0/10.
 
 ## Absorbed plan
 
