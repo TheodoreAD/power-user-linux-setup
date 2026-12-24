@@ -1,5 +1,5 @@
 ---
-status: idea
+status: in-progress
 updated: 2026-12-24
 ---
 
@@ -226,6 +226,28 @@ severity. Tailscale's own page, tailscale.com/security-bulletins, was not read.]
     off, the vault is gone. Obsidian also behaves poorly on network shares.
   - Obsidian Sync is paid and tied to Obsidian. Nextcloud needs a server.
   - Git doesn't sync live, so it fits as extra history, not as the sync itself.
+
+## Current state
+
+Added 2026-12-24.
+
+- **Tailscale is enrolled on the Linux workstation** through `[packages.tailscale]`, with log upload
+  off (`--no-logs-no-support`) and an operator set so `tailscale` needs no sudo. The user needed to
+  reach this machine's Herdr from another location the next day, so Tailscale went in before the
+  open questions below were settled.
+- **The Windows desktop's SSH key** (the one registered on GitHub) is in the workstation's
+  `authorized_keys`. The desktop itself was offline, so it has not joined yet: install Tailscale
+  there, sign in with the same account, then `hc machine add` with the workstation's tailnet name.
+- **The tailnet was created with a GitHub login**, and the user plans to change their GitHub account
+  within two weeks. Tailscale can't move a tailnet to a different login, and its docs don't say
+  whether a renamed account can still log in. Connected machines are unaffected until their keys
+  expire in June 2027.
+
+[DEFERRED: move to a new tailnet when the GitHub account changes. Sign in to the new tailnet (a
+Google login avoids repeating this on any later GitHub change). On each machine, `tailscale logout`
+then `tailscale up`, done while physically at that machine, since logging out cuts any session that
+runs over Tailscale. Then delete the old tailnet while its login still works. Turn on Tailnet Lock
+and turn off key expiry in the new tailnet, per the decision above.]
 
 ## Open questions
 
