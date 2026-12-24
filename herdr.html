@@ -2610,7 +2610,7 @@
 closes. This repo installs the desktop app on Linux and gives it, on Linux and Windows, the Estro
 layout, the mods of <a href="https://github.com/TheodoreAD/herdr-tsukimori">herdr-tsukimori</a> and a reviewed
 set of upstream ones. What the tsukimori mods do and how to use them is
-<a href="https://github.com/TheodoreAD/herdr-tsukimori/blob/v0.3.0/README.md#the-guide">that repo&rsquo;s guide</a>.
+<a href="https://github.com/TheodoreAD/herdr-tsukimori/blob/v0.3.1/README.md#the-guide">that repo&rsquo;s guide</a>.
 Connecting another machine (a Windows PC and its WSL distro) to Herdr over SSH is the <code>herdr-remote</code>
 skill&rsquo;s job, one of the <a href="https://github.com/TheodoreAD/agent-skills">agent-skills</a> that
 <code>[packages.agent-skills]</code> installs.</p>
@@ -2725,7 +2725,7 @@ Issues slot. Better Alerts is skipped: not reviewed, and its notifications use L
 </span></code></pre></div>
 <p>Nothing is installed from a branch. <code>tasks/herdr.py</code> pins every source by commit:</p>
 <ul>
-<li><strong>herdr-tsukimori</strong> at the release <code>v0.3.0</code>: the layout, the themes and the <code>tsukimori-*</code>,
+<li><strong>herdr-tsukimori</strong> at the release <code>v0.3.1</code>: the layout, the themes and the <code>tsukimori-*</code>,
   <code>session-panel</code>, <code>plans-panel</code> and <code>herdr-sessions</code> mods. Its checkout stays in
   <code>~/.local/share/herdr-tsukimori</code>, because <code>inv deploy.status</code> and <code>inv home.list-claims</code> compare
   the machine to it. A tag that no longer points at the pinned commit is refused.</li>
