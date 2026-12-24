@@ -253,6 +253,30 @@ Added 2026-12-24.
   whether a renamed account can still log in. Connected machines are unaffected until their keys
   expire in June 2027.
 
+- **Startup without a login.** `inv herdr.start-at-boot` installs a user unit that runs
+  `hc server start` at boot, and lingering is on. Syncthing 2.2.0 is installed with its user unit
+  enabled (`[packages.syncthing]`'s `post_install`). Its options were set by hand with
+  `syncthing cli config options`: global discovery, relays, NAT traversal and crash reporting off,
+  usage reporting declined, auto-upgrade off (apt updates it). Those options are not declared in
+  `setup.toml` yet.
+
+[DEFERRED: declare Syncthing's options rather than setting them by hand, once peers exist (they need
+the daemon running, so a `post_install` races its first start).]
+
+[DEFERRED: unattended recovery from a power cut. Found 2026-12-24: the workstation's boot disk (a
+USB SSD) is LUKS-encrypted, so after a power cut it waits at the passphrase prompt, and Tailscale,
+SSH, Herdr and Syncthing all stay down until someone types it locally. The BIOS's own
+power-on-after-power-loss setting can't be read from Linux on this board. The user is to check it in
+setup: AC BACK set to Always On, ErP Disabled, the USB SSD first in the boot order (legacy BIOS
+boot, not UEFI). The user chose to decide later between three options:
+
+- a UPS, so short cuts never reboot the machine
+- TPM auto-unlock: no TPM is visible to Linux, so Intel PTT is off in the BIOS. Enabling it and
+  enrolling it unlocks the disk in this PC only, but someone holding the whole PC gets an unlocked
+  disk, and binding is weaker without UEFI measured boot.
+- dropbear in the initramfs, which unlocks over the LAN only, because Tailscale is not running
+  there. It does not help from another location.]
+
 [DEFERRED: move to a new tailnet when the GitHub account changes. Sign in to the new tailnet (a
 Google login avoids repeating this on any later GitHub change). On each machine, `tailscale logout`
 then `tailscale up`, done while physically at that machine, since logging out cuts any session that
