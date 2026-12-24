@@ -157,9 +157,10 @@ traversal (UPnP/NAT-PMP) turned off. That publishes nothing to Syncthing's serve
 port, and keeps all sync traffic in the tailnet. Tailscale already accepts everything on its
 interface ahead of ufw, so no firewall rule is needed. It beat the earlier choice (discovery and
 relays on), which held only while there was no mesh. Its cost is that sync pauses whenever Tailscale
-is down and resumes afterwards, losing nothing, since every device holds a full copy. Short names,
-not the full `<machine>.<tailnet>.ts.net`, because the suffix changes when the tailnet is replaced
-(see "Current state"). Local discovery can stay on for same-LAN speed.]
+is down and resumes afterwards, losing nothing, since every device holds a full copy. The user
+accepted that on 2026-12-24: Tailscale stays on all the time on every device. Short names, not the
+full `<machine>.<tailnet>.ts.net`, because the suffix changes when the tailnet is replaced (see
+"Current state"). Local discovery can stay on for same-LAN speed.]
 
 ### Syncthing on Android
 
