@@ -4,7 +4,7 @@
 closes. This repo installs the desktop app on Linux and gives it, on Linux and Windows, the Estro
 layout, the mods of [herdr-tsukimori](https://github.com/TheodoreAD/herdr-tsukimori) and a reviewed
 set of upstream ones. What the tsukimori mods do and how to use them is
-[that repo's page](https://github.com/TheodoreAD/herdr-tsukimori/blob/v0.2.0/docs/herdr.md).
+[that repo's guide](https://github.com/TheodoreAD/herdr-tsukimori/blob/v0.3.0/README.md#the-guide).
 Connecting another machine (a Windows PC and its WSL distro) to Herdr over SSH is the `herdr-remote`
 skill's job, one of the [agent-skills](https://github.com/TheodoreAD/agent-skills) that
 `[packages.agent-skills]` installs.
@@ -132,7 +132,7 @@ herdr-app do layout.switch '{"name":"estro"}'
 
 Nothing is installed from a branch. `tasks/herdr.py` pins every source by commit:
 
-- **herdr-tsukimori** at the release `v0.2.0`: the layout, the themes and the `tsukimori-*`,
+- **herdr-tsukimori** at the release `v0.3.0`: the layout, the themes and the `tsukimori-*`,
   `session-panel`, `plans-panel` and `herdr-sessions` mods. Its checkout stays in
   `~/.local/share/herdr-tsukimori`, because `inv deploy.status` and `inv home.list-claims` compare
   the machine to it. A tag that no longer points at the pinned commit is refused.
