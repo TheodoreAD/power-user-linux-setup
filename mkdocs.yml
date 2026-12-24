@@ -142,6 +142,7 @@ nav:
       - secrets.md
       - networking.md
       - net-doctor.md
+      - remote-access.md
       - corporate-proxy.md
       - certs.md
   - AI:

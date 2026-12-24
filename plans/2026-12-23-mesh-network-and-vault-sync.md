@@ -239,7 +239,7 @@ severity. Tailscale's own page, tailscale.com/security-bulletins, was not read.]
 
 ## Current state
 
-Added 2026-12-24.
+Added 2026-12-24. The user-facing how-to is `docs/remote-access.md`.
 
 - **Tailscale is enrolled on the Linux workstation** through `[packages.tailscale]`, with log upload
   off (`--no-logs-no-support`) and an operator set so `tailscale` needs no sudo. The user needed to
