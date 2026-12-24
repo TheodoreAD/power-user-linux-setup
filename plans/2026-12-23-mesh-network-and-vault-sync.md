@@ -149,8 +149,17 @@ Each of these tools sends something to its vendor unless told not to:
   needs to work.
 
 [DECISION: turn off crash reporting and usage reporting wherever they are configurable, and decline
-NordVPN's consent. Keep discovery and relays on, because those are how Syncthing finds peers off the
-LAN. Without a mesh they are the only way.]
+NordVPN's consent.]
+
+[DECISION: with Tailscale as the mesh, Syncthing runs inside the tailnet. Each device lists its
+peers by **short** tailnet name (`tcp://<machine>:22000`), with global discovery, relays and NAT
+traversal (UPnP/NAT-PMP) turned off. That publishes nothing to Syncthing's servers, opens no router
+port, and keeps all sync traffic in the tailnet. Tailscale already accepts everything on its
+interface ahead of ufw, so no firewall rule is needed. It beat the earlier choice (discovery and
+relays on), which held only while there was no mesh. Its cost is that sync pauses whenever Tailscale
+is down and resumes afterwards, losing nothing, since every device holds a full copy. Short names,
+not the full `<machine>.<tailnet>.ts.net`, because the suffix changes when the tailnet is replaced
+(see "Current state"). Local discovery can stay on for same-LAN speed.]
 
 ### Syncthing on Android
 
@@ -251,10 +260,9 @@ and turn off key expiry in the new tailnet, per the decision above.]
 
 ## Open questions
 
-[NEEDS CLARIFICATION: Meshnet or Tailscale as the mesh. Meshnet costs nothing new and keeps a single
-client. Tailscale is the only option with automatic HTTPS, which the phone-app project needs, and it
-is less likely to disappear. One route is Meshnet now, and moving to Tailscale when the HTTPS need
-becomes real. Syncthing doesn't care which.]
+[DECISION: Tailscale is the mesh, chosen by the user on 2026-12-24 over NordVPN Meshnet, after
+weighing Meshnet's near-shutdown record against Tailscale's own risks. A phone on mobile data
+reached the workstation directly, not through Tailscale's relays, the same day.]
 
 [NEEDS CLARIFICATION: is a work VPN likely on a machine you own, or only on a machine an employer
 issues? On an employer-issued machine none of this would be installed. On your own machine, the rule
@@ -264,30 +272,27 @@ would be: NordVPN tunnel off while the work VPN is up, and check whether the wor
 [NEEDS CLARIFICATION: which machine keeps Syncthing's file versioning, given that the Linux
 workstation is the one most often on.]
 
-[NEEDS CLARIFICATION: how each package gets installed. Syncthing and NordVPN both ship apt
-repositories with signing keys, the same shape as Tailscale's. Whether `setup.toml` already has an
-"apt repository plus key" method is answered by reading `setup.toml`. The same question covers the
-Windows side, which belongs to the `win-configs` repo, not this one.]
-
-[NEEDS CLARIFICATION: whether the install task should enable the daemons. Enabling `tailscaled` or
-`nordvpnd` before anyone has logged in does nothing harmful. Logging in (`tailscale up`,
-`nordvpn login`) opens a browser and waits for a person, so it stays a printed instruction, never a
-task step.]
+[DECISION: both are `apt-repo` packages in `setup.toml`, off by default and turned on per machine
+with `inv tools.enable <name>`. `[packages.syncthing]` was already declared, and
+`[packages.tailscale]` was added 2026-12-24. Tailscale's deb enables `tailscaled` itself. Logging in
+(`sudo tailscale up --operator=$USER`) stays a human step, because it opens a browser. The Windows
+side belongs to `win-configs`.]
 
 ## Recommended direction
 
-1. **Syncthing on every machine** for the vaults, whichever mesh wins. Use nexus's folder layout:
-   four separate folders, `family` shared only with family devices, versioning on the machine that
-   is on most. Turn off crash reporting.
-2. **NordVPN Meshnet as the first mesh**, with the VPN tunnel off by default. That fixes both the
-   unreachable machine and the captchas, with no new account.
-3. **Tailscale when the HTTPS need arrives**, replacing Meshnet rather than running beside it,
-   because they share an address range. Step 1 is unaffected.
-4. **Declare each one in `setup.toml`** (Syncthing, then the chosen mesh client), installed and
-   enabled but not logged in. One line in the docs tells the human how to log in, and that machine
-   names become public once HTTPS certificates are turned on.
-5. **Write the work-VPN rule** into the docs alongside: tunnel off while a work VPN is up, and check
-   its address range against 100.64.0.0/10.
+1. **Tailscale on every machine** (done on the workstation and the phone, Windows desktop next).
+   Move to a new tailnet with the GitHub account change, per the DEFERRED entry under "Current
+   state", and turn on Tailnet Lock there.
+2. **Syncthing on every machine**, inside the tailnet: peers by short tailnet name, global
+   discovery, relays and NAT traversal off, crash reporting off. Use nexus's folder layout: four
+   separate folders, `family` shared only with family devices, versioning on the machine that is on
+   most. Better done after the tailnet move, so peer addresses are set once.
+3. **NordVPN stays an occasional VPN only**, with its tunnel off by default for the captcha reason.
+   Meshnet is not used, because it shares Tailscale's address range.
+4. **One line in the docs** for each human step: Tailscale login, and that machine names become
+   public once HTTPS certificates are turned on.
+5. **Write the work-VPN rule** into the docs alongside: NordVPN's tunnel off while a work VPN is up,
+   and check the work VPN's address range against 100.64.0.0/10.
 
 ## Absorbed plan
 
