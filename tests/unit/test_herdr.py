@@ -7,6 +7,7 @@ reads from, so the copying itself is real and happens under tmp_path, never in t
 What the tsukimori mods and the layout hold is tested in herdr-tsukimori, where they are written.
 """
 
+import dataclasses
 import json
 import shutil
 import subprocess
@@ -282,3 +283,68 @@ def test_the_themes_land_where_herdr_lists_them(app_home):
 def test_the_replaced_upstream_mods_are_not_installed():
     """The tsukimori toolbar and sidebar took the place of these two."""
     assert {"better-tabs", "better-sidebar"}.isdisjoint(herdr.mod_names())
+
+
+class _Boot(Context):
+    """Records commands and answers `loginctl`'s Linger question."""
+
+    def __init__(self, lingers: bool) -> None:
+        super().__init__()
+        self.commands: list[str] = []
+        self._lingers: bool = lingers
+
+    @override
+    def run(self, command: str, **kwargs: object) -> Result:
+        self.commands.append(command)
+        stdout = ("yes" if self._lingers else "no") + "\n" if command.startswith("loginctl") else ""
+        return Result(command=command, stdout=stdout)
+
+
+@pytest.fixture
+def boot_unit(tmp_path, monkeypatch) -> Path:
+    unit = tmp_path / "systemd" / "user" / "herdr-core-start.service"
+    monkeypatch.setattr(herdr, "BOOT_UNIT", dataclasses.replace(herdr.BOOT_UNIT, path=unit))
+    monkeypatch.setattr(deploy, "_MANIFEST", tmp_path / "state" / "deployed.json")
+    monkeypatch.setattr(herdr.util, "current_platform", lambda: herdr.util.Platform.LINUX)
+    monkeypatch.setattr(herdr.util, "current_user", lambda: "someone")
+    return unit
+
+
+def test_start_at_boot_installs_and_enables_the_unit(boot_unit):
+    context = _Boot(lingers=True)
+
+    herdr.start_at_boot(context)
+
+    assert boot_unit.is_file()
+    assert "systemctl --user daemon-reload" in context.commands
+    assert context.commands[-1] == "systemctl --user enable herdr-core-start.service"
+    assert not any("enable-linger" in c for c in context.commands)
+
+
+@pytest.mark.usefixtures("boot_unit")
+def test_start_at_boot_turns_lingering_on_when_it_is_off(monkeypatch):
+    """Without lingering a user's units start at login, not at boot, which defeats the point."""
+    monkeypatch.setattr(herdr.util, "ensure_sudo", lambda: True)
+    context = _Boot(lingers=False)
+
+    herdr.start_at_boot(context)
+
+    assert any(c.endswith("loginctl enable-linger -- someone") for c in context.commands)
+
+
+@pytest.mark.usefixtures("boot_unit")
+def test_start_at_boot_is_linux_only(monkeypatch):
+    monkeypatch.setattr(herdr.util, "current_platform", lambda: herdr.util.Platform.WINDOWS)
+
+    with pytest.raises(Exit, match="for Linux"):
+        herdr.start_at_boot(_Boot(lingers=True))
+
+
+def test_the_boot_unit_asks_hc_to_start_the_core_rather_than_running_it():
+    """hc starts the core as its own transient service; owning `herdr-core serve` here would leave
+    this unit behind on the next `hc server restart`."""
+    unit = (Path(herdr.__file__).parent.parent / herdr.BOOT_UNIT.source).read_text(encoding="utf-8")
+
+    starts = [line for line in unit.splitlines() if line.startswith("ExecStart=")]
+
+    assert starts == ["ExecStart=%h/.local/bin/hc server start"]

@@ -290,7 +290,7 @@ def runtime_managed() -> list[deploy.Managed]:
     to exist.
     """
     in_wsl = [secret.GH_WRAPPER] if util.is_wsl() else []
-    return [proxy.UNIT, proxy.ENV_MANAGED, *ide.managed_files(), *herdr.managed_files(), *in_wsl]
+    return [proxy.UNIT, proxy.ENV_MANAGED, herdr.BOOT_UNIT, *ide.managed_files(), *herdr.managed_files(), *in_wsl]
 
 
 def _undeclared_whole_file_claims() -> Iterator[Claim]:

@@ -1,0 +1,16 @@
+[Unit]
+Description=Start the Herdr core at boot, so it answers remote machines before anyone logs in
+
+[Service]
+# A one-shot nudge, not the core itself: `hc server start` starts herdr-core as hc's own transient
+# user service (systemd-run, with hc's environment handling, log and shutdown ordering), and does
+# nothing but report when a core is already running. Running `herdr-core serve` here instead would
+# own the core outside hc's design, and a later `hc server restart` would leave this unit behind.
+# It reaches boot only because the user lingers (`loginctl enable-linger`), which
+# `inv herdr.start-at-boot` checks.
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=%h/.local/bin/hc server start
+
+[Install]
+WantedBy=default.target

@@ -24,11 +24,21 @@ from typing import cast
 from invoke import Context, task
 from invoke.exceptions import Exit
 
-from . import deploy
+from . import deploy, util
 
 _REPO_ROOT = Path(__file__).parent.parent
 APP_HOME = Path.home() / ".config" / "herdr-app"
 MODS_DIR = APP_HOME / "mods"
+
+_BOOT_UNIT_NAME = "herdr-core-start.service"
+# Constructed here rather than declared in setup.toml, like proxy.UNIT: a declared destination is one
+# `inv verify.all` requires after every setup, and this exists only where somebody ran start-at-boot.
+BOOT_UNIT = deploy.Managed(
+    path=Path.home() / ".config" / "systemd" / "user" / _BOOT_UNIT_NAME,
+    package="herdr-app",
+    source=f"config/{_BOOT_UNIT_NAME}",
+    mechanism=deploy.Mechanism.MANAGED_FILE,
+)
 
 
 @dataclass(frozen=True)
@@ -255,3 +265,35 @@ def install_mods(c: Context):
     for name in [*mod_names(), *tsukimori_mod_names()]:
         _check(MODS_DIR / name)
     print("""[herdr] done — switch to it with: herdr-app do layout.switch '{"name":"estro"}'""")
+
+
+def _lingers(c: Context) -> bool:
+    result = c.run(f"loginctl show-user {util.current_user()} --property=Linger --value", hide=True, warn=True)
+    return bool(result and result.stdout.strip() == "yes")
+
+
+@task
+def start_at_boot(c: Context):
+    """Start the Herdr core at every boot, before anyone logs in, on Linux.
+
+    hc starts the core on demand, as a transient user service that ends with the machine, so after a
+    reboot nothing answers another machine's Herdr until somebody runs hc here. This installs a user
+    unit that runs `hc server start` at boot, which leaves a running core alone, and turns on
+    lingering, without which a user's units start only at login. Idempotent.
+    """
+    if util.current_platform() != util.Platform.LINUX:
+        raise Exit("[herdr] start-at-boot is for Linux; on Windows the app starts the core at sign-in")
+    if not _lingers(c):
+        if util.DRY_RUN:
+            print("[herdr] lingering: off, would be turned on")
+        else:
+            util.ensure_sudo()
+            c.run(f"{util.SUDO} loginctl enable-linger -- {util.current_user()}")
+    BOOT_UNIT.path.parent.mkdir(parents=True, exist_ok=True)
+    action = deploy.deploy(BOOT_UNIT)
+    if util.DRY_RUN:
+        return
+    if action in (deploy.Action.CREATED, deploy.Action.UPDATED):
+        c.run("systemctl --user daemon-reload")
+    c.run(f"systemctl --user enable {_BOOT_UNIT_NAME}")
+    print(f"[herdr] the core now starts at boot ({_BOOT_UNIT_NAME})")

@@ -75,6 +75,14 @@ Every pane gets `TERM=xterm-256color`, `COLORTERM=truecolor` and `TERM_PROGRAM=g
 use 24-bit colour. New terminals open in the login shell on Linux, and in `pwsh` on Windows when
 PowerShell 7 is installed (Windows PowerShell 5.1 otherwise).
 
+## Starting at boot (Linux)
+
+hc starts the core on demand, as a user service that ends with the machine, so after a reboot
+nothing answers another machine's Herdr until somebody runs hc. `inv herdr.start-at-boot` installs
+`config/herdr-core-start.service` as a user unit that runs `hc server start` at boot, and turns on
+lingering, without which a user's units start only at login. `hc server start` leaves a running core
+alone, so the unit is safe to run at any time. The core restores kept terminals when it starts.
+
 ## Windows notes
 
 - **Ctrl+Alt is AltGr** on Windows, so avoid Ctrl+Alt key bindings if you type characters with
