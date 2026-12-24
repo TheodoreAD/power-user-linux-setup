@@ -1513,6 +1513,11 @@ gpg_url = "https://syncthing.net/release-key.gpg"
 gpg_path = "/usr/share/keyrings/syncthing-archive-keyring.gpg"
 sources_path = "/etc/apt/sources.list.d/syncthing.list"
 sources_entry = "deb [signed-by={gpg_path}] https://apt.syncthing.net/ syncthing stable-v2"
+# The deb ships syncthing.service as a user unit; with lingering on (inv herdr.start-at-boot turns it
+# on too) it starts at boot, not only at login. `enable --now` is a no-op once it runs, so a re-run of
+# the install task changes nothing. How it reaches its peers (inside the tailnet, discovery and
+# relays off) is plans/2026-12-23-mesh-network-and-vault-sync.md, set once peers exist.
+post_install = "systemctl --user enable --now syncthing.service"
 
 # Reaching this machine from another network: see plans/2026-12-23-mesh-network-and-vault-sync.md.
 # Logging in (`sudo tailscale up`) opens a browser and waits for a person, so no task runs it.
