@@ -1534,6 +1534,16 @@ their cost is in reading and checking what they report. Four was already the lim
 eight for the machine is a first guess. The conditions, the reasons and `sessions.py room`, which
 counts what runs, are in `parallel-agents-taudelta`.
 
+**Who closes a session, and when**, extended 2026-12-26. The user, the evening before: "i don't want
+to close the sessions myself. i want whichever session orchestrator started it to make sure
+somehow - by talking to its subordinate session i imagine - nothing is lost and close the
+subordinate session after the latter delivered all its proceeds to the former, and cleanup ensues
+somehow as well". The rule said to close a session "as soon as you have what you need from it",
+which leaves out what the starter doesn't know it lacks. So the condition is now the handover, and
+the cleanup is named. The report has to be sent, because the same night a session finished with its
+report as its last reply, and the one that had started it did not learn of it. How it is done stays
+in `parallel-agents-taudelta`.
+
 ## Writing conventions into a shareable skill or template
 
 Piloting researched typing/lint/format tool choices on one real repo before writing them into a
