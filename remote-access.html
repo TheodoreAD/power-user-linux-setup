@@ -1742,6 +1742,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-guided-way" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The guided way
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#on-the-linux-workstation" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2367,6 +2378,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-guided-way" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The guided way
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#on-the-linux-workstation" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2543,13 +2565,27 @@ its login, <code>&lt;tailnet-ip&gt;</code> its <code>100.x.y.z</code> Tailscale 
 <li><strong>Syncthing syncing only inside the tailnet.</strong> Syncthing&rsquo;s public discovery servers, relays and
   router port mapping are all off.</li>
 </ul>
+<h2 id="the-guided-way">The guided way</h2>
+<p>On each computer, Linux or Windows, run:</p>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>spowse<span class="w"> </span>tailscale.setup
+</span></code></pre></div>
+<p>It does what it can. Where a step is yours (switching off NordVPN&rsquo;s Meshnet, approving Windows&rsquo;
+admin prompt, signing in, adding a key on the other machine), it says what to do, waits until it
+sees it done, and goes on. Finished steps are skipped, so run it again at any time.</p>
+<ul>
+<li><strong><code>spowse tailscale.status</code></strong> shows where things stand.</li>
+<li><strong><code>spowse tailscale.doctor</code></strong> finds what is wrong, with a fix beside each problem.</li>
+</ul>
+<p>Neither changes anything. Inside the checkout, <code>inv</code> runs all three too.</p>
+<p>The sections below are the same steps one by one, plus what the guide leaves to you: Syncthing and
+phones.</p>
 <h2 id="on-the-linux-workstation">On the Linux workstation</h2>
 <ol>
 <li><strong>Tailscale.</strong> <code>inv tools.enable tailscale</code> installs it from Tailscale&rsquo;s apt repository, with log
    upload off (<code>--no-logs-no-support</code>) and automatic updates on. Then log in once, which opens a
    browser:</li>
 </ol>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>sudo<span class="w"> </span>tailscale<span class="w"> </span>up<span class="w"> </span>--operator<span class="o">=</span><span class="nv">$USER</span>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>sudo<span class="w"> </span>tailscale<span class="w"> </span>up<span class="w"> </span>--operator<span class="o">=</span><span class="nv">$USER</span>
 </span></code></pre></div>
 <p><code>--operator</code> lets your user run <code>tailscale</code> without sudo afterwards.
 2. <strong>SSH.</strong> The SSH server must be running (it is, wherever <code>openssh-server</code> is installed), and the
@@ -2558,26 +2594,47 @@ its login, <code>&lt;tailnet-ip&gt;</code> its <code>100.x.y.z</code> Tailscale 
 3. <strong>Herdr at boot.</strong> <code>inv herdr.start-at-boot</code>. See <a href="herdr.html">Herdr: Starting at boot</a>.
 4. <strong>Syncthing.</strong> <code>inv tools.enable syncthing</code> installs it and enables its user service. Then turn
    off everything that reaches Syncthing&rsquo;s public servers:</p>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>syncthing<span class="w"> </span>cli<span class="w"> </span>config<span class="w"> </span>options<span class="w"> </span>global-ann-enabled<span class="w"> </span><span class="nb">set</span><span class="w"> </span><span class="nb">false</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>syncthing<span class="w"> </span>cli<span class="w"> </span>config<span class="w"> </span>options<span class="w"> </span>relays-enabled<span class="w"> </span><span class="nb">set</span><span class="w"> </span><span class="nb">false</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>syncthing<span class="w"> </span>cli<span class="w"> </span>config<span class="w"> </span>options<span class="w"> </span>natenabled<span class="w"> </span><span class="nb">set</span><span class="w"> </span><span class="nb">false</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>syncthing<span class="w"> </span>cli<span class="w"> </span>config<span class="w"> </span>options<span class="w"> </span>crenabled<span class="w"> </span><span class="nb">set</span><span class="w"> </span><span class="nb">false</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>syncthing<span class="w"> </span>cli<span class="w"> </span>config<span class="w"> </span>options<span class="w"> </span>uraccepted<span class="w"> </span><span class="nb">set</span><span class="w"> </span>--<span class="w"> </span>-1
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>syncthing<span class="w"> </span>cli<span class="w"> </span>config<span class="w"> </span>options<span class="w"> </span>auto-upgrade-intervalh<span class="w"> </span><span class="nb">set</span><span class="w"> </span><span class="m">0</span>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>syncthing<span class="w"> </span>cli<span class="w"> </span>config<span class="w"> </span>options<span class="w"> </span>global-ann-enabled<span class="w"> </span><span class="nb">set</span><span class="w"> </span><span class="nb">false</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>syncthing<span class="w"> </span>cli<span class="w"> </span>config<span class="w"> </span>options<span class="w"> </span>relays-enabled<span class="w"> </span><span class="nb">set</span><span class="w"> </span><span class="nb">false</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>syncthing<span class="w"> </span>cli<span class="w"> </span>config<span class="w"> </span>options<span class="w"> </span>natenabled<span class="w"> </span><span class="nb">set</span><span class="w"> </span><span class="nb">false</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>syncthing<span class="w"> </span>cli<span class="w"> </span>config<span class="w"> </span>options<span class="w"> </span>crenabled<span class="w"> </span><span class="nb">set</span><span class="w"> </span><span class="nb">false</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>syncthing<span class="w"> </span>cli<span class="w"> </span>config<span class="w"> </span>options<span class="w"> </span>uraccepted<span class="w"> </span><span class="nb">set</span><span class="w"> </span>--<span class="w"> </span>-1
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>syncthing<span class="w"> </span>cli<span class="w"> </span>config<span class="w"> </span>options<span class="w"> </span>auto-upgrade-intervalh<span class="w"> </span><span class="nb">set</span><span class="w"> </span><span class="m">0</span>
 </span></code></pre></div>
 <p>Add each peer by its Tailscale short name, which survives replacing the tailnet:</p>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>syncthing<span class="w"> </span>cli<span class="w"> </span>config<span class="w"> </span>devices<span class="w"> </span>add<span class="w"> </span>--device-id<span class="w"> </span>&lt;their<span class="w"> </span>ID&gt;<span class="w"> </span>--name<span class="w"> </span>&lt;their<span class="w"> </span>name&gt;<span class="w"> </span>--addresses<span class="w"> </span>tcp://&lt;their<span class="w"> </span>machine&gt;:22000
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>syncthing<span class="w"> </span>cli<span class="w"> </span>config<span class="w"> </span>devices<span class="w"> </span>add<span class="w"> </span>--device-id<span class="w"> </span>&lt;their<span class="w"> </span>ID&gt;<span class="w"> </span>--name<span class="w"> </span>&lt;their<span class="w"> </span>name&gt;<span class="w"> </span>--addresses<span class="w"> </span>tcp://&lt;their<span class="w"> </span>machine&gt;:22000
 </span></code></pre></div>
 <p>The web interface is at <code>http://127.0.0.1:8384</code>, on the workstation only. <strong>Actions → Show ID</strong>
    shows the workstation&rsquo;s ID as a QR code for a phone to scan.</p>
 <h2 id="on-another-computer">On another computer</h2>
 <ol>
-<li>Install Tailscale and sign in with <strong>the same account</strong>. A different account creates a separate
-   tailnet, and the devices won&rsquo;t see each other. Then turn on automatic updates, which are off by
-   default: <code>tailscale set --auto-update</code>. An update briefly drops connections over the tailnet.</li>
-<li>Test SSH: <code>ssh &lt;user&gt;@&lt;machine&gt;</code>, or <code>&lt;tailnet-ip&gt;</code> if the name doesn&rsquo;t resolve.</li>
-<li>In its Herdr, add the workstation: <code>hc machine add &lt;user&gt;@&lt;machine&gt;</code>.</li>
+<li><strong>NordVPN, if it&rsquo;s there.</strong> Its Meshnet uses the same addresses as Tailscale, so only one can be
+   on. In its app, open <strong>Devices in Meshnet</strong> and switch <strong>Meshnet</strong> off. There is no command for
+   it, and <strong>Deactivate</strong>, below the switch, does more: it unlinks your devices and clears the file
+   transfer history. On Windows, <code>inv windows.disable-nordvpn-autostart</code> then stops NordVPN and
+   keeps it from starting with Windows. NordVPN&rsquo;s updater still runs, and an update may turn that
+   back on.</li>
+<li><strong>Tailscale.</strong> On Windows, <code>inv tailscale.install</code> downloads Tailscale&rsquo;s own installer, checks
+   it, and turns log upload off and automatic updates on. Windows asks for admin once. On Linux,
+   follow step 1 above.</li>
+<li><strong>Sign in with the same account</strong> as the workstation. A different account creates a separate
+   tailnet, and the devices won&rsquo;t see each other.</li>
+<li><strong>SSH and Herdr.</strong> <code>inv tailscale.connect &lt;machine&gt; --user &lt;user&gt;</code> adds the workstation to
+   <code>~/.ssh/config</code>, tests the login and adds it to Herdr. This computer&rsquo;s public key must already be
+   in the workstation&rsquo;s <code>~/.ssh/authorized_keys</code>.</li>
 </ol>
+<p>The entry names the SSH key, because a config with <code>IdentitiesOnly yes</code> never offers a key with a
+   name of its own to a host that doesn&rsquo;t name it. The first login accepts the workstation&rsquo;s host
+   key without asking. To check it, compare <code>ssh-keygen -lF &lt;machine&gt;</code> here with
+   <code>ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub</code> there.</p>
+<p>By hand, without this repo: install Tailscale from its website, run <code>tailscale set --auto-update</code>,
+then <code>ssh &lt;user&gt;@&lt;machine&gt;</code> and <code>hc machine add &lt;user&gt;@&lt;machine&gt;</code>. An update briefly drops
+connections over the tailnet.</p>
+<p><strong>Dark mode:</strong> Tailscale&rsquo;s Windows app follows Windows&rsquo; own setting and has none of its own. The
+welcome window after the first sign-in is light either way.</p>
+<p><strong>Old entries for a home-network address</strong> stop working away from home. <code>hc machine ls</code> shows them
+as unreachable, <code>hc machine rm &lt;name&gt;</code> removes one, and its <code>Host</code> entry in <code>~/.ssh/config</code> goes
+too.</p>
 <h2 id="on-an-android-phone">On an Android phone</h2>
 <p>All three apps come from Google Play.</p>
 <ol>

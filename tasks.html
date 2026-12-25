@@ -3063,6 +3063,26 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 <td>Write ~/.config/curlrc: silent, show errors, follow redirects.</td>
 </tr>
 <tr>
+<td><code>inv tailscale.connect</code></td>
+<td>Reach another machine on the tailnet: an entry in ~/.ssh/config, a login test, and Herdr.</td>
+</tr>
+<tr>
+<td><code>inv tailscale.doctor</code></td>
+<td>Find what stops this computer from reaching your others, with a fix beside each problem.</td>
+</tr>
+<tr>
+<td><code>inv tailscale.install</code></td>
+<td>Install Tailscale on native Windows, with log upload off and automatic updates on.</td>
+</tr>
+<tr>
+<td><code>inv tailscale.setup</code></td>
+<td>Guide this computer onto your tailnet, and to another machine on it, step by step.</td>
+</tr>
+<tr>
+<td><code>inv tailscale.status</code></td>
+<td>Show this computer&rsquo;s place on your tailnet: sign-in, updates, your devices, and Herdr&rsquo;s machines.</td>
+</tr>
+<tr>
 <td><code>inv test.all</code></td>
 <td>Run every tier: the unit tests, then the whole integration tier.</td>
 </tr>
@@ -3173,6 +3193,10 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 <tr>
 <td><code>inv windows.configure-vc-runtime</code></td>
 <td>Give programs the Visual C++ runtime where Windows has none, without admin.</td>
+</tr>
+<tr>
+<td><code>inv windows.disable-nordvpn-autostart</code></td>
+<td>Stop NordVPN and keep it from starting with Windows.</td>
 </tr>
 <tr>
 <td><code>inv wsl-distro.check</code></td>
