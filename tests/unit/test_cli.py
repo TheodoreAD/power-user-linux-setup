@@ -80,6 +80,7 @@ def test_machine_administration_tasks_are_present():
         "windows.configure-path",
         "windows.check-path",
         "windows.disable-nordvpn-autostart",
+        "nvidia.cap-frame-rate",
         # Getting onto the tailnet starts on a machine that may have no checkout anyone opens.
         "tailscale.setup",
         "tailscale.status",
