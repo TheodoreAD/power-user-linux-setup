@@ -2896,8 +2896,8 @@ home directory in committed files and missed the stale case above.</p>
 <li><strong>A <code>cd</code> that Claude Code tracks</strong>, i.e. one that sticks between calls. A <code>cd</code> out of the project
   is reset unless that directory was added (<code>--add-dir</code>, <code>additionalDirectories</code>).</li>
 <li><strong>Not <code>cd &lt;other repo&gt; &amp;&amp; &lt;command&gt;</code> in one call</strong>: the environment is the one written before the
-  call, for the directory it started in. Use the tool&rsquo;s own directory option, or the other repo&rsquo;s
-  <code>.venv/bin</code> by absolute path, as <code>~/.agents/AGENTS.md</code> says.</li>
+  call, for the directory it started in. <code>~/.agents/AGENTS.md</code> has an agent run nothing in another
+  repo, and start a session there instead.</li>
 <li><strong>Not Windows.</strong> The PowerShell tool reads only plain assignments from <code>CLAUDE_ENV_FILE</code> and drops
   any value containing <code>/</code> or <code>\</code>, so it cannot carry <code>PATH</code>. Windows uses <code>[packages.venv-shims]</code>
   instead, below.</li>
