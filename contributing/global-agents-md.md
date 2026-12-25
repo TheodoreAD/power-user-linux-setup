@@ -1223,11 +1223,11 @@ extends "Working in a repo under a client's root" to listing.
 ## Working on something that belongs to another repo
 
 **Retitled from "Writing to a repo other than the session's" and tightened 2026-12-25, on the user's
-instruction.** A session can now open other sessions in other repos and drive them, so the user wants
-those rules in the `parallel-agents-taudelta` skill and outside changes gone from day-to-day work.
-The exception stays for when the user wants it, so an agent no longer proposes it. The rule also
-forbids running anything in another repo, and lets a session be started there without asking. The
-user approved the wording on one condition, which the rule carries under "Starting a subagent or
+instruction.** A session can now open other sessions in other repos and drive them, so the user
+wants those rules in the `parallel-agents-taudelta` skill and outside changes gone from day-to-day
+work. The exception stays for when the user wants it, so an agent no longer proposes it. The rule
+also forbids running anything in another repo, and lets a session be started there without asking.
+The user approved the wording on one condition, which the rule carries under "Starting a subagent or
 another session": whoever starts a session closes it, while what the user opened stays. The research
 and the counts are in agent-skills' plan for the change. The paragraphs below are the earlier rule's
 evidence.
