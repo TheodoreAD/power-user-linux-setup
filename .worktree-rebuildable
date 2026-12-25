@@ -1,0 +1,10 @@
+# Ignored folders that a command makes again from tracked files, so a finished worktree that holds
+# only these may be removed. session-harvest's scripts/leftovers.py reads this from the default
+# branch. .venv and the usual tool caches are built in.
+
+# zensical's build cache: `inv docs.build`, which the quality gate runs.
+.cache
+# The built docs site: `inv docs.build`.
+site
+# The HTML coverage report: `inv test.coverage --html`.
+htmlcov
