@@ -260,9 +260,14 @@ Added 2026-12-24. The user-facing how-to is `docs/remote-access.md`.
     off before using NordVPN there again.
   - The desktop's `~/.ssh/config` sets `IdentitiesOnly yes` for every host and its key has a
     non-default name, so the workstation needed its own `Host` entry naming the key.
-- **Tailscale updates itself** on the Windows desktop (`tailscale set --auto-update`), and on Linux
-  through `[packages.tailscale]`'s `post_install`. The workstation gets the setting the next time
-  its install task runs.
+- **Tailscale updates itself** on the Windows desktop and the workstation
+  (`tailscale set
+  --auto-update`, run by hand on both), and on a new Linux install through
+  `[packages.tailscale]`'s `post_install`.
+- **The workstation's Herdr has no machines.** Its two entries for the Windows desktop and that
+  desktop's WSL used a LAN address, and were removed on 2026-12-25 with their `~/.ssh/config` block.
+  The key they used is still in the workstation's `~/.ssh`. Reaching the desktop from the
+  workstation means adding it again by its tailnet name.
 - **The tailnet was created with a GitHub login**, and the user plans to change their GitHub account
   within two weeks. Tailscale can't move a tailnet to a different login, and its docs don't say
   whether a renamed account can still log in. Connected machines are unaffected until their keys
@@ -354,24 +359,22 @@ desktop's Herdr has the workstation as a machine, Herdr and Syncthing start at b
 reaches the workstation's Herdr and Syncthing, and `docs/remote-access.md` covers each human step.
 What remains, in order:
 
-1. **Turn on auto-update on the workstation**: pull this repo there and rerun the install task for
-   `apt-repo` packages.
-2. **BIOS on the workstation:** AC BACK set to Always On, ErP Disabled, the USB SSD first in the
+1. **BIOS on the workstation:** AC BACK set to Always On, ErP Disabled, the USB SSD first in the
    boot order. That gets it powered on after a cut, but not past the disk passphrase.
-3. **Decide unattended recovery from a power cut**: a UPS, TPM auto-unlock or dropbear (the DEFERRED
+2. **Decide unattended recovery from a power cut**: a UPS, TPM auto-unlock or dropbear (the DEFERRED
    entry under "Current state"). Until then, a cut while away means waiting for someone at home.
-4. **Move to a new tailnet with the GitHub account change**, within about two weeks. Follow the
+3. **Move to a new tailnet with the GitHub account change**, within about two weeks. Follow the
    DEFERRED entry: a Google login, Tailnet Lock with the workstation and the desktop as signers, key
    expiry off, each device re-logged while physically at it, then re-point the entries it lists.
-5. **The vaults in Syncthing**, after the move so peer addresses are set once:
+4. **The vaults in Syncthing**, after the move so peer addresses are set once:
    - Syncthing on the desktop (its Scoop entry)
    - split the old `obsidian` folder into nexus's four, `main`, `archive`, `family` and `work`
    - share each only with the devices that need it, the phone getting `family`
    - versioning on the machine that is on most (an open question)
    - declare the Syncthing options in `setup.toml` instead of setting them by hand
-6. **NordVPN stays an occasional VPN only**, with its tunnel off by default for the captcha reason.
+5. **NordVPN stays an occasional VPN only**, with its tunnel off by default for the captcha reason.
    Meshnet is not used, because it shares Tailscale's address range.
-7. **Write the work-VPN rule** into `docs/remote-access.md`: NordVPN's tunnel off while a work VPN
+6. **Write the work-VPN rule** into `docs/remote-access.md`: NordVPN's tunnel off while a work VPN
    is up, and check the work VPN's address range against 100.64.0.0/10.
 
 ## Absorbed plan
