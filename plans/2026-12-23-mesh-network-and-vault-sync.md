@@ -1,6 +1,6 @@
 ---
 status: in-progress
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Mesh network and vault sync
@@ -251,9 +251,18 @@ Added 2026-12-24. The user-facing how-to is `docs/remote-access.md`.
   off (`--no-logs-no-support`) and an operator set so `tailscale` needs no sudo. The user needed to
   reach this machine's Herdr from another location the next day, so Tailscale went in before the
   open questions below were settled.
-- **The Windows desktop's SSH key** (the one registered on GitHub) is in the workstation's
-  `authorized_keys`. The desktop itself was offline, so it has not joined yet: install Tailscale
-  there, sign in with the same account, then `hc machine add` with the workstation's tailnet name.
+- **The Windows desktop is on the tailnet** (2026-12-25). Tailscale came from winget, by hand, with
+  log upload off (`TS_NO_LOGS_NO_SUPPORT=true` in `%ProgramData%\Tailscale\tailscaled-env.txt`). It
+  reaches the workstation directly, logs in over SSH with the key already in the workstation's
+  `authorized_keys`, and has the workstation as a Herdr machine. Two things had to change first:
+  - NordVPN's Meshnet was on and held 100.64.0.0/10. NordVPN is now stopped, and neither its
+    scheduled task nor its service starts with Windows. Its Meshnet setting is still on, so turn it
+    off before using NordVPN there again.
+  - The desktop's `~/.ssh/config` sets `IdentitiesOnly yes` for every host and its key has a
+    non-default name, so the workstation needed its own `Host` entry naming the key.
+- **Tailscale updates itself** on the Windows desktop (`tailscale set --auto-update`), and on Linux
+  through `[packages.tailscale]`'s `post_install`. The workstation gets the setting the next time
+  its install task runs.
 - **The tailnet was created with a GitHub login**, and the user plans to change their GitHub account
   within two weeks. Tailscale can't move a tailnet to a different login, and its docs don't say
   whether a renamed account can still log in. Connected machines are unaffected until their keys
@@ -340,15 +349,13 @@ side belongs to `win-configs`.]
 
 ## Recommended direction
 
-Done on 2026-12-24: the workstation and the phone are on the tailnet, Herdr and Syncthing start at
-boot, the phone reaches the workstation's Herdr and Syncthing, and `docs/remote-access.md` covers
-each human step. What remains, in order:
+Done by 2026-12-25: the workstation, the phone and the Windows desktop are on the tailnet, the
+desktop's Herdr has the workstation as a machine, Herdr and Syncthing start at boot, the phone
+reaches the workstation's Herdr and Syncthing, and `docs/remote-access.md` covers each human step.
+What remains, in order:
 
-1. **The Windows desktop joins the tailnet.** The user does this at the other location:
-   - install Tailscale from its own installer and sign in with the same GitHub account
-   - set it to start at sign-in
-   - `ssh <user>@<workstation>` from PowerShell, which uses the key already authorized
-   - `hc machine add <user>@<workstation>` in its Herdr
+1. **Turn on auto-update on the workstation**: pull this repo there and rerun the install task for
+   `apt-repo` packages.
 2. **BIOS on the workstation:** AC BACK set to Always On, ErP Disabled, the USB SSD first in the
    boot order. That gets it powered on after a cut, but not past the disk passphrase.
 3. **Decide unattended recovery from a power cut**: a UPS, TPM auto-unlock or dropbear (the DEFERRED
