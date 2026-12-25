@@ -121,8 +121,10 @@ fi
 
 if [ "${INSTALL_REPO_TASKS}" = "true" ]; then
   echo "Installing repo-tasks, which brings inv/invoke with it (Python ${UV_PYTHON_DEFAULT})..."
+  # `@main` holds its releases. Without a ref this takes the default branch, which is where its work
+  # goes on, so a published `stable` would install unreleased code.
   uv tool install --python "${UV_PYTHON_DEFAULT}" --force --with-executables-from invoke \
-    'repo-tasks @ git+https://github.com/TheodoreAD/repo-tasks'
+    'repo-tasks @ git+https://github.com/TheodoreAD/repo-tasks@main'
 else
   echo "Installing invoke (Python ${UV_PYTHON_DEFAULT})..."
   uv tool install --python "${UV_PYTHON_DEFAULT}" --force invoke --with python-dotenv
