@@ -17,6 +17,10 @@ list of mods that get it is `_CREATURE_MODS` in this repo's `tasks/herdr.py` (li
 2026-12-22): `better-changes` and `tsukimori-sidebar`. With a release that has #72,
 `inv herdr.install-mods` would install the clearing without the file, and the mod would not load.
 
+**As of 2026-12-25 the breakage this describes is gone**: the pin is at v0.4.0, `_CREATURE_MODS` has
+`tsukimori-clearing`, and `tasks/herdr.py` applies no patch. Still open is only the better way
+below, taking the list of mods from the release itself.
+
 ## Recommended direction
 
 Before the pin moves to a release with #72: add `"tsukimori-clearing"` to `_CREATURE_MODS`, and the
