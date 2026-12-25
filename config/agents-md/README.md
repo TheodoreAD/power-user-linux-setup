@@ -7,7 +7,6 @@ one owns a single subject, and contributes exactly the `##` cluster named after 
 | --------- | -------------------------- | ------------------------------ | -------------- |
 | **5**     | `preamble.md`              | (title, assembly note, legend) | linux, windows |
 | **10**    | `agent-knowledge.md`       | Agent instructions & knowledge | linux, windows |
-| **11**    | `agent-knowledge.linux.md` | (supplement of the above)      | linux          |
 | **20**    | `git.md`                   | Git & commits                  | linux, windows |
 | **21**    | `git.linux.md`             | Git & commits (supplement)     | linux          |
 | **22**    | `git.windows.md`           | Git & commits (supplement)     | windows        |

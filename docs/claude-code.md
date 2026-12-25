@@ -127,8 +127,8 @@ What it covers and what it doesn't:
 - **A `cd` that Claude Code tracks**, i.e. one that sticks between calls. A `cd` out of the project
   is reset unless that directory was added (`--add-dir`, `additionalDirectories`).
 - **Not `cd <other repo> && <command>` in one call**: the environment is the one written before the
-  call, for the directory it started in. Use the tool's own directory option, or the other repo's
-  `.venv/bin` by absolute path, as `~/.agents/AGENTS.md` says.
+  call, for the directory it started in. `~/.agents/AGENTS.md` has an agent run nothing in another
+  repo, and start a session there instead.
 - **Not Windows.** The PowerShell tool reads only plain assignments from `CLAUDE_ENV_FILE` and drops
   any value containing `/` or `\`, so it cannot carry `PATH`. Windows uses `[packages.venv-shims]`
   instead, below.

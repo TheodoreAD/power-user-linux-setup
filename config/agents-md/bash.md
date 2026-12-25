@@ -18,22 +18,18 @@ applies silently, where Edit's exact, unique match would have refused. One such 
 opening bracket from tags in seven plans, and only reading the diff caught it. A single edit, or a
 handful, stays with Edit.
 
-### Writing to a repo other than the session's
+### Working on something that belongs to another repo
 
-**Only when the user has explicitly approved that change.** Without approval, make no edit and no
-commit, however small, however obviously correct, however much a skill's own instructions tell you
-to. File it as a plan for that repo instead, and say where it went. Genuinely iterative work needing
-back-and-forth in that repo gets its own session there rather than a relay.
+**Stay in your repo: change, commit and run nothing in another one.** Reading there is fine. When
+your work needs a change there, file a plan for that repo and start a session in it with that plan,
+without asking first, and go on with what doesn't wait. An idea or a bug found in passing is only
+filed. The `parallel-agents-taudelta` skill has the steps, and both ways to use another session:
+driving it, and handing it the job.
 
-**With approval, make exactly the approved change and nothing beside it.** Follow that repo's own
-`AGENTS.md` and gate, commit only your own hunks (another session may have uncommitted work there),
-and report the repo and the commit's SHA, so the user knows a commit exists that no session in that
-repo made.
-
-Approval rather than judgment, because a commit in someone else's tree is silent by construction. It
-looks routine in `git log`, and the session that owns the repo may push it without ever knowing it
-was not theirs. So without approval a mutating `git -C <other repo> commit`/`push` prompting is a
-**stop**, not a checkpoint to click through.
+**Only the user's own request makes an exception, and you never propose one.** Then make exactly
+that change, by that repo's `AGENTS.md` and gate, commit only your own hunks, and report the repo
+and the commit's SHA. A commit in someone else's tree looks routine in `git log`, and the session
+that owns the repo may push it without knowing.
 
 ### Parsing a command's output, or formatting a date or decimal, in a script
 

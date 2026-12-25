@@ -122,8 +122,8 @@ The unload row is half the value and is easy to miss: without it, moving to a di
 
 **The gap, stated so nobody reads more into the fix than is there**: `cd <other repo> && <command>`
 in a single call is unaffected, because the environment is written before the call, for the
-directory it starts in. `~/.agents/AGENTS.md`'s cross-repo section sanctions that shape and its
-advice is unchanged.
+directory it starts in. `~/.agents/AGENTS.md` sanctioned that shape until 2026-12-25; it now has an
+agent run nothing in another repo.
 
 [PITFALL: **`DIRENV_LOG_FORMAT=` does not silence the blocked-`.envrc` error, and believing it does
 costs a deploy.** The empty log format suppresses direnv's ordinary loading/export lines and nothing

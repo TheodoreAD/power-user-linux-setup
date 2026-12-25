@@ -334,7 +334,7 @@ than doing nothing.
 - [Searching a tree, by name or by content](#searching-a-tree-by-name-or-by-content)
 - [Translating a `grep` invocation to `rg`](#translating-a-grep-invocation-to-rg)
 - [About to touch anything in Google Drive](#about-to-touch-anything-in-google-drive)
-- [Writing to a repo other than the session's](#writing-to-a-repo-other-than-the-sessions)
+- [Working on something that belongs to another repo](#working-on-something-that-belongs-to-another-repo)
 - [Running a read-only command against a different repo](#running-a-read-only-command-against-a-different-repo)
 - [Changing `~/.claude/settings.json`](#changing-claudesettingsjson)
 - [git fetch/push needing an SSH key](#git-fetchpush-needing-an-ssh-key)
@@ -1220,7 +1220,17 @@ A discipline rule, so it takes a prohibition (criterion 4). It is an instruction
 barrier: an agent running as the user can still open a mirrored file. The client-root sentence
 extends "Working in a repo under a client's root" to listing.
 
-## Writing to a repo other than the session's
+## Working on something that belongs to another repo
+
+**Retitled from "Writing to a repo other than the session's" and tightened 2026-12-25, on the user's
+instruction.** A session can now open other sessions in other repos and drive them, so the user wants
+those rules in the `parallel-agents-taudelta` skill and outside changes gone from day-to-day work.
+The exception stays for when the user wants it, so an agent no longer proposes it. The rule also
+forbids running anything in another repo, and lets a session be started there without asking. The
+user approved the wording on one condition, which the rule carries under "Starting a subagent or
+another session": whoever starts a session closes it, while what the user opened stays. The research
+and the counts are in agent-skills' plan for the change. The paragraphs below are the earlier rule's
+evidence.
 
 **Split out of one 655-word rule on 2026-09-12.** Writing to another repo and running a read-only
 command there are different situations with different answers, and the prohibition was buried inside
@@ -1263,6 +1273,11 @@ cross-repo reads unprompted (`repo_dir_options` in `contributing/cli-allowlist.m
 sandbox is on, `git -C` reads prompt.
 
 ## Running a read-only command against a different repo
+
+**Cut to `git -C` on 2026-12-25**, with "Working on something that belongs to another repo": nothing
+is run in another repo any more, so the recipes for its `inv` and `pytest` went, and with them the
+one chain shape "Composing a Bash call" allowed. What follows is why those recipes had their shape,
+for the time the user asks for a change elsewhere.
 
 Confirmed directly 2026-08-22/23: running plain `inv`/`pytest` after `cd`-ing into a secondary repo
 silently exercised the primary repo's pinned dependency copy of a package under active development
@@ -1483,7 +1498,14 @@ online, come on" — was a real correction: Fable's actual capability tier (abov
 Anthropic's own docs) was one search away, not something only the user could supply. Re-ran the
 research, found the answer, applied it without another round-trip.
 
-## Starting a subagent
+## Starting a subagent or another session
+
+**Cut to a pointer 2026-12-25.** The user wants these rules in the skill, so the rule now loads
+`parallel-agents-taudelta` first and keeps only what must hold without it: the call's defaults, and
+closing the sessions one started. The limits and the conditions are in the skill. The reason a value
+in the call is left out, that it beats the default even when copied from an old brief, is in the
+skill's `references/rationale.md`. "Writing a prompt for a built-in subagent" went the same day into
+the skill's list of limits to paste.
 
 The user, 2026-12-22: "set claude's subagents to be sonnet on medium", after asking for "rules for
 the harnesses to use cheap agents for simple but laborious tasks that would unnecessarily fill

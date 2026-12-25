@@ -85,20 +85,15 @@ Built-in `Plan`/`Explore` subagents never load it. Claude Code deliberately skip
 the main session and custom subagents whose definitions don't override the system prompt. When a
 rule matters for a `Plan`/`Explore` task, restate it in that subagent's own prompt.
 
-### Starting a subagent [Claude Code]
+### Starting a subagent or another session [Claude Code]
 
-**Leave `model` and `effort` out of the call.** The global settings then run it on Sonnet at medium
-effort, and a value in the call overrides them, so one copied from an old plan or brief quietly
-undoes the default. Pass a stronger model or effort only for a task that needs it, such as a design
-call across several plans or a failure two attempts did not explain, and say why in the plan or the
-report. Use a subagent for laborious work whose details would fill your context when only the result
-matters, and tell it to start no subagents of its own.
+**Load the `parallel-agents-taudelta` skill first.** It says who should do the work, on which model,
+what the prompt must hold and how many may run. Leave `model` and `effort` out of a subagent's call:
+the global settings then run it on Sonnet at medium effort. Pass `model: "haiku"` for a look-up that
+only reads.
 
-**Use many of the cheapest model for look-ups**, passing `model: "haiku"`: as many as the job has
-independent parts, as long as each only reads and its answer is easy to check. Every other model,
-and any agent that edits or runs tests, is expensive: at most four at once for each session that
-starts them, and eight on the machine. The `parallel-agents-taudelta` skill has the conditions and
-the command that counts them, so load it before starting several.
+**Close every session you started, as soon as you have what you need from it.** The user never
+closes one they did not open, and what they opened stays until they are done with it.
 
 ### Writing conventions into a shareable skill or template
 

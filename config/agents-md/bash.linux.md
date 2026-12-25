@@ -48,8 +48,7 @@ gluing with `;`/`&&` gains nothing and loses the real exit code.
 whatever the user needs to read — a commit message, the paths being deleted, the branch being pushed
 — sits in the middle of it instead of being the thing on screen. Anything carrying content for a
 human to review goes in its own call. `echo "=== label ==="` between steps is the tell that a chain
-should have been several. **Exactly one chain shape is fine**: `cd <other repo> && <one command>`
-for a cross-repo step, after which treat cwd as unknown until a call re-establishes it.
+should have been several.
 
 **Never `cd` into the session's own repo, and never `git -C` it either.** Cwd already is it. The
 second is the commoner mistake by a wide margin: agents comply with the `cd` ban and then aim the
@@ -66,31 +65,8 @@ Grep/Read it as a second call.
 
 ### Running a read-only command against a different repo
 
-Avoid needing to. Keep a session focused on one project — substantial work in another repo belongs
-in its own session. For the unavoidable quick one:
-
-- **Scope by flag, or by a single `cd … && …` chain**, never a bare command and a hope. Whether cwd
-  persists between Bash calls is not reliable either way, both behaviours having been observed in
-  one session, so after any such chain treat cwd as unknown until a call re-establishes it. The tell
-  that it stuck: `inv` answering `Can't find any collection named 'tasks'`, or `rg`/`pytest`
-  reporting a path that "does not exist" which plainly does.
-- **Prefer the tool's own directory-scoping option**: `git -C <path>`, `ruff --config <path>`,
-  `basedpyright --project <path>`, or the target repo's own `.venv/bin/pytest` by absolute path,
-  since site-packages resolve from the interpreter rather than from cwd.
-- **`inv` is the exception, and which form you need depends on what the task does.** A task that
-  drives the machine or reads its own repo (`deploy.status`, `ai.install-skills`, `verify.all`)
-  takes `inv -r <repo> <task>` and needs no `cd`. A task that runs the target repo's own toolchain
-  (`quality.precommit`, `test.unit`, anything under `docs`) needs
-  `cd <repo> && PATH="<repo>/.venv/bin:$PATH" inv <task>`, chained in one call, because what a task
-  shells out to resolves from PATH rather than from the `inv` that launched it. Expect a prompt
-  either way.
-- **Neither environment shortcut works.** `INVOKE_TASKS_SEARCH_ROOT` is read after the collection
-  has loaded, so it fails exactly as if unset. `tasks.search_root` in `~/.invoke.yaml` replaces cwd
-  for **every** repo on the machine.
-- **Never a bare `pytest`/`inv` against another repo.** The venv is set for the directory a call
-  **starts** in, not the one a chained `cd` moves to. So PATH stays the primary project's
-  `.venv/bin`, and the command silently runs the wrong repo's interpreter, dependencies or tasks
-  while looking like it passed.
+**Read with `git -C <path>`.** "Working on something that belongs to another repo" says what else is
+allowed there.
 
 ### Invoking a venv tool in the session's own project [needs claude-direnv-hook]
 
