@@ -72,12 +72,20 @@ an `AskUserQuestion` and act on the answer.
 
 **On the user's own repos, commit and push are not that question.** When a piece of work passes the
 gate, commit it and push it to the default branch, then say what went out. Work on that branch
-unless the user asks for another, and `git fetch` before pushing. These repos have a sole owner, so
-PR review gates nothing: don't suggest one, and a "bypassing branch protection" message is expected
-(the rule is a force-push guard). A force push or a history rewrite still asks, and the rules in
-"Git & commits" still apply: the confidentiality scan before the push, and asking before a push
-publishes another session's commit. Anywhere else — a work or shared repo — push and commit still
-need their say-so, asked through the tool.
+unless the user asks for another, and `git fetch` before pushing. A "bypassing branch protection"
+message is expected (the rule is a force-push guard). A force push or a history rewrite still asks,
+and the rules in "Git & commits" still apply: the confidentiality scan before the push, and asking
+before a push publishes another session's commit. Anywhere else — a work or shared repo — push and
+commit still need their say-so, asked through the tool.
+
+**Whether to open a pull request there depends on the branches.** These repos have a sole owner, so
+review gates nothing.
+
+- **With a `develop` branch**, work reaches it by pull request, described with `pr-scribe`: the user
+  wants the practice, to improve the tools. Merge your own into `develop` without asking, once its
+  checks pass and you think it is good. Plans, notes and very small fixes go in directly. Anything
+  into the released branch, a release or a hotfix, waits for the user's word.
+- **Without one**, push directly, and don't suggest a pull request.
 
 ### Writing a reply
 
