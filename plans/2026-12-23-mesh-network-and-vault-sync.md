@@ -255,15 +255,21 @@ Added 2026-12-24. The user-facing how-to is `docs/remote-access.md`.
   log upload off (`TS_NO_LOGS_NO_SUPPORT=true` in `%ProgramData%\Tailscale\tailscaled-env.txt`). It
   reaches the workstation directly, logs in over SSH with the key already in the workstation's
   `authorized_keys`, and has the workstation as a Herdr machine. Two things had to change first:
-  - NordVPN's Meshnet was on and held 100.64.0.0/10. NordVPN is now stopped, and neither its
-    scheduled task nor its service starts with Windows. Its Meshnet setting is still on, so turn it
-    off before using NordVPN there again.
+  - NordVPN's Meshnet was on and held 100.64.0.0/10. Meshnet is now switched off in its app, NordVPN
+    is stopped, and neither its scheduled task nor its service starts with Windows. Meshnet has no
+    command, and its state is in none of NordVPN's local settings files, so only its app can switch
+    it.
   - The desktop's `~/.ssh/config` sets `IdentitiesOnly yes` for every host and its key has a
     non-default name, so the workstation needed its own `Host` entry naming the key.
 - **Tailscale updates itself** on the Windows desktop and the workstation
   (`tailscale set
   --auto-update`, run by hand on both), and on a new Linux install through
   `[packages.tailscale]`'s `post_install`.
+- **The steps are tasks now**, in `tasks/tailscale.py`, and ship in `spowse`: `tailscale.setup`
+  guides a person through all of them and waits where a step is theirs, `tailscale.status` and
+  `tailscale.doctor` report, and `windows.disable-nordvpn-autostart` stops NordVPN. Not yet tried: a
+  first install and sign-in through them on a clean Windows, which the test VM in `tasks/vm.py`
+  could show, and the Linux half on a machine without Tailscale.
 - **The workstation's Herdr has no machines.** Its two entries for the Windows desktop and that
   desktop's WSL used a LAN address, and were removed on 2026-12-25 with their `~/.ssh/config` block.
   The key they used is still in the workstation's `~/.ssh`. Reaching the desktop from the
@@ -329,8 +335,8 @@ the old tailnet:
 
 [DEFERRED: declare the Windows desktop's side, which belongs to `win-configs` or to this repo's
 native-Windows methods. `[packages.syncthing]` already has a Scoop entry for Windows.
-`[packages.tailscale]` is Linux-only, so the desktop uses Tailscale's own installer until a Windows
-method is declared.]
+`[packages.tailscale]` is Linux-only, and `inv tailscale.install` installs it on Windows, because it
+needs admin and no `setup.toml` method asks for that.]
 
 ## Open questions
 
