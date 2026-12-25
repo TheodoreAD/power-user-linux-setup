@@ -20,7 +20,8 @@ its login, `<tailnet-ip>` its `100.x.y.z` Tailscale address.
 ## On the Linux workstation
 
 1. **Tailscale.** `inv tools.enable tailscale` installs it from Tailscale's apt repository, with log
-   upload off (`--no-logs-no-support`). Then log in once, which opens a browser:
+   upload off (`--no-logs-no-support`) and automatic updates on. Then log in once, which opens a
+   browser:
 
    ```shell
    sudo tailscale up --operator=$USER
@@ -55,7 +56,8 @@ its login, `<tailnet-ip>` its `100.x.y.z` Tailscale address.
 ## On another computer
 
 1. Install Tailscale and sign in with **the same account**. A different account creates a separate
-   tailnet, and the devices won't see each other.
+   tailnet, and the devices won't see each other. Then turn on automatic updates, which are off by
+   default: `tailscale set --auto-update`. An update briefly drops connections over the tailnet.
 2. Test SSH: `ssh <user>@<machine>`, or `<tailnet-ip>` if the name doesn't resolve.
 3. In its Herdr, add the workstation: `hc machine add <user>@<machine>`.
 

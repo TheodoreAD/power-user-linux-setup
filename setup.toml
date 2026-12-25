@@ -1524,8 +1524,10 @@ post_install = "systemctl --user enable --now syncthing.service"
 # The key is the same for every Ubuntu release; gpg_url names noble only because it must name one.
 # gpg_path is not Tailscale's own keyring path: the tailscale-archive-keyring package owns that file,
 # and dpkg refuses to overwrite a file another package installed. post_install turns off tailscaled's
-# log upload (at the cost of Tailscale support), and restarts it only the first time. One sudo wraps
-# the whole chain: a sudo that the shell forks for a `&&` misses the run's credential cache.
+# log upload (at the cost of Tailscale support), and restarts it only the first time. It then lets
+# tailscaled update itself, through this same apt repository, so security fixes don't wait for the
+# next manual upgrade. One sudo wraps the whole chain: a sudo that the shell forks for a `&&` misses
+# the run's credential cache.
 [packages.tailscale]
 description = "Tailscale — reach this machine from any network, over WireGuard, without opening a port"
 method = "apt-repo"
@@ -1536,7 +1538,7 @@ gpg_url = "https://pkgs.tailscale.com/stable/ubuntu/noble.asc"
 gpg_path = "/usr/share/keyrings/tailscale.gpg"
 sources_path = "/etc/apt/sources.list.d/tailscale.list"
 sources_entry = "deb [signed-by={gpg_path}] https://pkgs.tailscale.com/stable/ubuntu {codename} main"
-post_install = '''sudo -n sh -c 'grep -q "^FLAGS=\"\"$" /etc/default/tailscaled && sed -i "s/^FLAGS=\"\"$/FLAGS=\"--no-logs-no-support\"/" /etc/default/tailscaled && systemctl restart tailscaled || true' '''
+post_install = '''sudo -n sh -c 'grep -q "^FLAGS=\"\"$" /etc/default/tailscaled && sed -i "s/^FLAGS=\"\"$/FLAGS=\"--no-logs-no-support\"/" /etc/default/tailscaled && systemctl restart tailscaled || true; tailscale set --auto-update' '''
 
 # Everything here works with Windows' own PowerShell 5.1 too. Update it from there, not from inside itself:
 # `powershell -Command scoop update pwsh`.
