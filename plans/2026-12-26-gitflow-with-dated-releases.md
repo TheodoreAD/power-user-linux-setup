@@ -283,7 +283,9 @@ a repo.
 - **Next**: the answers. Then step 0 is a look at Monday's run, and step 1 the first commit.
 - **Gaps in the tools** are filed for `repo-tasks` in the plans store:
   `2026-12-26-gitflow-for-a-repo-with-dated-releases`.
-- **By its own branch**: the global rule that an agent merges its own pull request into `develop`.
+- **Pull request 7**, open and not merged: the global rule that an agent merges its own pull request
+  into `develop`. The driver looks at it first, since it reaches every session. After the merge,
+  `inv deploy.all --name agents-md` from the main checkout, once it has pulled.
 
 ## Close-out
 
