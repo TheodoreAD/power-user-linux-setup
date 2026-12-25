@@ -3,6 +3,9 @@ import subprocess
 
 from . import git, ssh, ui, util
 
+# Optional, so it is only ever mentioned: it needs an account, and admin on Windows.
+REMOTE_ACCESS = "To reach your machines from any network, with SSH and Herdr: inv tailscale.setup"
+
 
 def _git_settings_applied() -> bool:
     for key, want in git.SETTINGS.items():
@@ -112,7 +115,7 @@ def print_next_steps(extra_note: str | None = None) -> None:
         ui.block("gh CLI is installed but not authenticated. Run: gh auth login", label="next steps")
         return
 
-    lines = ["Nothing left that's automatable."]
+    lines = ["Nothing left that's automatable.", REMOTE_ACCESS]
     if extra_note:
         lines.append(f"Reminder: {extra_note}")
     ui.note(*lines)

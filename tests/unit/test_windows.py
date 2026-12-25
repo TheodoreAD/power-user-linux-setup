@@ -4,6 +4,7 @@ tests/README.md.
 """
 
 import os
+import subprocess
 import sys
 
 import pytest
@@ -71,7 +72,15 @@ def test_utf8_mode_is_set_unless_the_user_already_chose(monkeypatch, chosen: str
     assert writes == written
 
 
-@pytest.mark.parametrize("task", [windows.check_path, windows.configure_path, windows.configure_python_utf8])
+@pytest.mark.parametrize(
+    "task",
+    [
+        windows.check_path,
+        windows.configure_path,
+        windows.configure_python_utf8,
+        windows.disable_nordvpn_autostart,
+    ],
+)
 def test_every_task_refuses_off_windows(monkeypatch, task):
     monkeypatch.setattr(sys, "platform", "linux")
     with pytest.raises(Exit, match="native Windows"):
@@ -114,3 +123,27 @@ def test_pythons_visual_cpp_runtime_is_used_only_where_windows_has_none(monkeypa
     else:
         assert copied == sorted(windows._VC_RUNTIME)
         assert written[0] == r"C:\mine;%USERPROFILE%\.local\share\vc-runtime"
+
+
+@pytest.mark.parametrize(("active", "prompts"), [("nordvpn-service\r\nNordVPN\r\n", 1), ("", 0)])
+def test_nordvpn_asks_for_admin_only_when_there_is_something_to_stop(monkeypatch, active: str, prompts: int):
+    elevated: list[str] = []
+    monkeypatch.setattr(windows, "_require_windows", lambda: None)
+    monkeypatch.setattr(util, "DRY_RUN", False)
+    monkeypatch.setattr(windows, "powershell", lambda _script: active)
+    monkeypatch.setattr(windows, "run_elevated", lambda script: elevated.append(script) or 0)
+
+    windows.disable_nordvpn_autostart.body(MockContext())
+
+    assert len(elevated) == prompts
+
+
+def test_a_declined_admin_prompt_is_an_error(monkeypatch):
+    declined = subprocess.CompletedProcess([], windows._PROMPT_DECLINED, "", "")
+    monkeypatch.setattr(windows, "_start_powershell", lambda _script: declined)
+    with pytest.raises(Exit, match="declined"):
+        _ = windows.run_elevated("exit 0")
+
+
+def test_a_quoted_value_cannot_end_its_powershell_string():
+    assert windows.quote("it's") == "'it''s'"

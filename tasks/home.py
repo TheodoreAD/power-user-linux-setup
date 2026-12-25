@@ -369,6 +369,7 @@ def _block_claims() -> Iterator[Claim]:
     # machine-local rather than public — a corporate CA bundle path and a proxy host.
     coded: tuple[tuple[Path, str, str, str, Tier], ...] = (
         (ssh.SSH_CONFIG, "ssh", "inv ssh.configure", "identity.toml hosts", Tier.MACHINE),
+        (ssh.SSH_CONFIG, "tailnet-<machine>", "inv tailscale.connect", "tasks/tailscale.py", Tier.MACHINE),
         (certs.ZSHENV, "certs", "inv certs.install", "identity.toml [certs]", Tier.MACHINE),
         (proxy.ZSHENV, "proxy", "inv proxy.install", "identity.toml [proxy]", Tier.MACHINE),
         (secret.KEYRING_CONFIG, "windows-store", "inv secrets.use-windows-store", "tasks/secret.py", Tier.MACHINE),

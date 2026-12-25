@@ -1,5 +1,6 @@
 """Native Windows host settings that a package needs and no other mechanism here writes: the user PATH
-entries declared by `windows_path` (first user: [packages.venv-shims]), and Python's UTF-8 mode.
+entries declared by `windows_path` (first user: [packages.venv-shims]), Python's UTF-8 mode, and
+whether NordVPN starts by itself. `run_elevated` is for the few things that need admin.
 
 The user PATH lives in the registry (HKCU\\Environment, value `Path`), not in a file, so the deploy
 manifest cannot track it. `configure-path` puts each declared directory first, in declaration
@@ -15,9 +16,11 @@ already running keeps the old PATH until it is restarted.
 # platform per run (linux, set in pyrefly.toml), so winreg and ctypes.windll do not exist to it. It does not
 # treat code after if sys.platform != "win32": return as unreachable either.
 
+import base64
 import ntpath
 import os
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 from typing import cast
@@ -32,6 +35,54 @@ _ENV_KEY = "Environment"
 def _require_windows() -> None:
     if sys.platform != "win32":
         raise Exit("[windows] runs on native Windows only")
+
+
+def quote(value: object) -> str:
+    """A PowerShell string that nothing inside `value` can end."""
+    return "'" + str(value).replace("'", "''") + "'"
+
+
+def _encoded(script: str) -> str:
+    """For -EncodedCommand, where no quoting rule applies. An error ends the script with exit 1."""
+    prelude = "$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'\n"
+    return base64.b64encode((prelude + script).encode("utf-16-le")).decode()
+
+
+def _start_powershell(script: str) -> subprocess.CompletedProcess[str]:
+    command = ["powershell.exe", "-NoProfile", "-NonInteractive", "-EncodedCommand", _encoded(script)]
+    return subprocess.run(
+        command, capture_output=True, text=True, errors="replace", check=False, env=util.windows_powershell_env()
+    )
+
+
+def powershell(script: str) -> str:
+    """What `script` prints in Windows PowerShell, as this user."""
+    done = _start_powershell(script)
+    if done.returncode:
+        raise Exit(f"[windows] PowerShell failed (exit {done.returncode}): {done.stderr.strip()}")
+    return done.stdout
+
+
+_PROMPT_DECLINED = 1223  # Windows' own number for it, ERROR_CANCELLED
+
+
+def run_elevated(script: str) -> int:
+    """Run `script` as administrator and return its exit code. Windows asks the user first.
+
+    Its output is lost, because Windows gives an elevated program no way back to this one. So a script
+    says what went wrong with its exit code.
+    """
+    print("[windows] this needs admin: approve the Windows prompt")
+    done = _start_powershell(f"""
+try {{
+    $run = Start-Process powershell.exe -Verb RunAs -WindowStyle Hidden -Wait -PassThru -ArgumentList `
+        '-NoProfile', '-NonInteractive', '-EncodedCommand', '{_encoded(script)}'
+}} catch {{ exit {_PROMPT_DECLINED} }}
+exit $run.ExitCode
+""")
+    if done.returncode == _PROMPT_DECLINED:
+        raise Exit("[windows] the admin prompt was declined, so nothing was changed")
+    return done.returncode
 
 
 def declared_dirs() -> list[str]:
@@ -234,3 +285,44 @@ def configure_python_utf8(c: Context):
         return
     _ = set_user_variable("PYTHONUTF8", "1")
     print("[windows] PYTHONUTF8=1 set for this user (restart programs to pick it up)")
+
+
+_NORDVPN_TASK = "NordVPN scheduled start"
+
+# What still starts NordVPN or runs, one per line. Its updater is a separate service, left alone.
+_NORDVPN_ACTIVE = f"""
+Get-CimInstance Win32_Service -Filter "Name='nordvpn-service'" |
+    Where-Object {{ $_.StartMode -eq 'Auto' -or $_.State -ne 'Stopped' }} | ForEach-Object Name
+Get-ScheduledTask | Where-Object {{ $_.TaskName -eq '{_NORDVPN_TASK}' -and $_.State -ne 'Disabled' }} |
+    ForEach-Object TaskName
+Get-Process | Where-Object Name -eq 'NordVPN' | ForEach-Object Name
+"""
+
+_STOP_NORDVPN = f"""
+Get-ScheduledTask | Where-Object TaskName -eq '{_NORDVPN_TASK}' | Disable-ScheduledTask | Out-Null
+Get-Service | Where-Object Name -eq 'nordvpn-service' | Set-Service -StartupType Manual
+Get-Process | Where-Object Name -eq 'NordVPN' | Stop-Process -Force
+Get-Service | Where-Object Name -in 'nordvpn-service', 'nordsec-threatprotection-service' |
+    Where-Object Status -ne 'Stopped' | Stop-Service -Force
+"""
+
+
+@task
+def disable_nordvpn_autostart(c: Context):
+    """Stop NordVPN and keep it from starting with Windows. It still opens by hand.
+
+    Windows asks for admin once, and not at all when there is nothing to change. Meshnet, NordVPN's
+    own mesh, has no command or setting outside its app: turn it off there, under Devices in Meshnet.
+    """
+    _require_windows()
+    active = powershell(_NORDVPN_ACTIVE).split("\n")
+    names = [name.strip() for name in active if name.strip()]
+    if not names:
+        print("[windows] NordVPN: ok  (not running, and doesn't start with Windows)")
+        return
+    if util.DRY_RUN:
+        print(f"[windows] NordVPN: {util.ok_label(False)}  (would stop: {', '.join(names)})")
+        return
+    if code := run_elevated(_STOP_NORDVPN):
+        raise Exit(f"[windows] stopping NordVPN failed (exit {code})")
+    print("[windows] NordVPN is stopped and no longer starts with Windows")

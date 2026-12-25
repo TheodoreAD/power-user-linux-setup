@@ -17,6 +17,26 @@ its login, `<tailnet-ip>` its `100.x.y.z` Tailscale address.
 - **Syncthing syncing only inside the tailnet.** Syncthing's public discovery servers, relays and
   router port mapping are all off.
 
+## The guided way
+
+On each computer, Linux or Windows, run:
+
+```shell
+spowse tailscale.setup
+```
+
+It does what it can. Where a step is yours (switching off NordVPN's Meshnet, approving Windows'
+admin prompt, signing in, adding a key on the other machine), it says what to do, waits until it
+sees it done, and goes on. Finished steps are skipped, so run it again at any time.
+
+- **`spowse tailscale.status`** shows where things stand.
+- **`spowse tailscale.doctor`** finds what is wrong, with a fix beside each problem.
+
+Neither changes anything. Inside the checkout, `inv` runs all three too.
+
+The sections below are the same steps one by one, plus what the guide leaves to you: Syncthing and
+phones.
+
 ## On the Linux workstation
 
 1. **Tailscale.** `inv tools.enable tailscale` installs it from Tailscale's apt repository, with log
@@ -55,11 +75,36 @@ its login, `<tailnet-ip>` its `100.x.y.z` Tailscale address.
 
 ## On another computer
 
-1. Install Tailscale and sign in with **the same account**. A different account creates a separate
-   tailnet, and the devices won't see each other. Then turn on automatic updates, which are off by
-   default: `tailscale set --auto-update`. An update briefly drops connections over the tailnet.
-2. Test SSH: `ssh <user>@<machine>`, or `<tailnet-ip>` if the name doesn't resolve.
-3. In its Herdr, add the workstation: `hc machine add <user>@<machine>`.
+1. **NordVPN, if it's there.** Its Meshnet uses the same addresses as Tailscale, so only one can be
+   on. In its app, open **Devices in Meshnet** and switch **Meshnet** off. There is no command for
+   it, and **Deactivate**, below the switch, does more: it unlinks your devices and clears the file
+   transfer history. On Windows, `inv windows.disable-nordvpn-autostart` then stops NordVPN and
+   keeps it from starting with Windows. NordVPN's updater still runs, and an update may turn that
+   back on.
+2. **Tailscale.** On Windows, `inv tailscale.install` downloads Tailscale's own installer, checks
+   it, and turns log upload off and automatic updates on. Windows asks for admin once. On Linux,
+   follow step 1 above.
+3. **Sign in with the same account** as the workstation. A different account creates a separate
+   tailnet, and the devices won't see each other.
+4. **SSH and Herdr.** `inv tailscale.connect <machine> --user <user>` adds the workstation to
+   `~/.ssh/config`, tests the login and adds it to Herdr. This computer's public key must already be
+   in the workstation's `~/.ssh/authorized_keys`.
+
+   The entry names the SSH key, because a config with `IdentitiesOnly yes` never offers a key with a
+   name of its own to a host that doesn't name it. The first login accepts the workstation's host
+   key without asking. To check it, compare `ssh-keygen -lF <machine>` here with
+   `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` there.
+
+By hand, without this repo: install Tailscale from its website, run `tailscale set --auto-update`,
+then `ssh <user>@<machine>` and `hc machine add <user>@<machine>`. An update briefly drops
+connections over the tailnet.
+
+**Dark mode:** Tailscale's Windows app follows Windows' own setting and has none of its own. The
+welcome window after the first sign-in is light either way.
+
+**Old entries for a home-network address** stop working away from home. `hc machine ls` shows them
+as unreachable, `hc machine rm <name>` removes one, and its `Host` entry in `~/.ssh/config` goes
+too.
 
 ## On an Android phone
 

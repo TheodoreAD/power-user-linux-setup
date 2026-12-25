@@ -14,6 +14,7 @@ from . import (
     scoop,
     system,
     tools,
+    ui,
     util,
     verify,
     windows,
@@ -88,6 +89,7 @@ def setup(c: Context):
     """
     if util.current_platform() == util.Platform.WINDOWS:
         phases.run_phase(c, "windows", WINDOWS_PHASE, note=WINDOWS_NOTE)
+        ui.note(next_steps.REMOTE_ACCESS)
         return
 
     if util.is_wsl():
