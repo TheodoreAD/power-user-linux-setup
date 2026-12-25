@@ -19,6 +19,7 @@ already running keeps the old PATH until it is restarted.
 import base64
 import ntpath
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -27,7 +28,7 @@ from typing import cast
 
 from invoke import Context, Exit, task
 
-from . import util
+from . import ui, util
 
 _ENV_KEY = "Environment"
 
@@ -63,16 +64,42 @@ def powershell(script: str) -> str:
     return done.stdout
 
 
+def is_managed(report: str) -> bool:
+    """Whether `dsregcmd /status` says this PC is joined to an organisation: a domain, or Entra ID.
+
+    A work account merely added to a personal PC is "WorkplaceJoined", and doesn't count.
+    """
+    joined = r"^\s*(AzureAdJoined|DomainJoined|EnterpriseJoined)\s*:\s*YES\s*$"
+    return re.search(joined, report, re.MULTILINE) is not None
+
+
+def managed_by_an_organisation() -> bool:
+    program = Path(os.environ.get("SYSTEMROOT", r"C:\Windows")) / "System32" / "dsregcmd.exe"
+    if sys.platform != "win32" or not program.is_file():
+        return False
+    done = subprocess.run([str(program), "/status"], capture_output=True, text=True, errors="replace", check=False)
+    return is_managed(done.stdout)
+
+
 _PROMPT_DECLINED = 1223  # Windows' own number for it, ERROR_CANCELLED
 
 
-def run_elevated(script: str) -> int:
+def run_elevated(script: str, why: str) -> int:
     """Run `script` as administrator and return its exit code. Windows asks the user first.
+
+    `why` finishes "Windows will ask for admin, to ...", and has to name everything the script changes:
+    the prompt itself only says that PowerShell wants to make changes. Never part of `inv setup`, which
+    works without admin.
 
     Its output is lost, because Windows gives an elevated program no way back to this one. So a script
     says what went wrong with its exit code.
     """
-    print("[windows] this needs admin: approve the Windows prompt")
+    ui.block(
+        f"Windows will ask for admin, to {why}.",
+        'The prompt names "Windows PowerShell", from Microsoft Windows. Choose Yes to go on; No changes nothing.',
+        "If you don't see it, look for a flashing shield in the taskbar.",
+        label="admin needed",
+    )
     done = _start_powershell(f"""
 try {{
     $run = Start-Process powershell.exe -Verb RunAs -WindowStyle Hidden -Wait -PassThru -ArgumentList `
@@ -323,6 +350,6 @@ def disable_nordvpn_autostart(c: Context):
     if util.DRY_RUN:
         print(f"[windows] NordVPN: {util.ok_label(False)}  (would stop: {', '.join(names)})")
         return
-    if code := run_elevated(_STOP_NORDVPN):
+    if code := run_elevated(_STOP_NORDVPN, "stop NordVPN and turn off its start with Windows"):
         raise Exit(f"[windows] stopping NordVPN failed (exit {code})")
     print("[windows] NordVPN is stopped and no longer starts with Windows")

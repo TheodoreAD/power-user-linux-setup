@@ -43,6 +43,11 @@ _WAIT_MINUTES = 10
 _POLL_SECONDS = 3
 _EXPIRY_WARNING_DAYS = 14
 
+_MANAGED = (
+    "An organisation manages this PC. A private network of your own on it may break its rules: "
+    "ask its IT department first."
+)
+_WHY_ADMIN = "install Tailscale, which runs as a Windows service, and turn off its log upload"
 _NOT_THEIR_SIGNATURE = 20
 # The signature is checked here, by the process that installs, and not only the checksum, which comes
 # from the same server as the file. 3010 is Windows Installer's "done, restart to finish".
@@ -131,8 +136,16 @@ def _json_from(*arguments: str) -> dict[str, object]:
     return cast(dict[str, object], json.loads(done.stdout)) if done.stdout.startswith("{") else {}
 
 
+_CONNECTED = "Running"
+_SWITCHED_OFF = "Stopped"  # signed in, and disconnected by its switch or `tailscale down`
+
+
+def _state() -> object:
+    return _json_from("status", "--json").get("BackendState")
+
+
 def _signed_in() -> bool:
-    return _json_from("status", "--json").get("BackendState") == "Running"
+    return _state() == _CONNECTED
 
 
 def other_devices(status: dict[str, object]) -> dict[str, dict[str, object]]:
@@ -158,7 +171,7 @@ def install(c: Context):
     with TemporaryDirectory(prefix="pulse-tailscale-") as folder:
         installer = Path(folder) / "none" if program.is_file() else _download_installer(Path(folder))
         script = _INSTALL.format(program=windows.quote(program), installer=windows.quote(installer))
-        code = windows.run_elevated(script)
+        code = windows.run_elevated(script, _WHY_ADMIN)
     if code:
         reason = "the installer is not signed by Tailscale" if code == _NOT_THEIR_SIGNATURE else f"exit {code}"
         raise Exit(f"[tailscale] installing failed: {reason}")
@@ -294,28 +307,39 @@ def _guide_meshnet_off(c: Context) -> None:
 
 def _guide_install(c: Context) -> None:
     if util.current_platform() == util.Platform.WINDOWS:
+        installed = _program().is_file()
+        if not installed:
+            question = f"Installing Tailscale needs admin once, to {_WHY_ADMIN}. Go on?"
+            if windows.managed_by_an_organisation():
+                question = f"{_MANAGED}\n{question}"
+            if not ui.ask(question, default=False):
+                raise Exit("[tailscale] not installed, nothing was changed. To install it: inv tailscale.install")
         _guide_meshnet_off(c)
-        if not _program().is_file():
+        if not installed:
             install(c)
     elif not _program().is_file():
         tools.enable(c, "tailscale")
 
 
 def _guide_sign_in() -> None:
-    if _signed_in():
-        print("[tailscale] signed in")
+    state = _state()
+    if state == _CONNECTED:
+        print("[tailscale] signed in and connected")
         return
     command = [str(_program()), "up", f"--timeout={_WAIT_MINUTES}m"]
     if util.current_platform() == util.Platform.LINUX:
         util.ensure_sudo("signing in to Tailscale")
         # --operator: from then on this user runs tailscale without sudo.
         command = [*util.SUDO.split(), *command, f"--operator={util.current_user()}"]
-    ui.block(
-        "Sign in to Tailscale in the browser page that opens.",
-        "Use the same account on every device: another account makes a separate network, and the devices "
-        "won't see each other.",
-        label="your turn",
-    )
+    if state == _SWITCHED_OFF:
+        print("[tailscale] signed in, but switched off: connecting")
+    else:
+        ui.block(
+            "Sign in to Tailscale in the browser page that opens.",
+            "Use the same account on every device: another account makes a separate network, and the devices "
+            "won't see each other.",
+            label="your turn",
+        )
     with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as signing_in:
         for line in signing_in.stdout or ():
             if link := _SIGN_IN.search(line):
@@ -403,6 +427,7 @@ def diagnose(
     now: datetime,
 ) -> list[Answer]:
     """What the doctor says about these findings. Tailscale is installed, or there would be none."""
+    state = status.get("BackendState")
     this = cast(dict[str, object], status.get("Self") or {})
     updates = cast(dict[str, object], prefs.get("AutoUpdate") or {})
     answers = [
@@ -412,7 +437,11 @@ def diagnose(
             f"{', '.join(meshes)} does. NordLynx is NordVPN's Meshnet: "
             "switch it off in its app, under Devices in Meshnet",
         ),
-        Answer("signed in", status.get("BackendState") == "Running", "inv tailscale.setup"),
+        Answer(
+            "signed in and connected",
+            state == _CONNECTED,
+            "it is switched off: tailscale up" if state == _SWITCHED_OFF else "inv tailscale.setup",
+        ),
         Answer("automatic updates", updates.get("Apply") is True, "tailscale set --auto-update"),
         Answer(
             f"signed in for {_EXPIRY_WARNING_DAYS} days or more",
@@ -447,7 +476,9 @@ def status(c: Context):
     """Show this computer's place on your tailnet: sign-in, updates, your devices, and Herdr's machines."""
     print(f"[tailscale] installed: {util.ok_label(_program().is_file())}")
     now = _json_from("status", "--json")
-    print(f"[tailscale] signed in: {util.ok_label(now.get('BackendState') == 'Running')}")
+    state = now.get("BackendState")
+    print(f"[tailscale] signed in: {util.ok_label(state in (_CONNECTED, _SWITCHED_OFF))}")
+    print(f"[tailscale] connected: {util.ok_label(state == _CONNECTED)}")
     updates = cast(dict[str, object], _json_from("debug", "prefs").get("AutoUpdate") or {})
     print(f"[tailscale] automatic updates: {util.ok_label(updates.get('Apply') is True)}")
     if expiry := cast(dict[str, object], now.get("Self") or {}).get("KeyExpiry"):

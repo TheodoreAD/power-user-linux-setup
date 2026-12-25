@@ -10,7 +10,7 @@ import sys
 import pytest
 from invoke import Exit, MockContext
 
-from tasks import util, windows
+from tasks import phases, setup, tailscale, util, windows
 from tests.platforms import EVERYWHERE
 
 _EXPAND = {"USERPROFILE": r"C:\Users\me"}
@@ -131,7 +131,7 @@ def test_nordvpn_asks_for_admin_only_when_there_is_something_to_stop(monkeypatch
     monkeypatch.setattr(windows, "_require_windows", lambda: None)
     monkeypatch.setattr(util, "DRY_RUN", False)
     monkeypatch.setattr(windows, "powershell", lambda _script: active)
-    monkeypatch.setattr(windows, "run_elevated", lambda script: elevated.append(script) or 0)
+    monkeypatch.setattr(windows, "run_elevated", lambda script, _why: elevated.append(script) or 0)
 
     windows.disable_nordvpn_autostart.body(MockContext())
 
@@ -142,8 +142,55 @@ def test_a_declined_admin_prompt_is_an_error(monkeypatch):
     declined = subprocess.CompletedProcess([], windows._PROMPT_DECLINED, "", "")
     monkeypatch.setattr(windows, "_start_powershell", lambda _script: declined)
     with pytest.raises(Exit, match="declined"):
-        _ = windows.run_elevated("exit 0")
+        _ = windows.run_elevated("exit 0", "change nothing")
+
+
+def test_the_reason_for_admin_is_shown_before_windows_asks(monkeypatch, capsys):
+    shown: list[str] = []
+
+    def start(_script: str) -> subprocess.CompletedProcess[str]:
+        shown.append(capsys.readouterr().out)
+        return subprocess.CompletedProcess([], 0, "", "")
+
+    monkeypatch.setattr(windows, "_start_powershell", start)
+    assert windows.run_elevated("exit 0", "install a service") == 0
+    assert "to install a service" in shown[0]
+
+
+def test_setup_on_windows_asks_for_no_admin():
+    """Every task that elevates is one a person starts by name."""
+    elevating = {windows.disable_nordvpn_autostart, tailscale.install, tailscale.setup}
+    assert elevating.isdisjoint(setup.WINDOWS_PHASE)
 
 
 def test_a_quoted_value_cannot_end_its_powershell_string():
     assert windows.quote("it's") == "'it''s'"
+
+
+@pytest.mark.parametrize(
+    ("line", "managed"),
+    [
+        ("AzureAdJoined : YES", True),
+        ("DomainJoined : YES", True),
+        ("DomainJoined : NO", False),
+        ("WorkplaceJoined : YES", False),
+    ],
+)
+def test_only_a_pc_joined_to_an_organisation_counts_as_managed(line: str, managed: bool):
+    assert windows.is_managed(f"| Device State |\r\n          {line}\r\n") is managed
+
+
+@pytest.mark.parametrize(
+    ("admin", "managed", "phase", "mentions_extras"),
+    [(False, False, "windows", True), (False, True, "windows", False), (True, False, "windows admin", False)],
+    ids=["home", "work", "admin"],
+)
+def test_the_admin_extras_run_alone_and_are_not_offered_on_a_work_pc(
+    monkeypatch, capsys, admin: bool, managed: bool, phase: str, mentions_extras: bool
+):
+    ran: list[str] = []
+    monkeypatch.setattr(phases, "run_phase", lambda _c, label, _steps, note: ran.append(label))
+    monkeypatch.setattr(windows, "managed_by_an_organisation", lambda: managed)
+    setup._windows(MockContext(), admin)
+    assert ran == [phase]
+    assert ("--admin" in capsys.readouterr().out) is mentions_extras

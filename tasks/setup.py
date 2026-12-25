@@ -1,4 +1,4 @@
-from invoke import Context, task
+from invoke import Context, Exit, task
 
 from . import (
     ai,
@@ -13,6 +13,7 @@ from . import (
     python,
     scoop,
     system,
+    tailscale,
     tools,
     ui,
     util,
@@ -79,18 +80,39 @@ WINDOWS_NOTE = (
 )
 
 
+# What needs admin on Windows: never part of the phase above, and run by `inv setup --admin` alone. Each
+# step explains itself and asks before Windows does.
+WINDOWS_ADMIN_PHASE = [tailscale.setup]
+WINDOWS_ADMIN_NOTE = (
+    "extras for a PC that is yours, because they need admin. Each one is explained, and asks first: "
+    "Tailscale (reach your machines from any network), and keeping NordVPN from starting with Windows "
+    "where it is in the way"
+)
+
+
+def _windows(c: Context, admin: bool) -> None:
+    if admin:
+        phases.run_phase(c, "windows admin", WINDOWS_ADMIN_PHASE, note=WINDOWS_ADMIN_NOTE)
+        return
+    phases.run_phase(c, "windows", WINDOWS_PHASE, note=WINDOWS_NOTE)
+    # Not on a work PC, where these are the organisation's decision and the admin prompt usually is too.
+    if not windows.managed_by_an_organisation():
+        ui.note("Your own PC, with admin? There are extras, such as reaching it from anywhere: inv setup --admin")
+
+
 @task
-def setup(c: Context):
+def setup(c: Context, admin: bool = False):
     """Run full machine setup, in phases (system, packages, shell, desktop) — delegates to
     wsl.install under WSL. Each phase is skippable (default: skip) if it already looks done.
     Skips the system/desktop phases automatically in a container or other environment with no
     systemd (and not WSL) — see docs/dev-container.md. On native Windows it is one phase, without
-    admin.
+    admin; `--admin` runs the extras that need it instead, each explained and asked about first.
     """
     if util.current_platform() == util.Platform.WINDOWS:
-        phases.run_phase(c, "windows", WINDOWS_PHASE, note=WINDOWS_NOTE)
-        ui.note(next_steps.REMOTE_ACCESS)
+        _windows(c, admin)
         return
+    if admin:
+        raise Exit("[setup] --admin is for Windows; on Linux, setup asks for sudo where it needs it")
 
     if util.is_wsl():
         print(

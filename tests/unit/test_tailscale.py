@@ -182,14 +182,46 @@ def test_the_doctor_finds_nothing_wrong_with_a_working_setup():
     [
         (_HEALTHY, _UPDATING, ["NordLynx"], [], "Meshnet"),
         ({**_HEALTHY, "BackendState": "NeedsLogin"}, _UPDATING, [], [], "inv tailscale.setup"),
+        ({**_HEALTHY, "BackendState": "Stopped"}, _UPDATING, [], [], "tailscale up"),
         (_HEALTHY, {"AutoUpdate": {"Apply": None}}, [], [], "tailscale set --auto-update"),
         ({**_HEALTHY, "Self": {"KeyExpiry": "2027-01-02T00:00:00Z"}}, _UPDATING, [], [], "2027-01-02"),
         ({**_HEALTHY, "Health": ["DNS is broken"]}, _UPDATING, [], [], "DNS is broken"),
         (_HEALTHY, _UPDATING, [], [{"name": "old", "state": "unreachable", "why": "No route"}], "hc machine rm old"),
     ],
-    ids=["another-mesh", "signed-out", "no-updates", "expires-soon", "tailscale-says", "herdr-unreachable"],
+    ids=["another-mesh", "signed-out", "switched-off", "no-updates", "expires-soon", "tailscale-says", "herdr"],
 )
 def test_the_doctor_puts_a_fix_beside_each_problem(status, prefs, meshes, machines, fix: str):
     wrong = [answer for answer in tailscale.diagnose(status, prefs, meshes, machines, _NOW) if not answer.ok]
     assert len(wrong) == 1
     assert fix in wrong[0].fix
+
+
+def test_the_guide_installs_nothing_on_windows_without_a_yes(monkeypatch, tmp_path):
+    monkeypatch.setattr(util, "current_platform", lambda: util.Platform.WINDOWS)
+    monkeypatch.setattr(util, "interactive", lambda: False)
+    monkeypatch.setattr(tailscale, "_other_meshes", list)
+    monkeypatch.setattr(windows, "managed_by_an_organisation", lambda: False)
+    monkeypatch.setattr(tailscale, "_program", lambda: tmp_path / "tailscale.exe")
+    monkeypatch.setattr(windows, "run_elevated", lambda *_: pytest.fail("asked for admin"))
+    with pytest.raises(Exit, match="nothing was changed"):
+        tailscale._guide_install(MockContext())
+
+
+@pytest.mark.parametrize(("state", "asks"), [("Stopped", False), ("NeedsLogin", True)])
+def test_only_a_signed_out_computer_is_asked_to_sign_in(monkeypatch, capsys, state: str, asks: bool):
+    states = iter([state, "Running"])
+    monkeypatch.setattr(tailscale, "_state", lambda: next(states))
+    monkeypatch.setattr(util, "current_platform", lambda: util.Platform.WINDOWS)
+
+    class Up:
+        stdout: tuple[str, ...] = ()
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_: object) -> None:
+            pass
+
+    monkeypatch.setattr(subprocess, "Popen", lambda *_args, **_kwargs: Up())
+    tailscale._guide_sign_in()
+    assert ("Sign in to Tailscale" in capsys.readouterr().out) is asks

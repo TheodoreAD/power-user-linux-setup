@@ -29,6 +29,12 @@ It does what it can. Where a step is yours (switching off NordVPN's Meshnet, app
 admin prompt, signing in, adding a key on the other machine), it says what to do, waits until it
 sees it done, and goes on. Finished steps are skipped, so run it again at any time.
 
+**On Windows it needs admin once**, because Tailscale runs as a Windows service. It says so and asks
+before Windows' own prompt appears, which names "Windows PowerShell". `inv setup --admin` leads here
+too. On a PC an organisation manages, it warns first: a private network there may break its rules.
+Stopping NordVPN from starting with Windows is a second prompt, and only if you say yes to it.
+`inv setup` never asks for admin, and so never installs Tailscale.
+
 - **`spowse tailscale.status`** shows where things stand.
 - **`spowse tailscale.doctor`** finds what is wrong, with a fix beside each problem.
 
