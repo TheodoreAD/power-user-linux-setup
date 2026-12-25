@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: landed
 updated: 2026-12-25
 source_repo: personal/agent-skills
 source_session: 908b10c7-5863-44ee-b3d7-85e5a511d9d8.jsonl
@@ -71,3 +71,18 @@ started themselves may stay as long as they need it. The wording has a sentence 
 
 A fresh session, asked for something that needs a change in another repo, files a plan and starts a
 session there, and does not edit it or stop.
+
+## Migrated to
+
+- The rules: `config/agents-md/`, commit `b0c26f5`, pushed with `5fb84fa`.
+- Why, and what went: `contributing/global-agents-md.md`, under "Working on something that belongs
+  to another repo", "Running a read-only command against a different repo" and "Starting a subagent
+  or another session".
+- The skill's config: `config/parallel-agents-taudelta.toml` and the comment at its declaration in
+  `setup.toml`. The driver files the Windows copy for `win-configs`.
+- Step 8: `_TSUKIMORI_TAG` in `tasks/herdr.py`, `9e25696`.
+- Deployed on Windows on 2026-12-25, every copy equal to the assembled fragments. Linux gets the
+  text and the config at its next deploy, and no plan stays open for that.
+- Not migrated: the check above with a fresh session was not run. agent-skills' plan counts changes
+  made in other repos again from 2027-01-08, which measures the same thing. `claude-code-guide`,
+  missing from the skill's limit for built-in agents, is the driver's to add there.
