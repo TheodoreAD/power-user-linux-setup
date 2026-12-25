@@ -1,0 +1,6 @@
+# Seeded to ~/.config/parallel-agents-taudelta/config.toml, which is yours to change afterwards.
+# The `parallel-agents-taudelta` skill's scripts/sessions.py reads it.
+
+[start]
+# Folders outside its own repo that a started session may write to, besides the plans store.
+writable = ["~/vaults/dev"]

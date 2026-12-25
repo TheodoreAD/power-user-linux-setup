@@ -1595,6 +1595,11 @@ also_deploy_to = [
   { path = "~/.copilot/copilot-instructions.md", platforms = ["linux"] },
   "~/.gemini/GEMINI.md",
 ]
+# Where a session started by the `parallel-agents-taudelta` skill, which these instructions load,
+# may write outside its own repo. Declared here because this method seeds `config_files` at setup
+# and `skill`, the method of [packages.agent-skills], does not. Linux only: a Windows machine's
+# agent configs are win-configs'.
+config_files = [{ src = "config/parallel-agents-taudelta.toml", dst = "~/.config/parallel-agents-taudelta/config.toml", platforms = ["linux"] }]
 # Assembled from fragments rather than copied from one file — see config/agents-md/README.md for
 # which fragment owns what, and plans/2026-08-26-agent-artifact-authoring-decoupling.md for why.
 # Any package may add an `agents_md` fragment; this entry only declares where the result lands.
