@@ -2557,6 +2557,10 @@ disables its updater and leaves it behind.</p>
 which cannot be relied on where the user is not an admin, and npm&rsquo;s global packages stay out to keep
 the setup simple. Where a vendor&rsquo;s own installer needs either, use its plain download with a
 checksum instead.</p>
+<p><strong>What cannot work without admin is a separate, opt-in part: <code>inv setup --admin</code>.</strong> It is for a PC
+of your own. A plain <code>inv setup</code> never asks for admin, so it works on a locked-down work PC, and on
+a PC that an organisation manages it doesn&rsquo;t mention the extras either. Each extra says what it
+changes and asks before Windows does. A new one goes in <code>WINDOWS_ADMIN_PHASE</code> in <code>tasks/setup.py</code>.</p>
 <p>Check a package&rsquo;s updater behavior before choosing its install channel. For tools that update
 frequently on their own cadence (such as Copilot CLI), keep them decoupled from non-self-updating
 siblings (such as <code>gh</code>).</p>

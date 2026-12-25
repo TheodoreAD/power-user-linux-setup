@@ -2572,6 +2572,11 @@ its login, <code>&lt;tailnet-ip&gt;</code> its <code>100.x.y.z</code> Tailscale 
 <p>It does what it can. Where a step is yours (switching off NordVPN&rsquo;s Meshnet, approving Windows&rsquo;
 admin prompt, signing in, adding a key on the other machine), it says what to do, waits until it
 sees it done, and goes on. Finished steps are skipped, so run it again at any time.</p>
+<p><strong>On Windows it needs admin once</strong>, because Tailscale runs as a Windows service. It says so and asks
+before Windows&rsquo; own prompt appears, which names &ldquo;Windows PowerShell&rdquo;. <code>inv setup --admin</code> leads here
+too. On a PC an organisation manages, it warns first: a private network there may break its rules.
+Stopping NordVPN from starting with Windows is a second prompt, and only if you say yes to it.
+<code>inv setup</code> never asks for admin, and so never installs Tailscale.</p>
 <ul>
 <li><strong><code>spowse tailscale.status</code></strong> shows where things stand.</li>
 <li><strong><code>spowse tailscale.doctor</code></strong> finds what is wrong, with a fix beside each problem.</li>
