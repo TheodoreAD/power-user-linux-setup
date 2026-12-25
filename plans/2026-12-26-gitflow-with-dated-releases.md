@@ -233,9 +233,9 @@ out of habit publishes to everybody. So `master` is locked (step 5) before a pus
    moved. If it is red, repair it and ask the user before starting the workflow by hand. _Way back:
    none needed, nothing is changed._
 1. **On `master`, before anything else**: `develop` beside `master` in `ci.yml` and `security.yml`;
-   in `devcontainer.yml` a `pull_request` trigger for `master`. `bootstrap.sh` names a ref for
-   `repo-tasks`, if that has not been done sooner. All of it is without effect while there is no
-   `develop`. _Way back: revert the commit._
+   in `devcontainer.yml` a `pull_request` trigger for `master`. (`bootstrap.sh` names a ref for
+   `repo-tasks` already.) All of it is without effect while there is no `develop`. _Way back: revert
+   the commit._
 2. **Look**: `git log origin/master..master`, the open worktrees, open pull requests. Commits of
    another session are asked about. Tell the sessions.
 3. **`develop` from `origin/master`, pushed.** CI runs on it. _Way back: delete the branch._
@@ -272,20 +272,23 @@ a repo.
    risk back. Advice: only when asked, with the weekly run's warning, and the driver offering a
    release when it shows. Without an answer: that.]
 2. [NEEDS CLARIFICATION: **Way 1, 2 or 3?** Advice: way 1. Nothing is switched without an answer.]
-3. [NEEDS CLARIFICATION: **The ref in `bootstrap.sh`** before Monday's run, so that the next
-   `stable` has it? Advice: yes, `@main`. Until it is published, `repo-tasks` should not change its
-   default branch.]
+   Questions 1 and 2 are with the user since 2026-12-26, put to them by the driver. A third, the ref
+   in `bootstrap.sh`, was answered yes by the driver the same night.
 
 ## Where this stands
 
 - **Done**: this page; the installer's dry run; the rehearsal on a local remote. The scripts of both
   were throwaway, and what they showed is above.
-- **Next**: the answers. Then step 0 is a look at Monday's run, and step 1 the first commit.
+- **Done**: `bootstrap.sh` installs `repo-tasks@main` (f9a7eec), and a fresh install in WSL took it.
+  It is on `master` and not in `stable` yet: the run of Monday 2026-12-28 carries it. **Until then
+  `repo-tasks` has to keep `main` as its default branch**, or fresh machines get its unreleased
+  work.
+- **Done**: pull request 7, merged: agents merge their own pull request into `develop`, and whoever
+  starts a session closes it. It reaches a machine with `inv deploy.all --name agents-md`.
+- **Next**: the answers to questions 1 and 2. Then step 0 is a look at Monday's run, that `stable`
+  moved and its `bootstrap.sh` names `@main`, and step 1 the first commit.
 - **Gaps in the tools** are filed for `repo-tasks` in the plans store:
   `2026-12-26-gitflow-for-a-repo-with-dated-releases`.
-- **Pull request 7**, open and not merged: the global rule that an agent merges its own pull request
-  into `develop`. The driver looks at it first, since it reaches every session. After the merge,
-  `inv deploy.all --name agents-md` from the main checkout, once it has pulled.
 
 ## Close-out
 
