@@ -741,7 +741,11 @@ def prompt_text(question: str, default: str | None = None) -> str | None:
         return default
     suffix = f" [{default}] " if default else " "
     while True:
-        answer = input(question + suffix).strip()
+        try:
+            answer = input(question + suffix).strip()
+        except EOFError:  # nobody there after all, as in confirm()
+            print()
+            return default
         if answer:
             return answer
         if default is not None:

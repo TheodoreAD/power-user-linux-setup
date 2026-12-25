@@ -659,3 +659,11 @@ def test_a_question_nobody_can_answer_takes_its_default(monkeypatch, default: bo
     monkeypatch.setattr("builtins.input", ended)
 
     assert util.confirm("Go on?", default=default) is default
+
+
+def test_a_text_prompt_with_nobody_there_gives_the_default(monkeypatch):
+    """Windows calls its NUL device a terminal, so the question is asked and the answer is an EOF."""
+    monkeypatch.setattr("sys.stdin.isatty", lambda: True, raising=False)
+    monkeypatch.setattr("builtins.input", lambda _question: (_ for _ in ()).throw(EOFError))
+    assert util.prompt_text("Which one?", default="none") == "none"
+    assert util.prompt_text("Which one?") is None
