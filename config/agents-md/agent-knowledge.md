@@ -92,8 +92,10 @@ what the prompt must hold and how many may run. Leave `model` and `effort` out o
 the global settings then run it on Sonnet at medium effort. Pass `model: "haiku"` for a look-up that
 only reads.
 
-**Close every session you started, as soon as you have what you need from it.** The user never
-closes one they did not open, and what they opened stays until they are done with it.
+**Close every session you started, once it has handed over everything it made and said what it
+leaves undone.** Ask it if it has not. Its worktree and scratch files go with it. A session that is
+done sends its report to the one that started it, with a message and not only as its last reply. The
+user is never asked to close one, and what they opened themselves stays until they are done with it.
 
 ### Writing conventions into a shareable skill or template
 

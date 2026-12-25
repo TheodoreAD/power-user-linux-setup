@@ -1534,6 +1534,16 @@ their cost is in reading and checking what they report. Four was already the lim
 eight for the machine is a first guess. The conditions, the reasons and `sessions.py room`, which
 counts what runs, are in `parallel-agents-taudelta`.
 
+**Who closes a session, and when**, extended 2026-12-26. The user, the evening before: "i don't want
+to close the sessions myself. i want whichever session orchestrator started it to make sure
+somehow - by talking to its subordinate session i imagine - nothing is lost and close the
+subordinate session after the latter delivered all its proceeds to the former, and cleanup ensues
+somehow as well". The rule said to close a session "as soon as you have what you need from it",
+which leaves out what the starter doesn't know it lacks. So the condition is now the handover, and
+the cleanup is named. The report has to be sent, because the same night a session finished with its
+report as its last reply, and the one that had started it did not learn of it. How it is done stays
+in `parallel-agents-taudelta`.
+
 ## Writing conventions into a shareable skill or template
 
 Piloting researched typing/lint/format tool choices on one real repo before writing them into a
@@ -2775,6 +2785,35 @@ directory, so a preference about how every session should end would never have r
 repo. Admitted as its own rule rather than a variant of "About to ask the user something factual":
 that rule is about _not_ asking when the answer is discoverable; this one is about asking, via the
 tool, when the answer is genuinely the user's.
+
+### Merging one's own pull request into `develop`, added 2026-12-26
+
+On 2026-12-25, in a repo with gitflow, an agent asked before each merge of its own pull request into
+`develop`, although tests and CI had passed. The rule covered commit and push to the default branch
+and said nothing about a pull request. The user:
+
+> is there a reason you don't merge the prs automatically when testing is ok?
+
+> it's better to keep moving forward when working on my personal repos, especially on the develop
+> branch
+
+And the same evening, to another session:
+
+> doing pull requests and gitflow is something we want because we want continuous improvement on the
+> tooling. [...] you may merge any pr to develop yourself if you believe it's good, don't wait on
+> me, unless it's in a non-personal repo.
+
+That made the old sentence wrong as well: it told agents never to suggest a pull request, since
+review gates nothing. Review still gates nothing. The pull request is wanted for its text, which is
+what `pr-scribe` and `release-herald` are improved with.
+
+- **The condition is the branch `develop`**, because an agent can see it. "A repo with gitflow"
+  would have to be known, and only some of the user's repos have it.
+- **It is the owner's say-so that `pr-scribe` asks for** under "Who may merge", for these repos and
+  for merges into `develop` only.
+- **A release and a hotfix still wait**, because they publish.
+- **Form (criterion 4):** a conditional on something that can be observed. The failure was asking
+  where the answer was known, so a prohibition ("don't ask") would have reached the releases too.
 
 ## Writing up research, notes, a plan or a design
 
