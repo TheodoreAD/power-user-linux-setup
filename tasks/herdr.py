@@ -71,8 +71,8 @@ _BRANCH_PR = "branch-pr"
 _BRANCH_PR_HELPER = "branch-pr/helper"
 
 _TSUKIMORI_REPO = "https://github.com/TheodoreAD/herdr-tsukimori"
-_TSUKIMORI_TAG = "v0.3.1"
-_TSUKIMORI_COMMIT = "bb5720d6be441bfd6f140e8e9f127538443b8462"
+_TSUKIMORI_TAG = "v0.4.0"
+_TSUKIMORI_COMMIT = "5415f5a4ca31d30a903558cf497cea85bcca6fb4"
 # Kept, not a temporary clone: `deploy.status`, `home.list-claims` and `deploy.prune` compare the
 # deployed files to it, so they need it between two installs.
 TSUKIMORI = Path.home() / ".local" / "share" / "herdr-tsukimori"
