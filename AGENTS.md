@@ -249,10 +249,11 @@ discovers credential-shaped directories/sockets on the host and prints a devcont
 `@devcontainers/cli up`/`exec`, including a live `ssh-add -l` against a forwarded agent socket).
 
 [`docs/dev-container.md`](docs/dev-container.md) is the published page — read that before extending
-this rather than re-deriving the design. **`.github/workflows/devcontainer.yml` runs weekly and on
-dispatch, deliberately not on push** (the `push` trigger is written in but commented out). The
-container build is the heaviest job, and `ci.yml` already runs the other two gates on every push.
-Don't "fix" it by uncommenting the trigger without checking with the user first.
+this rather than re-deriving the design. **`.github/workflows/devcontainer.yml` runs on a version
+tag, on a pull request into `master`, weekly on `develop` and by hand, deliberately not on every
+push.** The container build is the heaviest job, and `ci.yml` already runs the other two gates on
+every push. Don't "fix" it by adding a push trigger for a branch without checking with the user
+first.
 
 ## The one-line installer, and what gates the `stable` tag
 
@@ -271,10 +272,10 @@ comment:
 - **`stable` is shared.** `install.sh`, `install.py` (its counterpart for native Windows) and
   `bootstrap-devcontainer.sh` pin the same tag, so whatever moves it moves all of them at once. The
   jobs that gate it run on Linux only: `install.py` is tested by hand, in `inv vm.create windows`.
-  Only `devcontainer.yml`'s `publish-stable` should. It is gated on three jobs, moves `stable`
-  forward only, and cuts an immutable `vYYYY.MM.DD[.N]` tag on every promotion. **Those version tags
-  are never moved or deleted.** Each one records what a machine installed on that day, and nothing
-  else does.
+  Only `devcontainer.yml`'s `publish-stable` should. It is gated on three jobs and moves `stable`
+  forward only, to a commit on `master` that a version tag names. **Version tags, and the older ones
+  that are dates, are never moved or deleted.** Each one records what a machine installed, and
+  nothing else does.
 - **Never move that tag by hand** — done once, and it published a regression to both consumers. And
   a local tag is not evidence about what is published: a plain `git fetch` never updates a tag that
   moved, so ask the host with `git ls-remote --tags origin stable`.
@@ -415,8 +416,15 @@ for it.
 
 ## Git workflow
 
-`~/.agents/AGENTS.md` already covers the default: direct commits to `master`, and the "bypassing
-branch protection" message is expected rather than a problem. What is specific to this repo is when
-to open a PR anyway — either someone other than the owner is contributing, or a batch of related
-commits is worth bundling behind a description. Ask if unsure which applies; don't default to the
-stricter workflow.
+Gitflow with semantic versions: [CONTRIBUTING.md](CONTRIBUTING.md), "Branches and releases", has the
+branches, what major, minor and patch mean here, and how a release runs. What an agent has to know
+before it starts:
+
+- **Work from `develop`**, never from `master`. A change goes in by pull request, and you merge your
+  own once its checks pass. Plans, notes and very small fixes are pushed to `develop` directly.
+- **A tag `vX.Y.Z` publishes to every installed machine, and cannot be taken back.** A release or a
+  hotfix waits for the user's word.
+- **The user's own machine follows `develop`.** They want results at once and don't wait for a
+  release. So after a merge into `develop` that changes something deployed, pull in the main
+  checkout and apply it there with `inv deploy.all --name <pkg>`. Every other machine follows
+  `stable`.

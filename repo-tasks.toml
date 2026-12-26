@@ -6,6 +6,9 @@
 # reads as "nothing to see" rather than as "wrong branch". Found 2026-09-06 while checking CI after
 # a push, and it is the same shape this repo keeps recording elsewhere: a filter that matches nothing
 # returns success, so "no results" is indistinguishable from "no problem".
+#
+# `master` holds releases only, and `develop` takes the work (CONTRIBUTING.md, "Branches and releases"),
+# so `inv ci.status` answers about the last release; add `--branch develop` for the daily work.
 [branches]
 trunk = "master"
 
