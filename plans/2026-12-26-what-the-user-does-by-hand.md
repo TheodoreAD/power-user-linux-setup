@@ -92,8 +92,11 @@ to it too, and `tests/unit/test_next_steps.py` fails when a command it prints is
 
 ## Left
 
-[UNVERIFIED: the `BROWSER=<Windows browser>` line in docs/by-hand.md, WSL step 6, has not been run:
-it starts a sign-in. Claude Code's troubleshooting page gives this form with Windows' Chrome.]
+The form of the `BROWSER` line in docs/by-hand.md, WSL step 6, is proven. The driving session tested
+it in Ubuntu-24.04 with a stand-in browser and a config folder of its own: `claude auth login`
+starts a `BROWSER` whose path holds spaces and brackets, and hands it the address as one argument.
+
+[UNVERIFIED: that Edge itself then opens the page.]
 
 [UNVERIFIED: no sign-in step has been tried as started by an agent, and no step of the page has been
 followed on a new machine. The GNOME install dialog and the second-time behaviour of a cancelled
@@ -102,7 +105,7 @@ keyring window were not observed.]
 [DEFERRED: a permanent setting for WSL's browser. Proposed: a wrapper `~/.local/bin/windows-browser`
 that opens the Windows default browser, and `BROWSER` pointing at it from `~/.zshenv` in WSL only. A
 wrapper, because Python's `webbrowser` (used by `tailscale.setup`) splits a `BROWSER` value on
-spaces. Needs a real browser to test.]
+spaces. Needs a real browser to test. Not built until the user says so.]
 
 [DEFERRED: one source for `next_steps.py` and the page. It needs a table of steps in code, a render
 task with its gate check, and a state check for each step, which only shell, identity, Git, SSH, gh
