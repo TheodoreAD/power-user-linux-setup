@@ -118,6 +118,9 @@ that a problem?" Built as `inv wsl.use-windows-browser` (part of `inv wsl.instal
 
 [UNVERIFIED: a real sign-in through it. Claude Code there was signed in already and stayed so.]
 
+[UNVERIFIED: that the address bar of that one real tab held `?a=1&b=2` too. Only the window title was
+read.]
+
 [UNVERIFIED: the distro's own checkout is older than this task, so `spowse` there gets it only after
 an update. The installed files came from a copy of the branch.]
 
