@@ -1,0 +1,3220 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+        <meta name="author" content="Teodor Dumitrescu <teodor.dumitrescu@gmail.com>">
+      
+      
+        <link rel="canonical" href="https://TheodoreAD.github.io/power-user-linux-setup/by-hand.html">
+      
+      
+        <link rel="prev" href="./index.html">
+      
+      
+        <link rel="next" href="./configuration.html">
+      
+      
+        
+      
+      
+      <link rel="icon" href="./assets/images/favicon.png">
+      <meta name="generator" content="zensical-0.0.44">
+    
+    
+      
+        <title>By hand - Power User Linux Setup</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="./assets/stylesheets/modern/main.fba56155.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="./assets/stylesheets/modern/palette.dfe2e883.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,500,500i,700,700i%7CRoboto+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="./extra/extra.css">
+    
+    <script>__md_scope=new URL(".",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="blue" data-md-color-accent="orange">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-label="Navigation"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#by-hand" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="./index.html" title="Power User Linux Setup" class="md-header__button md-logo" aria-label="Power User Linux Setup" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer" aria-label="Navigation">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Power User Linux Setup
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              By hand
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="none" data-md-color-scheme="slate" data-md-color-primary="blue" data-md-color-accent="orange"  aria-hidden="true"  type="radio" name="__palette" id="__palette_0">
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search" aria-label="Search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/TheodoreAD/power-user-linux-setup" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    TheodoreAD/power-user-linux-setup
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="./index.html" class="md-tabs__link">
+        
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    <li class="md-tabs__item md-tabs__item--active">
+      <a href="by-hand.html" class="md-tabs__link">
+        
+  
+  By hand
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="./configuration.html" class="md-tabs__link">
+          
+  
+  How it works
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="./zsh.html" class="md-tabs__link">
+          
+  
+  Shell & desktop
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="./python.html" class="md-tabs__link">
+          
+  
+  Languages & tooling
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="./git.html" class="md-tabs__link">
+          
+  
+  Cloud & accounts
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="./ai.html" class="md-tabs__link">
+          
+  
+  AI
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="./wsl.html" class="md-tabs__link">
+          
+  
+  Environments
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="./input_devices.html" class="md-tabs__link">
+          
+  
+  Hardware & vendor apps
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="./index.html" title="Power User Linux Setup" class="md-nav__button md-logo" aria-label="Power User Linux Setup" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>
+
+    </a>
+    Power User Linux Setup
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/TheodoreAD/power-user-linux-setup" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    TheodoreAD/power-user-linux-setup
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  By hand
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="by-hand.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  By hand
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#plain-linux" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Plain Linux
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Plain Linux">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-only-if-the-screen-stays-black-at-boot-nomodeset" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1. Only if the screen stays black at boot: <code>nomodeset</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-run-the-installer-and-answer-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2. Run the installer and answer it
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-log-out-and-in" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3. Log out and in
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-sign-in-to-claude-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. Sign in to Claude Code
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-say-who-you-are" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. Say who you are
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6-make-ssh-keys-and-choose-their-passphrases" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. Make SSH keys and choose their passphrases
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#7-sign-in-to-github-and-give-it-the-key" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        7. Sign in to GitHub and give it the key
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#8-turn-on-the-gnome-extensions" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        8. Turn on the GNOME extensions
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#9-get-a-jetbrains-ide" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        9. Get a JetBrains IDE
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#wsl" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        WSL
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="WSL">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-turn-wsl-on-once-per-pc" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1. Turn WSL on, once per PC
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-set-up-windows-side" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2. Set up Windows&rsquo; side
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-run-the-installer-inside-the-distro" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3. Run the installer inside the distro
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-restart-wsl-if-it-says-so" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. Restart WSL if it says so
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-choose-the-terminal-font-on-windows" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. Choose the terminal font on Windows
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6-sign-in-to-claude-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. Sign in to Claude Code
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#7-say-who-you-are-and-make-ssh-keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        7. Say who you are, and make SSH keys
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#8-give-github-the-distros-key" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        8. Give GitHub the distro&rsquo;s key
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-keyring-window" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The keyring window
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#only-if-you-use-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Only if you use it
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How it works
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+  How it works
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./configuration.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How it works
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./packages.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Package catalog
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./tasks.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Task index
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./updating.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Updating, reclaiming space, and removing things
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./apt_packages.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Apt packages
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Shell & desktop
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+  Shell & desktop
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./zsh.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Zsh
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./terminal.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Terminal
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./herdr.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Herdr
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./keybindings.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Keybindings
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./shortcuts.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Keyboard shortcuts PULSE changes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./screen_capture.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Screen capture
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./chrome.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Chrome PWA launchers
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./gnome_extensions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  GNOME extensions
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./fonts.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Fonts
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./ide.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  IDEs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./locale.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Locale
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Languages & tooling
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+  Languages & tooling
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./python.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Python
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./golang.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Go
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./rust.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Rust
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./scala.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Scala
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./js.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Node.js
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./docker.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Docker
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./kubernetes.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Kubernetes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Cloud & accounts
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+  Cloud & accounts
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./git.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Git
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./github.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  GitHub CLI (gh)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./gitlab.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  GitLab
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./gcloud.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Google Cloud CLI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./ssh.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  SSH
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./secrets.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Secrets
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./networking.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Networking
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./net-doctor.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Network doctor
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./remote-access.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Remote access: Tailscale, Herdr and Syncthing
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./corporate-proxy.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Corporate proxy
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./certs.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Corporate CA bundle
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  AI
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+  AI
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./ai.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  AI tools
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./claude-code.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Claude Code environment
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./cli-allowlist.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CLI permission allowlist
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Environments
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+  Environments
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./wsl.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  WSL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./dev-container.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Dev Container
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Hardware & vendor apps
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+  Hardware & vendor apps
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./input_devices.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Input devices
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./troubleshooting.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Troubleshooting
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./citrix.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Citrix
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./webex.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Webex
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#plain-linux" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Plain Linux
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Plain Linux">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-only-if-the-screen-stays-black-at-boot-nomodeset" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1. Only if the screen stays black at boot: <code>nomodeset</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-run-the-installer-and-answer-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2. Run the installer and answer it
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-log-out-and-in" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3. Log out and in
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-sign-in-to-claude-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. Sign in to Claude Code
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-say-who-you-are" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. Say who you are
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6-make-ssh-keys-and-choose-their-passphrases" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. Make SSH keys and choose their passphrases
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#7-sign-in-to-github-and-give-it-the-key" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        7. Sign in to GitHub and give it the key
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#8-turn-on-the-gnome-extensions" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        8. Turn on the GNOME extensions
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#9-get-a-jetbrains-ide" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        9. Get a JetBrains IDE
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#wsl" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        WSL
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="WSL">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-turn-wsl-on-once-per-pc" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1. Turn WSL on, once per PC
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-set-up-windows-side" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2. Set up Windows&rsquo; side
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-run-the-installer-inside-the-distro" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3. Run the installer inside the distro
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-restart-wsl-if-it-says-so" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. Restart WSL if it says so
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-choose-the-terminal-font-on-windows" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. Choose the terminal font on Windows
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6-sign-in-to-claude-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. Sign in to Claude Code
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#7-say-who-you-are-and-make-ssh-keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        7. Say who you are, and make SSH keys
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#8-give-github-the-distros-key" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        8. Give GitHub the distro&rsquo;s key
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-keyring-window" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The keyring window
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#only-if-you-use-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Only if you use it
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+  
+  
+
+
+<h1 id="by-hand">By hand<a class="headerlink" href="#by-hand" title="Permanent link">&para;</a></h1>
+<p>Everything on a new machine that only you can do: type a password, approve in a browser, click, log
+out or reboot. Follow your column from the top: <a href="#plain-linux">plain Linux</a> or <a href="#wsl">WSL</a>, then
+<a href="#only-if-you-use-it">only if you use it</a>.</p>
+<p>Each step says how you see that it worked, what stops working without it, and whether an agent can
+start it for you. An agent can only do that once it is signed in, which is why the sign-in to Claude
+Code comes early. Until then you type the commands.</p>
+<p><code>inv setup</code> ends by printing the next step that is still missing for the shell, your identity, Git,
+SSH and GitHub, and prints the one after it when you run it again. It doesn&rsquo;t check the rest of this
+page.</p>
+<p>Run the <code>inv</code> commands inside the checkout: <code>cd ~/.local/share/power-user-linux-setup</code>, unless you
+chose another place. <code>spowse</code> runs the same machine tasks from any folder.</p>
+<h2 id="plain-linux">Plain Linux<a class="headerlink" href="#plain-linux" title="Permanent link">&para;</a></h2>
+<p>For an Ubuntu 24.04 desktop.</p>
+<h3 id="1-only-if-the-screen-stays-black-at-boot-nomodeset">1. Only if the screen stays black at boot: <code>nomodeset</code><a class="headerlink" href="#1-only-if-the-screen-stays-black-at-boot-nomodeset" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>When</strong>: installing or first starting Ubuntu, on some NVIDIA hardware.</li>
+<li><strong>Do</strong>: at the boot menu (GRUB) press <code>e</code>, add <code>nomodeset</code> at the end of the line that starts with
+  <code>linux</code>, press <code>F10</code>. To keep it, see <a href="troubleshooting.html">troubleshooting.md</a>.</li>
+<li><strong>Worked</strong>: the desktop appears.</li>
+<li><strong>Without it</strong>: no picture.</li>
+<li><strong>Agent</strong>: no.</li>
+</ul>
+<h3 id="2-run-the-installer-and-answer-it">2. Run the installer and answer it<a class="headerlink" href="#2-run-the-installer-and-answer-it" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>When</strong>: first, in a terminal.</li>
+<li><strong>Do</strong>:
+  <div class="language-shell highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>curl<span class="w"> </span>-fsSL<span class="w"> </span>https://raw.githubusercontent.com/TheodoreAD/power-user-linux-setup/stable/install.sh<span class="w"> </span><span class="se">\</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span>-o<span class="w"> </span>/tmp/pulse-install.sh<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>bash<span class="w"> </span>/tmp/pulse-install.sh
+</span></code></pre></div></li>
+<li><strong>If it says <code>curl: command not found</code></strong>: <code>sudo apt install curl</code>, then the same again.</li>
+<li><strong>It asks</strong>: your password for <code>sudo</code> (nothing shows as you type); &ldquo;Install repo-tasks?&rdquo; and &ldquo;Run
+  it now?&rdquo; (Enter says yes to both); before each set of agent skills, whether to install it (Enter
+  says yes). On a later run, &ldquo;skip this phase?&rdquo;.</li>
+<li><strong>Worked</strong>: the run ends with a box of next steps.</li>
+<li><strong>Without it</strong>: nothing is installed.</li>
+<li><strong>Agent</strong>: no, there is none yet.</li>
+</ul>
+<h3 id="3-log-out-and-in">3. Log out and in<a class="headerlink" href="#3-log-out-and-in" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>When</strong>: after <code>inv setup</code> finishes.</li>
+<li><strong>Do</strong>: log out of the desktop and in again. A new terminal window is not enough for all of it.</li>
+<li><strong>Worked</strong>: <code>echo $SHELL</code> ends in <code>zsh</code>, and <code>docker run hello-world</code> works without <code>sudo</code>.</li>
+<li><strong>Without it</strong>: your shell settings, the <code>docker</code> group and the language setting don&rsquo;t apply.</li>
+<li><strong>Agent</strong>: no.</li>
+</ul>
+<p>If the new terminal asks whether to update Oh My Zsh, either answer is fine.</p>
+<h3 id="4-sign-in-to-claude-code">4. Sign in to Claude Code<a class="headerlink" href="#4-sign-in-to-claude-code" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Do</strong>: <code>claude auth login</code>, then approve in the browser. If no page opens, open the address the
+  terminal prints, and paste the code back if the page shows one.</li>
+<li><strong>Worked</strong>: <code>claude auth status</code> shows you signed in.</li>
+<li><strong>Without it</strong>: no agent, so you type every later command yourself.</li>
+<li><strong>Agent</strong>: no. Every later step can be asked for in a prompt.</li>
+</ul>
+<p>Codex and Copilot CLI are installed only if you enable them, and each has its own sign-in.</p>
+<h3 id="5-say-who-you-are">5. Say who you are<a class="headerlink" href="#5-say-who-you-are" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Do</strong>: <code>inv identity.init</code> and answer: name, email, projects folder, GitHub or GitLab, and the
+  email put on commits. Then <code>inv git.configure git.apply-settings</code>.</li>
+<li><strong>Worked</strong>: <code>git config --global user.name</code> prints your name.</li>
+<li><strong>Without it</strong>: no Git identity and no SSH keys.</li>
+<li><strong>Agent</strong>: yes. The questions need a terminal, so give the agent the answers and it writes
+  <code>~/.config/power-user-linux-setup/identity.toml</code> itself, from <code>config/identity.toml.example</code>.</li>
+</ul>
+<h3 id="6-make-ssh-keys-and-choose-their-passphrases">6. Make SSH keys and choose their passphrases<a class="headerlink" href="#6-make-ssh-keys-and-choose-their-passphrases" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Do</strong>: <code>inv ssh.create-keys ssh.configure ssh.add</code>.</li>
+<li><strong>It asks</strong>: a new passphrase for each key, twice, then once more to load it. A window asks, even
+  when you run it in a terminal.</li>
+<li><strong>Worked</strong>: <code>inv ssh.check</code> ends with &ldquo;this shell&rsquo;s agent holds keys&rdquo;.</li>
+<li><strong>Without it</strong>: <code>git push</code> and <code>ssh</code> fail with <code>Permission denied (publickey)</code>.</li>
+<li><strong>Agent</strong>: yes. You only type in the windows.</li>
+</ul>
+<h3 id="7-sign-in-to-github-and-give-it-the-key">7. Sign in to GitHub and give it the key<a class="headerlink" href="#7-sign-in-to-github-and-give-it-the-key" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Do</strong>:
+  <div class="language-shell highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>gh<span class="w"> </span>auth<span class="w"> </span>login<span class="w"> </span>--web<span class="w"> </span>--git-protocol<span class="w"> </span>ssh<span class="w"> </span>--scopes<span class="w"> </span>admin:public_key
+</span></code></pre></div>
+  Type the code from the terminal into the browser page and approve. If it offers to upload your SSH
+  key, say yes. If it didn&rsquo;t offer:
+  <div class="language-shell highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>gh<span class="w"> </span>ssh-key<span class="w"> </span>add<span class="w"> </span>~/.ssh/&lt;your<span class="w"> </span>key&gt;.pub<span class="w"> </span>--title<span class="w"> </span><span class="s2">&quot;</span><span class="k">$(</span>uname<span class="w"> </span>-n<span class="k">)</span><span class="s2">&quot;</span>
+</span></code></pre></div>
+  <code>ls ~/.ssh/*.pub</code> shows the name.</li>
+<li><strong>Worked</strong>: <code>ssh -T git@github.com</code> greets you by name, and <code>gh auth status</code> shows your account.</li>
+<li><strong>Without it</strong>: no push to GitHub, and no <code>gh</code>.</li>
+<li><strong>Agent</strong>: it can start the command and pass you the code; you type it and approve. Not yet tried
+  from an agent.</li>
+</ul>
+<p>For GitLab: <code>inv tools.enable glab</code>, then <code>glab auth login --hostname gitlab.com</code>
+(<a href="gitlab.html">gitlab.md</a>).</p>
+<h3 id="8-turn-on-the-gnome-extensions">8. Turn on the GNOME extensions<a class="headerlink" href="#8-turn-on-the-gnome-extensions" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Do</strong>: in a terminal of the desktop, <code>inv gnome.install-extensions</code>, click <strong>Install</strong> on any
+  window GNOME opens, then log out and in.</li>
+<li><strong>Worked</strong>: <code>inv gnome.status</code> lists them as active.</li>
+<li><strong>Without it</strong>: stock Ubuntu desktop.</li>
+<li><strong>Agent</strong>: no. This repo doesn&rsquo;t let agents change a running desktop.</li>
+</ul>
+<p><code>inv screenshot.enable</code>, for the screenshot keys (<a href="shortcuts.html">shortcuts.md</a>), is the same case.</p>
+<h3 id="9-get-a-jetbrains-ide">9. Get a JetBrains IDE<a class="headerlink" href="#9-get-a-jetbrains-ide" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Do</strong>: <code>jetbrains-toolbox</code>, sign in to your JetBrains account, install the IDE, start it once and
+  close it. For PyCharm then <code>inv ide.configure-pycharm</code>.</li>
+<li><strong>Worked</strong>: PyCharm shows the CaskaydiaCove font.</li>
+<li><strong>Without it</strong>: no IDE, or the default font.</li>
+<li><strong>Agent</strong>: it can open Toolbox and run the last command; you sign in and click.</li>
+</ul>
+<p>Other apps with their own sign-in, whenever you first open them: Chrome, VS Code, Claude&rsquo;s desktop
+app.</p>
+<h2 id="wsl">WSL<a class="headerlink" href="#wsl" title="Permanent link">&para;</a></h2>
+<p>Ubuntu 24.04 inside Windows. Steps 1 and 2 are on the Windows side.</p>
+<h3 id="1-turn-wsl-on-once-per-pc">1. Turn WSL on, once per PC<a class="headerlink" href="#1-turn-wsl-on-once-per-pc" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Do</strong>: in PowerShell <strong>as administrator</strong>, <code>wsl --install --no-distribution</code>, approve Windows&rsquo;
+  prompt, reboot.</li>
+<li><strong>Worked</strong>: <code>wsl --version</code> prints a version.</li>
+<li><strong>Without it</strong>: no distro.</li>
+<li><strong>Agent</strong>: no, it needs the admin window.</li>
+</ul>
+<h3 id="2-set-up-windows-side">2. Set up Windows&rsquo; side<a class="headerlink" href="#2-set-up-windows-side" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Do</strong>: install this repo on Windows with the commands at the top of
+  <a href="https://github.com/TheodoreAD/power-user-linux-setup/blob/master/install.py"><code>install.py</code></a>, open
+  a new terminal, run <code>gh auth login --web --git-protocol ssh --scopes admin:public_key</code>, then
+  create the distro from the checkout on Windows, <code>~\.local\share\power-user-linux-setup</code>:
+  <div class="language-powershell highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">uv</span> <span class="n">run</span> <span class="n">invoke</span> <span class="n">wsl-distro</span><span class="p">.</span><span class="n">install</span>
+</span></code></pre></div>
+  It asks nothing: the user is <code>dev</code>, and its <code>sudo</code> needs no password.</li>
+<li><strong>Worked</strong>: <code>uv run invoke wsl-distro.check</code> passes.</li>
+<li><strong>Without it</strong>: you can install a distro by hand instead, but then the distro keeps its own
+  secrets (see <a href="#the-keyring-window">the keyring window</a>) and asks for its <code>sudo</code> password.</li>
+<li><strong>Agent</strong>: yes, one on Windows, except for your approval in the browser.</li>
+</ul>
+<p>On a company network, set <code>.wslconfig</code> first
+(<a href="wsl.html#corporate-networks-most-of-the-answer-is-on-the-windows-side">wsl.md</a>).</p>
+<h3 id="3-run-the-installer-inside-the-distro">3. Run the installer inside the distro<a class="headerlink" href="#3-run-the-installer-inside-the-distro" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Do</strong>: open the distro (<code>wsl</code> in a terminal) and run the two-line installer from step 2 of
+  <a href="#2-run-the-installer-and-answer-it">plain Linux</a>.</li>
+<li><strong>It asks</strong>: &ldquo;Install repo-tasks?&rdquo;, &ldquo;Run it now?&rdquo;, &ldquo;Override WSL&rsquo;s own DNS?&rdquo; (Enter says <strong>no</strong>,
+  which is right unless you know you need it), &ldquo;Proceed?&rdquo;, and each agent skill.</li>
+<li><strong>Worked</strong>: it ends with a box of next steps.</li>
+<li><strong>Without it</strong>: nothing is installed.</li>
+<li><strong>Agent</strong>: no. The questions need a terminal.</li>
+</ul>
+<h3 id="4-restart-wsl-if-it-says-so">4. Restart WSL if it says so<a class="headerlink" href="#4-restart-wsl-if-it-says-so" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>When</strong>: the run printed that <code>/etc/wsl.conf</code> just changed.</li>
+<li><strong>Do</strong>: in Windows, <code>wsl.exe --shutdown</code>, open the distro again, <code>inv wsl.install</code>. This stops
+  every distro and everything running in them.</li>
+<li><strong>Worked</strong>: <code>inv wsl.check</code> shows no problem with systemd.</li>
+<li><strong>Without it</strong>: services and the language setting don&rsquo;t work.</li>
+<li><strong>Agent</strong>: only one on Windows, after you have saved your work.</li>
+</ul>
+<p>Then open a new terminal, so that you are in <code>zsh</code>.</p>
+<h3 id="5-choose-the-terminal-font-on-windows">5. Choose the terminal font on Windows<a class="headerlink" href="#5-choose-the-terminal-font-on-windows" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Do</strong>: in your Windows terminal&rsquo;s settings, choose the font <strong>CaskaydiaCove NFM</strong>. The Windows
+  install of step 2 put it there. Without that step: <code>scoop bucket add nerd-fonts</code>, then
+  <code>scoop install nerd-fonts/CascadiaCode-NF-Mono</code>, in Windows.</li>
+<li><strong>Worked</strong>: the prompt shows icons, not boxes.</li>
+<li><strong>Without it</strong>: boxes in place of icons.</li>
+<li><strong>Agent</strong>: it can install the font and edit the terminal&rsquo;s settings file.</li>
+</ul>
+<h3 id="6-sign-in-to-claude-code">6. Sign in to Claude Code<a class="headerlink" href="#6-sign-in-to-claude-code" title="Permanent link">&para;</a></h3>
+<p>A plain <code>claude auth login</code> can open the Linux Chrome inside WSL, with a page that is white. Send it
+to the Windows browser instead:</p>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nv">BROWSER</span><span class="o">=</span><span class="s2">&quot;/mnt/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe&quot;</span><span class="w"> </span>claude<span class="w"> </span>auth<span class="w"> </span>login
+</span></code></pre></div>
+<p>For Chrome, the path is usually <code>/mnt/c/Program Files/Google/Chrome/Application/chrome.exe</code>. Or set
+nothing: copy the address the terminal prints into any Windows browser. If the page shows a code,
+paste it into the terminal.</p>
+<ul>
+<li><strong>Worked</strong>: <code>claude auth status</code> shows you signed in.</li>
+<li><strong>Without it</strong>: no agent in this distro.</li>
+<li><strong>Agent</strong>: an agent already signed in on Windows can start it for you; you approve. Not yet tried.</li>
+</ul>
+<p>The sign-in is kept in <code>~/.claude/.credentials.json</code>, not in the keyring.</p>
+<h3 id="7-say-who-you-are-and-make-ssh-keys">7. Say who you are, and make SSH keys<a class="headerlink" href="#7-say-who-you-are-and-make-ssh-keys" title="Permanent link">&para;</a></h3>
+<p>As steps 5 and 6 of <a href="#5-say-who-you-are">plain Linux</a>. The difference: where Windows&rsquo; side is set
+up, keys get random passphrases that Windows keeps, so <strong>nothing asks</strong>.</p>
+<h3 id="8-give-github-the-distros-key">8. Give GitHub the distro&rsquo;s key<a class="headerlink" href="#8-give-github-the-distros-key" title="Permanent link">&para;</a></h3>
+<p>Where Windows&rsquo; side is set up, <code>gh</code> here uses the Windows sign-in, so there is nothing to sign in
+to:</p>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>gh<span class="w"> </span>ssh-key<span class="w"> </span>add<span class="w"> </span>~/.ssh/&lt;your<span class="w"> </span>key&gt;.pub<span class="w"> </span>--title<span class="w"> </span><span class="s2">&quot;WSL&quot;</span>
+</span></code></pre></div>
+<p>If it says a permission is missing, run <code>gh auth refresh -h github.com -s admin:public_key</code> <strong>in
+Windows</strong> and approve in the browser. Without Windows&rsquo; side, follow step 7 of
+<a href="#7-sign-in-to-github-and-give-it-the-key">plain Linux</a>.</p>
+<ul>
+<li><strong>Worked</strong>: <code>ssh -T git@github.com</code> greets you by name.</li>
+<li><strong>Without it</strong>: no push from the distro.</li>
+<li><strong>Agent</strong>: yes; you approve in the browser if asked.</li>
+</ul>
+<p>For editing, use VS Code on Windows with its WSL extension
+(<a href="wsl.html#ides-edit-from-windows-instead">wsl.md</a>).</p>
+<h2 id="the-keyring-window">The keyring window<a class="headerlink" href="#the-keyring-window" title="Permanent link">&para;</a></h2>
+<p>It is a window that asks for a password for a <em>keyring</em>.</p>
+<p><strong>When you may cancel it</strong>: when you did not just ask something to save a secret, for example when a
+browser inside WSL raised it, and Claude Code never needs it; type a password only when you yourself
+are storing a secret with a tool such as <code>glab</code>, Codex or <code>inv proxy.install</code>.</p>
+<p><strong>Whether it comes back</strong>: a cancelled one can return the next time something wants the keyring, and
+a keyring you did create is locked again after every start of WSL, except for the tools moved to
+Windows&rsquo; store (<code>inv secrets.use-windows-store</code>, part of setup), which asks nothing.</p>
+<p>Which tools moved and which did not: <a href="secrets.html#in-wsl-the-windows-store">secrets.md</a>. On a plain
+Linux desktop, logging in unlocks the keyring.</p>
+<h2 id="only-if-you-use-it">Only if you use it<a class="headerlink" href="#only-if-you-use-it" title="Permanent link">&para;</a></h2>
+<p>Each is for either column. Where it says <code>sudo</code>, a desktop asks for your password in a window or the
+terminal.</p>
+<table>
+<thead>
+<tr>
+<th><strong>Step</strong></th>
+<th><strong>Do</strong></th>
+<th><strong>By hand</strong></th>
+<th><strong>Worked</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Reach your machines from outside</strong></td>
+<td><code>spowse tailscale.setup</code> (<a href="remote-access.html">remote-access.md</a>)</td>
+<td>browser sign-in, same account on every device</td>
+<td><code>spowse tailscale.status</code></td>
+</tr>
+<tr>
+<td><strong>Phone, and syncing folders</strong></td>
+<td><a href="remote-access.html#on-an-android-phone">remote-access.md</a></td>
+<td>app sign-in, scanning a code, Android settings</td>
+<td>the checks on that page</td>
+</tr>
+<tr>
+<td><strong>A server of your own</strong></td>
+<td><code>inv ssh.forward</code></td>
+<td>the server&rsquo;s password, once</td>
+<td><code>ssh &lt;alias&gt;</code> asks none</td>
+</tr>
+<tr>
+<td><strong>Company proxy</strong></td>
+<td><code>inv proxy.install</code> (<a href="corporate-proxy.html">corporate-proxy.md</a>)</td>
+<td>your proxy login password</td>
+<td><code>inv proxy.check</code></td>
+</tr>
+<tr>
+<td><strong>Company certificates</strong></td>
+<td><code>inv certs.install</code> (<a href="certs.html">certs.md</a>)</td>
+<td><code>sudo</code> password</td>
+<td><code>inv certs.check</code></td>
+</tr>
+<tr>
+<td><strong>Container registry</strong></td>
+<td><code>docker login</code>, <code>helm registry login</code></td>
+<td>registry password or token</td>
+<td><code>Login Succeeded</code></td>
+</tr>
+<tr>
+<td><strong>Google Cloud</strong></td>
+<td><code>inv tools.enable gcloud</code>, <code>gcloud init</code> (<a href="gcloud.html">gcloud.md</a>)</td>
+<td>browser sign-in, pick a project</td>
+<td><code>gcloud auth list</code></td>
+</tr>
+<tr>
+<td><strong>Other tokens</strong></td>
+<td><code>inv secrets.put &lt;service&gt; &lt;name&gt;</code> (<a href="secrets.html">secrets.md</a>)</td>
+<td>type the value; Bitwarden asks its master password</td>
+<td><code>inv secrets.check</code></td>
+</tr>
+<tr>
+<td><strong>Webex, Citrix</strong></td>
+<td><a href="webex.html">webex.md</a>, <a href="citrix.html">citrix.md</a></td>
+<td>sign-in in the app</td>
+<td>the app connects</td>
+</tr>
+<tr>
+<td><strong>A prompt you don&rsquo;t like</strong></td>
+<td><code>p10k configure</code> (<a href="zsh.html#the-prompt">zsh.md</a>)</td>
+<td>answer its questions</td>
+<td>the new prompt</td>
+</tr>
+</tbody>
+</table>
+<p>After an upgrade of the kernel or the NVIDIA driver, reboot; check first as
+<a href="troubleshooting.html">troubleshooting.md</a> says.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="./index.html" class="md-footer__link md-footer__link--prev" aria-label="Previous: Home">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Home
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="./configuration.html" class="md-footer__link md-footer__link--next" aria-label="Next: How it works">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                How it works
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate":null,"base":".","features":["announce.dismiss","content.code.annotate","content.code.copy","content.code.select","content.footnote.tooltips","content.tabs.link","content.tooltips","navigation.footer","navigation.indexes","navigation.instant","navigation.instant.prefetch","navigation.path","navigation.sections","navigation.tabs","navigation.top","navigation.tracking","search.highlight"],"search":"./assets/javascripts/workers/search.e2d2d235.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+      <script src="./assets/javascripts/bundle.6e5f0216.min.js"></script>
+      
+    
+  </body>
+</html>
