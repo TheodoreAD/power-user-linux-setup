@@ -3,6 +3,7 @@ import subprocess
 
 from . import git, ssh, ui, util
 
+_BY_HAND = "Other sign-ins and clicks that only you can do, Claude Code's among them: docs/by-hand.md"
 _REMOTE_ACCESS = "Optional, to reach your own machines from any network: inv tailscale.setup"
 
 
@@ -93,7 +94,7 @@ def print_next_steps(extra_note: str | None = None) -> None:
     if missing_keys:
         ui.block(
             f"SSH key(s) missing for: {', '.join(missing_keys)}",
-            "Run: inv ssh.create-keys   (prompts for a passphrase per key)",
+            "Run: inv ssh.create-keys   (asks for a passphrase per key, unless Windows' store keeps it)",
             label="next steps",
         )
         return
@@ -114,7 +115,7 @@ def print_next_steps(extra_note: str | None = None) -> None:
         ui.block("gh CLI is installed but not authenticated. Run: gh auth login", label="next steps")
         return
 
-    lines = ["Nothing left that's automatable."]
+    lines = ["Nothing left that's automatable.", _BY_HAND]
     if "proxy" not in identity and "certs" not in identity:  # on a corporate machine it isn't theirs to add
         lines.append(_REMOTE_ACCESS)
     if extra_note:
