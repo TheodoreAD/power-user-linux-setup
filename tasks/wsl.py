@@ -1,14 +1,29 @@
 import os
+import shutil
+import subprocess
 from pathlib import Path
 
-from invoke import Context, task
+from invoke import Context, Exit, task
 
-from . import ai, apt, netdoctor, next_steps, node, phases, python, secret, system, tools, ui, util, verify, zsh
+from . import ai, apt, deploy, netdoctor, next_steps, node, phases, python, secret, system, tools, ui, util, verify, zsh
 
 _WSL_CONF = Path("/etc/wsl.conf")
 _RESOLV_CONF = Path("/etc/resolv.conf")
 _STUB_RESOLV_CONF = Path("/run/systemd/resolve/stub-resolv.conf")
 _OSRELEASE = Path("/proc/sys/kernel/osrelease")
+
+BROWSER_WRAPPER = deploy.Managed(
+    path=Path.home() / ".local" / "bin" / "windows-browser",
+    package="windows-browser",
+    source="config/wsl/windows-browser.py",
+    mechanism=deploy.Mechanism.WRAPPER_SCRIPT,
+)
+# What xdg-open and a program without BROWSER find.
+BROWSER_DESKTOP = Path.home() / ".local" / "share" / "applications" / "windows-browser.desktop"
+# zsh in every shape, then bash: a login shell and an interactive one.
+BROWSER_DOTFILES = tuple(Path.home() / name for name in (".zshenv", ".profile", ".bashrc"))
+_SCHEMES = ("x-scheme-handler/http", "x-scheme-handler/https")
+_POWERSHELL = Path("/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe")
 
 
 def _is_wsl2() -> bool:
@@ -394,6 +409,56 @@ def fix(c: Context, dns: bool = False):
         )
 
 
+def _desktop_entry() -> str:
+    return (
+        "[Desktop Entry]\nType=Application\nName=Windows browser\n"
+        f"Exec={BROWSER_WRAPPER.path} %u\nNoDisplay=true\nMimeType={''.join(f'{s};' for s in _SCHEMES)}"
+    )
+
+
+def _default_handler(scheme: str) -> str:
+    query = ["xdg-mime", "query", "default", scheme]
+    return subprocess.run(query, capture_output=True, check=False, text=True).stdout.strip()
+
+
+@task
+def use_windows_browser(c: Context):
+    """In WSL: open web addresses, a sign-in's among them, in the default browser of Windows.
+
+    Deploys ~/.local/bin/windows-browser, points BROWSER at it in ~/.zshenv, ~/.profile and ~/.bashrc,
+    and makes it what xdg-open uses for http and https. Open a new terminal afterwards. Undo it by
+    deleting the wrapper, its .desktop file, the PULSE::windows-browser blocks and the two
+    x-scheme-handler lines in ~/.config/mimeapps.list.
+    """
+    if not util.is_wsl():
+        raise Exit("[windows-browser] this is for WSL")
+    if shutil.which("powershell.exe") is None and not _POWERSHELL.is_file():
+        print("[windows-browser] Windows is not reachable from here (interop off?), so nothing changed")
+        return
+    export = f'export BROWSER="{BROWSER_WRAPPER.path}"'
+    has_xdg = util.command_exists("xdg-mime")
+    if util.DRY_RUN:
+        done = (
+            BROWSER_WRAPPER.path.is_file()
+            and all(p.is_file() and export in p.read_text(encoding="utf-8") for p in BROWSER_DOTFILES)
+            and BROWSER_DESKTOP.is_file()
+            and (not has_xdg or all(_default_handler(s) == BROWSER_DESKTOP.name for s in _SCHEMES))
+        )
+        print(f"[windows-browser] {util.ok_label(done)}")
+        return
+    _ = deploy.deploy(BROWSER_WRAPPER)
+    if not BROWSER_WRAPPER.path.is_file():
+        return
+    for path in BROWSER_DOTFILES:
+        print(f"[windows-browser] {path.name}: {util.ensure_block(path, 'windows-browser', export).value}")
+    _ = util.ensure_block(BROWSER_DESKTOP, "windows-browser", _desktop_entry())
+    if has_xdg:
+        _ = subprocess.run(["xdg-mime", "default", BROWSER_DESKTOP.name, *_SCHEMES], check=True)
+        print("[windows-browser] xdg-open: web addresses go to Windows")
+    else:
+        print("[windows-browser] no xdg-mime here, so only BROWSER points at it")
+
+
 @task
 def install(c: Context, wslg: str = "auto", docker: bool = False, dns: str = "auto"):  # noqa: C901
     """Run the docs/wsl.md recommended install sequence in one shot, as named phases: wsl config,
@@ -581,8 +646,8 @@ def install(c: Context, wslg: str = "auto", docker: bool = False, dns: str = "au
     phases.run_phase(
         c,
         "shell",
-        [zsh.configure_omz, zsh.configure, zsh.configure_p10k, zsh.set_default_shell],
-        note="Oh My Zsh theme/plugins, zsh config blocks, Powerlevel10k baseline, default shell",
+        [zsh.configure_omz, zsh.configure, zsh.configure_p10k, zsh.set_default_shell, use_windows_browser],
+        note="Oh My Zsh theme/plugins, zsh config blocks, Powerlevel10k baseline, default shell, Windows' browser",
     )
 
     if docker:

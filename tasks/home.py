@@ -58,6 +58,7 @@ from . import (
     ssh,
     system,
     util,
+    wsl,
 )
 
 _HOME = Path.home()
@@ -289,7 +290,7 @@ def runtime_managed() -> list[deploy.Managed]:
     nothing here, which is the right answer rather than rows reporting a file that was never going
     to exist.
     """
-    in_wsl = [secret.GH_WRAPPER] if util.is_wsl() else []
+    in_wsl = [secret.GH_WRAPPER, wsl.BROWSER_WRAPPER] if util.is_wsl() else []
     return [proxy.UNIT, proxy.ENV_MANAGED, herdr.BOOT_UNIT, *ide.managed_files(), *herdr.managed_files(), *in_wsl]
 
 
@@ -374,6 +375,10 @@ def _block_claims() -> Iterator[Claim]:
         (proxy.ZSHENV, "proxy", "inv proxy.install", "identity.toml [proxy]", Tier.MACHINE),
         (secret.KEYRING_CONFIG, "windows-store", "inv secrets.use-windows-store", "tasks/secret.py", Tier.MACHINE),
         (system.CURLRC, "curlrc", "inv system.write-curlrc", "tasks/system.py", Tier.PUBLIC),
+        *(
+            (path, "windows-browser", "inv wsl.use-windows-browser", "tasks/wsl.py", Tier.PUBLIC)
+            for path in (*wsl.BROWSER_DOTFILES, wsl.BROWSER_DESKTOP)
+        ),
     )
     for path, block, owner, source, tier in coded:
         yield Claim(
@@ -405,6 +410,17 @@ def _merge_claims() -> Iterator[Claim]:
         # here because a backup nobody knows about is one nobody can use.
         note="6 call sites through util.write_claude_settings; a .json.bak copy beside it each time",
         path=util.CLAUDE_SETTINGS,
+    )
+    mimeapps = _HOME / ".config" / "mimeapps.list"
+    yield Claim(
+        target=f"{_rel(mimeapps)} [x-scheme-handler/http, https]",
+        writer=Writer.MERGE,
+        authority=Authority.CO_OWNED,
+        tier=Tier.PUBLIC,
+        owner="inv wsl.use-windows-browser",
+        source="tasks/wsl.py",
+        note="written by xdg-mime; in WSL only",
+        path=mimeapps,
     )
     # VS Code's settings.json lives in one of two places depending on how it was installed, and
     # fonts.py picks whichever parent directory exists. Reporting the one it would pick keeps the
