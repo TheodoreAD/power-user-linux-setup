@@ -105,15 +105,13 @@ release.]
    - _Way back: revert the merge._
 3. **`repo-tasks` learns which tags are not versions**, in its own repo. Then its new version is
    pinned here and `semver.verify` joins the CI.
-4. **After the driver's word: the default branch becomes `develop`**, then
-   `git remote set-head
-   origin -a` and `git switch develop` in the main checkout of this machine.
-   GitHub runs a schedule on the default branch only, so the weekly release ends here. _Way back:
-   `gh repo edit --default-branch master`._
-5. **After the driver's word: protection.** `protect.apply --develop-direct` guards `master` (merge
-   commits by pull request, nobody exempt) and keeps `develop` open to a direct push. It also turns
-   on "delete branch on merge". The old ruleset "Main" covers the default branch and has to go, or
-   it asks for pull requests on `develop`. _Way back: delete the two rulesets, create "Main" again._
+4. **Done: the default branch is `develop`.** Open: `git switch develop` in the main checkout of
+   this machine. GitHub runs a schedule on the default branch only, so the weekly release ends here.
+   _Way back: `gh repo edit --default-branch master`._
+5. **Done: protection.** `protect.apply --develop-direct` guards `master` (merge commits by pull
+   request, nobody exempt) and keeps `develop` open to a direct push. It also turns on "delete
+   branch on merge". The old ruleset "Main" covers the default branch and has to go, or it asks for
+   pull requests on `develop`. _Way back: delete the two rulesets, create "Main" again._
 6. **After the user's word: the first release, 0.2.0.** Tested in both VMs and WSL from the release
    branch. **It cannot be undone**: the tag is permanent and `stable` never goes back. A bad release
    is repaired by a hotfix.
@@ -284,8 +282,17 @@ where work happens, and so does this repo.
 - **Done on 2026-12-27**: steps 1 and 2. Pull request 8 is merged into `develop`. The new workflow
   ran once by hand on its branch: all three gates passed, and it published nothing, as it should on
   a branch.
-- **The driver said yes to steps 4 and 5**, in that order, and that step 6 stays the user's.
-- **Next**: step 4 and step 5. Step 3 waits for a `repo-tasks` session.
+- **Done on 2026-12-27, steps 4 and 5**, on the driver's yes: `develop` is the default branch, the
+  two new rulesets are active, "Main" is deleted. `protect.status --develop-direct` finds nothing
+  wrong. The installer's address and the site answer as before, and `stable` has not moved.
+- **Pull request 10**: no schedule, and 0.2.0 as the first version.
+- **Next**: `git switch develop` in the main checkout, once no other session stands in it. Step 3
+  waits for a `repo-tasks` session. After it: pin that version, add
+  `after = ['inv semver.verify --branch
+  "$BRANCH"']` and `history = true` to `[ci]` in
+  `repo-tasks.toml`, then prepare step 6.
+- **Not merged: pull request 9**, two rules for the global agent instructions. It waits for the
+  user's yes, since deploying it changes their global `CLAUDE.md`.
 - **For step 6 the driver wants five lines**, once the tests in both VMs and WSL stand: what 0.2.0
   contains, and what somebody with an installed machine notices.
 - **Afterwards**, by the driver's word: the store's plan for this repo,
@@ -296,5 +303,4 @@ where work happens, and so does this repo.
 ## Close-out
 
 When 0.2.0 and its sync are through: `contributing/install-entry-points.md` and `CONTRIBUTING.md`
-hold the design and how a release runs, the item on Monday's run leaves
-`plans/2026-12-22-what-is-left-after-the-herdr-move.md`, and this plan is deleted.
+hold the design and how a release runs, and this plan is deleted.
