@@ -102,10 +102,24 @@ starts a `BROWSER` whose path holds spaces and brackets, and hands it the addres
 followed on a new machine. The GNOME install dialog and the second-time behaviour of a cancelled
 keyring window were not observed.]
 
-[DEFERRED: a permanent setting for WSL's browser. Proposed: a wrapper `~/.local/bin/windows-browser`
-that opens the Windows default browser, and `BROWSER` pointing at it from `~/.zshenv` in WSL only. A
-wrapper, because Python's `webbrowser` (used by `tailscale.setup`) splits a `BROWSER` value on
-spaces. Needs a real browser to test. Not built until the user says so.]
+### The permanent setting for WSL's browser, built 2026-12-26
+
+**The user, 2026-12-26, in their words**: "yes, always open wsl sign-ins in my windows browser. is
+that a problem?" Built as `inv wsl.use-windows-browser` (part of `inv wsl.install`); docs/wsl.md,
+"Web pages and sign-ins open in Windows", says what it does and what does not follow it.
+
+- **Not `wslview`** (wslu 3.2.3, Ubuntu's): it puts the address inside a double-quoted PowerShell
+  `Start "…"`, so `$(…)` in an address runs as code, and it opens any file path.
+- **The wrapper** passes the address to a fixed PowerShell command in an environment variable.
+- **Tried in Ubuntu-24.04**: with a stand-in, zsh, bash, `xdg-open` and `webbrowser` deliver it
+  whole; the real PowerShell receives spaces, quotes, `%`, `$(…)` and non-ASCII as text; Windows
+  reaches a WSL listener on `localhost`; one real tab, "Example Domain", opened from a start with no
+  shell and an empty environment.
+
+[UNVERIFIED: a real sign-in through it. Claude Code there was signed in already and stayed so.]
+
+[UNVERIFIED: the distro's own checkout is older than this task, so `spowse` there gets it only after
+an update. The installed files came from a copy of the branch.]
 
 [DEFERRED: one source for `next_steps.py` and the page. It needs a table of steps in code, a render
 task with its gate check, and a state check for each step, which only shell, identity, Git, SSH, gh
