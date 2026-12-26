@@ -132,18 +132,8 @@ hood? See [How it works](configuration.md).
 
 ## Manual steps
 
-These cannot be automated — they require hardware knowledge, a browser, or interactive auth:
-
-| Step               | Notes                                                                                                                                       |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| GRUB `nomodeset`   | Only needed on machines with GPU driver conflicts at boot — see [troubleshooting.md](troubleshooting.md)                                    |
-| SSH key generation | `ssh-keygen -t ed25519` — see [ssh.md](ssh.md)                                                                                              |
-| GitHub auth        | `gh auth login`                                                                                                                             |
-| GNOME extensions   | Installed via gext (`inv gnome.install-extensions`), then logout/login to activate — see [gnome_extensions.md](gnome_extensions.md)         |
-| PyCharm font       | `inv ide.configure-pycharm` — run after installing PyCharm via Toolbox (see [ide.md](ide.md))                                               |
-| p10k prompt        | `p10k configure` — interactive wizard to rebuild `~/.p10k.zsh` from scratch; use when the baseline doesn't suit you or the prompt is broken |
-| JetBrains IDEs     | Run `jetbrains-toolbox` after install to configure and download IDEs                                                                        |
-| Scala              | Optional — see [scala.md](scala.md)                                                                                                         |
+Passwords, sign-ins, clicks and restarts that only you can do are on one page, in the order they
+come up, for plain Linux and for WSL: [By hand](by-hand.md).
 
 ## Maintenance
 

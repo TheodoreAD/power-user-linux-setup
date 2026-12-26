@@ -99,6 +99,7 @@ theme:
 # zensical.toml-only feature involved) by building a throwaway multi-section test site.
 nav:
   - Home: index.md
+  - By hand: by-hand.md
   # "How it works" is a group rather than a single page: configuration.md is the mechanism,
   # packages.md is what that mechanism installs, and apt_packages.md is how each install method
   # works. apt_packages.md sat in "Reference" until 2026-09-02, which filed core mechanism at the
