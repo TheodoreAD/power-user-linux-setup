@@ -35,10 +35,3 @@ In this order, as decided 2026-12-22 by the session the user passed the question
 3. **Then `plans/2026-12-21-scoop-vs-self-updating-installers.md`**: the Scoop method, Windows
    script installs, and moving `win-configs`' install and config tasks here. It needs the user for
    one choice per app: turn off the built-in updater, or move the app off Scoop.
-
-**Small items, any time:**
-
-- **Check that the scheduled run on 2026-12-28 moved `stable`**:
-  `git ls-remote --tags origin stable`. It has been at `v2026.12.14` since the run on 2026-12-21
-  failed on one unformatted file, which is fixed. Don't move the tag by hand, and don't start the
-  workflow without the user's yes: it publishes a permanent version tag.

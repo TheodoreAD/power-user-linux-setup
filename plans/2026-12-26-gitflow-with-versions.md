@@ -49,6 +49,13 @@ The driver's reading: the user's own machine follows `develop` and gets results 
 machine and the one-line installer follow released versions. The Monday run no longer promotes by
 itself: it tests, and reminds when a release is due. That replaces the decision of 2026-09-29.
 
+**Later the same day, to this session, about the Monday run and its reminder:**
+
+> i don't know if i want all the scheduling, it makes me need to remember more things, and my mind
+> is already encumbered with too many.
+
+So nothing runs on a schedule, and the switch no longer waits for a last weekly release.
+
 **Named to the driver before they happen**, with what cannot be undone: the default branch, the
 protection on GitHub, the first release. Pull requests into `develop` are merged once green.
 
@@ -75,15 +82,13 @@ red gate leaves the tag without `stable`; the repair is a patch.]
 `repo-tasks` takes them for versions, so `semver.verify` and `gitflow.release-start` refuse 1.0.0
 until it can be told which tags are not versions. Filed for that repo.]
 
-[DECISION: **the reminder is one GitHub issue**, opened by the weekly run when `stable` is more than
-two weeks behind work on `develop`, and closed by the next release. A warning in a green run is what
-nobody read in September. A red run would look like a broken test.]
+[DECISION: **no schedule and no reminder.** Whoever finishes work worth releasing offers the
+release.]
 
 | **Event**                        | **What runs**                                                                 | **What it publishes**              |
 | -------------------------------- | ----------------------------------------------------------------------------- | ---------------------------------- |
 | **A push to `develop`, any PR**  | the gate, the docs build, `install-smoke`, the Python 3.12 check              | nothing                            |
 | **A pull request into `master`** | the same, and the container build                                             | nothing                            |
-| **Monday, on `develop`**         | all three gates, and the reminder                                             | nothing                            |
 | **A tag `vX.Y.Z`**               | all three gates on the tagged commit                                          | `stable`                           |
 | **A push to `master`**           | CI, and the docs site                                                         | the site, which describes `stable` |
 | **A release branch, by hand**    | `install.sh --ref` in the Linux VM, `install.py --ref` in the Windows VM, WSL | nothing                            |
@@ -109,7 +114,8 @@ nobody read in September. A red run would look like a broken test.]
 4. **After the driver's word: the default branch becomes `develop`**, then
    `git remote set-head
    origin -a` and `git switch develop` in the main checkout of this machine.
-   From here on no Monday run publishes. _Way back: `gh repo edit --default-branch master`._
+   GitHub runs a schedule on the default branch only, so the weekly release ends here. _Way back:
+   `gh repo edit --default-branch master`._
 5. **After the driver's word: protection.** `protect.apply --develop-direct` guards `master` (merge
    commits by pull request, nobody exempt) and keeps `develop` open to a direct push. It also turns
    on "delete branch on merge". The old ruleset "Main" covers the default branch and has to go, or
@@ -118,12 +124,6 @@ nobody read in September. A red run would look like a broken test.]
    branch. **It cannot be undone**: the tag is permanent and `stable` never goes back. A bad release
    is repaired by a hotfix.
 7. **The user's other machines** follow `stable`, or `develop` where the user wants that.
-
-**Steps 4 and 5 wait for the scheduled run of Monday 2026-12-28.** GitHub starts a schedule on the
-default branch only, so changing it earlier would stop that run, and the driver has told the user
-that one more weekly release goes out by itself. The run is due at 04:17 UTC, and GitHub has started
-it up to 17 hours late. It cuts `v2026.12.28` from `master` when its gates pass, and brings
-`repo-tasks@main` in `bootstrap.sh` to fresh machines.
 
 **In step 4, the main checkout of this machine is left alone while other sessions stand in it.** On
 2026-12-27 there were three, two of them with something running.
@@ -291,9 +291,7 @@ where work happens, and so does this repo.
   ran once by hand on its branch: all three gates passed, and it published nothing, as it should on
   a branch.
 - **The driver said yes to steps 4 and 5**, in that order, and that step 6 stays the user's.
-- **Next**: look at Monday's run, `git ls-remote --tags origin stable`. Merge `master` into
-  `develop` if something was pushed there. Then step 4 and step 5. Step 3 waits for a `repo-tasks`
-  session.
+- **Next**: step 4 and step 5. Step 3 waits for a `repo-tasks` session.
 - **For step 6 the driver wants five lines**, once the tests in both VMs and WSL stand: what 1.0.0
   contains, and what somebody with an installed machine notices.
 - **Afterwards**, by the driver's word: the store's plan for this repo,

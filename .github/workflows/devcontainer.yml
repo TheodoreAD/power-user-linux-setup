@@ -8,11 +8,7 @@ on:
   # A release or a hotfix on its way in: the same gates, before there is a tag nobody can take back.
   pull_request:
     branches: [master]
-  # Weekly, on `develop`: the container is rebuilt from what upstreams ship today, and `remind` says
-  # when a release is overdue. It publishes nothing. Until 2026-12-27 this run moved `stable` itself:
-  # contributing/install-entry-points.md has both decisions.
-  schedule:
-    - cron: "17 4 * * 1"
+  # No schedule, by the user's decision: contributing/install-entry-points.md.
   # By hand: on a branch it only tests; on a version tag it repeats a publish that failed.
   workflow_dispatch:
   # Not on every push: the container build is the heaviest job here, and ci.yml already runs the
@@ -101,7 +97,6 @@ jobs:
     if: github.ref_type == 'tag'
     permissions:
       contents: write
-      issues: write
     steps:
       # The one place the checkout's own credentials are the point: the next step force-pushes the
       # `stable` tag with them. zizmor's artipacked is declined here rather than "fixed" — setting
@@ -114,22 +109,4 @@ jobs:
         with:
           fetch-depth: 0
       # The rules are in the script, where tests reach them: a final version, on `master`, forward only.
-      - run: python3 tasks/stable.py publish "${GITHUB_REF_NAME}"
-        env:
-          GH_TOKEN: ${{ github.token }}
-
-  # Not behind the gates: a red Monday is no reason to say nothing about an overdue release.
-  remind:
-    if: github.event_name == 'schedule'
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-      issues: write
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-      - run: python3 tasks/stable.py remind
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - run: python3 tasks/stable.py "${GITHUB_REF_NAME}"

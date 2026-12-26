@@ -74,8 +74,7 @@ deliberately excluded: a documentation-site build failure does not change what a
 **`stable` moves when a version is released.** A release is a tag such as `v1.0.0` on `master`. The
 tag starts the three gates, and when they pass `stable` moves to it. It only ever moves forward:
 `publish-stable` refuses a commit that the current `stable` does not lead to, because an installed
-checkout updates with `git pull --ff-only` and could not follow it. Every Monday the same gates run
-on `develop`, where the work happens, and publish nothing.
+checkout updates with `git pull --ff-only` and could not follow it.
 
 **A version tag never moves.** `stable` says what a fresh install gets today, and `v1.0.0` always
 means the same commit. To install one exactly, pass it as `--ref`:

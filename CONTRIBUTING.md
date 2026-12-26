@@ -254,5 +254,5 @@ repaired by the next patch: `inv gitflow.hotfix-start --bump patch` starts from 
 the repair alone. If the gates fail on a tag for a reason that is not the code, such as a network
 failure, run the workflow again on that tag: `gh workflow run devcontainer.yml --ref vX.Y.Z`.
 
-Every Monday the gates run on `develop`. When `stable` is more than two weeks old and work is
-waiting, that run opens the issue "A release is due", and the next release closes it.
+Nothing here runs on a schedule, and nobody has to remember a release: whoever finishes work that is
+worth releasing offers it to the owner.

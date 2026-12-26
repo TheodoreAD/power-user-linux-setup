@@ -174,11 +174,13 @@ the results installed right away. if that needs power user linux setup to do it,
 the develop branch locally as we develop. i don't want to wait for features on this machines which
 is the heart of all our opeartions and ideas."]
 
-[DECISION: **the Monday run tests and reminds, and no longer publishes.** It replaces the weekly
-promotion of 2026-09-29, below. That one existed because `stable` had fallen three weeks behind
-while nobody looked. With releases the user asks for, the same can happen again, so the run opens an
-issue once `stable` is two weeks old and work is waiting. A warning in a green run is what nobody
-read in September, and a red run would look like a broken test.]
+[DECISION: **nothing runs on a schedule.** The user, 2026-12-27: "i don't know if i want all the
+scheduling, it makes me need to remember more things, and my mind is already encumbered with too
+many." It ends the weekly promotion of 2026-09-29, below, and it beat a Monday run that would have
+tested `develop` and opened an issue when a release was overdue. What that promotion was for still
+holds: `stable` once fell three weeks behind while nobody looked. So whoever finishes work worth
+releasing offers the release. The container build now runs only for a release, so a break that comes
+from an upstream is found then.]
 
 [DECISION: **a version tag publishes, not a push to `master`.** The tag is the one deliberate act of
 a release. A session that pushes to `master` out of habit publishes nothing. The price is a tag that

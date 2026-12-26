@@ -1,10 +1,8 @@
 """Unit tests for tasks/stable.py, against real git repositories: a bare one standing in for GitHub and
-a clone standing in for the runner's checkout. Only `gh` is replaced."""
+a clone standing in for the runner's checkout."""
 
 import subprocess
 import sys
-from collections.abc import Callable
-from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -103,74 +101,6 @@ def test_a_version_tag_outside_master_is_refused(repo: Path):
     with pytest.raises(SystemExit, match="never released"):
         _ = stable.publish("v1.1.0")
     assert _host_stable(repo) == ""
-
-
-@pytest.mark.parametrize(
-    ("days", "waiting", "expected"),
-    [(13, 5, False), (14, 5, True), (60, 0, False)],
-    ids=["recent", "old-with-work-waiting", "old-with-nothing-new"],
-)
-def test_a_release_is_overdue_after_two_weeks_with_work_waiting(days: int, waiting: int, expected: bool):
-    now = datetime(2027, 2, 1, tzinfo=UTC)
-    assert stable.overdue(now - timedelta(days=days), now, waiting) is expected
-
-
-class _Gh:
-    """Stands in for `gh`: answers the issue list, and records what would be changed."""
-
-    def __init__(self, listed: str) -> None:
-        self.changes: list[tuple[str, ...]] = []
-        self._listed: str = listed
-        self._real: Callable[..., str] = stable._run
-
-    def run(self, *command: str) -> str:
-        if command[0] != "gh":
-            return self._real(*command)
-        if command[1:3] == ("issue", "list"):
-            return self._listed
-        self.changes.append(command[1:4])
-        return ""
-
-
-def _later() -> datetime:
-    return datetime.now(UTC) + timedelta(days=30)
-
-
-def test_the_reminder_opens_one_issue(repo: Path, monkeypatch: pytest.MonkeyPatch):
-    _ = _release(repo, "1.0.0")
-    _ = stable.publish("v1.0.0")
-    _ = _commit(repo, "setup.toml", "new")
-    gh = _Gh('[{"number": 3, "title": "something else"}]')
-    monkeypatch.setattr(stable, "_run", gh.run)
-    _ = stable.remind(_later())
-    assert gh.changes == [("issue", "create", "--title")]
-
-
-def test_the_reminder_updates_the_issue_that_is_open(repo: Path, monkeypatch: pytest.MonkeyPatch):
-    _ = _release(repo, "1.0.0")
-    _ = stable.publish("v1.0.0")
-    _ = _commit(repo, "setup.toml", "new")
-    gh = _Gh(f'[{{"number": 7, "title": "{stable.ISSUE_TITLE}"}}]')
-    monkeypatch.setattr(stable, "_run", gh.run)
-    _ = stable.remind(_later())
-    assert gh.changes == [("issue", "edit", "7")]
-
-
-def test_plans_alone_are_no_reason_for_a_release(repo: Path, monkeypatch: pytest.MonkeyPatch):
-    _ = _release(repo, "1.0.0")
-    _ = stable.publish("v1.0.0")
-    _ = _commit(repo, "plans/idea.md", "an idea")
-    gh = _Gh("[]")
-    monkeypatch.setattr(stable, "_run", gh.run)
-    assert "no reminder" in stable.remind(_later())
-    assert gh.changes == []
-
-
-def test_a_release_closes_the_reminder(monkeypatch: pytest.MonkeyPatch):
-    gh = _Gh(f'[{{"number": 7, "title": "{stable.ISSUE_TITLE}"}}]')
-    monkeypatch.setattr(stable, "_run", gh.run)
-    stable.close_reminder("v1.0.0")
-    assert gh.changes == [("issue", "close", "7")]
 
 
 def test_it_runs_on_a_python_with_nothing_installed():
