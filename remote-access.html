@@ -2591,14 +2591,14 @@
   
 
 
-<h1 id="remote-access-tailscale-herdr-and-syncthing">Remote access: Tailscale, Herdr and Syncthing<a class="headerlink" href="#remote-access-tailscale-herdr-and-syncthing" title="Permanent link">&para;</a></h1>
+<h1 id="remote-access-tailscale-herdr-and-syncthing">Remote access: Tailscale, Herdr and Syncthing</h1>
 <p>How to reach a Linux workstation, and the Herdr terminals running on it, from another network and
 from a phone, and how to keep folders in sync across those devices without anything leaving the
 private network. The design, the alternatives weighed and the open work are in
 <code>plans/2026-12-23-mesh-network-and-vault-sync.md</code>.</p>
 <p>Values in angle brackets are per machine: <code>&lt;machine&gt;</code> is the workstation&rsquo;s Tailscale name, <code>&lt;user&gt;</code>
 its login, <code>&lt;tailnet-ip&gt;</code> its <code>100.x.y.z</code> Tailscale address.</p>
-<h2 id="what-you-end-up-with">What you end up with<a class="headerlink" href="#what-you-end-up-with" title="Permanent link">&para;</a></h2>
+<h2 id="what-you-end-up-with">What you end up with</h2>
 <ul>
 <li><strong>Every device on one private network</strong> (a tailnet), reachable from any internet connection, with
   no port opened on the router.</li>
@@ -2607,7 +2607,7 @@ its login, <code>&lt;tailnet-ip&gt;</code> its <code>100.x.y.z</code> Tailscale 
 <li><strong>Syncthing syncing only inside the tailnet.</strong> Syncthing&rsquo;s public discovery servers, relays and
   router port mapping are all off.</li>
 </ul>
-<h2 id="the-guided-way">The guided way<a class="headerlink" href="#the-guided-way" title="Permanent link">&para;</a></h2>
+<h2 id="the-guided-way">The guided way</h2>
 <p>On each computer, Linux or Windows, run:</p>
 <div class="language-shell highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>spowse<span class="w"> </span>tailscale.setup
 </span></code></pre></div>
@@ -2626,7 +2626,7 @@ Stopping NordVPN from starting with Windows is a second prompt, and only if you 
 <p>Neither changes anything. Inside the checkout, <code>inv</code> runs all three too.</p>
 <p>The sections below are the same steps one by one, plus what the guide leaves to you: Syncthing and
 phones.</p>
-<h2 id="on-the-linux-workstation">On the Linux workstation<a class="headerlink" href="#on-the-linux-workstation" title="Permanent link">&para;</a></h2>
+<h2 id="on-the-linux-workstation">On the Linux workstation</h2>
 <ol>
 <li><strong>Tailscale.</strong> <code>inv tools.enable tailscale</code> installs it from Tailscale&rsquo;s apt repository, with log
    upload off (<code>--no-logs-no-support</code>) and automatic updates on. Then log in once, which opens a
@@ -2653,7 +2653,7 @@ phones.</p>
 </span></code></pre></div>
 <p>The web interface is at <code>http://127.0.0.1:8384</code>, on the workstation only. <strong>Actions → Show ID</strong>
    shows the workstation&rsquo;s ID as a QR code for a phone to scan.</p>
-<h2 id="on-another-computer">On another computer<a class="headerlink" href="#on-another-computer" title="Permanent link">&para;</a></h2>
+<h2 id="on-another-computer">On another computer</h2>
 <ol>
 <li><strong>NordVPN, if it&rsquo;s there.</strong> Its Meshnet uses the same addresses as Tailscale, so only one can be
    on. In its app, open <strong>Devices in Meshnet</strong> and switch <strong>Meshnet</strong> off. There is no command for
@@ -2682,7 +2682,7 @@ welcome window after the first sign-in is light either way.</p>
 <p><strong>Old entries for a home-network address</strong> stop working away from home. <code>hc machine ls</code> shows them
 as unreachable, <code>hc machine rm &lt;name&gt;</code> removes one, and its <code>Host</code> entry in <code>~/.ssh/config</code> goes
 too.</p>
-<h2 id="on-an-android-phone">On an Android phone<a class="headerlink" href="#on-an-android-phone" title="Permanent link">&para;</a></h2>
+<h2 id="on-an-android-phone">On an Android phone</h2>
 <p>All three apps come from Google Play.</p>
 <ol>
 <li><strong>Tailscale.</strong> Sign in with the same account. Keep it running:</li>
@@ -2711,7 +2711,7 @@ too.</p>
 <li>Fallback: any SSH app, such as ConnectBot. Log in, then run <code>hc</code> to pick a terminal and attach;
      <strong>Ctrl+\</strong> detaches and leaves it running.</li>
 </ol>
-<h2 id="checking-it-works">Checking it works<a class="headerlink" href="#checking-it-works" title="Permanent link">&para;</a></h2>
+<h2 id="checking-it-works">Checking it works</h2>
 <ul>
 <li><strong>From outside the home network:</strong> put the phone on mobile data and run <code>tailscale ping &lt;phone&gt;</code>
   on the workstation. A reply from an address other than your home&rsquo;s public one proves outside
@@ -2719,7 +2719,7 @@ too.</p>
   reply from your home&rsquo;s own public address means the phone was still on home Wi-Fi.</li>
 <li><strong>Syncthing:</strong> <code>syncthing cli show connections</code> lists each connected peer and the address it used.</li>
 </ul>
-<h2 id="known-gaps">Known gaps<a class="headerlink" href="#known-gaps" title="Permanent link">&para;</a></h2>
+<h2 id="known-gaps">Known gaps</h2>
 <ul>
 <li><strong>Power cuts.</strong> An encrypted boot disk waits at its passphrase prompt after a power cut, so
   nothing remote-facing starts until someone types it locally. Set the BIOS to power on after a
@@ -2730,7 +2730,7 @@ too.</p>
   Moving to a new tailnet means logging each device out and back in while you are at it, because
   logging out cuts any session that runs over Tailscale.</li>
 </ul>
-<h2 id="how-we-got-here">How we got here<a class="headerlink" href="#how-we-got-here" title="Permanent link">&para;</a></h2>
+<h2 id="how-we-got-here">How we got here</h2>
 <p>The plan has the full reasoning. In short:</p>
 <ul>
 <li><strong>Why Tailscale and not NordVPN&rsquo;s Meshnet:</strong> NordVPN announced Meshnet&rsquo;s shutdown for December

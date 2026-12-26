@@ -2827,7 +2827,7 @@
   
 
 
-<h1 id="by-hand">By hand<a class="headerlink" href="#by-hand" title="Permanent link">&para;</a></h1>
+<h1 id="by-hand">By hand</h1>
 <p>Everything on a new machine that only you can do: type a password, approve in a browser, click, log
 out or reboot. Follow your column from the top: <a href="#plain-linux">plain Linux</a> or <a href="#wsl">WSL</a>, then
 <a href="#only-if-you-use-it">only if you use it</a>.</p>
@@ -2839,9 +2839,9 @@ SSH and GitHub, and prints the one after it when you run it again. It doesn&rsqu
 page.</p>
 <p>Run the <code>inv</code> commands inside the checkout: <code>cd ~/.local/share/power-user-linux-setup</code>, unless you
 chose another place. <code>spowse</code> runs the same machine tasks from any folder.</p>
-<h2 id="plain-linux">Plain Linux<a class="headerlink" href="#plain-linux" title="Permanent link">&para;</a></h2>
+<h2 id="plain-linux">Plain Linux</h2>
 <p>For an Ubuntu 24.04 desktop.</p>
-<h3 id="1-only-if-the-screen-stays-black-at-boot-nomodeset">1. Only if the screen stays black at boot: <code>nomodeset</code><a class="headerlink" href="#1-only-if-the-screen-stays-black-at-boot-nomodeset" title="Permanent link">&para;</a></h3>
+<h3 id="1-only-if-the-screen-stays-black-at-boot-nomodeset">1. Only if the screen stays black at boot: <code>nomodeset</code></h3>
 <ul>
 <li><strong>When</strong>: installing or first starting Ubuntu, on some NVIDIA hardware.</li>
 <li><strong>Do</strong>: at the boot menu (GRUB) press <code>e</code>, add <code>nomodeset</code> at the end of the line that starts with
@@ -2850,7 +2850,7 @@ chose another place. <code>spowse</code> runs the same machine tasks from any fo
 <li><strong>Without it</strong>: no picture.</li>
 <li><strong>Agent</strong>: no.</li>
 </ul>
-<h3 id="2-run-the-installer-and-answer-it">2. Run the installer and answer it<a class="headerlink" href="#2-run-the-installer-and-answer-it" title="Permanent link">&para;</a></h3>
+<h3 id="2-run-the-installer-and-answer-it">2. Run the installer and answer it</h3>
 <ul>
 <li><strong>When</strong>: first, in a terminal.</li>
 <li><strong>Do</strong>:
@@ -2865,7 +2865,7 @@ chose another place. <code>spowse</code> runs the same machine tasks from any fo
 <li><strong>Without it</strong>: nothing is installed.</li>
 <li><strong>Agent</strong>: no, there is none yet.</li>
 </ul>
-<h3 id="3-log-out-and-in">3. Log out and in<a class="headerlink" href="#3-log-out-and-in" title="Permanent link">&para;</a></h3>
+<h3 id="3-log-out-and-in">3. Log out and in</h3>
 <ul>
 <li><strong>When</strong>: after <code>inv setup</code> finishes.</li>
 <li><strong>Do</strong>: log out of the desktop and in again. A new terminal window is not enough for all of it.</li>
@@ -2874,7 +2874,7 @@ chose another place. <code>spowse</code> runs the same machine tasks from any fo
 <li><strong>Agent</strong>: no.</li>
 </ul>
 <p>If the new terminal asks whether to update Oh My Zsh, either answer is fine.</p>
-<h3 id="4-sign-in-to-claude-code">4. Sign in to Claude Code<a class="headerlink" href="#4-sign-in-to-claude-code" title="Permanent link">&para;</a></h3>
+<h3 id="4-sign-in-to-claude-code">4. Sign in to Claude Code</h3>
 <ul>
 <li><strong>Do</strong>: <code>claude auth login</code>, then approve in the browser. If no page opens, open the address the
   terminal prints, and paste the code back if the page shows one.</li>
@@ -2883,7 +2883,7 @@ chose another place. <code>spowse</code> runs the same machine tasks from any fo
 <li><strong>Agent</strong>: no. Every later step can be asked for in a prompt.</li>
 </ul>
 <p>Codex and Copilot CLI are installed only if you enable them, and each has its own sign-in.</p>
-<h3 id="5-say-who-you-are">5. Say who you are<a class="headerlink" href="#5-say-who-you-are" title="Permanent link">&para;</a></h3>
+<h3 id="5-say-who-you-are">5. Say who you are</h3>
 <ul>
 <li><strong>Do</strong>: <code>inv identity.init</code> and answer: name, email, projects folder, GitHub or GitLab, and the
   email put on commits. Then <code>inv git.configure git.apply-settings</code>.</li>
@@ -2892,7 +2892,7 @@ chose another place. <code>spowse</code> runs the same machine tasks from any fo
 <li><strong>Agent</strong>: yes. The questions need a terminal, so give the agent the answers and it writes
   <code>~/.config/power-user-linux-setup/identity.toml</code> itself, from <code>config/identity.toml.example</code>.</li>
 </ul>
-<h3 id="6-make-ssh-keys-and-choose-their-passphrases">6. Make SSH keys and choose their passphrases<a class="headerlink" href="#6-make-ssh-keys-and-choose-their-passphrases" title="Permanent link">&para;</a></h3>
+<h3 id="6-make-ssh-keys-and-choose-their-passphrases">6. Make SSH keys and choose their passphrases</h3>
 <ul>
 <li><strong>Do</strong>: <code>inv ssh.create-keys ssh.configure ssh.add</code>.</li>
 <li><strong>It asks</strong>: a new passphrase for each key, twice, then once more to load it. A window asks, even
@@ -2901,7 +2901,7 @@ chose another place. <code>spowse</code> runs the same machine tasks from any fo
 <li><strong>Without it</strong>: <code>git push</code> and <code>ssh</code> fail with <code>Permission denied (publickey)</code>.</li>
 <li><strong>Agent</strong>: yes. You only type in the windows.</li>
 </ul>
-<h3 id="7-sign-in-to-github-and-give-it-the-key">7. Sign in to GitHub and give it the key<a class="headerlink" href="#7-sign-in-to-github-and-give-it-the-key" title="Permanent link">&para;</a></h3>
+<h3 id="7-sign-in-to-github-and-give-it-the-key">7. Sign in to GitHub and give it the key</h3>
 <ul>
 <li><strong>Do</strong>:
   <div class="language-shell highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>gh<span class="w"> </span>auth<span class="w"> </span>login<span class="w"> </span>--web<span class="w"> </span>--git-protocol<span class="w"> </span>ssh<span class="w"> </span>--scopes<span class="w"> </span>admin:public_key
@@ -2918,7 +2918,7 @@ chose another place. <code>spowse</code> runs the same machine tasks from any fo
 </ul>
 <p>For GitLab: <code>inv tools.enable glab</code>, then <code>glab auth login --hostname gitlab.com</code>
 (<a href="gitlab.html">gitlab.md</a>).</p>
-<h3 id="8-turn-on-the-gnome-extensions">8. Turn on the GNOME extensions<a class="headerlink" href="#8-turn-on-the-gnome-extensions" title="Permanent link">&para;</a></h3>
+<h3 id="8-turn-on-the-gnome-extensions">8. Turn on the GNOME extensions</h3>
 <ul>
 <li><strong>Do</strong>: in a terminal of the desktop, <code>inv gnome.install-extensions</code>, click <strong>Install</strong> on any
   window GNOME opens, then log out and in.</li>
@@ -2927,7 +2927,7 @@ chose another place. <code>spowse</code> runs the same machine tasks from any fo
 <li><strong>Agent</strong>: no. This repo doesn&rsquo;t let agents change a running desktop.</li>
 </ul>
 <p><code>inv screenshot.enable</code>, for the screenshot keys (<a href="shortcuts.html">shortcuts.md</a>), is the same case.</p>
-<h3 id="9-get-a-jetbrains-ide">9. Get a JetBrains IDE<a class="headerlink" href="#9-get-a-jetbrains-ide" title="Permanent link">&para;</a></h3>
+<h3 id="9-get-a-jetbrains-ide">9. Get a JetBrains IDE</h3>
 <ul>
 <li><strong>Do</strong>: <code>jetbrains-toolbox</code>, sign in to your JetBrains account, install the IDE, start it once and
   close it. For PyCharm then <code>inv ide.configure-pycharm</code>.</li>
@@ -2937,9 +2937,9 @@ chose another place. <code>spowse</code> runs the same machine tasks from any fo
 </ul>
 <p>Other apps with their own sign-in, whenever you first open them: Chrome, VS Code, Claude&rsquo;s desktop
 app.</p>
-<h2 id="wsl">WSL<a class="headerlink" href="#wsl" title="Permanent link">&para;</a></h2>
+<h2 id="wsl">WSL</h2>
 <p>Ubuntu 24.04 inside Windows. Steps 1 and 2 are on the Windows side.</p>
-<h3 id="1-turn-wsl-on-once-per-pc">1. Turn WSL on, once per PC<a class="headerlink" href="#1-turn-wsl-on-once-per-pc" title="Permanent link">&para;</a></h3>
+<h3 id="1-turn-wsl-on-once-per-pc">1. Turn WSL on, once per PC</h3>
 <ul>
 <li><strong>Do</strong>: in PowerShell <strong>as administrator</strong>, <code>wsl --install --no-distribution</code>, approve Windows&rsquo;
   prompt, reboot.</li>
@@ -2947,7 +2947,7 @@ app.</p>
 <li><strong>Without it</strong>: no distro.</li>
 <li><strong>Agent</strong>: no, it needs the admin window.</li>
 </ul>
-<h3 id="2-set-up-windows-side">2. Set up Windows&rsquo; side<a class="headerlink" href="#2-set-up-windows-side" title="Permanent link">&para;</a></h3>
+<h3 id="2-set-up-windows-side">2. Set up Windows&rsquo; side</h3>
 <ul>
 <li><strong>Do</strong>: install this repo on Windows with the commands at the top of
   <a href="https://github.com/TheodoreAD/power-user-linux-setup/blob/master/install.py"><code>install.py</code></a>, open
@@ -2963,7 +2963,7 @@ app.</p>
 </ul>
 <p>On a company network, set <code>.wslconfig</code> first
 (<a href="wsl.html#corporate-networks-most-of-the-answer-is-on-the-windows-side">wsl.md</a>).</p>
-<h3 id="3-run-the-installer-inside-the-distro">3. Run the installer inside the distro<a class="headerlink" href="#3-run-the-installer-inside-the-distro" title="Permanent link">&para;</a></h3>
+<h3 id="3-run-the-installer-inside-the-distro">3. Run the installer inside the distro</h3>
 <ul>
 <li><strong>Do</strong>: open the distro (<code>wsl</code> in a terminal) and run the two-line installer from step 2 of
   <a href="#2-run-the-installer-and-answer-it">plain Linux</a>.</li>
@@ -2973,7 +2973,7 @@ app.</p>
 <li><strong>Without it</strong>: nothing is installed.</li>
 <li><strong>Agent</strong>: no. The questions need a terminal.</li>
 </ul>
-<h3 id="4-restart-wsl-if-it-says-so">4. Restart WSL if it says so<a class="headerlink" href="#4-restart-wsl-if-it-says-so" title="Permanent link">&para;</a></h3>
+<h3 id="4-restart-wsl-if-it-says-so">4. Restart WSL if it says so</h3>
 <ul>
 <li><strong>When</strong>: the run printed that <code>/etc/wsl.conf</code> just changed.</li>
 <li><strong>Do</strong>: in Windows, <code>wsl.exe --shutdown</code>, open the distro again, <code>inv wsl.install</code>. This stops
@@ -2983,7 +2983,7 @@ app.</p>
 <li><strong>Agent</strong>: only one on Windows, after you have saved your work.</li>
 </ul>
 <p>Then open a new terminal, so that you are in <code>zsh</code>.</p>
-<h3 id="5-choose-the-terminal-font-on-windows">5. Choose the terminal font on Windows<a class="headerlink" href="#5-choose-the-terminal-font-on-windows" title="Permanent link">&para;</a></h3>
+<h3 id="5-choose-the-terminal-font-on-windows">5. Choose the terminal font on Windows</h3>
 <ul>
 <li><strong>Do</strong>: in your Windows terminal&rsquo;s settings, choose the font <strong>CaskaydiaCove NFM</strong>. The Windows
   install of step 2 put it there. Without that step: <code>scoop bucket add nerd-fonts</code>, then
@@ -2992,27 +2992,25 @@ app.</p>
 <li><strong>Without it</strong>: boxes in place of icons.</li>
 <li><strong>Agent</strong>: it can install the font and edit the terminal&rsquo;s settings file.</li>
 </ul>
-<h3 id="6-sign-in-to-claude-code">6. Sign in to Claude Code<a class="headerlink" href="#6-sign-in-to-claude-code" title="Permanent link">&para;</a></h3>
-<p>A plain <code>claude auth login</code> can open the Linux Chrome inside WSL, with a page that is white. Send it
-to the Windows browser instead:</p>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nv">BROWSER</span><span class="o">=</span><span class="s2">&quot;/mnt/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe&quot;</span><span class="w"> </span>claude<span class="w"> </span>auth<span class="w"> </span>login
-</span></code></pre></div>
-<p>For Chrome, the path is usually <code>/mnt/c/Program Files/Google/Chrome/Application/chrome.exe</code>. Or set
-nothing: copy the address the terminal prints into any Windows browser. If the page shows a code,
-paste it into the terminal.</p>
+<h3 id="6-sign-in-to-claude-code">6. Sign in to Claude Code</h3>
 <ul>
+<li><strong>Do</strong>: <code>claude auth login</code> in a terminal opened after the installer finished, then approve in the
+  page that opens in your Windows browser (<a href="wsl.html#web-pages-and-sign-ins-open-in-windows">wsl.md</a>).
+  In a distro set up before that, run <code>inv wsl.use-windows-browser</code> once.</li>
+<li><strong>If no page opens</strong>, or the page after you approve cannot reach <code>localhost</code>: copy the address the
+  terminal prints into any Windows browser, and paste the code that page shows into the terminal.</li>
 <li><strong>Worked</strong>: <code>claude auth status</code> shows you signed in.</li>
 <li><strong>Without it</strong>: no agent in this distro.</li>
 <li><strong>Agent</strong>: an agent already signed in on Windows can start it for you; you approve. Not yet tried.</li>
 </ul>
 <p>The sign-in is kept in <code>~/.claude/.credentials.json</code>, not in the keyring.</p>
-<h3 id="7-say-who-you-are-and-make-ssh-keys">7. Say who you are, and make SSH keys<a class="headerlink" href="#7-say-who-you-are-and-make-ssh-keys" title="Permanent link">&para;</a></h3>
+<h3 id="7-say-who-you-are-and-make-ssh-keys">7. Say who you are, and make SSH keys</h3>
 <p>As steps 5 and 6 of <a href="#5-say-who-you-are">plain Linux</a>. The difference: where Windows&rsquo; side is set
 up, keys get random passphrases that Windows keeps, so <strong>nothing asks</strong>.</p>
-<h3 id="8-give-github-the-distros-key">8. Give GitHub the distro&rsquo;s key<a class="headerlink" href="#8-give-github-the-distros-key" title="Permanent link">&para;</a></h3>
+<h3 id="8-give-github-the-distros-key">8. Give GitHub the distro&rsquo;s key</h3>
 <p>Where Windows&rsquo; side is set up, <code>gh</code> here uses the Windows sign-in, so there is nothing to sign in
 to:</p>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>gh<span class="w"> </span>ssh-key<span class="w"> </span>add<span class="w"> </span>~/.ssh/&lt;your<span class="w"> </span>key&gt;.pub<span class="w"> </span>--title<span class="w"> </span><span class="s2">&quot;WSL&quot;</span>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>gh<span class="w"> </span>ssh-key<span class="w"> </span>add<span class="w"> </span>~/.ssh/&lt;your<span class="w"> </span>key&gt;.pub<span class="w"> </span>--title<span class="w"> </span><span class="s2">&quot;WSL&quot;</span>
 </span></code></pre></div>
 <p>If it says a permission is missing, run <code>gh auth refresh -h github.com -s admin:public_key</code> <strong>in
 Windows</strong> and approve in the browser. Without Windows&rsquo; side, follow step 7 of
@@ -3024,7 +3022,7 @@ Windows</strong> and approve in the browser. Without Windows&rsquo; side, follow
 </ul>
 <p>For editing, use VS Code on Windows with its WSL extension
 (<a href="wsl.html#ides-edit-from-windows-instead">wsl.md</a>).</p>
-<h2 id="the-keyring-window">The keyring window<a class="headerlink" href="#the-keyring-window" title="Permanent link">&para;</a></h2>
+<h2 id="the-keyring-window">The keyring window</h2>
 <p>It is a window that asks for a password for a <em>keyring</em>.</p>
 <p><strong>When you may cancel it</strong>: when you did not just ask something to save a secret, for example when a
 browser inside WSL raised it, and Claude Code never needs it; type a password only when you yourself
@@ -3034,7 +3032,7 @@ a keyring you did create is locked again after every start of WSL, except for th
 Windows&rsquo; store (<code>inv secrets.use-windows-store</code>, part of setup), which asks nothing.</p>
 <p>Which tools moved and which did not: <a href="secrets.html#in-wsl-the-windows-store">secrets.md</a>. On a plain
 Linux desktop, logging in unlocks the keyring.</p>
-<h2 id="only-if-you-use-it">Only if you use it<a class="headerlink" href="#only-if-you-use-it" title="Permanent link">&para;</a></h2>
+<h2 id="only-if-you-use-it">Only if you use it</h2>
 <p>Each is for either column. Where it says <code>sudo</code>, a desktop asks for your password in a window or the
 terminal.</p>
 <table>
