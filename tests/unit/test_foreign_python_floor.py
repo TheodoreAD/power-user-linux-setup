@@ -1,9 +1,9 @@
 """Every script this repo runs on an interpreter it does not choose has to parse there.
 
-Three of them: `tasks/netdoctor.py`, which runs on a fresh WSL distro or container *before* uv
-exists, and the two helpers in `tests/containers/`, which run as a bare `python3` inside whatever
-image a test spins up. Ubuntu 24.04 ships 3.12 and that is the floor for all three, against this
-repo's own 3.14.
+Among them `tasks/netdoctor.py`, which runs on a fresh WSL distro or container *before* uv exists,
+and the helpers in `tests/containers/`, which run as a bare `python3` inside whatever image a test
+spins up. Ubuntu 24.04 ships 3.12 and that is the floor for all of them, against this repo's own
+3.14.
 
 The test exists because that gap is not theoretical and is not caught by anything else. Raising
 `requires-python` to `>=3.14` on 2026-09-18 moved ruff's target with it — ruff reads the floor from
@@ -30,6 +30,8 @@ _FLOOR = (3, 12)
 _FOREIGN_SCRIPTS = (
     "tasks/netdoctor.py",
     "tasks/claude_daemon.py",
+    # Deployed into WSL and run there by /usr/bin/python3.
+    "config/wsl/windows-browser.py",
     "tests/containers/fakecorp.py",
     "tests/containers/drive.py",
 )
