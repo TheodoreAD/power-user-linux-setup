@@ -71,15 +71,14 @@ tests). The latter two are `workflow_call` files that `.github/workflows/ci.yml`
 `needs:` cannot reach across workflows; `quality` is `repo-tasks`' shared one. `docs` is
 deliberately excluded: a documentation-site build failure does not change what a consumer installs.
 
-**`stable` moves when a version is released.** A release is a tag such as `v1.0.0` on `master`. The
+**`stable` moves when a version is released.** A release is a tag such as `v0.2.0` on `master`. The
 tag starts the three gates, and when they pass `stable` moves to it. It only ever moves forward:
 `publish-stable` refuses a commit that the current `stable` does not lead to, because an installed
-checkout updates with `git pull --ff-only` and could not follow it. Every Monday the same gates run
-on `develop`, where the work happens, and publish nothing.
+checkout updates with `git pull --ff-only` and could not follow it.
 
-**A version tag never moves.** `stable` says what a fresh install gets today, and `v1.0.0` always
+**A version tag never moves.** `stable` says what a fresh install gets today, and `v0.2.0` always
 means the same commit. To install one exactly, pass it as `--ref`:
-`bash /tmp/pulse-bootstrap.sh --ref v1.0.0`. `git ls-remote --tags origin 'v*'` lists them. Tags
+`bash /tmp/pulse-bootstrap.sh --ref v0.2.0`. `git ls-remote --tags origin 'v*'` lists them. Tags
 that are dates, such as `v2026.10.05`, are releases from before there were version numbers. They
 keep working. Both installers print the full commit they are about to run, so the build log answers
 "which one did I get" as well.

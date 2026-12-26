@@ -218,14 +218,15 @@ This repo works by gitflow, with [semantic versions](https://semver.org/).
 Nobody imports this repo, so the promise is made to a machine that already has it, and whose owner
 runs `spowse self.update` and then `inv setup`.
 
-- **Major: the owner has to act, or something they relied on is gone.** Examples: a step to do by
-  hand after the update; a removed or renamed task or option of `spowse`, or option of an installer;
-  a removed or renamed key in `setup.toml` or variable `PULSE_…`; a default package that is no
-  longer installed; an operating system release that is no longer supported; a checkout that
-  `spowse self.update` cannot bring forward.
-- **Minor: something is new or behaves differently, and nobody has to act.** Examples: a new
-  package, task or option; a deployed file with other contents; another default.
-- **Patch: only repairs.** What was promised now works. Documentation and internals are patches too.
+- **Minor, 0.2.3 to 0.3.0: anything may change, and it may break something.** That is what a version
+  below 1.0 means. If the owner has to act, or something they may rely on is gone, the release notes
+  say so first. Examples: a step to do by hand after the update; a new, removed or renamed package,
+  task or option of `spowse`, key in `setup.toml` or variable `PULSE_…`; a deployed file with other
+  contents; another default.
+- **Patch, 0.2.3 to 0.2.4: only repairs.** What was promised now works, and nobody has to act.
+  Documentation and internals are patches too.
+- **1.0.0** comes when the owner of this repo decides it. From then on, what breaks something is a
+  major version.
 
 Tasks that only exist inside this checkout (`quality`, `catalog` and the others that `spowse` does
 not show) promise nothing. In doubt, take the larger part.
@@ -254,5 +255,5 @@ repaired by the next patch: `inv gitflow.hotfix-start --bump patch` starts from 
 the repair alone. If the gates fail on a tag for a reason that is not the code, such as a network
 failure, run the workflow again on that tag: `gh workflow run devcontainer.yml --ref vX.Y.Z`.
 
-Every Monday the gates run on `develop`. When `stable` is more than two weeks old and work is
-waiting, that run opens the issue "A release is due", and the next release closes it.
+Nothing here runs on a schedule, and nobody has to remember a release: whoever finishes work that is
+worth releasing offers it to the owner.

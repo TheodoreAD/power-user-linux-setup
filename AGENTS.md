@@ -250,9 +250,9 @@ discovers credential-shaped directories/sockets on the host and prints a devcont
 
 [`docs/dev-container.md`](docs/dev-container.md) is the published page — read that before extending
 this rather than re-deriving the design. **`.github/workflows/devcontainer.yml` runs on a version
-tag, on a pull request into `master`, weekly on `develop` and by hand, deliberately not on every
-push.** The container build is the heaviest job, and `ci.yml` already runs the other two gates on
-every push. Don't "fix" it by adding a push trigger for a branch without checking with the user
+tag, on a pull request into `master`, and by hand, deliberately not on every push and on no
+schedule.** The container build is the heaviest job, and `ci.yml` already runs the other two gates
+on every push. Don't "fix" it by adding a push trigger for a branch without checking with the user
 first.
 
 ## The one-line installer, and what gates the `stable` tag
@@ -417,13 +417,15 @@ for it.
 ## Git workflow
 
 Gitflow with semantic versions: [CONTRIBUTING.md](CONTRIBUTING.md), "Branches and releases", has the
-branches, what major, minor and patch mean here, and how a release runs. What an agent has to know
-before it starts:
+branches, what minor and patch mean here, and how a release runs. What an agent has to know before
+it starts:
 
 - **Work from `develop`**, never from `master`. A change goes in by pull request, and you merge your
   own once its checks pass. Plans, notes and very small fixes are pushed to `develop` directly.
 - **A tag `vX.Y.Z` publishes to every installed machine, and cannot be taken back.** A release or a
   hotfix waits for the user's word.
+- **Nobody has to remember a release.** The user wants no schedule and no reminders. When you finish
+  work worth releasing, offer the release yourself, as one question.
 - **The user's own machine follows `develop`.** They want results at once and don't wait for a
   release. So after a merge into `develop` that changes something deployed, pull in the main
   checkout and apply it there with `inv deploy.all --name <pkg>`. Every other machine follows

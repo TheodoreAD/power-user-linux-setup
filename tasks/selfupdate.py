@@ -58,11 +58,14 @@ def _version() -> str:
         return ""
 
 
-def _is_new_major(before: str, after: str) -> bool:
-    """Whether the pull crossed into a new major version. The one from 0.x to 1.0.0 doesn't count:
-    0.1.0 was never a release, and dated ones came before it."""
-    old, new = before.partition(".")[0], after.partition(".")[0]
-    return old.isdigit() and new.isdigit() and int(new) > int(old) > 0
+def _may_break(before: str, after: str) -> bool:
+    """Whether the pull crossed into a version that may ask something of the owner: a new major, or
+    below 1.0 a new minor (CONTRIBUTING.md, "What a version number promises")."""
+    try:
+        old, new = (tuple(int(part) for part in text.split(".")[:2]) for text in (before, after))
+    except ValueError:
+        return False
+    return new > old if new[0] == 0 else new[0] > old[0]
 
 
 def _blocking_local_state(c: Context) -> str | None:
@@ -93,9 +96,9 @@ def _report_pull(c: Context, before: str, after: str, version_before: str) -> No
         print(f"[self.update] version {version_before or 'unknown'} -> {version}")
     print(f"[self.update] {before[:12]} -> {after[:12]}, {len(changed)} file(s) changed")
 
-    if _is_new_major(version_before, version):
+    if _may_break(version_before, version):
         ui.warn(
-            f"{version} is a new major version: something on this machine needs you, or something is gone.",
+            f"{version} may work differently, need something from you, or no longer have something you use.",
             f"Read this before 'inv setup': {_RELEASES}/tag/v{version}",
         )
 

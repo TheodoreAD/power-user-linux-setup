@@ -182,17 +182,24 @@ def _update_between(checkout: Path, monkeypatch: pytest.MonkeyPatch, before: str
     selfupdate.update(context)
 
 
-def test_a_new_major_version_points_to_its_notes(checkout: Path, monkeypatch: pytest.MonkeyPatch, capsys):
-    _update_between(checkout, monkeypatch, "1.4.2", "2.0.0")
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [("0.2.3", "0.3.0"), ("0.9.1", "1.0.0"), ("1.4.2", "2.0.0")],
+    ids=["minor-below-1.0", "to-1.0", "major"],
+)
+def test_a_version_that_may_break_something_points_to_its_notes(
+    checkout: Path, monkeypatch: pytest.MonkeyPatch, capsys, before: str, after: str
+):
+    _update_between(checkout, monkeypatch, before, after)
     out = capsys.readouterr().out
-    assert "1.4.2 -> 2.0.0" in out
-    assert "releases/tag/v2.0.0" in out
+    assert f"{before} -> {after}" in out
+    assert f"releases/tag/v{after}" in out
 
 
 @pytest.mark.parametrize(
     ("before", "after"),
-    [("1.4.2", "1.5.0"), ("0.1.0", "1.0.0")],
-    ids=["minor", "from-the-dated-releases"],
+    [("0.2.3", "0.2.4"), ("1.4.2", "1.5.0")],
+    ids=["patch-below-1.0", "minor"],
 )
 def test_other_updates_only_name_the_version(
     checkout: Path, monkeypatch: pytest.MonkeyPatch, capsys, before: str, after: str

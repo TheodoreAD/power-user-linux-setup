@@ -78,9 +78,9 @@ where that checkout is, which is the point: it is wherever `install.sh` put it, 
 resolves it the same way every other task does.
 
 An installed machine follows releases, so this moves it from one version to the next and says which.
-**When the first number goes up**, 1.4.2 to 2.0.0, something on the machine needs you, or something
-you may have used is gone. The command then points to that release's notes; read them before
-`inv setup`. Any other update asks nothing of you.
+**When the second number goes up**, 0.2.3 to 0.3.0, something may work differently, need you, or be
+gone. The command then points to that release's notes; read them before `inv setup`. When only the
+third number goes up, it is repairs and asks nothing of you.
 
 It only fast-forwards, and it refuses a checkout with uncommitted changes or with commits its
 upstream does not have. That never happens to an installed machine and is routine on one where PULSE
