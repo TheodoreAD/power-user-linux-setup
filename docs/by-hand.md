@@ -139,8 +139,8 @@ Ubuntu 24.04 inside Windows. Steps 1 and 2 are on the Windows side.
 
 - **Do**: install this repo on Windows with the commands at the top of
   [`install.py`](https://github.com/TheodoreAD/power-user-linux-setup/blob/master/install.py), open
-  a new terminal, run `gh auth login --web --git-protocol ssh --scopes admin:public_key`, then from
-  the Windows checkout create the distro:
+  a new terminal, run `gh auth login --web --git-protocol ssh --scopes admin:public_key`, then
+  create the distro from the checkout on Windows, `~\.local\share\power-user-linux-setup`:
   ```powershell
   uv run invoke wsl-distro.install
   ```
@@ -174,13 +174,14 @@ On a company network, set `.wslconfig` first
 
 Then open a new terminal, so that you are in `zsh`.
 
-### 5. Install the terminal font on Windows
+### 5. Choose the terminal font on Windows
 
-- **Do**: install a Nerd Font on Windows and choose it in your terminal's settings
-  ([fonts.md](fonts.md)). The font inside the distro is not the one Windows draws with.
+- **Do**: in your Windows terminal's settings, choose the font **CaskaydiaCove NFM**. The Windows
+  install of step 2 put it there. Without that step: `scoop bucket add nerd-fonts`, then
+  `scoop install nerd-fonts/CascadiaCode-NF-Mono`, in Windows.
 - **Worked**: the prompt shows icons, not boxes.
 - **Without it**: boxes in place of icons.
-- **Agent**: it can install the font; you pick it in the settings.
+- **Agent**: it can install the font and edit the terminal's settings file.
 
 ### 6. Sign in to Claude Code
 
