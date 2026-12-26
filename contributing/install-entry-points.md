@@ -147,7 +147,7 @@ could only be fixed together: repair the installer, then let `publish-stable` mo
 failing since 2026-09-05 and nobody dispatched it in between, so the hand-move was made against a
 `stable` whose health was simply unknown. The hand-move published it; the missing trigger is what
 made it invisible. Both halves are worth keeping separate, because they were fixed separately: the
-hand-move by this rule, and the trigger on 2026-09-29 by the weekly schedule below.]
+hand-move by this rule, and the trigger on 2026-09-29 by a weekly schedule, below.]
 
 [PITFALL: **the local tag can disagree with the remote indefinitely.** A plain `git fetch` never
 updates a tag that moved, so after `publish-stable` corrected `stable`, this machine's local ref
@@ -156,24 +156,62 @@ still pointed at the hand-moved commit — confirmed 2026-09-12, four days later
 the host (`git ls-remote --tags origin stable`) or force it (`git fetch origin --tags --force`)
 before trusting a local tag about what is published.]
 
-## How `stable` moves: weekly, forward-only, with a version tag each time
+## How `stable` moves: with each released version, forward only
 
-Settled 2026-09-29. At that point `stable` was 231 commits and three weeks behind `master`. The
-one-line URL served an `install.sh` that still cloned into `~/projects` and had no `--dev` and no
-`self.update`, while the README described all three. `devcontainer.yml` had last been dispatched on
-2026-09-08. The gates were never what failed. Two of the three already ran green on every push
-through `ci.yml`, and only the container smoke test was waiting for someone to dispatch it.
+Decided by the user on 2026-12-27, when the repo moved to gitflow. How a release runs is in
+[`CONTRIBUTING.md`](../CONTRIBUTING.md), "Branches and releases"; here is why.
+
+[DECISION: **gitflow with semantic versions**, in the user's words: "we want to use gitflow with
+semver, period. we adapt the rest. we can install dev builds locally if we want speed. we need to
+adapt our way of working to the professional standard so i can use the same tools at work." It beat
+gitflow with dated releases, which had been advised because nothing here has an interface that a
+major could break. The answer to that is to ask the question from an installed machine: does its
+owner have to act?]
+
+[DECISION: **the user's own machine follows `develop`; the installers and every other machine follow
+releases.** In their words: "if we are talking about agent skills and orchestration and herdr i want
+the results installed right away. if that needs power user linux setup to do it, that can run from
+the develop branch locally as we develop. i don't want to wait for features on this machines which
+is the heart of all our opeartions and ideas."]
+
+[DECISION: **the Monday run tests and reminds, and no longer publishes.** It replaces the weekly
+promotion of 2026-09-29, below. That one existed because `stable` had fallen three weeks behind
+while nobody looked. With releases the user asks for, the same can happen again, so the run opens an
+issue once `stable` is two weeks old and work is waiting. A warning in a green run is what nobody
+read in September, and a red run would look like a broken test.]
+
+[DECISION: **a version tag publishes, not a push to `master`.** The tag is the one deliberate act of
+a release. A session that pushes to `master` out of habit publishes nothing. The price is a tag that
+may exist without `stable` following, when a gate fails on it; the repair is the next patch.]
+
+[DECISION: **the first version is 1.0.0.** `pyproject.toml` said 0.1.0 and was never released, while
+seven dated releases were installed. Below 1.0 a major cannot be told from a minor, and that
+difference is the one a machine's owner needs.]
+
+[DECISION: **the rules for moving `stable` are in `tasks/stable.py`, not in the workflow**, so that
+unit tests run them against a real git repository. It refuses a candidate, a tag whose
+`pyproject.toml` says something else (every date tag), a commit outside `master`, and a move that is
+not forward.]
+
+### What it replaced: weekly, with a date for a name
+
+Settled 2026-09-29, in force until 2026-12-27. At that point `stable` was 231 commits and three
+weeks behind `master`. The one-line URL served an `install.sh` that still cloned into `~/projects`
+and had no `--dev` and no `self.update`, while the README described all three. `devcontainer.yml`
+had last been dispatched on 2026-09-08. The gates were never what failed. Two of the three already
+ran green on every push through `ci.yml`, and only the container smoke test was waiting for someone
+to dispatch it.
 
 What was compared: the other repos in the family, and comparable tools, which fall into five
 patterns (default-branch HEAD, a moving named ref, immutable tags resolved at install time, channel
 manifests, consumer pins).
 
-[DECISION: **a weekly schedule rather than the `push` trigger.** Either one stops `stable` going
-stale. The schedule also leaves the heavy container build off every push, and gives a regression a
-few days to be noticed before it reaches a fresh machine. oh-my-zsh's update cooldown and omarchy's
-month-behind mirror use the same kind of lag. Dispatch still promotes sooner when that is wanted. A
-`pending` job asks the host where `stable` is, so a week with nothing new builds nothing and cuts no
-duplicate version tag.]
+[DECISION, replaced 2026-12-27: **a weekly schedule rather than the `push` trigger.** Either one
+stops `stable` going stale. The schedule also leaves the heavy container build off every push, and
+gives a regression a few days to be noticed before it reaches a fresh machine. oh-my-zsh's update
+cooldown and omarchy's month-behind mirror use the same kind of lag. Dispatch still promotes sooner
+when that is wanted. A `pending` job asks the host where `stable` is, so a week with nothing new
+builds nothing and cuts no duplicate version tag.]
 
 [DECISION: **`stable` stays a tag, and does not become a branch.** omakub, the closest analogue,
 uses a `stable` branch. Git's own `git tag` documentation calls moving a published tag "the insane
@@ -183,14 +221,14 @@ refspec is forced (see the pull pitfall above, re-probed 2026-09-29). Switching 
 existing clone with a refspec naming a tag that no longer moves. Or, if both were kept, there would
 be a branch and a tag both called `stable`, which makes the raw URL ambiguous.]
 
-[DECISION: **an immutable calver tag per promotion, `vYYYY.MM.DD[.N]`.** Moving tags leave no
-history on the host, so before this nothing recorded what a machine installed on a given day. The
-`install.sh` comment's promise of "the same bytes tomorrow" was also false for a moving ref. Calver
-rather than semver, because this repo is an application installed onto a machine, with no API for a
-major version to break. repo-tasks' semver is right for repo-tasks because it is a library resolved
-into other environments. No GitHub Release is cut; the tag list is the record. The version tag and
-the `stable` move go out in one `--atomic` push, and the version tag is pushed without `+`, so an
-existing name is refused rather than overwritten.]
+[DECISION, replaced 2026-12-27: **an immutable calver tag per promotion, `vYYYY.MM.DD[.N]`.** Moving
+tags leave no history on the host, so before this nothing recorded what a machine installed on a
+given day. The `install.sh` comment's promise of "the same bytes tomorrow" was also false for a
+moving ref. Calver rather than semver, because this repo is an application installed onto a machine,
+with no API for a major version to break. repo-tasks' semver is right for repo-tasks because it is a
+library resolved into other environments. No GitHub Release is cut; the tag list is the record. The
+version tag and the `stable` move go out in one `--atomic` push, and the version tag is pushed
+without `+`, so an existing name is refused rather than overwritten.]
 
 [DECISION: **forward-only.** `publish-stable` refuses when the current `stable` is not an ancestor
 of the commit being promoted. `self.update` pulls `--ff-only`, so a sideways move would strand every
@@ -200,16 +238,8 @@ installed checkout behind a pull that fails.]
 `get.docker.com` does with the commit it was built from. A moving ref says nothing about which code
 a machine got; the line in the terminal does.]
 
-[DECISION: **the docs site keeps building from `master`.** It can therefore describe an installer
-the published URL does not serve yet. A week of that is an acceptable gap; 231 commits was not.]
-
-[PITFALL: **the schedule promotes whatever `master` is at that moment, and a red gate then costs a
-whole week.** The trigger itself works: of the twelve scheduled runs from 2026-10-05 to 2026-12-21,
-six promoted, five found nothing new and skipped the build, and one failed. That one, on 2026-12-21
-(run 50794839991), was a single markdown file dprint would have reformatted. The container and
-installer jobs were green. `stable` stayed on the previous Monday's commit, as it should, but
-nothing retries before the next Monday. After fixing a red Monday, dispatch the workflow if the week
-matters.]
+[DECISION: **the docs site keeps building from `master`.** Until 2026-12-27 it could therefore
+describe an installer the published URL did not serve yet. Now both show the last release.]
 
 Rejected without much weighing: resolving the newest version tag on the client, which is Homebrew's
 shape and would mean more installer and `self.update` code for no gain over a server-side pointer;
