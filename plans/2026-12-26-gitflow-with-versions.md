@@ -119,10 +119,86 @@ nobody read in September. A red run would look like a broken test.]
    is repaired by a hotfix.
 7. **The user's other machines** follow `stable`, or `develop` where the user wants that.
 
-**Monday 2026-12-28, 04:17 UTC, is the last run of the old way**, if step 4 comes later: `master`
-still holds the old workflow, and it cuts `v2026.12.28` when its gates pass. It would bring two
-weeks of work to `stable`, `repo-tasks@main` in `bootstrap.sh` among it. Disabling the workflow
-before then prevents it. The driver has been asked.
+**Steps 4 and 5 wait for the scheduled run of Monday 2026-12-28.** GitHub starts a schedule on the
+default branch only, so changing it earlier would stop that run, and the driver has told the user
+that one more weekly release goes out by itself. The run is due at 04:17 UTC, and GitHub has started
+it up to 17 hours late. It cuts `v2026.12.28` from `master` when its gates pass, and brings
+`repo-tasks@main` in `bootstrap.sh` to fresh machines.
+
+**In step 4, the main checkout of this machine is left alone while other sessions stand in it.** On
+2026-12-27 there were three, two of them with something running.
+
+### The old settings on GitHub, read on 2026-12-27
+
+To put them back: `gh api -X PATCH repos/TheodoreAD/power-user-linux-setup --input <file>` for the
+settings, `gh api -X POST repos/TheodoreAD/power-user-linux-setup/rulesets --input <file>` for the
+ruleset, which was number 1580965. There is no other ruleset and no classic branch protection.
+
+```json
+{
+  "default_branch": "master",
+  "allow_merge_commit": true,
+  "allow_squash_merge": true,
+  "allow_rebase_merge": true,
+  "allow_auto_merge": false,
+  "allow_update_branch": false,
+  "delete_branch_on_merge": false
+}
+```
+
+```json
+{
+  "name": "Main",
+  "target": "branch",
+  "enforcement": "active",
+  "bypass_actors": [
+    {
+      "actor_id": null,
+      "actor_type": "OrganizationAdmin",
+      "bypass_mode": "always"
+    },
+    {
+      "actor_id": 5,
+      "actor_type": "RepositoryRole",
+      "bypass_mode": "always"
+    }
+  ],
+  "conditions": {
+    "ref_name": {
+      "exclude": [],
+      "include": [
+        "~DEFAULT_BRANCH",
+        "refs/heads/main",
+        "refs/heads/master"
+      ]
+    }
+  },
+  "rules": [
+    {
+      "type": "deletion"
+    },
+    {
+      "type": "non_fast_forward"
+    },
+    {
+      "type": "pull_request",
+      "parameters": {
+        "allowed_merge_methods": [
+          "merge",
+          "squash",
+          "rebase"
+        ],
+        "dismiss_stale_reviews_on_push": false,
+        "require_code_owner_review": false,
+        "require_extra_approval_for_unattributed_changes": true,
+        "require_last_push_approval": false,
+        "required_approving_review_count": 0,
+        "required_review_thread_resolution": false
+      }
+    }
+  ]
+}
+```
 
 ## What is there
 
@@ -211,7 +287,15 @@ where work happens, and so does this repo.
 - **Done before the answers**: the installer's dry run, the rehearsal on a local remote,
   `bootstrap.sh` with `repo-tasks@main` (f9a7eec), pull request 7 with the rules on merging and on
   closing sessions, `repo-tasks` 0.16.0.
-- **Now**: steps 1 and 2. **Next**: step 3.
+- **Done on 2026-12-27**: steps 1 and 2. Pull request 8 is merged into `develop`. The new workflow
+  ran once by hand on its branch: all three gates passed, and it published nothing, as it should on
+  a branch.
+- **The driver said yes to steps 4 and 5**, in that order, and that step 6 stays the user's.
+- **Next**: look at Monday's run, `git ls-remote --tags origin stable`. Merge `master` into
+  `develop` if something was pushed there. Then step 4 and step 5. Step 3 waits for a `repo-tasks`
+  session.
+- **For step 6 the driver wants five lines**, once the tests in both VMs and WSL stand: what 1.0.0
+  contains, and what somebody with an installed machine notices.
 - **Afterwards**, by the driver's word: the store's plan for this repo,
   `2026-12-26-a-snyk-rating-of-our-own-skills-stops-nothing`.
 - **Gaps in the tools** are filed for `repo-tasks` in the plans store:
