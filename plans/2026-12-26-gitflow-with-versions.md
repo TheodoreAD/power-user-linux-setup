@@ -291,8 +291,8 @@ where work happens, and so does this repo.
   `after = ['inv semver.verify --branch
   "$BRANCH"']` and `history = true` to `[ci]` in
   `repo-tasks.toml`, then prepare step 6.
-- **Not merged: pull request 9**, two rules for the global agent instructions. It waits for the
-  user's yes, since deploying it changes their global `CLAUDE.md`.
+- **Done**: pull request 9, two rules for the global agent instructions, merged and deployed on the
+  user's yes.
 - **For step 6 the driver wants five lines**, once the tests in both VMs and WSL stand: what 0.2.0
   contains, and what somebody with an installed machine notices.
 - **Afterwards**, by the driver's word: the store's plan for this repo,
