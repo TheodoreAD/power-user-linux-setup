@@ -313,6 +313,34 @@ invoke tasks still shouldn't be run under WSL regardless — see the note at the
 
 Without WSLg, skip `gui`, `desktop`, and `gnome` entirely — there's no display server at all.
 
+## Web pages and sign-ins open in Windows
+
+A sign-in started in the distro (`claude auth login`, `gh`, `spowse tailscale.setup`) opens in the
+default browser of Windows. `inv wsl.use-windows-browser`, part of `inv wsl.install`, does it:
+
+- `~/.local/bin/windows-browser` hands an address to Windows. It takes `http` and `https` only, so
+  nothing in the distro can have Windows open a file or a program through it.
+- `BROWSER` names it, in `~/.zshenv`, `~/.profile` and `~/.bashrc`. Open a new terminal afterwards.
+- `xdg-open` uses it for web addresses, and through that Python's `webbrowser` where `BROWSER` is
+  not set.
+
+What does not follow:
+
+- A program with neither `BROWSER` nor a display, such as a cron job: its `xdg-open` fails. Point it
+  at `~/.local/bin/windows-browser` itself.
+- A program that starts a browser by name, such as `google-chrome` or a test runner's own Chromium.
+- A local file, such as a coverage report: the wrapper refuses it and says so.
+
+When Windows cannot be asked (interop off), it prints the address and exits non-zero.
+
+**The way back.** Many sign-ins answer on `localhost`, to a listener inside the distro. Windows
+reaches it there, a couple of seconds after the listener starts. If the page cannot connect (for
+example with `localhostForwarding=false` in `.wslconfig`), use the other way the program offers:
+usually an address it prints whose page shows a code to paste into the terminal.
+
+To undo it, delete the wrapper, `~/.local/share/applications/windows-browser.desktop`, the
+`PULSE::windows-browser` blocks and the two `x-scheme-handler` lines in `~/.config/mimeapps.list`.
+
 ## IDEs: edit from Windows instead
 
 `[packages.vscode]`, `[packages.jetbrains-toolbox]`, and `[packages.apparmor-jbr-cef]` are tagged

@@ -185,17 +185,11 @@ Then open a new terminal, so that you are in `zsh`.
 
 ### 6. Sign in to Claude Code
 
-A plain `claude auth login` can open the Linux Chrome inside WSL, with a page that is white. Send it
-to the Windows browser instead:
-
-```shell
-BROWSER="/mnt/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" claude auth login
-```
-
-For Chrome, the path is usually `/mnt/c/Program Files/Google/Chrome/Application/chrome.exe`. Or set
-nothing: copy the address the terminal prints into any Windows browser. If the page shows a code,
-paste it into the terminal.
-
+- **Do**: `claude auth login` in a terminal opened after the installer finished, then approve in the
+  page that opens in your Windows browser ([wsl.md](wsl.md#web-pages-and-sign-ins-open-in-windows)).
+  In a distro set up before that, run `inv wsl.use-windows-browser` once.
+- **If no page opens**, or the page after you approve cannot reach `localhost`: copy the address the
+  terminal prints into any Windows browser, and paste the code that page shows into the terminal.
 - **Worked**: `claude auth status` shows you signed in.
 - **Without it**: no agent in this distro.
 - **Agent**: an agent already signed in on Windows can start it for you; you approve. Not yet tried.
