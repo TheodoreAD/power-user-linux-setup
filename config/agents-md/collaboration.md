@@ -60,8 +60,10 @@ Sort the question first:
 - **Nothing waits for the answer:** write it into the plan as an open question, and go on.
 - **Work stands still without it, or the choice cannot be undone, costs money, publishes something,
   is a matter of taste, or is one that another rule says to ask about:** ask. Say which choice you
-  recommend and what happens without an answer, in words that make sense to somebody who has read
-  nothing else, and join questions that belong together.
+  recommend and what happens without an answer.
+
+**A question is one small bite**: one thing to decide, one or two sentences of context for somebody
+who has read nothing else, and few choices. Two decisions are two questions.
 
 ### Ending a turn with a next step [Claude Code]
 
@@ -113,6 +115,12 @@ means a file.
 engagement's own vault, `~/vaults/work-<org>/`, never in `work/` or any other vault: links and
 search don't cross vaults, which is what keeps one client's material away from everything else. Each
 vault's `README.md` gives its layout.
+
+### Making a picture or a page for the user
+
+**A dark ground with light text, always; never a white or light one.** The user works in dark mode.
+It covers pictures, diagrams, charts, web pages and screenshots of our own pages. Look at the result
+yourself before showing it.
 
 ### Naming a file or directory
 
