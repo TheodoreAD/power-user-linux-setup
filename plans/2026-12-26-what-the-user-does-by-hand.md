@@ -121,8 +121,9 @@ that a problem?" Built as `inv wsl.use-windows-browser` (part of `inv wsl.instal
 [UNVERIFIED: that the address bar of that one real tab held `?a=1&b=2` too. Only the window title
 was read.]
 
-[UNVERIFIED: the distro's own checkout is older than this task, so `spowse` there gets it only after
-an update. The installed files came from a copy of the branch.]
+The distro's own checkout, at the old default `~/projects/power-user-linux-setup`, was
+fast-forwarded to the published task with `spowse self.update`, and `spowse wsl.use-windows-browser`
+reports `ok` there. `inv setup` was not run, so the rest of what that pull brought is not applied.
 
 [DEFERRED: one source for `next_steps.py` and the page. It needs a table of steps in code, a render
 task with its gate check, and a state check for each step, which only shell, identity, Git, SSH, gh
