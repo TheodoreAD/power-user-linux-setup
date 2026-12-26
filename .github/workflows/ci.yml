@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [master]
+    branches: [develop, master]
   pull_request:
 
 # Least privilege: nothing here writes anything back to the repo, and the default token grant is

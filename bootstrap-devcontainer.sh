@@ -5,7 +5,7 @@ set -euo pipefail
 # container base image, without cloning/maintaining a full checkout yourself. See
 # docs/dev-container.md, "Recommended: devcontainer.json + postCreateCommand" for the
 # devcontainer.json this is meant to be curled by (pinned to a `stable` git ref CI only moves
-# forward on a green smoke-test — see .github/workflows/devcontainer.yml).
+# forward to a tested release — see .github/workflows/devcontainer.yml).
 #
 # Usage:
 #   curl -fsSL https://raw.githubusercontent.com/TheodoreAD/power-user-linux-setup/stable/bootstrap-devcontainer.sh \
@@ -68,7 +68,7 @@ else
   cd "${CLONE_DIR}"
 fi
 
-# Which commit went into this container, in the build log. `stable` moves weekly, so the ref alone
+# Which commit went into this container, in the build log. `stable` moves with each release, so the ref alone
 # cannot answer that after the fact. Guarded because `--local` may have no answer to give:
 # docker/Dockerfile COPYs files without `.git`, onto a base image with no git installed, and a bare
 # `$(git …)` under `set -e` would end the build over a log line.

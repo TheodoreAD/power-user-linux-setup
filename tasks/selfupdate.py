@@ -19,7 +19,9 @@ case by construction: run as `spowse self.update` the process is standing in som
 directory, and the checkout is genuinely elsewhere.
 """
 
+import tomllib
 from pathlib import Path
+from typing import cast
 
 from invoke import Context, task
 
@@ -32,6 +34,8 @@ from . import setup, ui, upgrade, util
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 
+_RELEASES = "https://github.com/TheodoreAD/power-user-linux-setup/releases"
+
 # A pulled change to either of these is not picked up by the editable install. The `.pth` in the
 # tool venv makes new *code* live immediately; the venv's resolved dependency set was fixed when
 # `uv tool install` ran, so a newly declared dependency is simply absent until it runs again.
@@ -43,6 +47,22 @@ def _git(c: Context, args: str) -> str:
     here treats as "this repository cannot answer that" rather than as an error."""
     result = c.run(f"git -C {_REPO_ROOT} {args}", hide=True, warn=True)
     return result.stdout.strip() if result and result.ok else ""
+
+
+def _version() -> str:
+    """What the checkout says it is, or "" when it does not say."""
+    try:
+        project = tomllib.loads((_REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        return cast("dict[str, str]", project["project"])["version"]
+    except OSError, tomllib.TOMLDecodeError, KeyError:
+        return ""
+
+
+def _is_new_major(before: str, after: str) -> bool:
+    """Whether the pull crossed into a new major version. The one from 0.x to 1.0.0 doesn't count:
+    0.1.0 was never a release, and dated ones came before it."""
+    old, new = before.partition(".")[0], after.partition(".")[0]
+    return old.isdigit() and new.isdigit() and int(new) > int(old) > 0
 
 
 def _blocking_local_state(c: Context) -> str | None:
@@ -63,6 +83,29 @@ def _blocking_local_state(c: Context) -> str | None:
     if _git(c, "rev-list --count @{u}..HEAD") not in ("", "0"):
         return "it has commits your upstream does not"
     return None
+
+
+def _report_pull(c: Context, before: str, after: str, version_before: str) -> None:
+    """Say what the pull brought: the version, the commits, and what an owner has to do about it."""
+    changed = [line for line in _git(c, f"diff --name-only {before} {after}").splitlines() if line]
+    version = _version()
+    if version not in ("", version_before):
+        print(f"[self.update] version {version_before or 'unknown'} -> {version}")
+    print(f"[self.update] {before[:12]} -> {after[:12]}, {len(changed)} file(s) changed")
+
+    if _is_new_major(version_before, version):
+        ui.warn(
+            f"{version} is a new major version: something on this machine needs you, or something is gone.",
+            f"Read this before 'inv setup': {_RELEASES}/tag/v{version}",
+        )
+
+    if any(path in _REINSTALL_TRIGGERS for path in changed):
+        ui.note(
+            "This pull changed " + " or ".join(_REINSTALL_TRIGGERS) + ".",
+            "New code is live already — the editable install resolves it on every run — but a newly",
+            "declared dependency is not, because the tool's own environment was resolved when it was",
+            "installed. Run 'inv python.install-tools' to rebuild it.",
+        )
 
 
 def _apply_or_explain(c: Context, setup_after: str) -> None:
@@ -158,6 +201,7 @@ def update(c: Context, setup_after: str = "ask", upgrade_after: str = "ask"):
         return
 
     before = _git(c, "rev-parse HEAD")
+    version_before = _version()
 
     if util.DRY_RUN:
         print(f"[self.update] would fast-forward {_REPO_ROOT} (currently {before[:12]})")
@@ -182,16 +226,6 @@ def update(c: Context, setup_after: str = "ask", upgrade_after: str = "ask"):
         _offer_upgrade(c, upgrade_after)
         return
 
-    changed = [line for line in _git(c, f"diff --name-only {before} {after}").splitlines() if line]
-    print(f"[self.update] {before[:12]} -> {after[:12]}, {len(changed)} file(s) changed")
-
-    if any(path in _REINSTALL_TRIGGERS for path in changed):
-        ui.note(
-            "This pull changed " + " or ".join(_REINSTALL_TRIGGERS) + ".",
-            "New code is live already — the editable install resolves it on every run — but a newly",
-            "declared dependency is not, because the tool's own environment was resolved when it was",
-            "installed. Run 'inv python.install-tools' to rebuild it.",
-        )
-
+    _report_pull(c, before, after, version_before)
     _apply_or_explain(c, setup_after)
     _offer_upgrade(c, upgrade_after)

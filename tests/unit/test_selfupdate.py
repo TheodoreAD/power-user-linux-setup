@@ -166,6 +166,43 @@ def test_a_code_only_pull_does_not_name_the_reinstall_command(checkout: Path, ca
     assert "python.install-tools" not in capsys.readouterr().out
 
 
+def _update_between(checkout: Path, monkeypatch: pytest.MonkeyPatch, before: str, after: str) -> None:
+    """Run an update during which the checkout's version file goes from `before` to `after`."""
+    project = checkout / "pyproject.toml"
+    _ = project.write_text(f'[project]\nversion = "{before}"\n', encoding="utf-8")
+    context = _consumer_clone()
+    answer = context.run
+
+    def run(command: str, **kwargs: object) -> Result:
+        if "pull" in command:
+            _ = project.write_text(f'[project]\nversion = "{after}"\n', encoding="utf-8")
+        return answer(command, **kwargs)
+
+    monkeypatch.setattr(context, "run", run)
+    selfupdate.update(context)
+
+
+def test_a_new_major_version_points_to_its_notes(checkout: Path, monkeypatch: pytest.MonkeyPatch, capsys):
+    _update_between(checkout, monkeypatch, "1.4.2", "2.0.0")
+    out = capsys.readouterr().out
+    assert "1.4.2 -> 2.0.0" in out
+    assert "releases/tag/v2.0.0" in out
+
+
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [("1.4.2", "1.5.0"), ("0.1.0", "1.0.0")],
+    ids=["minor", "from-the-dated-releases"],
+)
+def test_other_updates_only_name_the_version(
+    checkout: Path, monkeypatch: pytest.MonkeyPatch, capsys, before: str, after: str
+):
+    _update_between(checkout, monkeypatch, before, after)
+    out = capsys.readouterr().out
+    assert f"{before} -> {after}" in out
+    assert "releases/tag" not in out
+
+
 def test_setup_after_no_pulls_and_stops(checkout: Path):
     selfupdate.update(_consumer_clone(), setup_after="no")
     assert _ran_setup == []

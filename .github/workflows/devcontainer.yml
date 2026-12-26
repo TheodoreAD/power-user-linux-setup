@@ -1,63 +1,37 @@
-name: Dev container smoke test
+name: Release gates
 
 on:
-  # Weekly, so `stable` cannot fall behind unnoticed. Dispatch-only let it trail `master` by 231
-  # commits and three weeks (measured 2026-09-29) while the README, built from `master`, described
-  # an installer the published URL did not serve. A week is also a deliberate lag, the same idea as
-  # oh-my-zsh's update cooldown: a regression pushed on a Tuesday has days to be noticed before it
-  # reaches a fresh machine. `pending` below makes a week with nothing new cost one ls-remote.
+  # A final version tag, which `inv gitflow.release-finalize` pushes: the gates run on the released
+  # commit, and publish-stable then moves `stable` to it. Candidates (v1.2.0rc1) don't match.
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  # A release or a hotfix on its way in: the same gates, before there is a tag nobody can take back.
+  pull_request:
+    branches: [master]
+  # Weekly, on `develop`: the container is rebuilt from what upstreams ship today, and `remind` says
+  # when a release is overdue. It publishes nothing. Until 2026-12-27 this run moved `stable` itself:
+  # contributing/install-entry-points.md has both decisions.
   schedule:
     - cron: "17 4 * * 1"
+  # By hand: on a branch it only tests; on a version tag it repeats a publish that failed.
   workflow_dispatch:
-  # push:
-  #   branches: [master]
-  #   paths:
-  #     - setup.toml
-  #     - tasks/**
-  #     - bootstrap.sh
-  #     - bootstrap-devcontainer.sh
-  #     - install.sh
-  #     - .devcontainer/**
   # Not on every push: the container build is the heaviest job here, and ci.yml already runs the
-  # other two gates (install-smoke, quality) on every push. Dispatch is still the way to promote
-  # sooner than Monday. contributing/install-entry-points.md has what the schedule beat.
+  # other two gates (install-smoke, quality) on every push.
 
 permissions:
   contents: read
 
-# Two promotions racing would each pick the same calver name, and the second push would be refused
-# only after its tests had run. Queued instead, never cancelled — a cancelled promotion is one that
-# silently did not happen.
+# Two releases racing would each decide where `stable` goes. Queued instead, never cancelled — a
+# cancelled publish is one that silently did not happen.
 concurrency:
-  group: publish-stable
+  group: ${{ github.ref_type == 'tag' && 'publish-stable' || github.run_id }}
   cancel-in-progress: false
 
 jobs:
-  # Ask the host, not a local tag: a tag that moved is never updated by a plain fetch, so only
-  # ls-remote says what consumers currently get. A scheduled run skips the build when `stable`
-  # already names this commit; a dispatch runs the tests regardless, since re-checking is the point
-  # of asking by hand, and only the publish step is skipped.
-  pending:
-    runs-on: ubuntu-24.04
-    outputs:
-      promote: ${{ steps.compare.outputs.promote }}
-    steps:
-      - id: compare
-        run: |
-          published="$(git ls-remote "https://github.com/${GITHUB_REPOSITORY}.git" refs/tags/stable | cut -f1)"
-          echo "stable is at ${published:-nothing}; this run is at ${GITHUB_SHA}"
-          if [ "${published}" = "${GITHUB_SHA}" ]; then
-            echo "promote=false" >> "${GITHUB_OUTPUT}"
-          else
-            echo "promote=true" >> "${GITHUB_OUTPUT}"
-          fi
-
   # The container's own OS is set by .devcontainer/devcontainer.json's image (ubuntu-24.04), not
   # here, but the host still supplies the kernel and Docker. Pinned to 24.04 with the other
   # OS-subject jobs (see ci.yml's runtime-guardrail), so the pair stays the release this repo targets.
   smoke-test:
-    needs: pending
-    if: needs.pending.outputs.promote == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -108,9 +82,9 @@ jobs:
   # installer is pinned to, so the container smoke test alone stopped covering it the day install.sh
   # started sharing the ref. Same definition ci.yml calls on every push, called here so the tag move
   # can require it — a second copy of the job would be a copy that drifts.
+  # Skipped on a pull request, where ci.yml runs it already.
   install-smoke:
-    needs: pending
-    if: needs.pending.outputs.promote == 'true' || github.event_name == 'workflow_dispatch'
+    if: github.event_name != 'pull_request'
     uses: ./.github/workflows/install-smoke.yml
 
   # Both smoke tests prove the thing runs; this proves it is the code the repo actually accepts.
@@ -118,16 +92,16 @@ jobs:
   # in this workflow ever looked. `docs` is deliberately not here: a docs-site build failure does not
   # change what a consumer of this tag installs.
   quality:
-    needs: pending
-    if: needs.pending.outputs.promote == 'true' || github.event_name == 'workflow_dispatch'
+    if: github.event_name != 'pull_request'
     uses: TheodoreAD/repo-tasks/.github/workflows/check-reusable.yml@ci-v1
 
   publish-stable:
-    needs: [pending, smoke-test, install-smoke, quality]
+    needs: [smoke-test, install-smoke, quality]
     runs-on: ubuntu-24.04
-    if: github.ref == 'refs/heads/master' && needs.pending.outputs.promote == 'true'
+    if: github.ref_type == 'tag'
     permissions:
       contents: write
+      issues: write
     steps:
       # The one place the checkout's own credentials are the point: the next step force-pushes the
       # `stable` tag with them. zizmor's artipacked is declined here rather than "fixed" — setting
@@ -139,31 +113,23 @@ jobs:
       - uses: actions/checkout@v7 # zizmor: ignore[artipacked]
         with:
           fetch-depth: 0
-      # `stable` moves; every promotion also gets an immutable calver tag, which is what makes a
-      # published state nameable afterwards — the host keeps no history of where a moved tag used to
-      # point. Calver rather than semver because nothing here has an API for a major to break.
-      - run: |
-          set -eu
-          # Forward only. `spowse self.update` pulls --ff-only and refuses anything else, so moving
-          # `stable` somewhere its current commit does not lead would strand every installed machine.
-          if git rev-parse -q --verify refs/tags/stable > /dev/null \
-            && ! git merge-base --is-ancestor refs/tags/stable HEAD; then
-            echo "::error::stable ($(git rev-parse refs/tags/stable)) is not an ancestor of ${GITHUB_SHA}; refusing to move it backwards or sideways"
-            exit 1
-          fi
-          previous="$(git rev-parse -q --verify refs/tags/stable || echo none)"
-          day="$(LC_TIME=C date -u +%Y.%m.%d)"
-          version="v${day}"
-          n=1
-          while git rev-parse -q --verify "refs/tags/${version}" > /dev/null; do
-            version="v${day}.${n}"
-            n=$((n + 1))
-          done
-          git -c user.name="github-actions[bot]" \
-            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            tag -a "${version}" -m "Promoted to stable from ${previous}"
-          git tag -f stable
-          # One atomic push: the version tag without `+`, so a name that already exists upstream is
-          # refused rather than overwritten, and `stable` forced. Either both land or neither does.
-          git push --atomic origin "refs/tags/${version}" "+refs/tags/stable:refs/tags/stable"
-          echo "Published ${version} and moved stable to ${GITHUB_SHA}"
+      # The rules are in the script, where tests reach them: a final version, on `master`, forward only.
+      - run: python3 tasks/stable.py publish "${GITHUB_REF_NAME}"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  # Not behind the gates: a red Monday is no reason to say nothing about an overdue release.
+  remind:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: python3 tasks/stable.py remind
+        env:
+          GH_TOKEN: ${{ github.token }}
