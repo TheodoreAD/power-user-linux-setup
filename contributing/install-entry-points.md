@@ -186,9 +186,13 @@ from an upstream is found then.]
 a release. A session that pushes to `master` out of habit publishes nothing. The price is a tag that
 may exist without `stable` following, when a gate fails on it; the repair is the next patch.]
 
-[DECISION: **the first version is 1.0.0.** `pyproject.toml` said 0.1.0 and was never released, while
-seven dated releases were installed. Below 1.0 a major cannot be told from a minor, and that
-difference is the one a machine's owner needs.]
+[DECISION: **the versions stay below 1.0, and the first is 0.2.0.** The user, 2026-12-27: "to me 1.0
+is a very polished product, and many of ours are local or speculative ones. pulse hasn't even
+finished figuring out the audience and the os variety to cover and how." So a minor may break
+something and a patch never does, "usually a pre-1.0 scheme means any minor can break api". It beat
+1.0.0, which would have told a major from a minor. 0.2.0 rather than 0.1.0, because the
+`pyproject.toml` of every dated release says 0.1.0, so `spowse --version` could not have told them
+apart.]
 
 [DECISION: **the rules for moving `stable` are in `tasks/stable.py`, not in the workflow**, so that
 unit tests run them against a real git repository. It refuses a candidate, a tag whose

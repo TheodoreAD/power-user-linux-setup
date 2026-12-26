@@ -61,16 +61,10 @@ protection on GitHub, the first release. Pull requests into `develop` are merged
 
 ## The design
 
-[DECISION: **the first version is `1.0.0`.** `pyproject.toml` has said 0.1.0 without ever being
-released, while seven dated releases were installed from a published line. Below 1.0 a major cannot
-be told from a minor, and "you have to do something by hand" is the one thing a version can tell the
-owner of an installed machine. It beat 0.1.0, the family's habit, and numbers above 2026.12.14,
-which would need no change in `repo-tasks` and mean nothing.]
-
-[DECISION: **what the parts mean** is asked from the side of a machine that is already installed and
-runs `spowse self.update` and `inv setup`. Major: somebody has to act by hand, or something they
-relied on is gone. Minor: something is new or behaves differently, and nobody has to act. Patch:
-only repairs. The full list goes to `CONTRIBUTING.md`.]
+[DECISION: **the versions stay below 1.0, and the first is `0.2.0`.** For the user 1.0 is "a very
+polished product", and this one has not settled its audience or its operating systems. A minor may
+break something, a patch never does. Their words and the reason for 0.2.0 are in
+`contributing/install-entry-points.md`.]
 
 [DECISION: **a version tag publishes, not a push to `master`.** `inv gitflow.release-finalize` puts
 `vX.Y.Z` on `master` after the merge and pushes it. That starts `devcontainer.yml`, whose three
@@ -79,7 +73,7 @@ pushes to `master` out of habit publishes nothing, which the earlier design had 
 red gate leaves the tag without `stable`; the repair is a patch.]
 
 [DECISION: **the old date tags stay**, as promised to whoever pinned one. No new ones are made.
-`repo-tasks` takes them for versions, so `semver.verify` and `gitflow.release-start` refuse 1.0.0
+`repo-tasks` takes them for versions, so `semver.verify` and `gitflow.release-start` refuse 0.2.0
 until it can be told which tags are not versions. Filed for that repo.]
 
 [DECISION: **no schedule and no reminder.** Whoever finishes work worth releasing offers the
@@ -102,9 +96,9 @@ release.]
 1. **`develop` from `origin/master`, pushed.** Nothing reads it yet. _Way back: delete the branch._
 2. **The pull request into `develop`** that carries everything below; `master` is not touched.
    - `devcontainer.yml`, `ci.yml`, `security.yml` as in the table above.
-   - The version: `1.0.0.dev0` in `pyproject.toml`, the tasks `gitflow`, `semver`, `version`,
-     `release` and `protect` published here, `spowse self.update` naming versions and warning at a
-     major.
+   - The version: `0.2.0.dev0` in `pyproject.toml`, the tasks `gitflow`, `semver`, `version`,
+     `release` and `protect` published here, `spowse self.update` naming versions and warning when a
+     version may break something.
    - The words: `AGENTS.md`, `CONTRIBUTING.md`, `docs/dev-container.md`, `install.sh`, `mkdocs.yml`,
      `repo-tasks.toml`, `contributing/install-entry-points.md` with both answers and the decision of
      2026-09-29 they replace.
@@ -120,7 +114,7 @@ release.]
    commits by pull request, nobody exempt) and keeps `develop` open to a direct push. It also turns
    on "delete branch on merge". The old ruleset "Main" covers the default branch and has to go, or
    it asks for pull requests on `develop`. _Way back: delete the two rulesets, create "Main" again._
-6. **After the user's word: the first release, 1.0.0.** Tested in both VMs and WSL from the release
+6. **After the user's word: the first release, 0.2.0.** Tested in both VMs and WSL from the release
    branch. **It cannot be undone**: the tag is permanent and `stable` never goes back. A bad release
    is repaired by a hotfix.
 7. **The user's other machines** follow `stable`, or `develop` where the user wants that.
@@ -292,7 +286,7 @@ where work happens, and so does this repo.
   a branch.
 - **The driver said yes to steps 4 and 5**, in that order, and that step 6 stays the user's.
 - **Next**: step 4 and step 5. Step 3 waits for a `repo-tasks` session.
-- **For step 6 the driver wants five lines**, once the tests in both VMs and WSL stand: what 1.0.0
+- **For step 6 the driver wants five lines**, once the tests in both VMs and WSL stand: what 0.2.0
   contains, and what somebody with an installed machine notices.
 - **Afterwards**, by the driver's word: the store's plan for this repo,
   `2026-12-26-a-snyk-rating-of-our-own-skills-stops-nothing`.
@@ -301,6 +295,6 @@ where work happens, and so does this repo.
 
 ## Close-out
 
-When 1.0.0 and its sync are through: `contributing/install-entry-points.md` and `CONTRIBUTING.md`
+When 0.2.0 and its sync are through: `contributing/install-entry-points.md` and `CONTRIBUTING.md`
 hold the design and how a release runs, the item on Monday's run leaves
 `plans/2026-12-22-what-is-left-after-the-herdr-move.md`, and this plan is deleted.

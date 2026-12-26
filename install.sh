@@ -33,7 +33,7 @@ set -euo pipefail
 #                           PULSE itself: that is where your own repos live, under the per-directory
 #                           git identity `inv git.configure` writes for them.
 #   --ref <git-ref>         git ref to shallow-clone (default: stable, the tag that names the latest
-#                           release). A version tag such as v1.0.0 installs exactly that release;
+#                           release). A version tag such as v0.2.0 installs exactly that release;
 #                           develop gets the newest work, before it is released.
 #   --repo-url <url|path>   clone from somewhere other than the canonical GitHub repo — a fork, a
 #                           corporate mirror, or a local path. The CI smoke test uses this to

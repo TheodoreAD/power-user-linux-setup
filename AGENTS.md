@@ -417,8 +417,8 @@ for it.
 ## Git workflow
 
 Gitflow with semantic versions: [CONTRIBUTING.md](CONTRIBUTING.md), "Branches and releases", has the
-branches, what major, minor and patch mean here, and how a release runs. What an agent has to know
-before it starts:
+branches, what minor and patch mean here, and how a release runs. What an agent has to know before
+it starts:
 
 - **Work from `develop`**, never from `master`. A change goes in by pull request, and you merge your
   own once its checks pass. Plans, notes and very small fixes are pushed to `develop` directly.
