@@ -40,11 +40,9 @@ reboot that emptied the agent it names. `inv ssh.check` distinguishes the two in
 [ssh.md](ssh.md#which-agent-a-shell-talks-to). Reaching for `ssh-add` on a publickey error, without
 checking which agent is in play, prompts for a passphrase that may not be needed at all.
 
-`SSH_ASKPASS_REQUIRE=prefer`, deliberately not `force`: `force` would hijack passphrase prompts in a
-normal interactive terminal too (popping a GUI dialog even when you're sitting at a real shell that
-could just prompt you inline) — a regression to the normal workflow. `prefer` only engages the GUI
-dialog when there's no usable TTY, which is exactly the Bash-tool case; an interactive terminal
-session is unaffected.
+`SSH_ASKPASS_REQUIRE=prefer` makes `ssh` use the dialog instead of the terminal when asking for a
+passphrase, in an interactive terminal too (`man ssh`), as long as there is a display. Without one
+it asks in the terminal. `force` would use the program even with no display.
 
 The dialog blocks on user input — if nobody's at the machine to enter the passphrase, the git
 command times out rather than hanging forever.
