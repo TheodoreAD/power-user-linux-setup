@@ -2615,6 +2615,10 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 <td>Report which GitHub Actions used in this repo&rsquo;s workflows are behind their latest release.</td>
 </tr>
 <tr>
+<td><code>inv ci.promote</code></td>
+<td>Give the shared workflows on the trunk to every repository that calls them.</td>
+</tr>
+<tr>
 <td><code>inv ci.status</code></td>
 <td>Report recent GitHub Actions runs for a branch, and stop if the latest one failed.</td>
 </tr>
@@ -2917,6 +2921,10 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 <tr>
 <td><code>inv quality.format-check</code></td>
 <td>Check formatting (ruff format, dprint) without writing changes.</td>
+</tr>
+<tr>
+<td><code>inv quality.imports-check</code></td>
+<td>Check the import contracts this repo declares (import-linter): layers, forbidden imports, independence and cycles.</td>
 </tr>
 <tr>
 <td><code>inv quality.js-apply</code></td>
