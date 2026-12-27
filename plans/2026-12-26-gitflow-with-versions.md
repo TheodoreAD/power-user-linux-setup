@@ -350,3 +350,18 @@ _Not going ahead: `git push origin --delete release/0.2.0`. Nothing else has to 
 
 When 0.2.0 and its sync are through: `contributing/install-entry-points.md` and `CONTRIBUTING.md`
 hold the design and how a release runs, and this plan is deleted.
+
+## Migrated to
+
+0.2.0 was released on 2026-12-27: `v0.2.0` and `stable` at 90d2425, synced into `develop`.
+
+- **The decisions, in the user's words**: `contributing/install-entry-points.md`, "How `stable`
+  moves".
+- **Branches, what a version promises, how a release runs**: `CONTRIBUTING.md`, "Branches and
+  releases".
+- **Why `semver.verify` is skipped on a version tag**: the comment above `[ci]` in
+  `repo-tasks.toml`.
+- **A GNOME desktop in a test VM, still missing**:
+  `plans/2026-12-23-spowse-on-windows-and-test-vms.md`.
+- **Not migrated**: the old GitHub settings and ruleset, the survey of other projects and the list
+  of what named `master`. They served the switch, and this file's history keeps them.
