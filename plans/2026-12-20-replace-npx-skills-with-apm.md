@@ -1,9 +1,9 @@
 ---
-status: idea
-updated: 2026-12-20
+status: in-progress
+updated: 2026-12-28
 ---
 
-# Could apm replace `npx skills` for installing skills?
+# Could apm replace `npx skills`, and drive MCP servers, hooks and plugins too?
 
 ## Context
 
@@ -17,17 +17,25 @@ The user, 2026-12-20:
 > marketplaces if we need to separately from the local machine skill
 > installation/uninstallation/update etc.
 
-## What is installed with `npx skills` today
+The user, 2026-12-28:
 
-`inv ai.install-skills` and `inv ai.update-skills` (`tasks/ai.py`) drive the `skills` CLI for every
-`skills` entry in `setup.toml`: one copy under `~/.agents/skills/` and a link or junction per skill
-in `~/.claude/skills/`. `scaffoldapy` projects and `agent-skills` document the same command.
+> do a serious trial for making apm the driver. i like the idea of installing mcps and other things
+> too. i'd like to know how it installs mcps, and if it has anything to do with uv for python
 
-## To find out
+> also, gettings hooks in would be very nice, we have some hooks for claude, and plugins help with
+> lsp servers
 
-- What apm is (likely `microsoft/apm`, the Agent Package Manager; confirm with the user) and how it
-  installs, updates, pins and removes a skill from a git repo or a local folder.
-- Where it writes: a user-wide install for every harness, or only per project?
-- Whether it works with no marketplace or registry configured, which is what work allows.
-- What changes here, in `agent-skills`, in `scaffoldapy` and in the docs, and what `npx skills` does
-  that apm does not.
+> i don't care how hard it is to change our setup
+
+The trial never touches the real install. It stops after a design.
+
+## Progress
+
+- [x] Skills: install, update, local edits, selection, pins, frozen install, roll back. Windows and
+      WSL Ubuntu 24.04.
+- [ ] MCP servers, hooks, plugins, LSP, instructions: run on both, results being read.
+- [ ] Migration design.
+
+## Next step
+
+Read the scenario results, rerun what hung on Windows, then write the findings and the design here.
