@@ -45,8 +45,25 @@ Orders from the session "plans", done by the repo's counter.
   `inv gitflow.release-finalize`, the pull request back into `develop`, the release notes
   (`release-herald`), check `git ls-remote --tags origin stable`, `git checkout develop`, and here
   `spowse`/`inv deploy.status`.
-- The script that waits and installs is `wsl_release_test.py` in the session's scratchpad; its log
-  is `wsl-test.log` beside it.
+- **WSL install passed** (2026-12-27): `install.sh --ref release/0.3.0 --yes` in a new Ubuntu 24.04
+  distro, exit 0, 277 s, then `inv wsl.install` again after a restart, exit 0, 17 s; about 5 minutes
+  in all. It covered the clone, bootstrap, the WSL and system config, all packages (75 verified,
+  from apt, GitHub debs, scripts), agent skills, the agents' instruction file and the shell phase.
+  It did not cover `inv identity.init`, the Windows secret store (not reachable there) or any GUI.
+  Test distro removed.
+- `inv gitflow.release-finish` done: pull request #19 into `master`, head `2f86b37` (`0.3.0`). Next:
+  its description (pr-scribe, rollup), CI green, merge with a merge commit, then finalize.
+
+- #19's `smoke-test` (container, run 52169886343) failed: `tasks/node.py:103` piped nvm's installer
+  into bash with no `-f`, and an XML error page from the server ran as the script. Fix it on
+  `release/0.3.0` (download to a file with `curl -fsSL`, then run), gate, push, CI green, merge #19
+  with a merge commit, then finalize. `bootstrap.sh:87` pipes uv's installer the same way: left.
+
+### After the release (orders from "plans")
+
+- Reinstall the outdated skills the normal way: the Herdr ones (agent-skills `4f7ecae`),
+  `research-library` and `session-harvest` (`797b560`). Report what the audit refuses; no bypass.
+- Then tell "plans" `saved`.
 
 ## Open
 
