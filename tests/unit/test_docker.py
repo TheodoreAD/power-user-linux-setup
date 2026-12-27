@@ -13,7 +13,7 @@ import re
 from typing import cast
 
 import pytest
-from invoke import Exit, MockContext, Result
+from invoke import CommandTimedOut, Exit, MockContext, Result
 
 from tasks import docker, util
 from tasks.docker import _is_subset, _merge
@@ -323,3 +323,24 @@ def test_store_failure_names_the_state_the_bus_reports_rather_than_guessing(dock
     message = str(excinfo.value)
     assert "not missing" in message
     assert "--unlock" in message
+
+
+def test_a_store_that_never_answers_is_given_up_on(monkeypatch):
+    """A window asking for a new keyring's password held up a whole unattended installation."""
+
+    def run(command: str, **options: object) -> Result:
+        assert options["timeout"] == docker._STORE_SECONDS
+        raise CommandTimedOut(Result(command=command), timeout=docker._STORE_SECONDS)
+
+    context = MockContext()
+    monkeypatch.setattr(context, "run", run)
+    assert "no answer in" in str(docker._credential_round_trip(context))
+
+
+def test_setup_goes_on_without_a_store(monkeypatch, capsys):
+    def fails(_c: object) -> None:
+        raise Exit("the store did not answer")
+
+    monkeypatch.setattr(docker, "configure_credential_store", fails)
+    docker.configure_credential_store_in_setup(MockContext())
+    assert "did not answer" in capsys.readouterr().out
