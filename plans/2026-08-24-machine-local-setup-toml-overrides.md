@@ -1,6 +1,6 @@
 ---
-status: in-progress
-updated: 2026-09-06
+status: idea
+updated: 2026-12-28
 ---
 
 # Machine-local overrides for `setup.toml`

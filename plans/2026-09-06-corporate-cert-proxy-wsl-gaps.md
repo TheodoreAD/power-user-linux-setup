@@ -1,6 +1,6 @@
 ---
-status: in-progress
-updated: 2026-12-22
+status: blocked on a corporate Windows machine to verify on
+updated: 2026-12-28
 ---
 
 # Corporate cert/proxy gaps left open under WSL

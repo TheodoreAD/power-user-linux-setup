@@ -1,6 +1,6 @@
 ---
-status: in-progress
-updated: 2026-12-26
+status: blocked on a run on a new machine
+updated: 2026-12-28
 source_repo: personal/ataraxia
 source_session: 4f49e640-affb-4426-9b31-5cf4ffb616e1.jsonl
 source_moment: 2026-12-26T18:11:00Z

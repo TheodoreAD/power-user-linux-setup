@@ -1,6 +1,6 @@
 ---
-status: in-progress
-updated: 2026-08-30
+status: idea
+updated: 2026-12-28
 ---
 
 # The good defaults are undocumented as features

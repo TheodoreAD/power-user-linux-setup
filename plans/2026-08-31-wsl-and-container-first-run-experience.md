@@ -1,6 +1,6 @@
 ---
-status: in-progress
-updated: 2026-09-06
+status: blocked on a corporate WSL to verify on
+updated: 2026-12-28
 ---
 
 # WSL and container first-run experience

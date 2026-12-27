@@ -1,6 +1,6 @@
 ---
-status: in-progress
-updated: 2026-12-10
+status: blocked on the Linux machine
+updated: 2026-12-28
 source_repo: personal/nexus
 source_session: 9faef8b3-ebf2-443f-a078-6a1c486fb3ea.jsonl
 source_moment: 2026-12-10T11:56:00Z
