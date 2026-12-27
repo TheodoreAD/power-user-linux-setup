@@ -22,8 +22,9 @@ without a question. So give a token as few rights as it needs, and an end date w
 one.
 
 - **On Windows** it is open whenever you are signed in. An entry holds at most 1,280 characters.
-- **On a Linux desktop** signing in opens it. In WSL and on a server it stays locked until somebody
-  types its password; see [wsl.md](wsl.md), "The secret store, and unlocking it".
+- **On a Linux desktop** signing in opens it. On a server, and in WSL where Windows has no spowse,
+  it stays locked until somebody types its password; see [wsl.md](wsl.md), "The secret store, and
+  unlocking it".
 
 ## In WSL: the Windows store
 
@@ -35,8 +36,9 @@ unlocked, services included, and there is one place for the secrets of both side
   passphrases. SSH keys made in WSL are its own, with entries of their own, named after the distro.
 - **`gh`** in WSL uses the login of `gh` on Windows, asked for at each call.
 - **Still in the distro's own keyring**: `glab`, Copilot CLI, Codex, `jira-cli` and `gog`, which
-  speak to nothing else. It works as on plain Linux, but has to be unlocked after each start of WSL:
-  a window asks for its password, or see [wsl.md](wsl.md#the-secret-store-and-unlocking-it).
+  speak to nothing else. That keyring gets a long random password, which Windows' store keeps, and
+  it starts unlocked with that. Nobody types or sees it. A keyring that has a password of your own
+  already is left alone, and stays locked until you type it.
 - **What was in the Linux keyring stays there.** Put it in again, or sign in again.
 - **It needs** Windows' `PATH` in WSL, which is the default, and permission to start Windows
   programs from it, which a company may take away.

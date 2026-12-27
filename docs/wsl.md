@@ -427,7 +427,8 @@ machine that is configured correctly and an IDE that cannot see it.
 ## The secret store, and unlocking it
 
 **Where Windows has spowse too, none of this is needed**: `inv secrets.use-windows-store`, part of
-`inv setup`, keeps the distro's secrets in Windows' own store, which is always open. See
+`inv setup`, keeps the distro's secrets in Windows' own store, which is always open, and unlocks the
+distro's keyring from there for the programs that know nothing else. See
 [secrets.md](secrets.md#in-wsl-the-windows-store). The rest of this section is for a distro without
 it.
 
@@ -445,12 +446,13 @@ fully implement `graphical-session.target`, so nothing performs that step (see t
 [Arch wiki](https://wiki.archlinux.org/title/GNOME/Keyring) and
 [microsoft/WSL#9375](https://github.com/microsoft/WSL/discussions/9375)).
 
-No task here supplies one either, and that is a decision rather than a gap. An unattended unlock
-needs the unlock password readable by the machine at boot with nobody present; once it is on the
-same disk as the store, the at-rest encryption that is the _only_ thing a locked keyring has over a
-0600 file is gone. So an auto-unlocked keyring is `--keyring-fallback` with a daemon, a bus and a
-unit added on top and nothing bought — and a login keyring with an empty password is the same trade
-with the password set to nothing. Two honest options instead:
+No task here supplies one in such a distro, and that is a decision rather than a gap. An unattended
+unlock needs the unlock password readable by the machine at boot with nobody present; once it is on
+the same disk as the store, the at-rest encryption that is the _only_ thing a locked keyring has
+over a 0600 file is gone. (With spowse on Windows it is not on that disk in the clear: Windows
+encrypts it with your sign-in.) So an auto-unlocked keyring is `--keyring-fallback` with a daemon, a
+bus and a unit added on top and nothing bought — and a login keyring with an empty password is the
+same trade with the password set to nothing. Two honest options instead:
 
 - **Unlock once per WSL boot**, from a shell that already has the shared bus
   (`echo

@@ -126,3 +126,38 @@ def test_a_secret_is_deleted_only_after_a_yes(store, monkeypatch, capsys):
     secret.remove.body(Context(), "Px", "me", yes=True)
     assert store == {}
     assert secret._listed() == []
+
+
+@pytest.fixture
+def distro(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
+    """A distro without a keyring of its own yet; the path is where that would be."""
+    keyring = tmp_path / "login.keyring"
+    monkeypatch.setenv("WSL_DISTRO_NAME", "my-distro")
+    monkeypatch.setattr(secret, "LINUX_KEYRING", keyring)
+    return keyring
+
+
+def test_a_new_distro_gets_a_random_keyring_password_and_keeps_it(store: dict[tuple[str, str], str], distro: Path):
+    assert secret._has_keyring_password()
+    first = dict(store)
+    assert list(first) == [("spowse-wsl-keyring", "my-distro")]
+    assert all(len(password) > 40 for password in first.values())
+    distro.touch()
+    assert secret._has_keyring_password()
+    assert store == first
+
+
+def test_a_keyring_with_a_password_of_its_own_is_left_alone(store: dict[tuple[str, str], str], distro: Path):
+    distro.touch()
+    assert not secret._has_keyring_password()
+    assert store == {}
+
+
+def test_the_unlock_script_reads_what_the_task_writes(monkeypatch, distro: Path):
+    settings = secret._keyring_config("/mnt/c/a folder/keyring.exe").splitlines()
+    script = secret.UNLOCK_SCRIPT.src.read_text(encoding="utf-8")
+    for name, value in (("windows-keyring", "/mnt/c/a folder/keyring.exe"), ("distro", "my-distro")):
+        assert f"{name}={value}" in settings
+        assert f"setting {name})" in script
+    assert f"get {secret._KEYRING_PASSWORD} " in script
+    assert secret.UNLOCK_SCRIPT.path.name in secret.UNLOCK_DROP_IN.src.read_text(encoding="utf-8")

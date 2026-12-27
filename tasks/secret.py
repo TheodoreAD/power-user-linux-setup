@@ -8,8 +8,10 @@ to a file here. `secrets.toml` lists names only.
 import json
 import os
 import re
+import secrets
 import shutil
 import subprocess
+import time
 import tomllib
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -249,13 +251,90 @@ GH_WRAPPER = deploy.Managed(
     mechanism=deploy.Mechanism.WRAPPER_SCRIPT,
 )
 
+# The distro's own keyring: its password is an entry in Windows' store, named after the distro.
+LINUX_KEYRING = Path.home() / ".local" / "share" / "keyrings" / "login.keyring"
+_KEYRING_PASSWORD = "spowse-wsl-keyring"
+_KEYRING_SERVICE = "gnome-keyring-daemon.service"
+UNLOCK_SCRIPT = deploy.Managed(
+    path=Path.home() / ".local" / "bin" / "spowse-unlock-keyring",
+    package="gnome-keyring",
+    source="config/wsl/unlock-keyring.sh",
+    mechanism=deploy.Mechanism.WRAPPER_SCRIPT,
+)
+UNLOCK_DROP_IN = deploy.Managed(
+    path=Path.home() / ".config" / "systemd" / "user" / f"{_KEYRING_SERVICE}.d" / "spowse.conf",
+    package="gnome-keyring",
+    source="config/wsl/gnome-keyring-daemon.conf",
+    mechanism=deploy.Mechanism.MANAGED_FILE,
+)
+UNLOCK_ACTIVATION = deploy.Managed(
+    path=Path.home() / ".local" / "share" / "dbus-1" / "services" / "org.freedesktop.secrets.service",
+    package="gnome-keyring",
+    source="config/wsl/org.freedesktop.secrets.service",
+    mechanism=deploy.Mechanism.MANAGED_FILE,
+)
+UNLOCK_FILES = (UNLOCK_SCRIPT, UNLOCK_DROP_IN, UNLOCK_ACTIVATION)
+
 
 def _keyring_config(program: str) -> str:
     folder = Path(__file__).parent.parent / "config" / "wsl" / "keyring"
     return (
         "[backend]\ndefault-keyring=spowse_windows_store.WindowsStore\n"
-        f"keyring-path={folder}\n\n[spowse]\nwindows-keyring={program}"
+        f"keyring-path={folder}\n\n[spowse]\nwindows-keyring={program}\ndistro={os.environ['WSL_DISTRO_NAME']}"
     )
+
+
+def _has_keyring_password() -> bool:
+    """Whether Windows keeps the password of this distro's keyring. Makes one for a distro without a keyring."""
+    distro = os.environ["WSL_DISTRO_NAME"]
+    if util.keyring_entry("get", _KEYRING_PASSWORD, distro):
+        return True
+    if LINUX_KEYRING.is_file():
+        ui.warn(
+            f"[secrets] {LINUX_KEYRING} has a password that only you know, so it stays locked until you type it. "
+            "If nothing in it is needed, delete it and run this again."
+        )
+        return False
+    # Windows' store answered a moment ago, so no answer means no entry.
+    return util.keyring_entry("set", _KEYRING_PASSWORD, distro, secrets.token_urlsafe(32)) is not None
+
+
+def _linux_keyring_is_open(c: Context, tries: int) -> bool:
+    asked = (
+        "busctl --user get-property org.freedesktop.secrets /org/freedesktop/secrets/collection/login"
+        " org.freedesktop.Secret.Collection Locked"
+    )
+    for left in reversed(range(tries)):
+        if c.run(asked, hide=True, warn=True).stdout.strip() == "b false":
+            return True
+        time.sleep(1 if left else 0)
+    return False
+
+
+def unlock_linux_keyring(c: Context) -> None:
+    """Make this distro's own keyring start unlocked, now and always, for what can't use Windows' store."""
+    if not util.command_exists("gnome-keyring-daemon") or not util.has_systemd():
+        print("[secrets] this distro's own keyring: needs gnome-keyring and systemd, so it was left alone")
+        return
+    if not _has_keyring_password():
+        return
+    for managed in UNLOCK_FILES:
+        managed.path.parent.mkdir(parents=True, exist_ok=True)
+        _ = deploy.deploy(managed)
+    c.run("systemctl --user daemon-reload")
+    bus = "org.freedesktop.DBus"
+    c.run(f"busctl --user call {bus} /org/freedesktop/DBus {bus} ReloadConfig", hide=True, warn=True)
+    if not _linux_keyring_is_open(c, tries=1):
+        # A locked one from before this was set up, which may run outside the service.
+        c.run(f"pkill -u {os.getuid()} gnome-keyring", hide=True, warn=True)
+        c.run(f"systemctl --user restart {_KEYRING_SERVICE}", hide=True, warn=True)
+    if _linux_keyring_is_open(c, tries=10):
+        print("[secrets] this distro's own keyring: open, and from now on whenever something asks for it")
+    else:
+        ui.warn(
+            "[secrets] this distro's own keyring is still locked. Try `wsl --shutdown` on Windows, then this again; "
+            f"`journalctl --user -u {_KEYRING_SERVICE}` says more"
+        )
 
 
 @task
@@ -263,8 +342,11 @@ def use_windows_store(c: Context):
     """In WSL: keep secrets in Windows Credential Manager, which needs no unlocking, instead of the Linux keyring.
 
     It covers whatever is built on `keyring` (uv, Px, SSH passphrases, `secrets.put`), docker, helm and gh.
-    What is in the Linux keyring already stays there: put it in again, or sign in again. Undo it by
-    deleting the PULSE block in ~/.config/python_keyring/keyringrc.cfg and ~/.local/bin/gh.
+    glab, Codex and others know only the Linux keyring: that one gets a random password, which Windows
+    keeps, and starts unlocked. What is in it already stays there: put it in again, or sign in again.
+    Undo it by deleting the PULSE block in ~/.config/python_keyring/keyringrc.cfg, ~/.local/bin/gh,
+    ~/.config/systemd/user/gnome-keyring-daemon.service.d/spowse.conf and
+    ~/.local/share/dbus-1/services/org.freedesktop.secrets.service.
     """
     if not util.is_wsl():
         raise Exit("[secrets] this is for WSL")
@@ -288,6 +370,7 @@ def use_windows_store(c: Context):
     print(f"[secrets] Windows' store: {status.value}, and it answers")
     if util.command_exists("gh.exe") and Path("/usr/bin/gh").is_file():
         _ = deploy.deploy(GH_WRAPPER)
+    unlock_linux_keyring(c)
     docker.configure_credential_store(c)
 
 
