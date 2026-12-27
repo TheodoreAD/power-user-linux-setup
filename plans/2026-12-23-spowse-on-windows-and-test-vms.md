@@ -216,22 +216,25 @@ whole experiences in the vm, which means screenshots."_
   it. The guest needs a copy of the host's driver files, again after each driver update, and it is
   said to get in the way of checkpoints, which every test here starts from. Only if software drawing
   is too slow.
-- **To build** — `inv vm.type`, `vm.key` and `vm.click` beside `vm.screenshot`, for both VMs; a
-  larger screen, since the guest runs at 1024x768 and `vm.screenshot` asks for that size
-  (`Set-VMVideo`, VM off); and a GNOME desktop in the Ubuntu VM, which has none. The GNOME half of
-  this repo has never been tested in a VM.
+- **Clicks, keys and a larger screen, built 2026-12-27** — `inv vm.click`, `vm.type` and `vm.key`
+  drive Hyper-V's own mouse and keyboard, so they need nothing in the guest, and `vm.screenshot`
+  takes the screen at its real size, 1600x900 from the next start on. A place in the picture is the
+  place to click. Tried in Windows: Explorer opened from the taskbar, a path typed, a context menu.
+- **Notepad is a bad witness.** Windows 11's loses or repeats letters typed quickly, whichever way
+  they are sent. A console got ten of ten lines exactly, without a pause between keys.
+- **To build** — a GNOME desktop in the Ubuntu VM, which has none, so clicks and keys are untried
+  there. The GNOME half of this repo has never been tested in a VM.
 
 ## Recommended direction
 
-**Where the work stands, 2026-12-23 19:35.** Everything built so far is committed and pushed,
-`f0551da` the last with code before it. Both VMs are off; `pulse-windows` is not at its checkpoint
-and has WSL, every agent and every app in it. Other sessions work in the same folder: commit by
-path, and run the gate in a worktree of its own.
+**Where the work stands, 2026-12-27.** The repo has gitflow now: work from `develop`, by pull
+request. Both VMs are off. `pulse-windows` holds an installation of release/0.2.0 on top of `clean`,
+without WSL. Other sessions use the VMs too, so ask before a restore.
 
-Next: graphics and input for the VMs (above), WSL's keyring without a password
-(`plans/2026-12-23-secrets-lifecycle-on-windows-and-linux.md`), then the PowerShell profile and
-Claude Code's settings from `win-configs`, the uninstall, and a page in `docs/` once `stable` has
-`install.py`.
+Next: WSL's keyring without a password
+(`plans/2026-12-23-secrets-lifecycle-on-windows-and-linux.md`), a desktop in the Ubuntu VM, then the
+PowerShell profile and Claude Code's settings from `win-configs`, the uninstall, and a page in
+`docs/` once `stable` has `install.py`.
 
 Nothing runs on the host beyond the VM tool itself until step 5.
 

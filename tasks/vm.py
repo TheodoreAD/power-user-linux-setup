@@ -3,6 +3,7 @@
 Hyper-V hosts both, on a Windows PC. Why Hyper-V, and what each guest is for, is in
 plans/2026-12-23-spowse-on-windows-and-test-vms.md. `vm.create` builds a guest from nothing and
 keeps a clean checkpoint, `vm.restore` returns to it, and `vm.run` runs something inside.
+`vm.screenshot`, `vm.click`, `vm.type` and `vm.key` use a guest the way a person does.
 config/vm/ holds the answers to each installer's questions.
 
 Needs membership of the Hyper-V Administrators group, not an elevated prompt.
@@ -48,6 +49,8 @@ _QEMU_SHA512 = (
 )
 
 _CLEAN = "clean"
+# Hyper-V's own is 1024x768, too small for many windows.
+_SCREEN = (1600, 900)
 # In config/vm/autounattend.xml too. No secret: see there.
 _WINDOWS_PASSWORD = "pulse-test"
 
@@ -333,7 +336,15 @@ def _start(guest: Guest) -> None:
     if not _state(guest):
         raise Exit(f"[vm] there is no {guest.vm}; `inv vm.create {guest}` builds it")
     if _state(guest) != "Running":
-        _ = _powershell(f"Start-VM {quote(guest.vm)}")
+        # On every start, since a checkpoint brings its own size back.
+        width, height = _SCREEN
+        size = f"-HorizontalResolution {width} -VerticalResolution {height}"
+        _ = _powershell(f"""
+            if ((Get-VM {quote(guest.vm)}).State -eq 'Off') {{
+                Set-VMVideo {quote(guest.vm)} -ResolutionType Single {size}
+            }}
+            Start-VM {quote(guest.vm)}
+        """)
     deadline = time.monotonic() + 300
     while not _ready(guest):
         if time.monotonic() > deadline:
@@ -445,12 +456,33 @@ def png(pixels: bytes, width: int, height: int) -> bytes:
     return b"\x89PNG\r\n\x1a\n" + header + chunk(b"IDAT", zlib.compress(bytes(rows))) + chunk(b"IEND", b"")
 
 
+def _device(guest: Guest, kind: str, script: str) -> str:
+    """Run `script` with one of the VM's own devices as `$device`. Hyper-V drives it, so it needs nothing inside."""
+    return _powershell(f"""
+        $ns = 'root/virtualization/v2'
+        $vm = Get-CimInstance -Namespace $ns Msvm_ComputerSystem -Filter "ElementName='{guest.vm}'"
+        $device = Get-CimAssociatedInstance $vm -ResultClassName {kind}
+        if (-not $device) {{ throw '{guest.vm} is not running' }}
+        function Invoke-Device($method, $values) {{
+            $done = Invoke-CimMethod $device -MethodName $method -Arguments $values
+            if ($done.ReturnValue -ne 0) {{ throw "$method failed: $($done.ReturnValue)" }}
+        }}
+        {script}
+    """).stdout
+
+
+def _screen(guest: Guest) -> tuple[int, int]:
+    size = "$device.CurrentHorizontalResolution; $device.CurrentVerticalResolution"
+    width, height = _device(guest, "Msvm_VideoHead", size).split()
+    return int(width), int(height)
+
+
 @task(positional=["guest"])
 @util.dev_only
 def screenshot(c: Context, guest: str):
-    """Save what a test VM shows on its screen, for when it answers nothing else."""
+    """Save what a test VM shows on its screen. `vm.click` takes its places from this picture."""
     which = _guest(guest)
-    width, height = 1024, 768
+    width, height = _screen(which)
     pixels = _powershell(f"""
         $ns = 'root/virtualization/v2'
         $vm = Get-CimInstance -Namespace $ns Msvm_ComputerSystem -Filter "ElementName='{which.vm}'"
@@ -465,3 +497,118 @@ def screenshot(c: Context, guest: str):
     dest = vm_dir() / f"{which.vm}.png"
     _ = dest.write_bytes(png(base64.b64decode(pixels), width, height))
     print(f"[vm] {dest}")
+
+
+# A US keyboard, which both guests have: each row's first scan code, its keys, and the same with Shift.
+_ROWS = (
+    (0x02, "1234567890-=", "!@#$%^&*()_+"),
+    (0x10, "qwertyuiop[]", "QWERTYUIOP{}"),
+    (0x1E, "asdfghjkl;'`", 'ASDFGHJKL:"~'),
+    (0x2B, "\\zxcvbnm,./", "|ZXCVBNM<>?"),
+    (0x39, " ", ""),
+)
+_SCAN_CODES = {
+    letter: (first + place, shifted)
+    for first, plain, upper in _ROWS
+    for shifted, row in ((False, plain), (True, upper))
+    for place, letter in enumerate(row)
+}
+_SHIFT, _UP = 0x2A, 0x80
+
+
+def scan_codes(text: str) -> list[list[int]]:
+    """What a US keyboard sends for each letter of `text`: every key goes down and comes up again."""
+    strokes: list[list[int]] = []
+    for letter in text:
+        if letter not in _SCAN_CODES:
+            raise Exit(f"[vm] a US keyboard has no {letter!r}; press Enter and the like with `inv vm.key`")
+        code, shifted = _SCAN_CODES[letter]
+        stroke = [code, code | _UP]
+        strokes.append([_SHIFT, *stroke, _SHIFT | _UP] if shifted else stroke)
+    return strokes
+
+
+@task(name="type", positional=["guest", "text"])
+@util.dev_only
+def type_text(c: Context, guest: str, text: str):
+    """Type text into whatever has the focus on a test VM's screen. `vm.key` presses Enter and the like."""
+    which = _guest(guest)
+    strokes = ", ".join(quote(",".join(map(str, stroke))) for stroke in scan_codes(text))
+    # Key presses, not Hyper-V's TypeText, of which Notepad makes "ppppp" for "Hyper". It loses some of
+    # these too, whatever the pause; a console gets every one.
+    _ = _device(
+        which,
+        "Msvm_Keyboard",
+        f"""
+        foreach ($stroke in @({strokes})) {{
+            Invoke-Device TypeScancodes @{{ scancodes = [byte[]]($stroke -split ',') }}
+        }}
+        """,
+    )
+
+
+# Windows' virtual key codes, which Hyper-V translates for a Linux guest too.
+_KEYS = {
+    "ctrl": 0x11,
+    "alt": 0x12,
+    "shift": 0x10,
+    "win": 0x5B,
+    "enter": 0x0D,
+    "tab": 0x09,
+    "esc": 0x1B,
+    "space": 0x20,
+    "backspace": 0x08,
+    "delete": 0x2E,
+    "home": 0x24,
+    "end": 0x23,
+    "pageup": 0x21,
+    "pagedown": 0x22,
+    "left": 0x25,
+    "up": 0x26,
+    "right": 0x27,
+    "down": 0x28,
+} | {f"f{n}": 0x6F + n for n in range(1, 13)}
+
+
+def key_codes(keys: str) -> list[int]:
+    """`ctrl+shift+p` as key codes, in the order they go down."""
+    codes: list[int] = []
+    for key in keys.lower().split("+"):
+        if key in _KEYS:
+            codes.append(_KEYS[key])
+        elif len(key) == 1 and key.isascii() and key.isalnum():
+            codes.append(ord(key.upper()))
+        else:
+            raise Exit(f"[vm] no key called '{key}'; there are letters, digits, {', '.join(_KEYS)}")
+    return codes
+
+
+@task(positional=["guest", "keys"])
+@util.dev_only
+def key(c: Context, guest: str, keys: str):
+    """Press a key or a combination in a test VM, such as `enter`, `alt+f4` or `ctrl+shift+p`."""
+    which = _guest(guest)
+    codes = key_codes(keys)
+    down = [f"Invoke-Device PressKey @{{ keyCode = [uint32]{code} }}" for code in codes]
+    up = [f"Invoke-Device ReleaseKey @{{ keyCode = [uint32]{code} }}" for code in reversed(codes)]
+    # Let go of them whatever happens: a key that stays down changes everything typed after it.
+    _ = _device(which, "Msvm_Keyboard", f"try {{ {'; '.join(down)} }} finally {{ {'; '.join(up)} }}")
+
+
+_BUTTONS = {"left": 1, "right": 2, "middle": 3}
+
+
+@task(positional=["guest", "x", "y"])
+@util.dev_only
+def click(c: Context, guest: str, x: str, y: str, button: str = "left", double: bool = False):
+    """Click in a test VM, at a place counted in pixels from the top left of `vm.screenshot`."""
+    which = _guest(guest)
+    if button not in _BUTTONS:
+        raise Exit(f"[vm] no button called {button}; choose {' or '.join(_BUTTONS)}")
+    width, height = _screen(which)
+    if not (x.isdecimal() and y.isdecimal() and int(x) < width and int(y) < height):
+        raise Exit(f"[vm] {x}, {y} is not on the screen, which is {width}x{height}")
+    press = f"Invoke-Device ClickButton @{{ buttonIndex = [uint32]{_BUTTONS[button]} }}"
+    place = f"@{{ horizontalPosition = [int]{x}; verticalPosition = [int]{y} }}"
+    steps = [f"Invoke-Device SetAbsolutePosition {place}", "Start-Sleep -Milliseconds 100", press]
+    _ = _device(which, "Msvm_SyntheticMouse", "; ".join([*steps, press] if double else steps))
