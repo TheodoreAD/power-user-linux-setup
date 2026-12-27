@@ -35,7 +35,7 @@ PACKAGES_PHASE = [
     tools.install,
     # After tools.install, not beside docker.configure: the credential helper is a `binary`-method
     # package that tools.install is what puts on PATH, and this task is a no-op without it.
-    docker.configure_credential_store,
+    docker.configure_credential_store_in_setup,
     system.install_apparmor_profiles,
     # Before install_tools, not after: the pin is what an unconstrained `uv tool install` resolves
     # against, so applying it second would leave the first run of a fresh machine choosing its own
@@ -60,7 +60,7 @@ SHELL_NOTE = "Oh My Zsh theme/plugins, zsh config blocks, Powerlevel10k baseline
 WINDOWS_PHASE = [
     windows.configure_python_utf8,
     scoop.install_packages,
-    docker.configure_credential_store,
+    docker.configure_credential_store_in_setup,
     # Before the uv tools, whose folder it puts on PATH for the rest of this run too.
     windows.configure_path,
     windows.configure_vc_runtime,

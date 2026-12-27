@@ -91,6 +91,7 @@ def install_extensions(c: Context):  # noqa: C901
 
     installed = _installed_uuids(c)
     enabled = _enabled_uuids(c)
+    fresh = 0
 
     for name, cfg in pkgs.items():
         uuid = cfg.get("uuid") or str(cfg.get("ego_id", ""))
@@ -109,20 +110,19 @@ def install_extensions(c: Context):  # noqa: C901
             # the numeric ego_id is unambiguous.
             install_ref = str(cfg.get("ego_id", "")) or uuid
             print(f"[{name}] installing {uuid}...")
-            c.run(f"gext install {install_ref}", warn=True)
-        else:
-            print(f"[{name}] already installed")
-
-        # gnome-extensions enable writes to dconf and persists across sessions;
-        # gext enable only activates for the current session.
-        if uuid not in enabled:
+            # It enables the extension as well. The running GNOME Shell doesn't know a new one, so
+            # `gnome-extensions enable` would only answer that it does not exist.
+            fresh += c.run(f"gext install {install_ref}", warn=True).ok
+        elif uuid not in enabled:
             c.run(f"gnome-extensions enable {uuid}", warn=True)
             print(f"[{name}] enabled")
         else:
-            print(f"[{name}] already enabled")
+            print(f"[{name}] already installed and enabled")
 
         _apply_dconf(c, name, cfg)
 
+    if fresh:
+        print(f"[gnome-extensions] {fresh} new: sign out and in again to see them")
     print("[gnome-extensions] complete")
 
 

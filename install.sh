@@ -44,7 +44,9 @@ set -euo pipefail
 #                           docs/configuration.md.
 #   --bootstrap-only        stop after bootstrap.sh; print the `inv setup` command instead of
 #                           running it.
-#   --yes                   skip the confirmation before `inv setup`.
+#   --yes                   ask nothing: skip the confirmation before `inv setup`, and take the default
+#                           for every question after it. If sudo needs your password, it is asked for
+#                           once, at the start.
 #   --help                  this text.
 
 REPO_URL="https://github.com/TheodoreAD/power-user-linux-setup.git"
@@ -190,6 +192,17 @@ cd "${CLONE_DIR}"
 # adopted checkout is wherever its owner left it. The full SHA does, and the date says how old
 # they are.
 echo "At commit $(git log -1 --format='%H, committed %cs')."
+
+# With --yes nobody answers, so what runs from here on gets no input: each of its questions is asked
+# only on a terminal and takes its default otherwise. `inv setup` could not ask for sudo's password
+# either, so that comes first. sudo remembers it for this terminal, and setup keeps it fresh.
+if [ "${ASSUME_YES}" = true ]; then
+  if [ "${BOOTSTRAP_ONLY}" != true ] && [ -t 0 ] && [ "$(id -u)" -ne 0 ] && ! sudo -n true 2> /dev/null; then
+    echo "Installing needs sudo. This is the only question."
+    sudo -v
+  fi
+  exec < /dev/null
+fi
 
 bash ./bootstrap.sh
 # bootstrap.sh's own `export PATH=...` is scoped to that child process — re-export here so `inv`

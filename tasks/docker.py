@@ -9,9 +9,9 @@ import time
 from pathlib import Path
 from typing import cast
 
-from invoke import Context, Exit, Result, task
+from invoke import CommandTimedOut, Context, Exit, Result, task
 
-from . import certs, docker_pipe, proxy, util
+from . import certs, docker_pipe, proxy, ui, util
 
 _DAEMON_JSON = Path("/etc/docker/daemon.json")
 
@@ -411,6 +411,11 @@ def _purge_plaintext_auths() -> tuple[int, int]:
     return len(hosts), len(emptied)
 
 
+# Long enough to type a password into the window that a locked or missing keyring opens. Nobody may be
+# there to do it: with automatic sign-in, GNOME makes no keyring until something asks for one.
+_STORE_SECONDS = 60
+
+
 def _credential_round_trip(c: Context) -> str | None:
     """Store a throwaway credential through the helper, read it back, erase it. Returns a reason
     string on failure, or None when the store answered correctly.
@@ -423,7 +428,12 @@ def _credential_round_trip(c: Context) -> str | None:
 
     def ask(verb: str, text: str) -> Result:
         # On its input rather than through a pipe: invoke uses cmd.exe on Windows, which has no printf.
-        return c.run(f"{CREDENTIAL_HELPER} {verb}", hide=True, warn=True, in_stream=io.StringIO(text))
+        command = f"{CREDENTIAL_HELPER} {verb}"
+        try:
+            return c.run(command, hide=True, warn=True, in_stream=io.StringIO(text), timeout=_STORE_SECONDS)
+        except CommandTimedOut:
+            waited = f"no answer in {_STORE_SECONDS} s; a window may be asking for the keyring's password"
+            return Result(command=command, exited=1, stderr=waited)
 
     stored = ask("store", payload)
     if not stored.ok:
@@ -538,6 +548,14 @@ def configure_credential_store(c: Context, purge_plaintext: bool = False):
         print(f"[docker-credentials] removed {emptied} empty `auths` entr(ies) — a logout deletes these too")
     if not secrets and not emptied:
         print("[docker-credentials] no plaintext secret and no empty entry — nothing to purge")
+
+
+def configure_credential_store_in_setup(c: Context) -> None:
+    """The same as a step of `inv setup`, which goes on when the store does not answer: nothing was written then."""
+    try:
+        configure_credential_store(c)
+    except Exit as failed:
+        ui.warn(str(failed), "The setup goes on. Run `inv docker.configure-credential-store` once the store answers.")
 
 
 def _prune(c: Context, label: str, flags: str, desc: str) -> None:

@@ -1,6 +1,6 @@
 ---
 status: in-progress
-updated: 2026-12-22
+updated: 2026-12-27
 scheduled: 2026-09-01 or later — paused deliberately, see "Still open"
 depends_on: [agent-skills]
 ---
@@ -169,6 +169,15 @@ project roots. On that machine, `git log -S"$env:COMPUTERNAME" origin/master` li
 [NEEDS CLARIFICATION: include the computer name in this pass, or leave it? It identifies a machine
 and gives no access to it. Proposed: include it, since the pass rewrites every commit anyway, and
 never run a rewrite for it alone.]
+
+**Found 2026-12-27: the user's Linux user name is in published history as well**, 319 matches in
+commits up to November 2026, most of them home paths in captured `--help` texts under
+`cli-allowlist/` and in plans. No file at the tip carries it since "plans: stop naming the Linux
+username". It is not written here; `plans.py scan --mode history` run on the Windows machine lists
+the matches.
+
+[DECISION: **the user name goes into this pass, and nothing is rewritten for now.** The user,
+2026-12-27: "add it, but don't rewrite history". The rewrite needs their word of its own.]
 
 ### 5. What remains after that: the support request
 

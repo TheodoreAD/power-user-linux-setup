@@ -61,12 +61,13 @@ The user, 2026-12-23: _"can't we use sudoless wsl that doesn't need a paswword, 
 The keyring's password has nothing to do with sudo, which `inv wsl-distro.install` already makes
 passwordless. A keyring with an empty password never asks, but is then a readable file.
 
-**Proposed**: a random password that nobody knows, made by spowse and kept in the Windows store.
-When the distro starts, a systemd user service reads it from there and unlocks the keyring.
-`docs/wsl.md` rules out an unattended unlock because the password would lie on the same disk as the
-keyring; here it doesn't. Things to settle while building it: a keyring that exists already with
-another password is left alone, and the service needs `keyring.exe` by its full path, as
-`config/wsl/keyring/` has it.
+**Built, 2026-12-27**: a random password that nobody knows, made by `inv secrets.use-windows-store`
+and kept in the Windows store. The distro's own `gnome-keyring-daemon.service` starts with it,
+through a drop-in. (A service that ran `gnome-keyring-daemon --unlock` beside it failed: that starts
+a second daemon and does not reach the running one. D-Bus starts a locked one of its own as well, so
+it is told to use the service.) `docs/wsl.md` ruled out an unattended unlock because the password
+would lie in the clear on the same disk as the keyring; here Windows encrypts it with the user's
+sign-in. A keyring that exists already with another password is left alone.
 
 ## Open questions
 

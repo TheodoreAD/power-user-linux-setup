@@ -290,7 +290,8 @@ def runtime_managed() -> list[deploy.Managed]:
     nothing here, which is the right answer rather than rows reporting a file that was never going
     to exist.
     """
-    in_wsl = [secret.GH_WRAPPER, wsl.BROWSER_WRAPPER] if util.is_wsl() else []
+    wsl_only = [secret.GH_WRAPPER, *secret.UNLOCK_FILES, wsl.BROWSER_WRAPPER]
+    in_wsl = wsl_only if util.is_wsl() else []
     return [proxy.UNIT, proxy.ENV_MANAGED, herdr.BOOT_UNIT, *ide.managed_files(), *herdr.managed_files(), *in_wsl]
 
 

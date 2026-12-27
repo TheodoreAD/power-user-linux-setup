@@ -164,11 +164,18 @@ class AgentsMdFragment(TypedDict, total=False):
 
 
 class MirrorEntry(TypedDict):
-    """One `also_deploy_to` destination that applies on fewer platforms than its package: Copilot's
-    instructions path is written on Linux only until Copilot on Windows is decided."""
+    """One `also_deploy_to` destination that applies on fewer platforms than its package."""
 
     path: str
     platforms: list[str]
+
+
+class RulesOverflow(TypedDict):
+    """`rules_overflow`: the agent plugin that carries what the agent cuts off an assembled file, and
+    the agent's limit in bytes for one rule file."""
+
+    plugin: str
+    cap: int
 
 
 class PackageConfig(TypedDict, total=False):
@@ -259,6 +266,7 @@ class PackageConfig(TypedDict, total=False):
     depth: int
     content_file: str
     assembled_from: str
+    rules_overflow: RulesOverflow
     # Additional destinations the deployed file is *copied* to — not symlinked; see deploy.py's
     # "Mirrored destinations" header for why the mechanism changed on 2026-09-07. A bare string is
     # a vendor path, written only when its parent directory already exists (that agent is

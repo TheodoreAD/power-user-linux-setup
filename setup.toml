@@ -1586,13 +1586,10 @@ dest = "~/.agents/AGENTS.md"
 # and the home root is not a path any vendor owns. The table form went with it — it was the only
 # user, it never changed an outcome (that path's parent is the home directory, so the test it opted
 # out of would have passed anyway), and the field reference above never documented it.
-# Copilot's path is Linux-only for now: whether Copilot is written to on Windows is still an open
-# question in plans/2026-09-07-agents-md-and-skills-on-native-windows.md, and the user decided to
-# skip it there until that is answered (2026-11-25).
 also_deploy_to = [
   "~/.claude/CLAUDE.md",
   "~/.codex/AGENTS.md",
-  { path = "~/.copilot/copilot-instructions.md", platforms = ["linux"] },
+  "~/.copilot/copilot-instructions.md",
   "~/.gemini/GEMINI.md",
 ]
 # Where a session started by the `parallel-agents-taudelta` skill, which these instructions load,
@@ -1606,6 +1603,9 @@ config_files = [
 # which fragment owns what, and plans/2026-08-26-agent-artifact-authoring-decoupling.md for why.
 # Any package may add an `agents_md` fragment; this entry only declares where the result lands.
 assembled_from = "agents_md"
+# Antigravity keeps the first 24,000 bytes of ~/.gemini/GEMINI.md. The rest goes into rule files of
+# this plugin, written only where its config directory exists (tasks/deploy.py).
+rules_overflow = { plugin = "~/.gemini/config/plugins/global-rules", cap = 24000 }
 agents_md = [
   { src = "config/agents-md/preamble.md", order = 5, platforms = ["linux", "windows"] },
   { src = "config/agents-md/agent-knowledge.md", order = 10, platforms = ["linux", "windows"] },
@@ -1833,6 +1833,9 @@ depth = 1
 # The prompt itself is yours once it exists — p10k's own configure wizard rewrites it — so this is
 # a seed, not a managed file. `inv zsh.configure-p10k` deploys it through tasks/deploy.py.
 config_files = [{ src = "config/p10k.zsh", dst = "~/.p10k.zsh" }]
+# Without this line the theme never reads that file, and every new terminal opens its wizard. The
+# wizard adds the same line itself, and reading the file twice does no harm.
+zshrc = "[[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh"
 
 [packages.zsh-autosuggestions]
 description = "Fish-style history-based command suggestions as you type"
@@ -1907,6 +1910,15 @@ method = "apt"
 platforms = ["linux", "windows"]
 windows = { method = "scoop", package = "main/btop" }
 tags = ["monitor", "cli", "modern"]
+
+[packages.telegraf]
+description = "Telegraf — records this PC's power, load and agent usage over time, in plain files. Started by `inv usage.record`."
+method = "scoop"
+platforms = ["windows"]
+package = "main/telegraf"
+enabled = false
+config_files = [{ src = "config/telegraf/windows.conf", dst = "~/.config/telegraf/telegraf.conf" }]
+tags = ["monitor"]
 
 [packages.ncdu]
 description = "Ncurses disk usage analyser — interactively browse and identify space hogs"

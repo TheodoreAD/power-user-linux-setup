@@ -8,7 +8,7 @@ from xml.etree import ElementTree as ET
 
 import pycdlib
 import pytest
-from invoke import Exit
+from invoke import Exit, MockContext
 
 from tasks import vm
 
@@ -136,3 +136,60 @@ def test_every_powershell_file_parses_under_windows_powershell():
     command = ["powershell.exe", "-NoProfile", "-Command", check]
     result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", check=True)
     assert result.stdout.strip() == ""
+
+
+def test_a_key_combination_goes_down_in_the_order_it_is_written():
+    assert vm.key_codes("Ctrl+Shift+p") == [0x11, 0x10, ord("P")]
+    assert vm.key_codes("alt+f4") == [0x12, 0x73]
+
+
+@pytest.mark.parametrize("keys", ["", "ctrl+", "return", "é"])
+def test_an_unknown_key_is_refused(keys: str):
+    with pytest.raises(Exit, match="no key called"):
+        _ = vm.key_codes(keys)
+
+
+def test_every_ascii_letter_has_a_key_of_its_own():
+    letters = [chr(code) for code in range(0x20, 0x7F)]
+    strokes = [tuple(stroke) for stroke in vm.scan_codes("".join(letters))]
+    assert len(set(strokes)) == len(letters)
+    assert vm.scan_codes("aA") == [[0x1E, 0x9E], [0x2A, 0x1E, 0x9E, 0xAA]]
+
+
+@pytest.mark.parametrize("text", ["two\nlines", "caf\u00e9"])
+def test_text_without_a_key_is_refused_before_any_of_it_is_typed(monkeypatch, text: str):
+    monkeypatch.setattr(vm, "_powershell", lambda *_: pytest.fail("typed it"))
+    with pytest.raises(Exit, match="US keyboard"):
+        vm.type_text.body(MockContext(), "windows", text)
+
+
+@pytest.mark.parametrize(("x", "y"), [("1600", "5"), ("5", "900"), ("-1", "5"), ("a", "5")])
+def test_a_click_beside_the_screen_is_refused(monkeypatch, x: str, y: str):
+    monkeypatch.setattr(vm, "_screen", lambda _guest: (1600, 900))
+    monkeypatch.setattr(vm, "_powershell", lambda *_: pytest.fail("clicked"))
+    with pytest.raises(Exit, match="not on the screen"):
+        vm.click.body(MockContext(), "windows", x, y)
+
+
+@pytest.mark.parametrize(
+    ("desktop", "listed", "expected"),
+    [
+        (False, "clean", ["clean"]),
+        (True, "clean", ["build", "desktop", "wait"]),
+        (True, "clean desktop", ["desktop", "wait"]),
+    ],
+)
+def test_the_desktop_is_built_only_once(monkeypatch, desktop: bool, listed: str, expected: list[str]):
+    done: list[str] = []
+    monkeypatch.setattr(vm, "_powershell", lambda _script: subprocess.CompletedProcess([], 0, listed))
+    monkeypatch.setattr(vm, "_restore", lambda _guest, checkpoint: done.append(checkpoint))
+    monkeypatch.setattr(vm, "_build_desktop", lambda: done.append("build"))
+    monkeypatch.setattr(vm, "_wait_for_desktop", lambda: done.append("wait"))
+    vm.restore.body(MockContext(), "linux", desktop=desktop)
+    assert done == expected
+
+
+def test_windows_has_no_second_checkpoint(monkeypatch):
+    monkeypatch.setattr(vm, "_powershell", lambda *_: pytest.fail("changed the VM"))
+    with pytest.raises(Exit, match="always has one"):
+        vm.restore.body(MockContext(), "windows", desktop=True)

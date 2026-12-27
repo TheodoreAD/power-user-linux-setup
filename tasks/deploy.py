@@ -84,6 +84,9 @@ class Mechanism(StrEnum):
     # setup.toml. Everything else about it is a normal MANAGED file: same digest comparison, same
     # diff, same never-overwrite-what-we-can't-prove-we-wrote rule.
     ASSEMBLED = "assembled"
+    # One file of an agent plugin that carries what the agent cuts off an assembled destination: see
+    # "Rules past an agent's size cap" below.
+    OVERFLOW = "rules-overflow"
 
 
 class Policy(StrEnum):
@@ -128,6 +131,10 @@ class Managed:
     # ASSEMBLED only: the repo-relative fragment paths, already in assembly order. Empty for every
     # other mechanism, whose content comes from `source` alone.
     parts: tuple[str, ...] = ()
+    # OVERFLOW only: which file of the plugin this is (0 is its manifest, then the rule files) and the
+    # agent's limit in bytes for one rule file.
+    index: int = 0
+    cap: int = 0
 
     @property
     def policy(self) -> Policy:
@@ -176,6 +183,8 @@ def expected_bytes(m: Managed) -> bytes:
     `content_file` stripped and newline-terminated (tools.py has always done this); `assembled`
     composes its fragments the same way; `config_files` copies its source verbatim, binary
     included."""
+    if m.mechanism == Mechanism.OVERFLOW:
+        return _overflow_file(m).encode()
     if m.mechanism == Mechanism.ASSEMBLED:
         return (assemble(m.parts).strip() + "\n").encode()
     if m.mechanism == Mechanism.WRAPPER_SCRIPT:
@@ -245,6 +254,92 @@ def assembled_entry(name: str, dest: Path, field: str) -> Managed:
     )
 
 
+# ---------------------------------------------------------------------------
+# Rules past an agent's size cap
+#
+# Antigravity gives the model the first 24,000 bytes of `~/.gemini/GEMINI.md`, cut at a line, and
+# nothing tells it where the rest is. Rule files of a plugin are read too, each under the same cap, so
+# the rest goes there. GEMINI.md stays a whole copy: Gemini CLI reads it and has no such cap, and
+# repeating the first part in the plugin would spend Antigravity's budget for all rules twice.
+# ---------------------------------------------------------------------------
+
+# `always_on` is what makes Antigravity put a plugin's rule file in front of the model; without it the
+# file installs and is never read (seen with agy 1.6.4).
+_OVERFLOW_HEAD = (
+    "---\ntrigger: always_on\n---\n\n"
+    "The global rules, continued: this is what the truncation notice in your user rules left out. Their first part is "
+    "~/.gemini/GEMINI.md: if you were given only its path, read it in full before you do anything else.\n\n"
+)
+
+
+def _first_bytes(lines: list[str], limit: int) -> int:
+    """How many of `lines`, from the start, fit in `limit` bytes."""
+    used = 0
+    for count, line in enumerate(lines):
+        used += len(line.encode())
+        if used > limit:
+            return count
+    return len(lines)
+
+
+def overflow_chunks(text: str, cap: int) -> list[str]:
+    """What an agent that keeps the first `cap` bytes of `text` misses, in pieces that each fit a rule
+    file. Starts at the last heading the agent did get and breaks before headings where it can, so no
+    rule is read in halves."""
+    lines = text.splitlines(keepends=True)
+    kept = _first_bytes(lines, cap)
+    if kept == len(lines):
+        return []
+    start = next((i for i in range(kept - 1, 0, -1) if lines[i].startswith("#")), kept)
+    rest = lines[start:]
+    chunks: list[str] = []
+    while rest:
+        end = _first_bytes(rest, cap - len(_OVERFLOW_HEAD.encode()))
+        if end < len(rest):
+            end = next((i for i in range(end, 0, -1) if rest[i].startswith("#")), max(end, 1))
+        chunks.append("".join(rest[:end]))
+        rest = rest[end:]
+    return chunks
+
+
+def _overflow_file(m: Managed) -> str:
+    """The content of one file of the overflow plugin."""
+    if m.index == 0:
+        return json.dumps({"name": m.path.parent.name}, indent=2) + "\n"
+    chunks = overflow_chunks(assemble(m.parts).strip() + "\n", m.cap)
+    # A file left over from longer rules is emptied rather than deleted, or it would stay in effect.
+    return _OVERFLOW_HEAD + (chunks[m.index - 1] if m.index <= len(chunks) else "")
+
+
+def overflow_entries(name: str, cfg: util.PackageConfig) -> Iterator[Managed]:
+    """The plugin files one package's `rules_overflow` asks for, none where that agent isn't installed."""
+    spec = cfg.get("rules_overflow")
+    field = cfg.get("assembled_from")
+    if not spec or not field:
+        return
+    plugin = Path(spec["plugin"]).expanduser()
+    # `<config>/plugins/<name>`: an absent config directory means the agent isn't installed.
+    if not plugin.parent.parent.is_dir():
+        return
+    parts = fragments(field)
+    chunks = overflow_chunks(assemble(parts).strip() + "\n", spec["cap"])
+    recorded = [Path(p) for p in load_manifest() if Path(p).parent == plugin / "rules"]
+    count = max(len(chunks), len(recorded))
+    if not count:
+        return
+    paths = [plugin / "plugin.json", *(plugin / "rules" / f"continued-{i}.md" for i in range(1, count + 1))]
+    for index, path in enumerate(paths):
+        yield Managed(
+            path=path,
+            package=name,
+            source=str(Path(parts[0]).parent),
+            mechanism=Mechanism.OVERFLOW,
+            parts=parts,
+            index=index,
+            cap=spec["cap"],
+        )
+
+
 def _wrapper_script_entries() -> Iterator[Managed]:
     for name, cfg in util.packages_by_method(util.PackageMethod.WRAPPER_SCRIPT).items():
         if "dest" not in cfg:
@@ -255,6 +350,7 @@ def _wrapper_script_entries() -> Iterator[Managed]:
         dest = Path(cfg["dest"]).expanduser()
         if field := cfg.get("assembled_from"):
             yield assembled_entry(name, dest, field)
+            yield from overflow_entries(name, cfg)
         elif content_file := cfg.get("content_file"):
             yield Managed(path=dest, package=name, source=content_file, mechanism=Mechanism.WRAPPER_SCRIPT)
 
@@ -759,8 +855,7 @@ def mirror_dests(cfg: util.PackageConfig) -> list[Path]:
     schema rather than the schema losing anything.
 
     A table came back on 2026-11-25 for a different job: `{ path, platforms }` narrows one
-    destination to fewer platforms than its package, because the user decided Copilot's path is not
-    written on Windows yet. A destination outside this machine's platforms is left out here, so
+    destination to fewer platforms than its package. A destination outside this machine's platforms is left out here, so
     deploy, verify and home.list-claims all stop seeing it at once. A table needs both keys: one
     without `platforms` would be a bare string spelled the long way.
     """
