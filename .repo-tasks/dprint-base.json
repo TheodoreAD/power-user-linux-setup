@@ -15,6 +15,9 @@
   },
   "excludes": [
     ".vscode",
+    // Other checkouts of this repo, each agent session's own. dprint reads no global git ignore file,
+    // so a format run in the main checkout rewrote another session's files there.
+    "**/.claude/worktrees",
     "uv.lock",
     // Helm chart templates are Go templates, not YAML — `{{- include ... }}` at a value position
     // is a parse error to any real YAML parser, dprint's pretty_yaml included. A chart's own
