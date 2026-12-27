@@ -231,10 +231,8 @@ whole experiences in the vm, which means screenshots."_
 request. Both VMs are off. `pulse-windows` holds an installation of release/0.2.0 on top of `clean`,
 without WSL. Other sessions use the VMs too, so ask before a restore.
 
-Next: WSL's keyring without a password
-(`plans/2026-12-23-secrets-lifecycle-on-windows-and-linux.md`), a desktop in the Ubuntu VM, then the
-PowerShell profile and Claude Code's settings from `win-configs`, the uninstall, and a page in
-`docs/` once `stable` has `install.py`.
+Next: a desktop in the Ubuntu VM, then the PowerShell profile and Claude Code's settings from
+`win-configs`, the uninstall, and a page in `docs/` once `stable` has `install.py`.
 
 Nothing runs on the host beyond the VM tool itself until step 5.
 
@@ -263,8 +261,10 @@ Done in them:
 
 What driving them taught:
 
-- **`wsl --install` refuses over PowerShell Direct** ("not installed", exit 1), and works as an
-  elevated scheduled task.
+- **`wsl --install` refuses over PowerShell Direct** ("not installed", exit 1), and as a scheduled
+  task of an admin who isn't signed in it got "Access is denied". Turn on the two Windows features,
+  restart, and install the `.msi` from `microsoft/WSL`'s releases: that works over PowerShell
+  Direct.
 - **`Restart-VM` is a hard reset**, and Windows forgets a feature that was just turned on. Restart
   from inside, with `shutdown /r /t 0`.
 - **Scoop's uv package moves uv's folders** with user variables (`UV_TOOL_DIR` and four more), which
