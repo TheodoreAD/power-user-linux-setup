@@ -2447,7 +2447,7 @@
   
 
 
-<h1 id="task-index">Task index</h1>
+<h1 id="task-index">Task index<a class="headerlink" href="#task-index" title="Permanent link">&para;</a></h1>
 <p>Every command this repo publishes, with what it does. <code>inv --list</code> prints the same thing on a
 machine that already has PULSE installed; this page is for the rest of the time — deciding whether
 something exists before you clone, or finding the name of the task you half-remember.</p>
@@ -2463,7 +2463,7 @@ modify anything.</p>
 <p>Not every task is meant for everyday use. The ones a normal machine actually needs are in
 <a href="index.html">index.md</a>&rsquo;s quick start and maintenance sections; the rest exist for a specific situation
 — a corporate proxy, a WSL distro, a container build, a docs edit.</p>
-<h2 id="two-entry-points-and-where-you-are-decides-which">Two entry points, and where you are decides which</h2>
+<h2 id="two-entry-points-and-where-you-are-decides-which">Two entry points, and where you are decides which<a class="headerlink" href="#two-entry-points-and-where-you-are-decides-which" title="Permanent link">&para;</a></h2>
 <p>The same tasks are reachable two ways. They are one task set, not two commands:</p>
 <table>
 <thead>
@@ -2841,6 +2841,62 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 <td>Set up per-directory git identities from ~/.config/power-user-linux-setup/identity.toml.</td>
 </tr>
 <tr>
+<td><code>inv gitflow.feature-finish</code></td>
+<td>Merge feature/<name> back into develop.</td>
+</tr>
+<tr>
+<td><code>inv gitflow.feature-start</code></td>
+<td>Branch feature/<name> off the development branch (<code>develop</code> unless <code>repo-tasks.toml</code>&rsquo;s <code>\[branches\] develop</code> says otherwise).</td>
+</tr>
+<tr>
+<td><code>inv gitflow.hotfix-finalize</code></td>
+<td>Run once the PR from hotfix_finish has been merged on GitHub: fetch and tag main.</td>
+</tr>
+<tr>
+<td><code>inv gitflow.hotfix-finish</code></td>
+<td>Finish the hotfix: drop its release candidate if it ran one (<code>--rc</code>), then open a PR merging the hotfix branch into the trunk.</td>
+</tr>
+<tr>
+<td><code>inv gitflow.hotfix-start</code></td>
+<td>Branch hotfix/<version> off the trunk, then bump the version on the hotfix branch (no tag yet).</td>
+</tr>
+<tr>
+<td><code>inv gitflow.release-candidate</code></td>
+<td>Cut the next release candidate on the current release/hotfix branch.</td>
+</tr>
+<tr>
+<td><code>inv gitflow.release-finalize</code></td>
+<td>Run once the PR from release_finish has been merged on GitHub: fetches and tags main, then opens a second PR carrying the release into develop.</td>
+</tr>
+<tr>
+<td><code>inv gitflow.release-finish</code></td>
+<td>Finish the release: drop the release candidate (<code>X.Y.0rcN</code> → <code>X.Y.0</code>, one more commit on the branch), then open a PR merging the release branch into the trunk.</td>
+</tr>
+<tr>
+<td><code>inv gitflow.release-push</code></td>
+<td>Push the current release/hotfix branch and bring its open pull request up to date.</td>
+</tr>
+<tr>
+<td><code>inv gitflow.release-start</code></td>
+<td>Branch release/<version> off develop, then bump the version on the release branch to its first release candidate (<code>X.Y.0rc1</code>, no tag yet).</td>
+</tr>
+<tr>
+<td><code>inv gitflow.support-hotfix-finalize</code></td>
+<td>Run once the PR from support_hotfix_finish has been merged on GitHub: fetches support/<support> and tags the new tip.</td>
+</tr>
+<tr>
+<td><code>inv gitflow.support-hotfix-finish</code></td>
+<td>PR mode (default): opens a PR merging the patch branch into support/<support> and stops</td>
+</tr>
+<tr>
+<td><code>inv gitflow.support-hotfix-start</code></td>
+<td>Branch a patch off support/<support> to fix something on that maintenance line, then bump the version on the patch branch straight to its final value.</td>
+</tr>
+<tr>
+<td><code>inv gitflow.support-start</code></td>
+<td>Branch support/<version> off <base> (a commit on main — a tag, SHA, or old release branch), for maintaining an old release line in parallel with ongoing development.</td>
+</tr>
+<tr>
 <td><code>inv gnome.clean</code></td>
 <td>Remove user extensions not enabled in setup.toml (system/apt extensions are untouched).</td>
 </tr>
@@ -2911,6 +2967,14 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 <tr>
 <td><code>inv nvidia.cap-frame-rate</code></td>
 <td>Limit every game to this many frames per second, in the NVIDIA driver on Windows.</td>
+</tr>
+<tr>
+<td><code>inv protect.apply</code></td>
+<td>Set the repository&rsquo;s merge methods and create or update its rulesets, for the current repository.</td>
+</tr>
+<tr>
+<td><code>inv protect.status</code></td>
+<td>Say what differs between the repository&rsquo;s rulesets and what <code>apply</code> would set.</td>
 </tr>
 <tr>
 <td><code>inv proxy.check</code></td>
@@ -3017,6 +3081,14 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 <td>Check every GitHub Actions workflow file (.github/workflows/*.yml): actionlint for correctness, zizmor for security.</td>
 </tr>
 <tr>
+<td><code>inv release.create</code></td>
+<td>Publish an existing tag as a GitHub Release.</td>
+</tr>
+<tr>
+<td><code>inv release.push-tag</code></td>
+<td>Push a local tag, and the branch carrying it, to origin. <strong>This is the release gate</strong>, and it is a task of its own for that reason.</td>
+</tr>
+<tr>
 <td><code>inv scoop.install-packages</code></td>
 <td>Install every package declared for Scoop, on native Windows, and Scoop itself.</td>
 </tr>
@@ -3055,6 +3127,14 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 <tr>
 <td><code>inv self.update</code></td>
 <td>Pull the power-user-linux-setup checkout this command reads, and report what moved.</td>
+</tr>
+<tr>
+<td><code>inv semver.set-next</code></td>
+<td>Put the version file on the development line: the next minor after the latest release, as <code>X.Y.0.dev0</code>, committed.</td>
+</tr>
+<tr>
+<td><code>inv semver.verify</code></td>
+<td>Check the version file against the rules for this kind of branch, and fail naming each violation and its fix.</td>
 </tr>
 <tr>
 <td><code>inv setup</code></td>
@@ -3209,6 +3289,14 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 <td>Prove every package this run installed actually works, not just that it&rsquo;s present.</td>
 </tr>
 <tr>
+<td><code>inv version.bump</code></td>
+<td>Bump one version group: writes the new version into every file that group&rsquo;s projects live in and commits.</td>
+</tr>
+<tr>
+<td><code>inv version.set-dev</code></td>
+<td>Write a dev-build version into the working tree, without committing it.</td>
+</tr>
+<tr>
 <td><code>inv vm.copy</code></td>
 <td>Copy a file from this PC into the home folder of a test VM&rsquo;s standard user.</td>
 </tr>
@@ -3304,7 +3392,7 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 </table>
 <!-- /PULSE::task-index -->
 
-<h2 id="see-also">See also</h2>
+<h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="configuration.html">How it works</a> — what <code>inv setup</code> runs, in order</li>
 <li><a href="updating.html">Updating and removing</a> — the tasks worth running after setup</li>
