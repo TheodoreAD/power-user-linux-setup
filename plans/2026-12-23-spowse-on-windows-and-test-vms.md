@@ -230,8 +230,14 @@ whole experiences in the vm, which means screenshots."_
   in 454 s. The first tries found four faults, none of which CI could see: two questions that
   `--yes` did not cover, a check of the keyring that waited for a window without a limit and then
   ended the installation, and a prompt that was put in place and never read.
-- **Not looked at there yet** — `inv gnome.*`, `inv screenshot.*`, the apps one by one, and
-  `inv identity.init`, which comes after the setup.
+- **The GNOME tasks there, 2026-12-27** — the twelve extensions are active after signing in again,
+  and both screenshot keys work. GNOME asks once whether they may, and a "no" is remembered: the
+  keys then do nothing. `inv screenshot.status` shows that now.
+- **Open: the permission is given to `bash`**, since the shortcuts start Flameshot through it, so
+  any shortcut that runs a bash script may take screenshots too. A small program of its own would be
+  asked about by name.
+- **Not looked at there yet** — the apps one by one, and `inv identity.init`, which comes after the
+  setup.
 
 ## Recommended direction
 
