@@ -21,4 +21,25 @@ install -d -o tester -g tester /home/tester/.config
 echo yes > /home/tester/.config/gnome-initial-setup-done
 chown tester: /home/tester/.config/gnome-initial-setup-done
 
+# No lock screen after a few minutes, and no update window over the program under test.
+install -d /etc/dconf/profile /etc/dconf/db/local.d
+printf 'user-db:user\nsystem-db:local\n' > /etc/dconf/profile/user
+cat > /etc/dconf/db/local.d/00-pulse << 'EOF'
+[org/gnome/desktop/session]
+idle-delay=uint32 0
+[org/gnome/desktop/screensaver]
+lock-enabled=false
+EOF
+dconf update
+rm -f /etc/xdg/autostart/update-notifier.desktop
+
+# A keyring that is open, as after signing in with a password. Automatic sign-in makes none, and the
+# first program that needs one would open a window. This is the file of a keyring without a password.
+keyrings=/home/tester/.local/share/keyrings
+install -d -o tester -g tester -m 700 /home/tester/.local /home/tester/.local/share "$keyrings"
+printf '[keyring]\ndisplay-name=login\nctime=0\nmtime=0\nlock-on-idle=false\nlock-after=false\n' > "$keyrings/login.keyring"
+printf login > "$keyrings/default"
+chown tester: "$keyrings"/*
+chmod 600 "$keyrings"/*
+
 systemctl poweroff

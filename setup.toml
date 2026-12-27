@@ -1833,6 +1833,9 @@ depth = 1
 # The prompt itself is yours once it exists — p10k's own configure wizard rewrites it — so this is
 # a seed, not a managed file. `inv zsh.configure-p10k` deploys it through tasks/deploy.py.
 config_files = [{ src = "config/p10k.zsh", dst = "~/.p10k.zsh" }]
+# Without this line the theme never reads that file, and every new terminal opens its wizard. The
+# wizard adds the same line itself, and reading the file twice does no harm.
+zshrc = "[[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh"
 
 [packages.zsh-autosuggestions]
 description = "Fish-style history-based command suggestions as you type"

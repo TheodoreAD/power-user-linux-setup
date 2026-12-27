@@ -210,3 +210,10 @@ def test_path_is_marked_unique_before_anything_prepends_to_it():
     snippet = util.load_config()["packages"]["zsh-path"].get("zshenv", "")
     assert "typeset -U path PATH" in snippet
     assert snippet.index("typeset -U") < snippet.index("PATH="), "the flag has to be set before the value it dedupes"
+
+
+def test_the_prompt_that_setup_puts_in_place_is_also_read():
+    """It was not, so a finished installation greeted every new terminal with Powerlevel10k's wizard."""
+    theme = util.load_config()["packages"]["powerlevel10k"]
+    (prompt,) = theme.get("config_files", [])
+    assert f"source {prompt['dst']}" in theme.get("zshrc", "")

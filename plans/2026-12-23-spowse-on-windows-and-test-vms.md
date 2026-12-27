@@ -226,8 +226,12 @@ whole experiences in the vm, which means screenshots."_
   checkpoint, the clean one with GNOME, and makes it the first time. Clicks, keys and typing work
   there as in Windows. It needs `linux-generic`, since the cloud image's kernel has no driver for
   Hyper-V's display, and has to keep networkd, since NetworkManager never brought the network up.
-- **Next to try there** — the GNOME half of this repo, which has never been tested in a VM:
-  `inv setup` on that desktop, and a look at the result.
+- **`inv setup` on that desktop, 2026-12-27** — one typed command, `install.sh --yes`, runs through
+  in 454 s. The first tries found four faults, none of which CI could see: two questions that
+  `--yes` did not cover, a check of the keyring that waited for a window without a limit and then
+  ended the installation, and a prompt that was put in place and never read.
+- **Not looked at there yet** — `inv gnome.*`, `inv screenshot.*`, the apps one by one, and
+  `inv identity.init`, which comes after the setup.
 
 ## Recommended direction
 
@@ -235,8 +239,8 @@ whole experiences in the vm, which means screenshots."_
 request. Both VMs are off. `pulse-windows` holds an installation of release/0.2.0 on top of `clean`,
 without WSL. Other sessions use the VMs too, so ask before a restore.
 
-Next: `inv setup` on the Ubuntu desktop, then the PowerShell profile and Claude Code's settings from
-`win-configs`, the uninstall, and a page in `docs/` once `stable` has `install.py`.
+Next: the PowerShell profile and Claude Code's settings from `win-configs`, the uninstall, and a
+page in `docs/` once `stable` has `install.py`.
 
 Nothing runs on the host beyond the VM tool itself until step 5.
 
