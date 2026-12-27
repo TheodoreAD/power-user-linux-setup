@@ -21,4 +21,16 @@ install -d -o tester -g tester /home/tester/.config
 echo yes > /home/tester/.config/gnome-initial-setup-done
 chown tester: /home/tester/.config/gnome-initial-setup-done
 
+# No lock screen after a few minutes, and no update window over the program under test.
+install -d /etc/dconf/profile /etc/dconf/db/local.d
+printf 'user-db:user\nsystem-db:local\n' > /etc/dconf/profile/user
+cat > /etc/dconf/db/local.d/00-pulse << 'EOF'
+[org/gnome/desktop/session]
+idle-delay=uint32 0
+[org/gnome/desktop/screensaver]
+lock-enabled=false
+EOF
+dconf update
+rm -f /etc/xdg/autostart/update-notifier.desktop
+
 systemctl poweroff
