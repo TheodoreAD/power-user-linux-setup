@@ -239,9 +239,14 @@ A release is asked for by the owner. Each task prints the next one.
 
 1. `inv gitflow.release-start --bump minor` cuts `release/X.Y.0` from `develop`, and
    `inv gitflow.release-push` puts it on GitHub. Fixes are committed on that branch.
-2. Test it on clean machines: `install.sh --ref release/X.Y.0` in a Linux VM and in WSL,
-   `install.py --ref release/X.Y.0` in a Windows VM, each with a real `inv setup`. No CI covers a
-   GNOME desktop or Windows.
+2. Test as much as the change calls for. The unit tests and CI are there to catch crashes and what
+   regular changes break, so a routine release needs them green and no more. Install on clean
+   machines when a test failed, or when the change is significant, which the agent releasing judges:
+   the installers, the bootstrap, what `inv setup` installs or in what order, anything that asks for
+   sudo or input. The installs are `install.sh --ref release/X.Y.0` in a Linux VM or in WSL, and
+   `install.py --ref release/X.Y.0` in a Windows VM, each with a real `inv setup`; pick the ones the
+   change or the failure calls for. No CI covers a GNOME desktop or Windows. **Run them one at a
+   time, and beside no other heavy run**: together they take more than the machine can safely give.
 3. `inv gitflow.release-finish` opens the pull request into `master`, where CI builds the container
    too. Merge it with a merge commit.
 4. `inv gitflow.release-finalize` tags `vX.Y.Z` on `master` and opens the pull request that brings
