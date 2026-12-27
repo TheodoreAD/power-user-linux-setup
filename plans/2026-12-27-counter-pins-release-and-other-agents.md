@@ -33,7 +33,20 @@ Orders from the session "plans", done by the repo's counter.
   `plans/2026-12-27-minimal-install-smoke-test.md`, to be built later. Report to "plans" what the
   WSL install covered and how long it took.
 - The WSL install uses a throwaway distro, `pulse-release-test`, made with `wsl --install` by hand
-  (`wsl-distro.install` shuts all of WSL down if it resizes a disk). Remove it afterwards.
+  (`wsl-distro.install` shuts all of WSL down if it resizes a disk). Remove it afterwards
+  (`wsl --unregister pulse-release-test`). The user's own distro, `Ubuntu-24.04`, is never touched.
+
+### Where the release stands
+
+- `release/0.3.0` is cut and pushed (`0.3.0rc1`); the main folder is on that branch.
+- Next: once `inv doctor` shows 0 workers spent, the WSL install of
+  `install.sh --ref release/0.3.0 --yes`, then `inv wsl.install` again after a `wsl --terminate`;
+  then `inv gitflow.release-finish` (pull request into `master`, merge commit),
+  `inv gitflow.release-finalize`, the pull request back into `develop`, the release notes
+  (`release-herald`), check `git ls-remote --tags origin stable`, `git checkout develop`, and here
+  `spowse`/`inv deploy.status`.
+- The script that waits and installs is `wsl_release_test.py` in the session's scratchpad; its log
+  is `wsl-test.log` beside it.
 
 ## Open
 
