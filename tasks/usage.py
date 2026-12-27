@@ -27,6 +27,8 @@ _TASK = "PULSE usage recorder"
 _JOULES_PER_WATT_HOUR = 3600
 _PICO = 1e12
 _LONGEST_GAP = 120  # seconds one reading of the graphics card may stand for
+_FIVE_HOURS, _WEEK = 5 * 3600, 7 * 86400  # how long the two limits' windows last, in seconds
+_DAILY_ROUND = 25 * 3600  # seconds until everything unchanged was written again, and some to spare
 _SLOT = 300  # seconds: agents were at work in a slot if any session's spend grew in it
 
 
@@ -37,6 +39,19 @@ class Row(TypedDict):
     timestamp: int
     tags: dict[str, str]
     fields: dict[str, float]
+
+
+@dataclass
+class Agent:
+    """One session: what it is, who started it, and what it used in the days asked for."""
+
+    host: str
+    model: str = "?"
+    name: str = ""  # empty for one the user opened, which has no record
+    kind: str = ""
+    starter: str = ""
+    spend_usd: float = 0
+    slots: set[int] = field(default_factory=set)
 
 
 class HostPrices(TypedDict, total=False):
@@ -66,6 +81,8 @@ class Usage:
     spend_usd: float = 0
     five_hour_peak: float = 0
     week_peak: float = 0
+    five_hour_grown: float = 0
+    week_grown: float = 0
     tokens: dict[str, float] = field(default_factory=lambda: defaultdict(float))
 
     @property
@@ -95,6 +112,8 @@ class Usage:
         self.spend_usd += other.spend_usd
         self.five_hour_peak = max(self.five_hour_peak, other.five_hour_peak)
         self.week_peak = max(self.week_peak, other.week_peak)
+        self.five_hour_grown += other.five_hour_grown
+        self.week_grown += other.week_grown
         for kind, count in other.tokens.items():
             self.tokens[kind] += count
 
@@ -129,11 +148,16 @@ def _growth(before: float | None, now: float) -> float:
     return now - before if now >= before else now
 
 
-class _Tally:
+class Tally:
     """Adds rows up, oldest first. It remembers each counter's last value to know what a row adds."""
 
-    def __init__(self, started: int) -> None:
+    def __init__(self, started: int, first: date = date.min, whole: bool = True) -> None:
         self.days: Days = defaultdict(Usage)
+        self.agents: dict[str, Agent] = {}
+        self._first: date = first  # agents are added up from this day on
+        self._whole: bool = whole  # the rows go back to the start of the recording
+        self._listed: float | None = None  # when every session there was had been seen
+        self._window: dict[tuple[str, int, float], float] = {}
         self._started: int = started
         self._energy: dict[tuple[str, str], float] = {}
         self._graphics_at: dict[tuple[str, str], int] = {}
@@ -161,6 +185,11 @@ class _Tally:
                 day.memory_peak = max(day.memory_peak, values.get("used", 0))
             case "claude_session":
                 self._session(day, host, row)
+                self._limits(day, host, row)
+            case "agent_session":
+                self._describe(host, row)
+            case "head_office_sample":
+                self._limits(day, host, row)
             case "claude_code.token.usage":
                 day.tokens[tags.get("type", "?")] += values.get("gauge", 0)  # what is new since the row before
             case _:
@@ -171,26 +200,54 @@ class _Tally:
         if "cost_usd" in values:
             session, now = (host, row["tags"].get("session_id", "")), values["cost_usd"]
             before = self._spend.get(session)
-            if before is None and at - values.get("duration_ms", float("inf")) / 1000 >= self._started:
-                before = 0  # it began while this was recording, so all it spent is new
+            # The recorder lists every session there is when it starts, ended ones too, and again once a
+            # day. One that began after such a round is new, so all it spent is.
+            if self._listed is None:
+                self._listed = at if self._whole else at + _DAILY_ROUND
+            if before is None and at - values.get("duration_ms", 0) / 1000 >= self._listed and at > self._listed:
+                before = 0
+            agent = self.agents.setdefault(session[1], Agent(host))
+            agent.model = row["tags"].get("model", agent.model)
             if grown := _growth(before, now):
                 day.spend_usd += grown
                 day.agent_slots.add(at // _SLOT)
+                if datetime.fromtimestamp(at, UTC).astimezone().date() >= self._first:
+                    agent.spend_usd += grown
+                    agent.slots.add(at // _SLOT)
             self._spend[session] = now
-        # An ended session keeps the share it last heard of, for a window that is long over.
-        if values.get("five_hour_resets", 0) > at:
-            day.five_hour_peak = max(day.five_hour_peak, values.get("five_hour_pct", 0))
-            day.week_peak = max(day.week_peak, values.get("week_pct", 0))
+
+    def _limits(self, day: Usage, host: str, row: Row) -> None:
+        """Both limits belong to the account, and every session reports them as it last heard. So the
+        highest share known of a window counts, and an ended session's is for a window that is over."""
+        at, values = row["timestamp"], row["fields"]
+        if values.get("five_hour_resets", 0) <= at:
+            return
+        five_hour, week = values.get("five_hour_pct", 0), values.get("week_pct", 0)
+        day.five_hour_peak = max(day.five_hour_peak, five_hour)
+        day.week_peak = max(day.week_peak, week)
+        day.five_hour_grown += self._window_growth(host, _FIVE_HOURS, values["five_hour_resets"], five_hour)
+        day.week_grown += self._window_growth(host, _WEEK, values.get("week_resets", 0), week)
+
+    def _window_growth(self, host: str, length: int, resets: float, share: float) -> float:
+        window = host, length, resets
+        opened_since = resets - length >= self._started
+        before = self._window.get(window, 0 if opened_since else share)
+        self._window[window] = max(before, share)
+        return max(0, share - before)
+
+    def _describe(self, host: str, row: Row) -> None:
+        said = cast(dict[str, str], cast(object, row["fields"]))
+        agent = self.agents.setdefault(row["tags"].get("session_id", ""), Agent(host))
+        agent.name, agent.kind = said.get("name", ""), said.get("kind", "")
+        agent.starter = said.get("starter", "")
 
 
-def tally(rows: Iterable[Row]) -> Days:
+def tally(rows: Iterable[Row], first: date = date.min, whole: bool = True) -> Tally:
     ordered = sorted(rows, key=lambda row: row["timestamp"])
-    if not ordered:
-        return {}
-    adding = _Tally(started=ordered[0]["timestamp"])
+    adding = Tally(started=ordered[0]["timestamp"] if ordered else 0, first=first, whole=whole)
     for row in ordered:
         adding.add(row)
-    return dict(adding.days)
+    return adding
 
 
 @dataclass(frozen=True)
@@ -261,6 +318,10 @@ def render(host: str, days: dict[date, Usage], prices: Prices) -> str:
         lines.append("kWh: processor and graphics card only, so less than the wall gives. See docs/usage.md.")
     if cost.electricity is None:
         lines.append(f"No price yet: set price_per_kwh in {_PRICES}.")
+    lines.append(
+        f"Limits used here and everywhere else on the account: {total.five_hour_grown:.0f} points of 5-hour windows, "
+        f"{total.week_grown:.0f} points of the week."
+    )
     if total.tokens:
         lines.append("Tokens: " + ", ".join(f"{kind} {count:,.0f}" for kind, count in sorted(total.tokens.items())))
     for name, hourly in prices.get("cloud", {}).items():
@@ -269,8 +330,29 @@ def render(host: str, days: dict[date, Usage], prices: Prices) -> str:
     return "\n".join(lines)
 
 
-@task(help={"days": "How many days to add up, today included (default: 7)"})
-def report(c: Context, days: int = 7):
+def render_agents(agents: Iterable[Agent]) -> str:
+    rows = [
+        [
+            agent.name or "opened by hand",
+            agent.model,
+            agent.kind,
+            agent.starter,
+            f"{len(agent.slots) * _SLOT / 3600:.1f}",
+            f"{agent.spend_usd:.2f}",
+        ]
+        for agent in sorted(agents, key=lambda agent: -agent.spend_usd)
+        if agent.spend_usd
+    ]
+    return util.markdown_table(["agent", "model", "kind", "started by", "hours", "API price USD"], rows).rstrip()
+
+
+@task(
+    help={
+        "days": "How many days to add up, today included (default: 7)",
+        "agents": "List every session too: its model, its kind, who started it and what it spent",
+    }
+)
+def report(c: Context, days: int = 7, agents: bool = False):
     """Add up what each machine drew, cost and did, day by day, and set it against cloud prices.
 
     Prices and the estimate for what cannot be measured come from ~/.config/machine-usage/config.toml.
@@ -281,13 +363,17 @@ def report(c: Context, days: int = 7):
     # says where counting starts.
     start = datetime.combine(first, datetime.min.time()).astimezone() - timedelta(days=2)
     by_host: dict[str, dict[date, Usage]] = defaultdict(dict)
-    for (host, day), usage in tally(rows_in(files_since(_DATA, start))).items():
+    files = files_since(_DATA, start)
+    found = tally(rows_in(files), first, whole=len(files) == len(files_since(_DATA, datetime.fromtimestamp(0, UTC))))
+    for (host, day), usage in found.days.items():
         if day >= first:
             by_host[host][day] = usage
     if not by_host:
         raise Exit(f"[usage] nothing recorded in {_DATA} for these days; `inv usage.record` starts recording")
     prices = load_prices()
-    print("\n\n".join(render(host, found, prices) for host, found in sorted(by_host.items())))
+    print("\n\n".join(render(host, usages, prices) for host, usages in sorted(by_host.items())))
+    if agents:
+        print("\n" + render_agents(found.agents.values()))
 
 
 def recorder_command() -> tuple[str, str]:

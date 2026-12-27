@@ -26,12 +26,12 @@ def _energy(at: int, watt_hours: float) -> usage.Row:
     return _row("energy", at, {"Energy_Raw": watt_hours * _WATT_HOUR}, instance="RAPL_Package0_PKG")
 
 
-def _session(at: int, cost: float, *, lasted: int, **more: float) -> usage.Row:
-    return _row("claude_session", at, {"cost_usd": cost, "duration_ms": lasted * 1000, **more}, session_id="s")
+def _session(at: int, cost: float, *, lasted: int, session: str = "s", **more: float) -> usage.Row:
+    return _row("claude_session", at, {"cost_usd": cost, "duration_ms": lasted * 1000, **more}, session_id=session)
 
 
 def _only_day(*rows: usage.Row) -> usage.Usage:
-    [found] = usage.tally(rows).values()
+    [found] = usage.tally(rows).days.values()
     return found
 
 
@@ -57,7 +57,14 @@ def test_what_a_session_spent_before_the_recording_is_not_counted():
 
 
 def test_a_session_begun_during_the_recording_counts_from_nothing():
-    assert _only_day(_energy(0, 1), _session(300, 0.7, lasted=100)).spend_usd == pytest.approx(0.7)
+    rows = [_session(0, 9, lasted=50, session="ended"), _session(300, 0.7, lasted=100)]
+    assert _only_day(*rows).spend_usd == pytest.approx(0.7)
+
+
+def test_an_ended_session_written_again_is_not_new_where_the_rows_begin_later():
+    rows = [_session(0, 1, lasted=50), _session(3600, 9, lasted=50, session="ended")]
+    [day] = usage.tally(rows, whole=False).days.values()
+    assert day.spend_usd == 0
 
 
 def test_agent_hours_count_only_the_time_in_which_spend_grew():
@@ -70,6 +77,31 @@ def test_a_share_of_a_window_that_is_over_is_ignored():
     new = _session(60, 1, lasted=60, five_hour_pct=12, five_hour_resets=_NOON + 9000, week_pct=40)
     day = _only_day(old, new)
     assert (day.five_hour_peak, day.week_peak) == (12, 40)
+
+
+def test_the_growth_of_a_window_counts_once_however_many_sessions_report_it():
+    window = {"five_hour_resets": _NOON + 9000, "week_resets": _NOON + 90000}
+    shares = [(0, 10, 40), (60, 14, 41), (70, 12, 41), (120, 15, 41)]
+    rows = [_session(at, 1, lasted=0, five_hour_pct=five, week_pct=week, **window) for at, five, week in shares]
+    day = _only_day(*rows)
+    assert (day.five_hour_grown, day.week_grown) == (5, 1)
+
+
+def test_a_window_that_opened_during_the_recording_grew_from_nothing():
+    resets = _NOON + 600 + 5 * 3600
+    rows = [_energy(0, 1), _session(1200, 1, lasted=0, five_hour_pct=7, five_hour_resets=resets)]
+    assert _only_day(*rows).five_hour_grown == 7
+
+
+def test_a_session_is_listed_with_its_model_and_who_started_it():
+    record = _row("agent_session", 0, {}, session_id="s")
+    said = {"name": "docs", "kind": "write", "starter": "main"}
+    record["fields"] = cast(dict[str, float], cast(object, said))
+    rows = [record, _session(0, 1, lasted=0), _session(60, 3, lasted=60)]
+    rows[1]["tags"]["model"] = rows[2]["tags"]["model"] = "m1"
+    [agent] = usage.tally(rows).agents.values()
+    assert (agent.name, agent.model, agent.starter, agent.spend_usd) == ("docs", "m1", "main", 2)
+    assert "| docs  | m1" in usage.render_agents([agent])
 
 
 def test_tokens_come_from_claude_codes_own_rows_and_not_their_start_time():
@@ -119,11 +151,16 @@ def test_the_recorder_writes_files_only_and_listens_to_this_pc_only():
     assert conf["outputs"]["file"][0]["rotation_max_archives"] == -1
     [receiver] = conf["inputs"]["opentelemetry"]
     assert str(receiver["service_address"]).startswith("http://127.0.0.1:")
-    assert receiver["taginclude"] == ["type", "model", "effort", "query_source", "session.id", "host"]
+    assert receiver["taginclude"] == ["type", "model", "effort", "query_source", "agent.name", "session.id", "host"]
+
+
+def _taken(source: dict[str, object]) -> set[str]:
+    [parsed] = cast(list[dict[str, list[dict[str, str]]]], source["json_v2"])
+    return {entry["path"] for entry in [*parsed["tag"], *parsed["field"]]}
 
 
 def test_no_folder_or_session_name_is_taken_from_the_status_files():
-    [source] = _conf()["inputs"]["file"]
-    [parsed] = cast(list[dict[str, list[dict[str, str]]]], source["json_v2"])
-    taken = {entry["path"] for entry in [*parsed["tag"], *parsed["field"]]}
-    assert {path.partition(".")[0] for path in taken} == {"session_id", "model", "cost", "rate_limits"}
+    status, records = (_taken(source) for source in _conf()["inputs"]["file"])
+    numbers = {"cost", "context_window", "rate_limits"}
+    assert {path.partition(".")[0] for path in status} == {"session_id", "model", *numbers}
+    assert records.isdisjoint({"task", "brief", "folder", "worktree", "branch", "why"})

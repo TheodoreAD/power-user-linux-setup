@@ -21,9 +21,15 @@ is deleted and nothing leaves the PC.
 - **NVIDIA graphics card** — watts, read four times a minute; the minute's mean and highest are
   kept.
 - **Load** — processor use, memory in use, time since the start.
-- **Agents** — for each Claude Code session its spend at API prices, and the shares of the 5-hour
-  and weekly limits. They come from the files the status line keeps in `~/.cache/claude-status/`.
-  Folder and session names in those files are not recorded.
+- **Agents** — for each Claude Code session its model, its spend at API prices, how full its context
+  is, and the shares of the 5-hour and weekly limits with their reset times. They come from the
+  files the status line keeps in `~/.cache/claude-status/`; folder names in them are not recorded.
+- **Who started them** — name, kind, model, effort and starter of each session that the
+  `parallel-agents-taudelta` skill started, from its own records. `inv usage.report --agents` lists
+  them with what each spent. A subagent's spend is part of its session's.
+
+**The limits belong to the account**, so what is used on another machine or in the app shows in them
+too, and in no session here.
 
 **Not measured:** the board, memory, disks, fans, screens, and what the power supply loses. No
 counter in a desktop PC sees them. Only a meter at the wall does, and until there is one the
@@ -72,7 +78,8 @@ not part of the metrics. Leave `OTEL_LOGS_EXPORTER` unset: that is the part that
 
 Any other Telegraf output goes in a file of your own, `~/.config/telegraf/telegraf.d/<name>.conf`,
 then run `inv usage.record` again. The files here stay the record: free hosted plans forget after
-days or weeks. Such an output sends the PC's name, session ids and model names with the numbers.
+days or weeks. Such an output sends the PC's name, session ids and model names with the numbers, and
+the names of sessions too unless it has `namedrop = ["agent_session"]`.
 
 ## Updating
 
