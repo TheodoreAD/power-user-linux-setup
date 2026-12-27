@@ -226,6 +226,7 @@ def _install_wrapper_script(c: Context, name: str, cfg: util.PackageConfig) -> N
     else:
         raise util.missing_fields(name, "content_file (or assembled_from)")
     mirrors = deploy.mirror_dests(cfg)
+    overflow = list(deploy.overflow_entries(name, cfg))
 
     if util.DRY_RUN:
         # Mirrors whose parent directory is absent are skipped, exactly as `ensure_mirror` and
@@ -234,13 +235,14 @@ def _install_wrapper_script(c: Context, name: str, cfg: util.PackageConfig) -> N
         # `agents-md` MISSING on a machine where `deploy.status` said `ok` and the deployed file was
         # genuinely right — a false alarm on a healthy machine, which is how a report teaches people
         # to ignore it.
-        ok = deploy.classify(managed) == deploy.State.CLEAN and all(
+        ok = all(deploy.classify(m) == deploy.State.CLEAN for m in (managed, *overflow)) and all(
             deploy.mirror_ok(mirror, dest) for mirror in mirrors if mirror.parent.is_dir()
         )
         print(f"[{name}] {util.ok_label(ok)}")
         return
 
-    deploy.deploy(managed)
+    for entry in (managed, *overflow):
+        deploy.deploy(entry)
     for mirror in mirrors:
         deploy.ensure_mirror(name, mirror, dest, managed)
 

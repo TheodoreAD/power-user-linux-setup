@@ -58,6 +58,7 @@ created for it.
 | Codex                         | `~/.codex/AGENTS.md`, a copy                         | `~/.agents/skills`, natively                |
 | GitHub Copilot                | `~/.copilot/copilot-instructions.md`, a copy         | `~/.agents/skills`, natively                |
 | Gemini CLI                    | `~/.gemini/GEMINI.md`, a copy                        | `~/.agents/skills`, natively                |
+| Antigravity CLI               | `~/.gemini/GEMINI.md`, and a plugin for the rest     | not checked                                 |
 | Goose, Warp, Cline, Kimi Code | `~/.agents/AGENTS.md`, natively                      | `~/.agents/skills`, natively                |
 | opencode, Zed, Crush, Amp     | a vendor path PULSE does not write yet, see the plan | `~/.agents/skills`, natively                |
 
@@ -66,6 +67,10 @@ created for it.
 cannot make a file link without privileges — a copy behaves the same everywhere. `inv verify.all`
 checks each copy's content against the real file, and `inv deploy.all --name agents-md` rewrites
 them; install an agent later and the same command adds its copy.
+
+**Antigravity keeps only the first 24,000 bytes** of `~/.gemini/GEMINI.md`. The same command writes
+the rest into the rule files of a plugin, `~/.gemini/config/plugins/global-rules`, where Antigravity
+is installed.
 
 **The skills are one real copy plus Claude Code's links.** The
 [`skills`](https://github.com/vercel-labs/skills) CLI installs with

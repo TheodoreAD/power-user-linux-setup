@@ -1603,6 +1603,9 @@ config_files = [
 # which fragment owns what, and plans/2026-08-26-agent-artifact-authoring-decoupling.md for why.
 # Any package may add an `agents_md` fragment; this entry only declares where the result lands.
 assembled_from = "agents_md"
+# Antigravity keeps the first 24,000 bytes of ~/.gemini/GEMINI.md. The rest goes into rule files of
+# this plugin, written only where its config directory exists (tasks/deploy.py).
+rules_overflow = { plugin = "~/.gemini/config/plugins/global-rules", cap = 24000 }
 agents_md = [
   { src = "config/agents-md/preamble.md", order = 5, platforms = ["linux", "windows"] },
   { src = "config/agents-md/agent-knowledge.md", order = 10, platforms = ["linux", "windows"] },

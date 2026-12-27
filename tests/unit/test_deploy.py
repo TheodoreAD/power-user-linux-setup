@@ -1262,3 +1262,69 @@ def test_declared_paths_includes_run_time_destinations(monkeypatch, tmp_path):
     assert runtime, "precondition: this machine's config yields at least one run-time destination"
     assert set(runtime) <= declared
     assert tmp_path / "PyCharm2026.1" / "options" / "editor-font.xml" in declared
+
+
+# ---------------------------------------------------------------------------
+# Rules past an agent's size cap
+# ---------------------------------------------------------------------------
+
+
+def _rules(sections: int) -> str:
+    return "".join(f"### Rule {n}\n\n{'x' * 100}\n\n" for n in range(sections))
+
+
+def test_rules_within_the_cap_need_no_overflow():
+    assert deploy.overflow_chunks(_rules(3), 4000) == []
+
+
+def test_overflow_holds_everything_past_the_cap_in_files_that_fit():
+    text = _rules(60)
+    chunks = deploy.overflow_chunks(text, 2000)
+
+    assert len(chunks) > 1
+    assert all(len(chunk.encode()) <= 2000 for chunk in chunks)
+    assert all(chunk.startswith("### ") for chunk in chunks)
+    # From the last heading the agent did get to the end, with nothing lost between two files.
+    assert text.endswith("".join(chunks))
+    assert len(text) - len("".join(chunks)) <= 2000
+
+
+def test_the_overflow_plugin_exists_only_where_the_agent_is_installed(tmp_path, monkeypatch):
+    (tmp_path / "config").mkdir(exist_ok=True)
+    (tmp_path / "config" / "rules.md").write_text(_rules(60), encoding="utf-8", newline="\n")
+    plugin = tmp_path / "home" / ".gemini" / "config" / "plugins" / "global-rules"
+    cfg: util.PackageConfig = {"assembled_from": "agents_md", "rules_overflow": {"plugin": str(plugin), "cap": 2000}}
+    monkeypatch.setattr(deploy, "fragments", lambda field: ("config/rules.md",))
+
+    assert list(deploy.overflow_entries("agents-md", cfg)) == []
+
+    plugin.parent.parent.mkdir(parents=True)
+    entries = list(deploy.overflow_entries("agents-md", cfg))
+    for entry in entries:
+        deploy.deploy(entry)
+
+    assert entries[0].path == plugin / "plugin.json"
+    last = entries[-1].path.read_text(encoding="utf-8")
+    assert last.startswith("---\ntrigger: always_on\n---\n")
+    assert "### Rule 59" in last
+
+
+def test_a_file_left_over_from_longer_rules_is_emptied(tmp_path, monkeypatch):
+    rules = tmp_path / "config" / "rules.md"
+    rules.parent.mkdir(exist_ok=True)
+    rules.write_text(_rules(60), encoding="utf-8", newline="\n")
+    plugin = tmp_path / "home" / ".gemini" / "config" / "plugins" / "global-rules"
+    plugin.parent.parent.mkdir(parents=True)
+    cfg: util.PackageConfig = {"assembled_from": "agents_md", "rules_overflow": {"plugin": str(plugin), "cap": 2000}}
+    monkeypatch.setattr(deploy, "fragments", lambda field: ("config/rules.md",))
+    before = list(deploy.overflow_entries("agents-md", cfg))
+    for entry in before:
+        deploy.deploy(entry)
+
+    rules.write_text(_rules(20), encoding="utf-8", newline="\n")
+    after = list(deploy.overflow_entries("agents-md", cfg))
+    for entry in after:
+        deploy.deploy(entry)
+
+    assert [e.path for e in after] == [e.path for e in before]
+    assert "### Rule" not in after[-1].path.read_text(encoding="utf-8")
