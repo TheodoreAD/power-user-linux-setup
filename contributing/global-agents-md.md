@@ -2848,6 +2848,11 @@ Stated 2026-12-27:
 and page template gives unasked. Looking at the result is part of the rule, because a setting that
 was meant to make it dark can fail without a message.
 
+**The hidden browser's profile folder**, added 2026-12-27: of 161 temporary profiles left by Edge
+started with `--headless` and no `--user-data-dir`, 7 held a month of synced browsing history, one
+of them also bookmarks and 99 saved logins. It is here, not in a skill, because a session starting a
+hidden browser loads none.
+
 ## Changing how a Python tool is versioned, installed or driven
 
 Added 2026-12-10, replacing four rules whose text now lives in `python-conventions-taudelta`'s
