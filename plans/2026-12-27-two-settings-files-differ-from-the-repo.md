@@ -12,3 +12,6 @@ on". `gf-setup` left both as they are.
 Next: compare each line by line, say which lines only the machine has and since when, and ask the
 user one question for each file with a real difference: take the machine's into the repo, or the
 repo's onto the machine. Overwrite nothing before that.
+
+Also from the retired deploy-drift plan of 2026-11-29: compare the live `estro-issues.svg` with the
+repo's copy.

@@ -1,6 +1,6 @@
 ---
-status: idea
-updated: 2026-12-27
+status: landed
+updated: 2026-12-28
 source_repo: personal/repo-tasks
 source_session: f8f3431b-a7a0-4780-817a-3a3ccf47846f.jsonl
 source_moment: 2026-12-27T18:34:00Z
@@ -25,3 +25,7 @@ What changes with the pull: `pyrightconfig.json` adds `src` to `extraPaths`; `py
 `anyio_mode` only when a default dependency group brings AnyIO. `inv doctor` now warns when a
 `ruff.toml` drops shipped `banned-api` entries. Release notes:
 https://github.com/TheodoreAD/repo-tasks/releases/tag/v0.18.0
+
+## Migrated to
+
+- `pyproject.toml` pins repo-tasks v0.18.0 and `pyrightconfig.json` has `src`. Nothing else to keep.

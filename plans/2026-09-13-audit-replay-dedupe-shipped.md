@@ -1,6 +1,6 @@
 ---
-status: idea
-updated: 2026-09-13
+status: superseded by 2026-09-12-imperative-vs-rationale-in-instruction-files.md
+updated: 2026-12-28
 source_repo: github.com-personal/agent-skills
 source_session: 7edc112d-9033-4253-b9ff-0c75fd61c23e.jsonl
 source_moment: 2026-09-13T14:11:23Z
@@ -52,3 +52,7 @@ When finding 2 lands, take the fresh baseline with the installed audit and drop 
 from its `--note`. The dedupe applies to that baseline on its own, and `replayed_dropped` records
 it. Read `cut-message` as the printed `hits/population`, taken after `2f21557` (`--json` gives the
 timestamps to split on), rather than as a count against a baseline.
+
+## Migrated to
+
+- `plans/2026-09-12-imperative-vs-rationale-in-instruction-files.md`.

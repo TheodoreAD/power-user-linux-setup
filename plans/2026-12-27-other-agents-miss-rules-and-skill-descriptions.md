@@ -1,6 +1,6 @@
 ---
-status: idea
-updated: 2026-12-27
+status: landed
+updated: 2026-12-28
 source_repo: personal/agent-skills
 source_session: 5ad733f2-1c58-4cef-a705-69efadbc76ad.jsonl
 source_moment: 2026-12-27T17:04:00Z
@@ -32,10 +32,13 @@ clean clone of a public repo. All three changes are to what this repo installs.
 
 ## Open questions
 
-[NEEDS CLARIFICATION: how Antigravity gets all the rules. `@[label](path)` includes are expanded
+[DECISION: What GEMINI.md loses goes into a plugin's rule files (ffd620d, rules_overflow). (decided
+2026-12-28)]
+
+The question as it stood: how Antigravity gets all the rules. `@[label](path)` includes are expanded
 before the cap, so they do not help. A second rule file at a global place is untested; a short
 `GEMINI.md` that says to read `~/.agents/AGENTS.md` in full first is followed only if the agent does
-it; rules under 24,000 bytes means cutting well over half.]
+it; rules under 24,000 bytes means cutting well over half.
 
 ## Recommended direction
 
@@ -49,3 +52,9 @@ Done means seen in each agent: the description listed, the last heading of the r
 
 For Cursor nothing was measured: auto mode refused running it without a sandbox, and it has none on
 Windows.
+
+## Migrated to
+
+- `config/codex.toml`, `setup.toml` (`rules_overflow`, Copilot on Windows) and `tasks/deploy.py`.
+- Cursor, unmeasured, and Antigravity's budget stay open in
+  `plans/2026-12-27-counter-pins-release-and-other-agents.md`.

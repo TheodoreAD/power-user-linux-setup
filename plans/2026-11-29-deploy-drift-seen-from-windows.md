@@ -1,6 +1,6 @@
 ---
-status: idea
-updated: 2026-11-29
+status: superseded by 2026-12-27-two-settings-files-differ-from-the-repo.md
+updated: 2026-12-28
 source_repo: personal/win-configs
 source_session: 6a324133-9a1e-4a22-a208-5819579cb955.jsonl
 source_moment: 2026-11-29
@@ -39,3 +39,7 @@ behind. `inv deploy.all --name agents-md` shows a diff and asks before overwriti
    `--name venv-shims`, and read each diff before accepting it.
 2. Compare the live `estro-issues.svg` with the repo's copy. Either take the repo's version, or
    commit the live one if it's the newer.
+
+## Migrated to
+
+- `plans/2026-12-27-two-settings-files-differ-from-the-repo.md`.

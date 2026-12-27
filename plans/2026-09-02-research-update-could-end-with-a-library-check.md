@@ -1,6 +1,6 @@
 ---
-status: idea
-updated: 2026-09-02
+status: landed
+updated: 2026-12-28
 source_repo: github.com-personal/agent-skills
 source_session: 13aa58df-3551-49b7-ac0e-0c3693bf8221.jsonl
 source_moment: 2026-09-02T14:05:00Z
@@ -52,7 +52,15 @@ degrade to a one-line "library.py not installed, skipping" rather than failing. 
 vendoring the check into the script — duplicates a convention that belongs to the skill and would
 drift from it, which is the failure this whole line of work is about.
 
-[NEEDS CLARIFICATION: should the refresher also fix what it finds — re-set a pinned refspec to the
-remote's default branch? It is mechanical (`git ls-remote --symref origin HEAD`, then
+[DECISION: Not built: research-update only reports (3918f3c). Decided by the counter, 2026-12-28.
+(decided 2026-12-28)]
+
+The question as it stood: should the refresher also fix what it finds — re-set a pinned refspec to
+the remote's default branch? It is mechanical (`git ls-remote --symref origin HEAD`, then
 `git config remote.origin.fetch`), but it rewrites a clone's configuration on the strength of a
-guess about why it was pinned that way. Reporting is certainly right; repairing is a decision.]
+guess about why it was pinned that way. Reporting is certainly right; repairing is a decision.
+
+## Migrated to
+
+- `contributing/research-library.md` and `config/research-update.sh` hold the result.
+- Not built: repairing a pinned refspec. The refresher only reports.

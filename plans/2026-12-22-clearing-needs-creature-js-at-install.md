@@ -1,6 +1,6 @@
 ---
-status: idea
-updated: 2026-12-22
+status: landed
+updated: 2026-12-28
 source_repo: personal/herdr-tsukimori
 source_session: 19c93ef0-7326-4e2a-9826-d76a594a40f1.jsonl
 source_moment: 2026-12-22T21:27:00Z
@@ -37,3 +37,7 @@ release with #78 therefore needs, in this repo's `tasks/herdr.py`:
 
 - `_ADDED_PATCHES` (line 76) without `better-changes`, or the install stops at a missing file
 - `_CREATURE_MODS` (line 83) as `tsukimori-clearing` and `tsukimori-sidebar`
+
+## Migrated to
+
+- `tasks/herdr.py`, `_CREATURE_MODS`. Not built: reading the list of mods from the release itself.

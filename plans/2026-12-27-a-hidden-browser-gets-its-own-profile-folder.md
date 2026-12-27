@@ -1,6 +1,6 @@
 ---
-status: idea
-updated: 2026-12-27
+status: landed
+updated: 2026-12-28
 source_repo: personal/agent-skills
 source_session: 443c84bd-28d3-41a8-9877-1487ad11329d.jsonl
 source_moment: 2026-12-27T17:11:00Z
@@ -29,3 +29,8 @@ win-configs if it keeps its own copy):
 > `--user-data-dir=<a new folder in the scratchpad>`**, and is preferably one signed into nothing
 > (Playwright's Chromium). Without it Edge copies the user's saved logins and history into the temp
 > folder.
+
+## Migrated to
+
+- `config/agents-md/collaboration.md` holds the rule, `contributing/global-agents-md.md` its
+  evidence.
