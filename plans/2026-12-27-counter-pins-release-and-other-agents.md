@@ -27,9 +27,13 @@ Orders from the session "plans", done by the repo's counter.
 - repo-tasks is at v0.18.0 (`55dd8fb`), in `uv.lock` and as this PC's uv tool. A reinstall of that
   tool needs `--with-executables-from invoke`, or `inv` and `invoke` are dropped.
 - The hidden-browser profile rule is in `config/agents-md/collaboration.md` and deployed here.
-- Release v0.3.0 (minor: new tasks and a new deployed plugin): **held**, the user decides on the
-  desk of "plans" (card 27) whether a WSL install plus CI is enough or the full installs of
-  `CONTRIBUTING.md` step 2 run first. A WSL install can run after 06:00 on 2026-12-28.
+- Release v0.3.0. The user decided (card 27, through "plans"): one real WSL install while no other
+  heavy run is going; green with CI, release; on a failure, fix it and run what the failure calls
+  for. The rule is now in `CONTRIBUTING.md`; the smoke test is planned in
+  `plans/2026-12-27-minimal-install-smoke-test.md`, to be built later. Report to "plans" what the
+  WSL install covered and how long it took.
+- The WSL install uses a throwaway distro, `pulse-release-test`, made with `wsl --install` by hand
+  (`wsl-distro.install` shuts all of WSL down if it resizes a disk). Remove it afterwards.
 
 ## Open
 
