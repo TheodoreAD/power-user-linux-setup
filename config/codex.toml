@@ -1,3 +1,7 @@
 # Seeded by power-user-linux-setup ([packages.codex]); yours to change.
 # The login goes to the OS credential store. The default is a plain file, ~/.codex/auth.json.
 cli_auth_credentials_store = "keyring"
+
+[features]
+# On by default, and then the model is given each skill by name only and rarely opens one.
+omit_skill_descriptions = false
