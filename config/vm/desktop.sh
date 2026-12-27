@@ -33,4 +33,10 @@ EOF
 dconf update
 rm -f /etc/xdg/autostart/update-notifier.desktop
 
+# A keyring that is open, as after signing in with a password. Automatic sign-in makes none, and the
+# first program that needs one would open a window.
+runuser -l tester -c "dbus-run-session -- sh -c 'printf \"\" | gnome-keyring-daemon --unlock --components=secrets; sleep 1'"
+printf login > /home/tester/.local/share/keyrings/default
+chown tester: /home/tester/.local/share/keyrings/default
+
 systemctl poweroff
