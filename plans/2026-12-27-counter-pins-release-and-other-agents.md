@@ -36,36 +36,27 @@ Orders from the session "plans", done by the repo's counter.
   (`wsl-distro.install` shuts all of WSL down if it resizes a disk). Remove it afterwards
   (`wsl --unregister pulse-release-test`). The user's own distro, `Ubuntu-24.04`, is never touched.
 
-### Where the release stands
+### The release: done
 
-- `release/0.3.0` is cut and pushed (`0.3.0rc1`); the main folder is on that branch.
-- Next: once `inv doctor` shows 0 workers spent, the WSL install of
-  `install.sh --ref release/0.3.0 --yes`, then `inv wsl.install` again after a `wsl --terminate`;
-  then `inv gitflow.release-finish` (pull request into `master`, merge commit),
-  `inv gitflow.release-finalize`, the pull request back into `develop`, the release notes
-  (`release-herald`), check `git ls-remote --tags origin stable`, `git checkout develop`, and here
-  `spowse`/`inv deploy.status`.
+- `v0.3.0` is released (#19, back-merge #20, GitHub release written) and `stable` points at it
+  (`84771ad`). `develop` is at `0.4.0.dev0`; the main folder is on `develop`.
 - **WSL install passed** (2026-12-27): `install.sh --ref release/0.3.0 --yes` in a new Ubuntu 24.04
   distro, exit 0, 277 s, then `inv wsl.install` again after a restart, exit 0, 17 s; about 5 minutes
   in all. It covered the clone, bootstrap, the WSL and system config, all packages (75 verified,
   from apt, GitHub debs, scripts), agent skills, the agents' instruction file and the shell phase.
   It did not cover `inv identity.init`, the Windows secret store (not reachable there) or any GUI.
   Test distro removed.
-- `inv gitflow.release-finish` done: pull request #19 into `master`, head `2f86b37` (`0.3.0`). Next:
-  its description (pr-scribe, rollup), CI green, merge with a merge commit, then finalize.
-
-- #19's `smoke-test` (container, run 52169886343) failed: `tasks/node.py:103` piped nvm's installer
-  into bash with no `-f`, and an XML error page from the server ran as the script. Fix it on
-  `release/0.3.0` (download to a file with `curl -fsSL`, then run), gate, push, CI green, merge #19
-  with a merge commit, then finalize. `bootstrap.sh:87` pipes uv's installer the same way: left.
-
-### After the release (orders from "plans")
-
-- Reinstall the outdated skills the normal way: the Herdr ones (agent-skills `4f7ecae`),
-  `research-library` and `session-harvest` (`797b560`). Report what the audit refuses; no bypass.
-- Then tell "plans" `saved`.
+- #19's first container smoke test failed: `tasks/node.py` piped nvm's installer into bash, and a
+  server's error page ran as the script. Fixed in `d3339fd`.
+- Skills re-installed on this PC (`inv ai.install-skills --skill …`): `herdr-mods-taudelta`,
+  `herdr-remote`, `research-library`, `session-harvest`, `pr-scribe`, `release-herald`,
+  `plan-conveyor`. The audit refused none. From a shell without fnm's folder on `PATH`, the task
+  finds no `npx` and skips: put `%APPDATA%\fnm\aliases\default` on `PATH` for that command.
 
 ## Open
+
+- `bootstrap.sh:87` pipes uv's installer from `curl` into `sh`, the same fault `d3339fd` mended for
+  nvm.
 
 - Antigravity's budget for all rules is 20,000 tokens; past it rules become file pointers. Seen with
   agy 1.6.4: an empty repo gets everything inline; this repo, whose `AGENTS.md` is 30 KB, gets the
