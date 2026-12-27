@@ -759,8 +759,7 @@ def mirror_dests(cfg: util.PackageConfig) -> list[Path]:
     schema rather than the schema losing anything.
 
     A table came back on 2026-11-25 for a different job: `{ path, platforms }` narrows one
-    destination to fewer platforms than its package, because the user decided Copilot's path is not
-    written on Windows yet. A destination outside this machine's platforms is left out here, so
+    destination to fewer platforms than its package. A destination outside this machine's platforms is left out here, so
     deploy, verify and home.list-claims all stop seeing it at once. A table needs both keys: one
     without `platforms` would be a bare string spelled the long way.
     """

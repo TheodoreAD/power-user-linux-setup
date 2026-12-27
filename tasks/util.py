@@ -164,8 +164,7 @@ class AgentsMdFragment(TypedDict, total=False):
 
 
 class MirrorEntry(TypedDict):
-    """One `also_deploy_to` destination that applies on fewer platforms than its package: Copilot's
-    instructions path is written on Linux only until Copilot on Windows is decided."""
+    """One `also_deploy_to` destination that applies on fewer platforms than its package."""
 
     path: str
     platforms: list[str]
