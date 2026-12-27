@@ -150,6 +150,9 @@ Ubuntu 24.04 inside Windows. Steps 1 and 2 are on the Windows side.
   secrets (see [the keyring window](#the-keyring-window)) and asks for its `sudo` password.
 - **Agent**: yes, one on Windows, except for your approval in the browser.
 
+What else Windows itself needs by hand is in
+[win-configs' list](https://github.com/TheodoreAD/win-configs/blob/main/docs/by-hand.md).
+
 On a company network, set `.wslconfig` first
 ([wsl.md](wsl.md#corporate-networks-most-of-the-answer-is-on-the-windows-side)).
 
