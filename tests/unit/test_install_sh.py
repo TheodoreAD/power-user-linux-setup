@@ -11,6 +11,7 @@ neither hermetic nor fast. Every checkout below ships a stub that only echoes, a
 `install-smoke` job is what runs the real one end to end.
 """
 
+import shlex
 import subprocess
 from pathlib import Path
 
@@ -252,3 +253,32 @@ def test_the_outro_names_the_command_that_replaces_knowing_the_path(home: Path, 
     checkout = _write_checkout(tmp_path / "existing")
     result = _run("--dir", str(checkout), "--bootstrap-only", home=home)
     assert "spowse self.update" in result.stdout
+
+
+@pytest.mark.parametrize(("flags", "asked"), [(["--yes"], False), ([], True)])
+def test_yes_leaves_no_question_to_answer(home: Path, tmp_path: Path, flags: list[str], asked: bool):
+    """On a real terminal, where bootstrap.sh and `inv setup` ask questions of their own."""
+    checkout = _write_checkout(tmp_path / "pulse")
+    on_terminal = "[ -t 0 ] && echo 'can ask' || echo 'can not ask'\n"
+    _ = (checkout / "bootstrap.sh").write_text(on_terminal, encoding="utf-8", newline="\n")
+    subprocess.run(["git", "init", "-q", str(checkout)], check=True)
+    author = ["-c", "user.name=a", "-c", "user.email=a@example.com"]
+    subprocess.run(["git", "-C", str(checkout), *author, "commit", "-q", "--allow-empty", "-m", "a"], check=True)
+    inv = home / ".local" / "bin" / "inv"
+    inv.parent.mkdir(parents=True)
+    _ = inv.write_text("#!/usr/bin/env bash\n" + on_terminal, encoding="utf-8", newline="\n")
+    inv.chmod(0o755)
+
+    command = shlex.join(["bash", str(_INSTALL_SH), "--dir", str(checkout), *flags])
+    result = subprocess.run(
+        ["script", "-qec", command, "/dev/null"],
+        capture_output=True,
+        text=True,
+        input="\n",
+        env={"HOME": str(home), "PATH": "/usr/bin:/bin:/usr/local/bin"},
+        timeout=60,
+        check=False,
+    )
+
+    assert result.stdout.count("can ask") == (2 if asked else 0), result.stdout
+    assert result.stdout.count("can not ask") == (0 if asked else 2), result.stdout
