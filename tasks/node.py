@@ -2,6 +2,7 @@ import shlex
 import shutil
 import subprocess
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from invoke import Context, Exit, task
 
@@ -99,10 +100,12 @@ def install(c: Context):
 
     if not nvm_dir.exists():
         nvm_dir.mkdir(parents=True, exist_ok=True)
-        c.run(
-            "curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/HEAD/install.sh | bash",
-            env={"NVM_DIR": str(nvm_dir), "PROFILE": "/dev/null"},
-        )
+        # Downloaded to a file and then run, as tools.py does: piped, a server's error page ran as the script.
+        with TemporaryDirectory(prefix="pulse-nvm-") as tmp:
+            script = Path(tmp) / "install.sh"
+            url = "https://raw.githubusercontent.com/nvm-sh/nvm/HEAD/install.sh"
+            c.run(f"curl -fsSL --retry 3 --retry-all-errors {url} -o {shlex.quote(str(script))}")
+            c.run(f"bash {shlex.quote(str(script))}", env={"NVM_DIR": str(nvm_dir), "PROFILE": "/dev/null"})
     else:
         print("[nvm] already installed")
 
