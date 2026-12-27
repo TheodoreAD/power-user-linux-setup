@@ -53,7 +53,18 @@ Orders from the session "plans", done by the repo's counter.
   `plan-conveyor`. The audit refused none. From a shell without fnm's folder on `PATH`, the task
   finds no `npx` and skips: put `%APPDATA%\fnm\aliases\default` on `PATH` for that command.
 
+### The status sweep, 2026-12-28, asked by "plans"
+
+- Done: 13 filed plans absorbed (pushed), statuses made true, seven plans retired, the rest ordered
+  in `plans/2026-12-28-roadmap.md`. Four landed plans still owe their retirement; the roadmap names
+  them.
+- Not pushed: three commits. `scan --mode outgoing` exits 1 on unchanged `source_repo:` lines beside
+  the edits, names that are already published. Waits for the user's word.
+
 ## Open
+
+- Plans already on the remote name two private repos, mostly in `source_repo:`. For
+  `plans/2026-12-25-private-names-in-published-history.md`; filing with `--for` writes such a line.
 
 - `bootstrap.sh:87` pipes uv's installer from `curl` into `sh`, the same fault `d3339fd` mended for
   nvm.
