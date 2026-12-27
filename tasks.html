@@ -395,6 +395,8 @@
       
         
       
+        
+      
     
     
     
@@ -1879,6 +1881,8 @@
       
         
       
+        
+      
     
     
     
@@ -1991,6 +1995,33 @@
     
   
   CLI permission allowlist
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./usage.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Power, load and agent usage
 
     
   </span>
@@ -2447,7 +2478,7 @@
   
 
 
-<h1 id="task-index">Task index<a class="headerlink" href="#task-index" title="Permanent link">&para;</a></h1>
+<h1 id="task-index">Task index</h1>
 <p>Every command this repo publishes, with what it does. <code>inv --list</code> prints the same thing on a
 machine that already has PULSE installed; this page is for the rest of the time — deciding whether
 something exists before you clone, or finding the name of the task you half-remember.</p>
@@ -2463,7 +2494,7 @@ modify anything.</p>
 <p>Not every task is meant for everyday use. The ones a normal machine actually needs are in
 <a href="index.html">index.md</a>&rsquo;s quick start and maintenance sections; the rest exist for a specific situation
 — a corporate proxy, a WSL distro, a container build, a docs edit.</p>
-<h2 id="two-entry-points-and-where-you-are-decides-which">Two entry points, and where you are decides which<a class="headerlink" href="#two-entry-points-and-where-you-are-decides-which" title="Permanent link">&para;</a></h2>
+<h2 id="two-entry-points-and-where-you-are-decides-which">Two entry points, and where you are decides which</h2>
 <p>The same tasks are reachable two ways. They are one task set, not two commands:</p>
 <table>
 <thead>
@@ -3285,6 +3316,22 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 <td>Upgrade the agent tooling: the <code>skills</code> CLI and other declared npm globals, then every installed skill.</td>
 </tr>
 <tr>
+<td><code>inv usage.record</code></td>
+<td>Start recording power, load and agent usage on this PC, now and after every sign-in.</td>
+</tr>
+<tr>
+<td><code>inv usage.report</code></td>
+<td>Add up what each machine drew, cost and did, day by day, and set it against cloud prices.</td>
+</tr>
+<tr>
+<td><code>inv usage.status</code></td>
+<td>Say whether this PC is recording, when it last wrote, and which measurements arrive.</td>
+</tr>
+<tr>
+<td><code>inv usage.stop</code></td>
+<td>Stop recording, now and after sign-in.</td>
+</tr>
+<tr>
 <td><code>inv verify.all</code></td>
 <td>Prove every package this run installed actually works, not just that it&rsquo;s present.</td>
 </tr>
@@ -3295,6 +3342,10 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 <tr>
 <td><code>inv version.set-dev</code></td>
 <td>Write a dev-build version into the working tree, without committing it.</td>
+</tr>
+<tr>
+<td><code>inv vm.click</code></td>
+<td>Click in a test VM, at a place counted in pixels from the top left of <code>vm.screenshot</code>.</td>
 </tr>
 <tr>
 <td><code>inv vm.copy</code></td>
@@ -3309,6 +3360,10 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 <td>Download the Ubuntu cloud image, the Windows 11 evaluation ISO and QEMU.</td>
 </tr>
 <tr>
+<td><code>inv vm.key</code></td>
+<td>Press a key or a combination in a test VM, such as <code>enter</code>, <code>alt+f4</code> or <code>ctrl+shift+p</code>.</td>
+</tr>
+<tr>
 <td><code>inv vm.restore</code></td>
 <td>Return a test VM to its clean checkpoint, dropping everything since, and start it.</td>
 </tr>
@@ -3318,7 +3373,11 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 </tr>
 <tr>
 <td><code>inv vm.screenshot</code></td>
-<td>Save what a test VM shows on its screen, for when it answers nothing else.</td>
+<td>Save what a test VM shows on its screen.</td>
+</tr>
+<tr>
+<td><code>inv vm.type</code></td>
+<td>Type text into whatever has the focus on a test VM&rsquo;s screen.</td>
 </tr>
 <tr>
 <td><code>inv windows.check-path</code></td>
@@ -3392,7 +3451,7 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 </table>
 <!-- /PULSE::task-index -->
 
-<h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
+<h2 id="see-also">See also</h2>
 <ul>
 <li><a href="configuration.html">How it works</a> — what <code>inv setup</code> runs, in order</li>
 <li><a href="updating.html">Updating and removing</a> — the tasks worth running after setup</li>
