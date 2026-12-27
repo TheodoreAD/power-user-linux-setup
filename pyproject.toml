@@ -1,6 +1,6 @@
 [project]
 name = "power-user-linux-setup"
-version = "0.1.0"
+version = "0.2.0"
 # Application tier, not library tier: nothing resolves this project into anyone else's environment
 # — `spowse` is installed from a checkout, and `bootstrap.sh` installs the interpreter it needs. So
 # the floor is the version this repo actually develops on, which .python-version has pinned at 3.14
@@ -68,4 +68,4 @@ default-groups = ["dev", "docs"]
 # Pinned to a release tag, not `main`, per the repo family's pin-don't-track decision (repo-tasks'
 # contributing/consumer-sweep.md). Untagged, a re-lock resolves `main` and can land on unreleased
 # commits. A bump is this edit plus `inv deps.lock --package repo-tasks`.
-repo-tasks = { git = "https://github.com/TheodoreAD/repo-tasks", tag = "v0.16.0" }
+repo-tasks = { git = "https://github.com/TheodoreAD/repo-tasks", tag = "v0.17.0" }

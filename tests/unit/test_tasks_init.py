@@ -73,15 +73,21 @@ def test_namespace_publishes_repo_tasks_ci_namespace():
     assert {"status", "check-actions"} <= set(ci_collection.task_names)
 
 
+def test_namespace_publishes_what_a_release_needs():
+    collections = tasks.namespace.collections
+    assert {"gitflow", "protect", "release", "semver", "version"} <= set(collections)
+    assert {"release-start", "release-finalize", "hotfix-start"} <= set(collections["gitflow"].task_names)
+
+
 def test_import_repo_tasks_modules_returns_real_modules_when_available():
     modules = tasks._import_repo_tasks_modules()
-    assert len(modules) == 11
+    assert len(modules) == 16
     assert all(module is not None for module in modules)
 
 
 def test_import_repo_tasks_modules_degrades_to_all_none_when_missing():
     result = tasks._import_repo_tasks_modules(simulate_missing=True)
-    assert result == (None,) * 11
+    assert result == (None,) * 16
 
 
 def test_namespace_publishes_repo_tasks_doctor_as_a_dev_only_task():

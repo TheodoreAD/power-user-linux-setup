@@ -51,6 +51,8 @@ from . import (
     zsh,
 )
 
+_NO_MODULES = (None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None)
+
 
 def _import_repo_tasks_modules(simulate_missing: bool = False):
     """repo_tasks (github.com/TheodoreAD/repo-tasks) is a dev-only dependency, resolved through
@@ -63,7 +65,7 @@ def _import_repo_tasks_modules(simulate_missing: bool = False):
     directly and testably instead, with no need to fake an import failure via sys.modules
     patching."""
     if simulate_missing:
-        return None, None, None, None, None, None, None, None, None, None, None
+        return _NO_MODULES
     try:
         from repo_tasks import (  # noqa: PLC0415
             agents,
@@ -73,17 +75,56 @@ def _import_repo_tasks_modules(simulate_missing: bool = False):
             dev_env,
             docs,
             doctor,
+            gitflow,
+            protect,
             quality,
+            release,
+            semver,
             tasklist,
             testing,
             typecheck,
+            version,
         )
     except ImportError:
-        return None, None, None, None, None, None, None, None, None, None, None
-    return agents, ci, configs, deps, dev_env, docs, doctor, quality, tasklist, testing, typecheck
+        return _NO_MODULES
+    return (
+        agents,
+        ci,
+        configs,
+        deps,
+        dev_env,
+        docs,
+        doctor,
+        gitflow,
+        protect,
+        quality,
+        release,
+        semver,
+        tasklist,
+        testing,
+        typecheck,
+        version,
+    )
 
 
-agents, ci, configs, deps, dev_env, docs, doctor, quality, tasklist, testing, typecheck = _import_repo_tasks_modules()
+(
+    agents,
+    ci,
+    configs,
+    deps,
+    dev_env,
+    docs,
+    doctor,
+    gitflow,
+    protect,
+    quality,
+    release,
+    semver,
+    tasklist,
+    testing,
+    typecheck,
+    version,
+) = _import_repo_tasks_modules()
 
 
 def _configure_runner(ns: Collection, simulate_missing: bool = False) -> bool:
@@ -197,8 +238,8 @@ if ci is not None:
     # Wired 2026-09-04, after doing a whole CI sweep with raw `gh api` calls because the namespace
     # was not published here. `ci.status` is the one that matters: it prints the latest run's
     # warning annotations, and an annotation on a *green* run is the only signal for a deprecation
-    # — `actions/checkout@v4` carried one for eleven months while every run passed. `--branch
-    # master`, since its default is `main` and this repo is not.
+    # — `actions/checkout@v4` carried one for eleven months while every run passed. It answers
+    # about `master`, the releases, unless it is told `--branch develop`.
     _add_borrowed(ci)
 if deps is not None:
     # `deps.check` (lock drift) is a member of `quality.check`'s pre-chain, so the gate ran it
@@ -215,6 +256,11 @@ if typecheck is not None:
     # `inv typecheck.check-config` is what `quality.type-check` runs first on a pyrefly repo, so it
     # has to be runnable on its own here too.
     _add_borrowed(typecheck)
+# How this repo releases: CONTRIBUTING.md, "Releasing". They act on this repo and not on a machine, and
+# being borrowed keeps them out of `spowse`.
+for release_module in (gitflow, protect, release, semver, version):
+    if release_module is not None:
+        _add_borrowed(release_module)
 
 if doctor is not None:
     # `inv doctor`: what is wrong with this checkout, with the fix beside each finding. It reports on

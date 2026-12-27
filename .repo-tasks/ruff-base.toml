@@ -22,6 +22,10 @@
 # one case that changes: the linter then targets no version (newest syntax passes) while the
 # formatter falls back to 3.10, so declare the field rather than re-adding a pin here.
 line-length = 120
+# Other checkouts of this repo, each agent session's own: ruff walks into one where no git ignore
+# names it. `extend-`, so a child's own adds to it; `../`, out of this file's directory to the root:
+# `**/` alone matched only under `.repo-tasks/` on Linux, and looked right on Windows.
+extend-exclude = ["../**/.claude/worktrees"]
 
 [lint]
 # ruff 0.16 (2026-07) changed its own default from the narrow E4/E7/E9/F set (59 rules) to a much

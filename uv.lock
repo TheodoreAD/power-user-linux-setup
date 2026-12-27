@@ -420,7 +420,7 @@ wheels = [
 
 [[package]]
 name = "power-user-linux-setup"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "." }
 default-groups = ["dev", "docs"]
 dependencies = [
@@ -470,7 +470,7 @@ dev = [
     { name = "pytest-socket" },
     { name = "pytest-timeout" },
     { name = "pytest-xdist", specifier = ">=3.9.0" },
-    { name = "repo-tasks", git = "https://github.com/TheodoreAD/repo-tasks?tag=v0.16.0" },
+    { name = "repo-tasks", git = "https://github.com/TheodoreAD/repo-tasks?tag=v0.17.0" },
     { name = "ruff" },
     { name = "shellcheck-py" },
     { name = "shfmt-py" },
@@ -728,8 +728,8 @@ wheels = [
 
 [[package]]
 name = "repo-tasks"
-version = "0.16.0"
-source = { git = "https://github.com/TheodoreAD/repo-tasks?tag=v0.16.0#b7e42514b48216a421b732bf05ff6970859f8e70" }
+version = "0.17.0"
+source = { git = "https://github.com/TheodoreAD/repo-tasks?tag=v0.17.0#527f1c0c25e288c3c21086355e36d0d7fbd115f3" }
 dependencies = [
     { name = "bump-my-version" },
     { name = "dunamai" },

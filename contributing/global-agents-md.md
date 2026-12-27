@@ -373,6 +373,7 @@ than doing nothing.
 - [About to ask the user for a decision](#about-to-ask-the-user-for-a-decision)
 - [Ending a turn with a next step](#ending-a-turn-with-a-next-step)
 - [Writing up research, notes, a plan or a design](#writing-up-research-notes-a-plan-or-a-design)
+- [Making a picture or a page for the user](#making-a-picture-or-a-page-for-the-user)
 - [Checking Linux-side behaviour from the Windows machine](#checking-linux-side-behaviour-from-the-windows-machine)
 
 ## Changing `~/.claude/settings.json`
@@ -2775,6 +2776,15 @@ answer ("yes, build it"), and then this rule by name: "yes, add the rule, push i
 waits. The list in the report is a slot to fill, since a choice made silently is the failure this
 rule could cause.
 
+### One small bite per question, added 2026-12-27
+
+The user, about how questions reach them:
+
+> the whole point of this exercise is to have better UX and to make decisions easier to make
+
+It replaces "join questions that belong together", which said the opposite. **Form:** a recipe,
+since a long question is output of the wrong shape.
+
 ## Ending a turn with a next step
 
 Stated directly 2026-08-25 in `repo-tasks`, after a recap closed with "Push when ready —
@@ -2827,6 +2837,16 @@ discipline failure in one rule: without it an agent has no way to know the `work
 the engagement boundary is a prohibition because putting client material in a shared vault is the
 miss that can't be taken back. It extends the write-up rule rather than opening its own, since its
 trigger is the same: deciding where a write-up goes.
+
+## Making a picture or a page for the user
+
+Stated 2026-12-27:
+
+> never, ever produce white background images [...] i keep everything in dark mode.
+
+**Form:** a prohibition beside the positive form, since a light ground is what every chart library
+and page template gives unasked. Looking at the result is part of the rule, because a setting that
+was meant to make it dark can fail without a message.
 
 ## Changing how a Python tool is versioned, installed or driven
 

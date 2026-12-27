@@ -58,10 +58,10 @@ clone — it's already inside a checkout):
 then `inv setup` with `PULSE_EXCLUDE_TAGS` resolved from `--exclude-tags` or, if omitted, from
 `inv devcontainer.print-exclude-tags` (see [Tags to exclude](#tags-to-exclude) below).
 
-**Why `stable`, not `master`/`HEAD`:** an unpinned ref would mean every consumer's
-`postCreateCommand` runs whatever's currently on `master`, including anything broken mid-commit.
-`stable` is a git tag that CI (`.github/workflows/devcontainer.yml`) only force-moves forward when
-its `publish-stable` job's gates all pass — "up to date" without ever running untested instructions.
+**Why `stable`, and not a branch:** an unpinned ref would mean every consumer's `postCreateCommand`
+runs whatever is on `develop`, including anything broken mid-commit. `stable` is a git tag that
+names the latest release, and CI (`.github/workflows/devcontainer.yml`) moves it only when the gates
+of its `publish-stable` job all pass on that release.
 
 **Three gates, not one, because the tag is shared.** `README.md`'s one-line installer (`install.sh`)
 is pinned to this same ref, so a build/smoke-test against `.devcontainer/devcontainer.json` stopped
@@ -71,23 +71,20 @@ tests). The latter two are `workflow_call` files that `.github/workflows/ci.yml`
 `needs:` cannot reach across workflows; `quality` is `repo-tasks`' shared one. `docs` is
 deliberately excluded: a documentation-site build failure does not change what a consumer installs.
 
-**`stable` moves weekly, on Monday morning (UTC), when `master` has moved and all three gates
-pass.** The workflow runs on a schedule and can also be dispatched by hand to promote sooner. A week
-with nothing new costs one `git ls-remote` and builds nothing. `stable` only ever moves forward:
-`publish-stable` refuses a commit that the current `stable` is not an ancestor of, because an
-installed checkout updates with `git pull --ff-only` and could not follow it.
+**`stable` moves when a version is released.** A release is a tag such as `v0.2.0` on `master`. The
+tag starts the three gates, and when they pass `stable` moves to it. It only ever moves forward:
+`publish-stable` refuses a commit that the current `stable` does not lead to, because an installed
+checkout updates with `git pull --ff-only` and could not follow it.
 
-**Every promotion is also a permanent version tag**, `vYYYY.MM.DD`, with a `.1`, `.2`, … suffix for
-a second promotion on the same day. `stable` says what a fresh install gets today, and the version
-tag says what it got on any given day. To reproduce one exactly, pass it as `--ref`:
-`bash /tmp/pulse-bootstrap.sh --ref v2026.10.05`. `git ls-remote --tags origin 'v*'` lists them.
-Both installers print the full commit they are about to run, so the build log answers "which one did
-I get" as well.
+**A version tag never moves.** `stable` says what a fresh install gets today, and `v0.2.0` always
+means the same commit. To install one exactly, pass it as `--ref`:
+`bash /tmp/pulse-bootstrap.sh --ref v0.2.0`. `git ls-remote --tags origin 'v*'` lists them. Tags
+that are dates, such as `v2026.10.05`, are releases from before there were version numbers. They
+keep working. Both installers print the full commit they are about to run, so the build log answers
+"which one did I get" as well.
 
-Until 2026-09-29 the workflow ran only when dispatched by hand, and that had a cost worth recording.
-Between 2026-09-05 and 2026-09-08 the container build was broken on `master` and nothing reported
-it. By 2026-09-29 `stable` was 231 commits behind `master`, while this site, which is built from
-`master`, described installer behaviour that the published URL did not have.
+What the parts of a version number promise is in
+[`CONTRIBUTING.md`](https://github.com/TheodoreAD/power-user-linux-setup/blob/master/CONTRIBUTING.md).
 
 **There is no image and no registry.** Delivery is entirely git: one script fetched from
 `raw.githubusercontent.com` at a ref, and a shallow clone of this repo at the same ref. The

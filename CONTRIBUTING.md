@@ -77,8 +77,8 @@ gate failure on lock drift can be re-run on its own to see what it objected to.
 ## Docs site
 
 The published site is built from `docs/` and `mkdocs.yml` by [zensical](https://zensical.org/),
-which `.github/workflows/publish_on_push.yml` runs as `zensical build --strict` on every push to
-`master`. Locally:
+which `.github/workflows/publish_on_push.yml` runs as `zensical build --strict` when a release
+reaches `master`, so the site describes the released version. Locally:
 
 ```shell
 inv docs.serve        # zensical serve — live reload while writing
@@ -129,7 +129,7 @@ or a vendor app still lives in `docs/`, categorised, because search is how those
 > The two checks have different reach and the difference matters here: `--strict` only walks
 > `docs_dir`, so an anchor written in this file, `AGENTS.md`, `contributing/*.md` or `plans/*.md` is
 > covered by `link-check` alone. CI runs both — `ci.yml`'s `docs` job on every push _and_ pull
-> request, `publish_on_push.yml` on a direct push to `master`.
+> request, `publish_on_push.yml` when a release reaches `master`.
 >
 > Why nothing else can see this class of break, and the two red deploys it cost before either check
 > existed, are under "Renaming a heading is an anchor change" in
@@ -202,8 +202,58 @@ deploys (the env var, the `research-update` script, the read grant), while the c
 _using_ a research library travel with the skill. Anything that would travel goes in the skill's
 `references/`; anything that only makes sense on a machine running this repo stays here.
 
-## Git workflow
+## Branches and releases
 
-Direct, focused commits straight to `master` are the normal way to land changes here. Open a PR
-instead only when either (a) someone other than the owner is contributing, or (b) a batch of related
-commits is worth bundling behind a PR description for reviewability.
+This repo works by gitflow, with [semantic versions](https://semver.org/).
+
+- **`develop`** takes the work, and is the branch GitHub shows. A change comes in by pull request;
+  plans, notes and very small fixes may be pushed directly. It may be broken for a while.
+- **`master`** holds what was released. It moves by a release or a hotfix only, through a pull
+  request merged with a merge commit.
+- **`stable`** is a tag. It names the latest release that passed its tests, and it is what every
+  installer and every installed machine follows. Only CI moves it.
+
+### What a version number promises
+
+Nobody imports this repo, so the promise is made to a machine that already has it, and whose owner
+runs `spowse self.update` and then `inv setup`.
+
+- **Minor, 0.2.3 to 0.3.0: anything may change, and it may break something.** That is what a version
+  below 1.0 means. If the owner has to act, or something they may rely on is gone, the release notes
+  say so first. Examples: a step to do by hand after the update; a new, removed or renamed package,
+  task or option of `spowse`, key in `setup.toml` or variable `PULSE_…`; a deployed file with other
+  contents; another default.
+- **Patch, 0.2.3 to 0.2.4: only repairs.** What was promised now works, and nobody has to act.
+  Documentation and internals are patches too.
+- **1.0.0** comes when the owner of this repo decides it. From then on, what breaks something is a
+  major version.
+
+Tasks that only exist inside this checkout (`quality`, `catalog` and the others that `spowse` does
+not show) promise nothing. In doubt, take the larger part.
+
+`develop` holds the next version as `X.Y.0.dev0`, which is never a released number.
+
+### Releasing
+
+A release is asked for by the owner. Each task prints the next one.
+
+1. `inv gitflow.release-start --bump minor` cuts `release/X.Y.0` from `develop`, and
+   `inv gitflow.release-push` puts it on GitHub. Fixes are committed on that branch.
+2. Test it on clean machines: `install.sh --ref release/X.Y.0` in a Linux VM and in WSL,
+   `install.py --ref release/X.Y.0` in a Windows VM, each with a real `inv setup`. No CI covers a
+   GNOME desktop or Windows.
+3. `inv gitflow.release-finish` opens the pull request into `master`, where CI builds the container
+   too. Merge it with a merge commit.
+4. `inv gitflow.release-finalize` tags `vX.Y.Z` on `master` and opens the pull request that brings
+   the release back into `develop`; merge that with a merge commit as well. **The tag publishes**:
+   it starts `devcontainer.yml`, which moves `stable` once its gates pass. Check with
+   `git ls-remote --tags origin stable`.
+5. Release notes: the `release-herald` skill drafts them from the pull requests.
+
+A published tag is never moved or deleted, and `stable` never goes back. So a bad release is
+repaired by the next patch: `inv gitflow.hotfix-start --bump patch` starts from `master` and carries
+the repair alone. If the gates fail on a tag for a reason that is not the code, such as a network
+failure, run the workflow again on that tag: `gh workflow run devcontainer.yml --ref vX.Y.Z`.
+
+Nothing here runs on a schedule, and nobody has to remember a release: whoever finishes work that is
+worth releasing offers it to the owner.

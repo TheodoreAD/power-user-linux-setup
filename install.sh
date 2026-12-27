@@ -32,9 +32,9 @@ set -euo pipefail
 #   --dev                   clone into ~/projects/power-user-linux-setup instead. For working on
 #                           PULSE itself: that is where your own repos live, under the per-directory
 #                           git identity `inv git.configure` writes for them.
-#   --ref <git-ref>         git ref to shallow-clone (default: stable, the tag that tracks tested
-#                           commits, moved weekly). A version tag such as v2026.10.05 installs
-#                           exactly that promotion; master gets the newest work.
+#   --ref <git-ref>         git ref to shallow-clone (default: stable, the tag that names the latest
+#                           release). A version tag such as v0.2.0 installs exactly that release;
+#                           develop gets the newest work, before it is released.
 #   --repo-url <url|path>   clone from somewhere other than the canonical GitHub repo — a fork, a
 #                           corporate mirror, or a local path. The CI smoke test uses this to
 #                           install the commit under test rather than whatever is published.
@@ -66,12 +66,11 @@ DEV_CLONE_DIR="${HOME}/projects/power-user-linux-setup"
 # fire over a path somebody named — a --dir is an instruction, not a guess to second-guess.
 CLONE_DIR_CHOSEN=false
 
-# `stable` rather than `master`, and it is a tag rather than a branch — the same ref
-# bootstrap-devcontainer.sh pins. It moves only on a tested promotion, weekly at most, so what you
-# read before running this is what runs unless a promotion lands in between. The exact-bytes
-# guarantee is a version tag: every promotion also cuts an immutable `vYYYY.MM.DD`, and fetching
-# the script by that name in the URL above and passing it as --ref pins both halves. A new file is
-# not reachable through the raw URL until `stable` moves past the commit that added it.
+# `stable` is a tag rather than a branch, and the same ref bootstrap-devcontainer.sh pins. CI moves it
+# to a release once that release passed its tests, so what you read before running this is what runs
+# unless a release lands in between. The exact-bytes guarantee is a version tag, `vX.Y.Z`, which never
+# moves: fetching the script by that name in the URL above and passing it as --ref pins both halves.
+# A new file is not reachable through the raw URL until the release that adds it.
 REF="stable"
 EXCLUDE_TAGS=""
 BOOTSTRAP_ONLY=false
@@ -187,8 +186,9 @@ fi
 
 cd "${CLONE_DIR}"
 
-# The ref alone does not say which bytes these are — `stable` moves weekly, and an adopted checkout
-# is wherever its owner left it. The full SHA does, and the date says how old they are.
+# The ref alone does not say which bytes these are — `stable` moves with each release, and an
+# adopted checkout is wherever its owner left it. The full SHA does, and the date says how old
+# they are.
 echo "At commit $(git log -1 --format='%H, committed %cs')."
 
 bash ./bootstrap.sh

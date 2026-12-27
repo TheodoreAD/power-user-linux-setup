@@ -19,7 +19,7 @@ repo_url: https://github.com/TheodoreAD/power-user-linux-setup
 repo_name: TheodoreAD/power-user-linux-setup
 # edit_uri setting for GitHub and GitLab
 # TODO: make the edit icon smaller, the rest of the content is now smaller
-edit_uri: edit/master/docs
+edit_uri: edit/develop/docs
 docs_dir: docs
 site_dir: site
 # gh-deploy command settings
