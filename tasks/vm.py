@@ -1,4 +1,4 @@
-"""Clean virtual machines for testing this repo: Windows 11 as a standard user, and Ubuntu.
+"""Clean virtual machines for testing this repo: Windows 11 as a standard user, and Ubuntu with or without GNOME.
 
 Hyper-V hosts both, on a Windows PC. Why Hyper-V, and what each guest is for, is in
 plans/2026-12-23-spowse-on-windows-and-test-vms.md. `vm.create` builds a guest from nothing and
@@ -49,6 +49,7 @@ _QEMU_SHA512 = (
 )
 
 _CLEAN = "clean"
+_DESKTOP = "desktop"
 # Hyper-V's own is 1024x768, too small for many windows.
 _SCREEN = (1600, 900)
 # In config/vm/autounattend.xml too. No secret: see there.
@@ -352,16 +353,51 @@ def _start(guest: Guest) -> None:
         time.sleep(3)
 
 
-@task(positional=["guest"])
+def _restore(guest: Guest, checkpoint: str) -> None:
+    _ = _powershell(f"""
+        Stop-VM {quote(guest.vm)} -TurnOff -Force -WarningAction SilentlyContinue
+        Restore-VMSnapshot -VMName {quote(guest.vm)} -Name {quote(checkpoint)} -Confirm:$false
+    """)
+    _start(guest)
+
+
+def _build_desktop() -> None:
+    """A second checkpoint of the Ubuntu VM: the clean one with GNOME."""
+    print("[vm] installing a desktop, once; it takes about five minutes")
+    _restore(Guest.LINUX, _CLEAN)
+    with (_ANSWERS / "desktop.sh").open("rb") as script:
+        _ = subprocess.run(_ssh("cat > /tmp/desktop.sh"), stdin=script, check=True)
+    _ = subprocess.run(_ssh("sudo systemd-run --quiet --unit=pulse-desktop bash /tmp/desktop.sh"), check=True)
+    _wait_until_off(Guest.LINUX, minutes=20)
+    _ = _powershell(f"Checkpoint-VM {quote(Guest.LINUX.vm)} -SnapshotName {quote(_DESKTOP)}")
+
+
+def _wait_for_desktop() -> None:
+    deadline = time.monotonic() + 120
+    while subprocess.run(_ssh("pgrep gnome-shell"), capture_output=True, check=False).returncode:
+        if time.monotonic() > deadline:
+            raise Exit("[vm] no desktop after 2 minutes; `inv vm.screenshot linux` shows what there is")
+        time.sleep(2)
+
+
+@task(
+    positional=["guest"],
+    help={"desktop": "For `linux`: a clean Ubuntu with GNOME, signed in. Built the first time it is asked for"},
+)
 @util.dev_only
-def restore(c: Context, guest: str):
+def restore(c: Context, guest: str, desktop: bool = False):
     """Return a test VM to its clean checkpoint, dropping everything since, and start it."""
     which = _guest(guest)
-    _ = _powershell(f"""
-        Stop-VM {quote(which.vm)} -TurnOff -Force -WarningAction SilentlyContinue
-        Restore-VMSnapshot -VMName {quote(which.vm)} -Name {quote(_CLEAN)} -Confirm:$false
-    """)
-    _start(which)
+    if desktop and which is not Guest.LINUX:
+        raise Exit("[vm] --desktop is for linux; windows always has one")
+    if desktop:
+        listed = _powershell(f"Get-VMSnapshot {quote(which.vm)} | ForEach-Object Name").stdout.split()
+        if _DESKTOP not in listed:
+            _build_desktop()
+        _restore(which, _DESKTOP)
+        _wait_for_desktop()
+    else:
+        _restore(which, _CLEAN)
     print(f"[vm] {which.vm} is clean and running")
 
 
