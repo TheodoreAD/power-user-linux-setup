@@ -1911,6 +1911,15 @@ platforms = ["linux", "windows"]
 windows = { method = "scoop", package = "main/btop" }
 tags = ["monitor", "cli", "modern"]
 
+[packages.telegraf]
+description = "Telegraf — records this PC's power, load and agent usage over time, in plain files. Started by `inv usage.record`."
+method = "scoop"
+platforms = ["windows"]
+package = "main/telegraf"
+enabled = false
+config_files = [{ src = "config/telegraf/windows.conf", dst = "~/.config/telegraf/telegraf.conf" }]
+tags = ["monitor"]
+
 [packages.ncdu]
 description = "Ncurses disk usage analyser — interactively browse and identify space hogs"
 method = "apt"
