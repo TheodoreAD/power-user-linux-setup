@@ -41,11 +41,15 @@
   // needs the repo root on its search path to resolve `from tests.support import ...`, which is
   // what this line is for. See repo-tasks' contributing/type-checking.md.
   //
+  // `src` is named because setting `extraPaths` at all stops basedpyright adding it by itself. It then
+  // read a src-layout project from its installed copy, and an application without `py.typed` failed on
+  // `reportMissingTypeStubs` for every import of itself. A repo with no `src/` is unaffected.
+  //
   // It has one side effect, and it is guarded rather than accepted: it also makes `from src.<pkg>
   // import ...` resolve, a second import route producing different module objects with separate
   // state. ruff's flake8-tidy-imports `banned-api` entry for `src` in the shipped ruff.toml is what
   // enforces this once the type checker no longer can.
-  "extraPaths": ["."],
+  "extraPaths": [".", "src"],
   // A warning fails the run. Flipped 2026-08-25 once every repo in the family was at zero: with
   // thousands of warnings the count was output nobody read; at zero, this is what keeps it there.
   // A warning that is structural rather than a defect is suppressed at its one site with a
