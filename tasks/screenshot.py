@@ -141,6 +141,24 @@ def _next_free_index(paths: list[str]) -> int:
 
 
 # ---------------------------------------------------------------------------
+# GNOME's permission: on Wayland it asks once, and remembers a "no" for good without another word
+# ---------------------------------------------------------------------------
+
+# Whom it asks about: the program that a custom shortcut starts, and _bindings() starts bash.
+_ASKING_APP = "bash"
+
+
+def _permission_store(c: Context, method: str, arguments: str) -> str:
+    store = "org.freedesktop.impl.portal.PermissionStore"
+    call = f"gdbus call --session --dest {store} --object-path /{store.replace('.', '/')} --method {store}.{method}"
+    return (c.run(f"{call} {arguments}", hide=True, warn=True).stdout or "").strip()
+
+
+def _denied(c: Context) -> bool:
+    return f"'{_ASKING_APP}': ['no']" in _permission_store(c, "Lookup", "screenshot screenshot")
+
+
+# ---------------------------------------------------------------------------
 # tasks
 # ---------------------------------------------------------------------------
 
@@ -155,7 +173,6 @@ def enable(c: Context):  # noqa: C901
     and Flameshot has no active-window capture mode to offer instead. The screencast shortcut
     (Ctrl+Shift+Alt+R) is untouched too — Flameshot has no video capability.
     """
-    util.ensure_sudo()  # standalone-safe: no sudo call inside c.run may prompt
     if not util.command_exists("flameshot"):
         print(
             "[screenshot] flameshot not installed — enable [packages.flameshot] in setup.toml "
@@ -186,6 +203,7 @@ def enable(c: Context):  # noqa: C901
     if _is_wayland() and _DESKTOP_FILE.exists():
         content = _DESKTOP_FILE.read_text(encoding="utf-8")
         if "QT_QPA_PLATFORM=wayland" not in content:
+            util.ensure_sudo()  # standalone-safe: no sudo call inside c.run may prompt
             c.run(
                 f"{util.SUDO} sed -i 's|Exec=flameshot|Exec=env QT_QPA_PLATFORM=wayland flameshot|g' {_DESKTOP_FILE}",
             )
@@ -213,6 +231,11 @@ def enable(c: Context):  # noqa: C901
     if list_changed:
         _set_custom_keybindings(c, paths)
 
+    if _is_wayland():
+        if _denied(c):
+            _ = _permission_store(c, "DeletePermission", f"screenshot screenshot {_ASKING_APP}")
+            print("[screenshot] GNOME had remembered a no for taking screenshots; it will ask again")
+        print(f"[screenshot] at the first PrtSc GNOME asks once whether {_ASKING_APP} may take screenshots: allow it")
     print("[screenshot] done — Alt+PrtSc (window capture) and the screencast shortcut are untouched")
 
 
@@ -270,6 +293,9 @@ def status(c: Context):
     names = {_slot_name(c, p) for p in paths}
     for b in _bindings():
         print(f"[screenshot] {b['binding']} ({b['name']}): {'bound' if b['name'] in names else 'not bound'}")
+
+    if _denied(c):
+        print("[screenshot] GNOME's permission: DENIED, so the keys do nothing; `inv screenshot.enable` asks again")
 
     save_path = _read_ini_key(FLAMESHOT_INI, "savePath")
     if save_path is None:

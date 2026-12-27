@@ -449,7 +449,9 @@ def run(c: Context, guest: str, command: str):
         command = Path(command[1:]).read_text(encoding="utf-8")
     _start(which)
     if which is Guest.LINUX:
-        code = subprocess.run(_ssh(command), check=False, stdin=subprocess.DEVNULL).returncode
+        # SSH hands it to the login shell, which inv setup makes zsh.
+        in_bash = _ssh(f"bash -c {shlex.quote(command)}")
+        code = subprocess.run(in_bash, check=False, stdin=subprocess.DEVNULL).returncode
     else:
         output, status = _in_windows(_DESKTOP_RUN, command).stdout.splitlines()
         print(decode(base64.b64decode(output)), end="")
@@ -595,6 +597,7 @@ _KEYS = {
     "space": 0x20,
     "backspace": 0x08,
     "delete": 0x2E,
+    "printscreen": 0x2C,
     "home": 0x24,
     "end": 0x23,
     "pageup": 0x21,
