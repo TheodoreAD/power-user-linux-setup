@@ -20,5 +20,17 @@ trunk = "master"
 unchecked = ["plans*"]
 
 # What repo-tasks' shared CI does here beside the gate. There is no integration tier.
+#
+# `semver.verify` catches a released number on `develop`, or a development version on `master`, before
+# the next release does. It reads the tags, hence the history. Not on a tag: devcontainer.yml runs
+# this gate on `vX.Y.Z` too, where the check takes the tag for a branch that holds a released number
+# and fails, and `stable` would never move. There tasks/stable.py compares the tag with the version.
 [ci]
 integration = false
+history = true
+after = ['[ "$GITHUB_REF_TYPE" = tag ] || inv semver.verify --branch "$BRANCH"']
+
+# Until December 2026 releases were tagged by date (`v2026.12.14`). Those tags stay, because somebody
+# may have pinned one, but read as versions they are above every 0.x and would refuse each release.
+[tags]
+not-versions = ["v20[0-9][0-9].*"]
