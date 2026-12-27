@@ -18,12 +18,15 @@ Orders from the session "plans", done by the repo's counter.
   `codex features disable`.
 - Copilot: its instructions are written on Windows too; seen in `copilot instruction list`.
 
+- Antigravity: `rules_overflow` (`tasks/deploy.py`) puts what `GEMINI.md` loses into a plugin;
+  deployed here, and `agy` in an empty repo quotes the last heading of the rules.
+- power-meter's branch merged (`1a4db0d`), pushed to `develop`, CI green.
+
 ## Next
 
-- Antigravity: `rules_overflow` (`tasks/deploy.py`) puts what `GEMINI.md` loses into a plugin. Gate,
-  commit, `inv deploy.all --name agents-md`, then ask `agy` for the last heading of the rules.
-- Raise repo-tasks once "plans" sends the number (0.18.0 waited for the user's yes).
-- Release the project, so that the pins and the agent fixes reach the other machines.
+- Raise repo-tasks once "plans" sends the number (0.18.0 is still an open pull request there).
+- Release v0.3.0 (minor: new tasks and a new deployed plugin). Asked "plans" whether
+  `CONTRIBUTING.md`'s clean-machine installs (step 2) run first or CI's gates are enough.
 
 ## Open
 
