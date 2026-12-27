@@ -1,0 +1,24 @@
+#!/bin/bash
+# Turn the clean Ubuntu test VM into one with a GNOME desktop (tasks/vm.py, `vm.restore linux
+# --desktop`). Runs as root, as a service: installing the desktop can drop the SSH connection. The VM
+# powers itself off when this is done; after a failure it stays on, with the reason in the log.
+set -euo pipefail
+exec > /var/log/pulse-desktop.log 2>&1
+
+# The desktop hands the network over to NetworkManager, which never brought it up here.
+printf 'network:\n  version: 2\n  renderer: networkd\n' > /etc/netplan/99-pulse.yaml
+chmod 600 /etc/netplan/99-pulse.yaml
+
+apt-get update -q
+# The cloud image's kernel comes without the driver for Hyper-V's display; linux-generic has it.
+DEBIAN_FRONTEND=noninteractive apt-get install -y -q ubuntu-desktop-minimal linux-generic
+
+# Signed in at every start, without GNOME's welcome. A password for the lock screen; no secret, as in
+# autounattend.xml: SSH refuses passwords, and the VM is reachable from this PC only.
+echo 'tester:pulse-test' | chpasswd
+printf '[daemon]\nAutomaticLoginEnable=true\nAutomaticLogin=tester\n' > /etc/gdm3/custom.conf
+install -d -o tester -g tester /home/tester/.config
+echo yes > /home/tester/.config/gnome-initial-setup-done
+chown tester: /home/tester/.config/gnome-initial-setup-done
+
+systemctl poweroff

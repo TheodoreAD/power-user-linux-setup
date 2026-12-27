@@ -169,3 +169,27 @@ def test_a_click_beside_the_screen_is_refused(monkeypatch, x: str, y: str):
     monkeypatch.setattr(vm, "_powershell", lambda *_: pytest.fail("clicked"))
     with pytest.raises(Exit, match="not on the screen"):
         vm.click.body(MockContext(), "windows", x, y)
+
+
+@pytest.mark.parametrize(
+    ("desktop", "listed", "expected"),
+    [
+        (False, "clean", ["clean"]),
+        (True, "clean", ["build", "desktop", "wait"]),
+        (True, "clean desktop", ["desktop", "wait"]),
+    ],
+)
+def test_the_desktop_is_built_only_once(monkeypatch, desktop: bool, listed: str, expected: list[str]):
+    done: list[str] = []
+    monkeypatch.setattr(vm, "_powershell", lambda _script: subprocess.CompletedProcess([], 0, listed))
+    monkeypatch.setattr(vm, "_restore", lambda _guest, checkpoint: done.append(checkpoint))
+    monkeypatch.setattr(vm, "_build_desktop", lambda: done.append("build"))
+    monkeypatch.setattr(vm, "_wait_for_desktop", lambda: done.append("wait"))
+    vm.restore.body(MockContext(), "linux", desktop=desktop)
+    assert done == expected
+
+
+def test_windows_has_no_second_checkpoint(monkeypatch):
+    monkeypatch.setattr(vm, "_powershell", lambda *_: pytest.fail("changed the VM"))
+    with pytest.raises(Exit, match="always has one"):
+        vm.restore.body(MockContext(), "windows", desktop=True)
