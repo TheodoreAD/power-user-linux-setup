@@ -241,7 +241,45 @@ Not needed to install, and nobody can block one here: with APM or Claude Code it
 - The `skills` CLI itself on Windows: Node was not on the path, so its junctions were made by hand.
 - Codex, Copilot and Gemini reading what was written for them.
 
+## Left to do on this branch
+
+- The full gate has not passed on it: withdrawn on 2026-12-28 to free the test queue. After 06:00
+  that day run `inv quality.precommit`, then hand the branch `worktree-apm-trial` to the repo's
+  counter.
+
 ## Open
 
 - **Does the user want the migration?** Recommended: yes, stages 1 and 2 first. Without an answer
   nothing changes, and the `skills` CLI keeps working.
+
+## Attachments
+
+The trial's scripts, to run again when APM's version moves or stage 1 is built. Put them in
+`<empty dir>/kit/`, the last one as `kit/audit/sitecustomize.py`. Then make the certificate the
+local git server uses, install APM, and name the scenarios:
+
+```shell
+openssl req -x509 -newkey rsa:2048 -nodes -days 30 -keyout kit/key.pem -out kit/cert.pem \
+  -subj "/CN=lab.localhost" -addext "subjectAltName=DNS:lab.localhost"
+python3 kit/lab.py t0 -- uv tool install apm-cli==1.0.2
+python3 kit/trial.py whole update edited pin hooks plugin
+```
+
+On Windows, `bin/gh.cmd` with `@exit /b 1` (`bin/gh` with `exit 1` on Linux) keeps the user's GitHub
+login out of it. Leave out the scenario `registry` there: it is the one that hangs.
+
+- `lab.py` — local only, 4 KB, sha256
+  47d77d70b241fae6665a5bccc0b837b2f073b87b0a59832c4dca10b52db06026, attached 2026-12-28, in
+  ~/plans/_attachments/github.com/TheodoreAD/power-user-linux-setup/2026-12-20-replace-npx-skills-with-apm
+- `trial.py` — local only, 19 KB, sha256
+  76fa57c184de4f6b3e80125812906415b946e61686e4cd70edf394907b226b51, attached 2026-12-28, in
+  ~/plans/_attachments/github.com/TheodoreAD/power-user-linux-setup/2026-12-20-replace-npx-skills-with-apm
+- `fixtures.py` — local only, 5 KB, sha256
+  5a572e37d642a6dbd3ed58ec3201aad929f6ec1286d7d2c76227ed9e7c83ab4b, attached 2026-12-28, in
+  ~/plans/_attachments/github.com/TheodoreAD/power-user-linux-setup/2026-12-20-replace-npx-skills-with-apm
+- `gitserve.py` — local only, 2 KB, sha256
+  693428307cee639de034e662c34a0de5e9e041fff6a535ed447fccdb03a90b55, attached 2026-12-28, in
+  ~/plans/_attachments/github.com/TheodoreAD/power-user-linux-setup/2026-12-20-replace-npx-skills-with-apm
+- `audit-sitecustomize.py` — local only, 650 B, sha256
+  a2795510049750552efef2b751250acaa7ef700a12c2f63ab8d405be331a9b34, attached 2026-12-28, in
+  ~/plans/_attachments/github.com/TheodoreAD/power-user-linux-setup/2026-12-20-replace-npx-skills-with-apm
