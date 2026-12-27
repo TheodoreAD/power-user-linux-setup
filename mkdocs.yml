@@ -150,6 +150,7 @@ nav:
       - ai.md
       - claude-code.md
       - cli-allowlist.md
+      - usage.md
   - Environments:
       - wsl.md
       - dev-container.md
