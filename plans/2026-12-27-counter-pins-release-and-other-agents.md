@@ -24,9 +24,12 @@ Orders from the session "plans", done by the repo's counter.
 
 ## Next
 
-- Raise repo-tasks once "plans" sends the number (0.18.0 is still an open pull request there).
-- Release v0.3.0 (minor: new tasks and a new deployed plugin). Asked "plans" whether
-  `CONTRIBUTING.md`'s clean-machine installs (step 2) run first or CI's gates are enough.
+- repo-tasks is at v0.18.0 (`55dd8fb`), in `uv.lock` and as this PC's uv tool. A reinstall of that
+  tool needs `--with-executables-from invoke`, or `inv` and `invoke` are dropped.
+- The hidden-browser profile rule is in `config/agents-md/collaboration.md` and deployed here.
+- Release v0.3.0 (minor: new tasks and a new deployed plugin): **held**, the user decides on the
+  desk of "plans" (card 27) whether a WSL install plus CI is enough or the full installs of
+  `CONTRIBUTING.md` step 2 run first. A WSL install can run after 06:00 on 2026-12-28.
 
 ## Open
 
