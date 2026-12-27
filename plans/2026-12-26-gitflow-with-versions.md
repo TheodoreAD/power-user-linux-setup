@@ -73,8 +73,12 @@ pushes to `master` out of habit publishes nothing, which the earlier design had 
 red gate leaves the tag without `stable`; the repair is a patch.]
 
 [DECISION: **the old date tags stay**, as promised to whoever pinned one. No new ones are made.
-`repo-tasks` takes them for versions, so `semver.verify` and `gitflow.release-start` refuse 0.2.0
-until it can be told which tags are not versions. Filed for that repo.]
+`[tags] not-versions` in `repo-tasks.toml` hides them from everything that reads versions.]
+
+[DECISION: **`semver.verify` runs in CI, but not on a version tag.** `devcontainer.yml` calls the
+same gate on `vX.Y.Z`, where the check takes the tag for a branch holding a released number and
+fails. The tag would be permanent and `stable` would not move. `tasks/stable.py` compares tag and
+version there.]
 
 [DECISION: **no schedule and no reminder.** Whoever finishes work worth releasing offers the
 release.]
@@ -103,8 +107,8 @@ release.]
      `repo-tasks.toml`, `contributing/install-entry-points.md` with both answers and the decision of
      2026-09-29 they replace.
    - _Way back: revert the merge._
-3. **`repo-tasks` learns which tags are not versions**, in its own repo. Then its new version is
-   pinned here and `semver.verify` joins the CI.
+3. **Done: `repo-tasks` knows which tags are not versions.** 0.17.0 is pinned here, and
+   `semver.verify` is in the CI (pull request 11).
 4. **Done: the default branch is `develop`.** Open: `git switch develop` in the main checkout of
    this machine. GitHub runs a schedule on the default branch only, so the weekly release ends here.
    _Way back: `gh repo edit --default-branch master`._
@@ -112,8 +116,8 @@ release.]
    request, nobody exempt) and keeps `develop` open to a direct push. It also turns on "delete
    branch on merge". The old ruleset "Main" covers the default branch and has to go, or it asks for
    pull requests on `develop`. _Way back: delete the two rulesets, create "Main" again._
-6. **After the user's word: the first release, 0.2.0.** Tested in both VMs and WSL from the release
-   branch. **It cannot be undone**: the tag is permanent and `stable` never goes back. A bad release
+6. **After the user's word: the first release, 0.2.0.** Tested and ready, see "0.2.0, ready to
+   ship". **It cannot be undone**: the tag is permanent and `stable` never goes back. A bad release
    is repaired by a hotfix.
 7. **The user's other machines** follow `stable`, or `develop` where the user wants that.
 
@@ -286,19 +290,61 @@ where work happens, and so does this repo.
   two new rulesets are active, "Main" is deleted. `protect.status --develop-direct` finds nothing
   wrong. The installer's address and the site answer as before, and `stable` has not moved.
 - **Pull request 10**: no schedule, and 0.2.0 as the first version.
-- **Next**: `git switch develop` in the main checkout, once no other session stands in it. Step 3
-  waits for a `repo-tasks` session. After it: pin that version, add
-  `after = ['inv semver.verify --branch
-  "$BRANCH"']` and `history = true` to `[ci]` in
-  `repo-tasks.toml`, then prepare step 6.
+- **Done on 2026-12-27, step 3**: pull request 11. `release/0.2.0` is cut and pushed at `0.2.0rc1`,
+  with no tag and no pull request into `master`.
+- **Next**: the user's yes or no to 0.2.0, which the driver asks for. Then the steps below.
+- **Open**: `git switch develop` in the main checkout, once no other session stands in it.
 - **Done**: pull request 9, two rules for the global agent instructions, merged and deployed on the
   user's yes.
-- **For step 6 the driver wants five lines**, once the tests in both VMs and WSL stand: what 0.2.0
-  contains, and what somebody with an installed machine notices.
 - **Afterwards**, by the driver's word: the store's plan for this repo,
   `2026-12-26-a-snyk-rating-of-our-own-skills-stops-nothing`.
-- **Gaps in the tools** are filed for `repo-tasks` in the plans store:
-  `2026-12-26-gitflow-for-a-repo-with-dated-releases`.
+
+## 0.2.0, ready to ship
+
+**Tested on 2026-12-27, from `release/0.2.0` at ce26461**, all exit 0:
+
+- **Windows VM, from nothing, no admin**: `install.py --ref release/0.2.0`; every check of
+  `verify.all` passes, no drift.
+- **Linux VM, from nothing, headless**: `install.sh --ref release/0.2.0`; 68 checks ok, 4.5 minutes.
+- **WSL, an update**: a new distro with today's `stable` and `inv wsl.install`, then `stable` moved
+  to this release in a local copy of the repo, `spowse self.update`, and `spowse wsl.install` again.
+  75 checks ok, no drift.
+- **The release gates**, by hand on the branch: container, install and quality all pass.
+
+**Not tested**: a GNOME desktop, and the publishing step itself, which runs on a version tag only.
+
+**What somebody with an installed machine notices**, for the release notes:
+
+- **Nothing changes until they run `spowse self.update`**, and then `inv setup`. Nothing was removed
+  from the packages.
+- **This one update gives no hint.** The `self.update` they have is the old one: it neither names
+  the version nor points to the notes. From 0.2.0 on it does both.
+- **On a desktop, `inv setup` now installs Obsidian.**
+- **Claude Code's subagents run on Sonnet at medium effort** unless told otherwise (`claude_env`).
+- **Herdr's mods come from releases of `herdr-tsukimori`**; run `inv herdr.install-mods` once.
+- **The global agent instructions change** in several places; `inv deploy.all` shows the difference
+  and asks first.
+
+**New**: native Windows without admin (`install.py`, whose address answers 404 until this release);
+optional packages with `tools.enable`, among them Codex, Copilot CLI and Syncthing; Tailscale with a
+guided setup; secrets in the credential store of the system; web pages from WSL in the Windows
+browser. `bootstrap.sh` takes `repo-tasks` from `main`, not from whatever its default branch is.
+
+**After the yes**, on `release/0.2.0`:
+
+1. `git fetch`, and `git log origin/release/0.2.0..origin/develop`: what came later waits for 0.3.0.
+2. Describe the release with `pr-scribe` (`describe --base origin/master --kind release`), then
+   `inv gitflow.release-finish --body-file <file>`. It drops the `rc1` and opens the pull request.
+3. When its checks are green, merge it with a merge commit.
+4. `inv gitflow.release-finalize`. **The tag it pushes publishes, and cannot be taken back.**
+5. Watch `devcontainer.yml` on `v0.2.0`; `git ls-remote --tags origin stable` must name the new
+   commit, and `install.py` at the `stable` address must answer 200.
+6. Merge the sync pull request into `develop` with a merge commit. `develop` then holds
+   `0.3.0.dev0`.
+7. Release notes with `release-herald`, given `--previous v2026.12.14`, since it finds no earlier
+   version itself. Start them with what an installed machine notices.
+
+_Not going ahead: `git push origin --delete release/0.2.0`. Nothing else has to be undone._
 
 ## Close-out
 
