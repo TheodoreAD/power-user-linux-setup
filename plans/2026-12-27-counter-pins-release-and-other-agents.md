@@ -82,8 +82,16 @@ Orders from the session "plans", done by the repo's counter.
 - Still to do: `inv deploy.all --name venv-shims` once the other sessions are done, then retire
   `plans/2026-12-20-venv-shim-drops-piped-input.md`.
 
+### 2026-12-29
+
+- This PC's `repo-tasks` uv tool had no `inv` or `invoke` (its receipt listed none), so a new
+  worktree's setup failed. Reinstalled at v0.19.0 with `--with-executables-from invoke`.
+  `bootstrap.sh` installs it with that flag already. On native Windows nothing of PULSE's installs
+  the tool: `install.py` only fetches invoke for its own run.
+
 ## Open
 
+- Whether PULSE should install the `repo-tasks` tool on native Windows.
 - Card 32 covered two names. The others still in current files are written up in
   `plans/2026-12-25-private-names-in-published-history.md`.
 - Closed by "plans" 2026-12-28. Left: the venv shim deploy (its plan), the names above, and the four
