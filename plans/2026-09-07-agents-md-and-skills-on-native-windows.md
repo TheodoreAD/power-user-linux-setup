@@ -51,8 +51,8 @@ needs nothing pasted. Tick each item here as it is done, with what it printed.
 
 **Found over SSH, 2026-11-27: Windows refuses scoop's junctions in an SSH session**, with error 448,
 "untrusted mount point". So `python`, `uv` and the git shim all fail there, and only the real
-version directories work. It is why step 4 must run from the desktop. Filed for win-configs as
-`2026-11-27-ssh-sessions-cannot-traverse-scoop-junctions.md` in the plans store.
+version directories work. It is why step 4 must run from the desktop. Filed for win-configs, whose
+plan on it is retired.
 
 ## Context
 
