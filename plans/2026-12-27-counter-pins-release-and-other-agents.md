@@ -66,8 +66,9 @@ Orders from the session "plans", done by the repo's counter.
 - Plans already on the remote name two private repos, mostly in `source_repo:`. For
   `plans/2026-12-25-private-names-in-published-history.md`; filing with `--for` writes such a line.
 
-- `bootstrap.sh:87` pipes uv's installer from `curl` into `sh`, the same fault `d3339fd` mended for
-  nvm.
+- `bootstrap.sh`'s piped uv installer is mended (2026-12-28). Its `UV_NO_MODIFY_PATH=1` was set on
+  `curl`, so it never reached the installer; it is dropped, which keeps today's behaviour. Whether
+  uv should leave the shell files alone on a fresh machine is open.
 
 - Antigravity's budget for all rules is 20,000 tokens; past it rules become file pointers. Seen with
   agy 1.6.4: an empty repo gets everything inline; this repo, whose `AGENTS.md` is 30 KB, gets the

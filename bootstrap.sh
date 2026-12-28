@@ -84,7 +84,11 @@ done
 
 if ! command -v uv &> /dev/null; then
   echo "Installing uv..."
-  UV_NO_MODIFY_PATH=1 curl -LsSf https://astral.sh/uv/install.sh | sh
+  # Downloaded, then run: piped into sh, a server's error page runs as the script.
+  uv_installer="$(mktemp)"
+  curl -fsSL --retry 3 --retry-all-errors https://astral.sh/uv/install.sh -o "${uv_installer}"
+  sh "${uv_installer}"
+  rm -f "${uv_installer}"
   export PATH="${HOME}/.local/bin:${PATH}"
 else
   echo "uv already installed: $(uv --version)"
