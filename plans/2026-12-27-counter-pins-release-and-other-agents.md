@@ -84,9 +84,10 @@ Orders from the session "plans", done by the repo's counter.
 
 ## Open
 
-- Card 32 covered two names. `scan --mode tree` still hits other private repo names across plans and
-  `contributing/` (119 hits, a few of them a product that shares a name, 2026-12-28). For
-  `plans/2026-12-25-private-names-in-published-history.md`; not taken on.
+- Card 32 covered two names. The others still in current files are written up in
+  `plans/2026-12-25-private-names-in-published-history.md`.
+- Closed by "plans" 2026-12-28. Left: the venv shim deploy (its plan), the names above, and the four
+  landed plans that owe retirement (`plans/2026-12-28-roadmap.md`).
 
 - Plans already on the remote name two private repos, mostly in `source_repo:`. For
   `plans/2026-12-25-private-names-in-published-history.md`; filing with `--for` writes such a line.
