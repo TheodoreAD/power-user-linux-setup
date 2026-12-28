@@ -16,6 +16,7 @@ Three things APM does not do by itself, which are why this module is more than o
 Design and trial: plans/2026-12-20-replace-npx-skills-with-apm.md.
 """
 
+import contextlib
 import hashlib
 import json
 import os
@@ -266,6 +267,37 @@ def _link(target: Path, link: Path) -> None:
         link.symlink_to(os.path.relpath(target, link.parent), target_is_directory=True)
 
 
+def _prune(folder: Path) -> None:
+    """Remove `folder` and what is in it, as far as it is empty. A folder some program is running
+    from stays: Windows won't remove one, and it takes new files as any other does."""
+    for path in [*sorted(folder.rglob("*"), reverse=True), folder]:
+        if path.is_dir() and not any(path.iterdir()):
+            with contextlib.suppress(OSError):
+                path.rmdir()
+
+
+def _move_tree(source: Path, target: Path) -> None:
+    """Move a skill's folder by renaming, never by copying and deleting: `shutil.move` falls back to
+    that when a rename is refused, and stops half way through the delete. Where the folder itself is
+    held, its files are renamed one by one."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if not target.exists():
+        with contextlib.suppress(PermissionError):
+            _ = source.rename(target)
+            return
+    for file in [p for p in source.rglob("*") if not p.is_dir()]:
+        new = target / file.relative_to(source)
+        new.parent.mkdir(parents=True, exist_ok=True)
+        _ = file.replace(new)
+    _prune(source)
+
+
+def _delete_files(folder: Path) -> None:
+    for file in [p for p in folder.rglob("*") if not p.is_dir()]:
+        file.unlink()
+    _prune(folder)
+
+
 @dataclass(frozen=True)
 class Takeover:
     """What was moved out of the way, enough to put it back."""
@@ -275,7 +307,7 @@ class Takeover:
     names: list[str]
     links: list[str]  # names whose .claude/skills entry was a link
 
-    def restore(self, only: set[str] | None = None) -> None:
+    def restore(self, only: set[str] | None = None, *, installed: bool = True) -> None:
         """Put every moved skill back, or those in `only`."""
         names = [n for n in self.names if only is None or n in only]
         for name in names:
@@ -283,11 +315,11 @@ class Takeover:
                 current = root / name
                 if _is_link(current):
                     _unlink(current)
-                elif current.is_dir() and (self.backup / kind / name).is_dir():
-                    shutil.rmtree(current)
+                elif installed and current.is_dir() and (self.backup / kind / name).is_dir():
+                    _delete_files(current)
                 if (old := self.backup / kind / name).is_dir():
-                    _ = shutil.move(old, current)
-            if name in self.links:
+                    _move_tree(old, current)
+            if name in self.links and not _is_link(self.where.claude / name):
                 _link(self.where.agents / name, self.where.claude / name)
         before = _read_cli_lock(self.backup / self.where.cli_lock.name)
         now = _read_cli_lock(self.where.cli_lock)
@@ -325,18 +357,17 @@ def move_old_installs(where: Layout, names: list[str]) -> Takeover:
                 _unlink(claude)
                 links.append(name)
             elif claude.is_dir():
-                (backup / "claude").mkdir(exist_ok=True)
-                _ = shutil.move(claude, backup / "claude" / name)
+                _move_tree(claude, backup / "claude" / name)
             if (where.agents / name).is_dir():
-                (backup / "agents").mkdir(exist_ok=True)
-                _ = shutil.move(where.agents / name, backup / "agents" / name)
+                _move_tree(where.agents / name, backup / "agents" / name)
         data = _read_cli_lock(where.cli_lock)
         for name in names:
             _ = data["skills"].pop(name, None)
         _write_cli_lock(where, data)
     except OSError:
-        # A file held open by a running program stops a move half way; leave nothing half moved.
-        done.restore()
+        # A file held open by a running program stops the move; put back what was moved, and leave
+        # alone what was not.
+        done.restore(installed=False)
         raise
     return done
 
