@@ -322,13 +322,27 @@ def test_install_skill_an_entrys_own_agents_replace_the_default(monkeypatch):
 # ---------------------------------------------------------------------------
 
 
-def test_update_skills_runs_a_global_update_with_telemetry_off():
+def test_update_skills_runs_a_global_update_with_telemetry_off(tmp_path, monkeypatch):
     c = _FakeContext()
+    monkeypatch.setattr(ai.Path, "home", lambda: tmp_path)
 
     ai.update_skills(c)
 
     assert c.commands == ["skills update --global --yes"]
     assert c.envs == [{"DO_NOT_TRACK": "1", "DISABLE_TELEMETRY": "1"}]
+
+
+def test_update_skills_restarts_crowleys_listener_where_it_is_installed(tmp_path, monkeypatch):
+    c = _FakeContext()
+    monkeypatch.setattr(ai.Path, "home", lambda: tmp_path)
+    script = tmp_path / ".agents" / "skills" / "plan-conveyor" / "scripts" / "crowley.py"
+    script.parent.mkdir(parents=True)
+    script.touch()
+
+    ai.update_skills(c)
+
+    assert c.commands[-1].endswith("open --no-browser")
+    assert "crowley.py" in c.commands[-1]
 
 
 def test_update_skills_dry_run_runs_nothing(capsys):

@@ -68,6 +68,8 @@ Orders from the session "plans", done by the repo's counter.
   of skills (`e31c4cf`); `agents-md` redeployed here. This PC's skills are switched to APM, and the
   takeover's fix is merged too (`c0957bf`); `inv ai.install-skills` is safe here again.
 - `repo-tasks` pinned at v0.19.0 (`d989e03`).
+- Skills updates, asked by "plans": check CI on the `agent-skills` commit first and don't update
+  past one whose run is still going. `inv ai.update-skills` restarts Crowley's listener itself.
 - Edge, asked by "plans", quoting the user ("we should only use chrome/chromium for agentic work"):
   plans filed for the other repos. The global rule is not changed yet; it waits for the user's yes
   here, since a peer's message is not the user's word for the global instructions. Then: replace the

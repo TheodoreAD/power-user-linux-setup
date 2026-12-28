@@ -3,6 +3,7 @@ import re
 import shlex
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from typing import cast
 
@@ -1070,6 +1071,7 @@ def update_skills(c: Context, replace_edited: bool = False):
         return
     if by_apm:
         apm_skills.update(c, [], replace_edited=replace_edited)
+        _restart_crowley(c)
         return
     command = _skills_command("skills update --global --yes")
     if command is None:
@@ -1079,6 +1081,16 @@ def update_skills(c: Context, replace_edited: bool = False):
         )
         return
     c.run(command, env=_SKILLS_ENV)
+    _restart_crowley(c)
+
+
+def _restart_crowley(c: Context) -> None:
+    """Crowley, plan-conveyor's page for deciding, is served by a listener that goes on running the code it
+    started with. `open` replaces an older one; without that the update does not reach the page."""
+    script = Path.home() / ".agents" / "skills" / "plan-conveyor" / "scripts" / "crowley.py"
+    if script.is_file():
+        # warn: the skills are updated by now, and a page that didn't restart must not fail the upgrade.
+        c.run(subprocess.list2cmdline([sys.executable, str(script), "open", "--no-browser"]), warn=True)
 
 
 # `[Claude Code]` / `[needs <thing>]` on a `### ` heading in config/agents-md/*.md. Only the
