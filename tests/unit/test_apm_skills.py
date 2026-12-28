@@ -149,6 +149,53 @@ def test_a_takeover_apm_does_not_complete_puts_the_old_install_back(where: apm_s
     assert _cli_names(where) == {"ours"}
 
 
+def test_a_folder_a_program_runs_from_is_emptied_file_by_file(
+    where: apm_skills.Layout, monkeypatch: pytest.MonkeyPatch
+):
+    """Windows refuses to rename a folder some process sits in. `shutil.move` then copied it and
+    failed half way through the delete, which left a skill incomplete on a real machine."""
+    _cli_install(where, "ours")
+    held = where.agents / "ours"
+    _write(held / "scripts" / "run.py", "old\n")
+    real = Path.rename
+
+    def rename(self: Path, target: Path) -> Path:
+        if self == held:
+            raise PermissionError("in use")
+        return real(self, target)
+
+    monkeypatch.setattr(Path, "rename", rename)
+
+    def install() -> None:
+        assert not [p for p in held.rglob("*") if p.is_file()]
+        _apm_install(where, "ours")
+
+    apm_skills.sync(_Apm(install), ALL, yes=True, replace_edited=False)
+
+    [backup] = where.backups.iterdir()
+    assert (backup / "agents" / "ours" / "scripts" / "run.py").read_text() == "old\n"
+    assert (held / "SKILL.md").read_text() == "ours published\n"
+
+
+def test_a_move_that_fails_leaves_every_file_where_it_was(where: apm_skills.Layout, monkeypatch: pytest.MonkeyPatch):
+    _cli_install(where, "one", "two")
+
+    def move(source: Path, target: Path) -> None:
+        if source == where.agents / "two":
+            raise PermissionError("in use")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        _ = source.rename(target)
+
+    monkeypatch.setattr(apm_skills, "_move_tree", move)
+    apm = _Apm()
+    with pytest.raises(PermissionError):
+        apm_skills.sync(apm, ALL, yes=True, replace_edited=False)
+    assert apm.commands == []
+    for name in ("one", "two"):
+        assert (where.claude / name / "SKILL.md").read_text() == f"{name} old\n"
+    assert _cli_names(where) == {"one", "two"}
+
+
 def test_declining_the_takeover_runs_nothing(where: apm_skills.Layout, monkeypatch: pytest.MonkeyPatch):
     _cli_install(where, "ours")
     monkeypatch.setattr(apm_skills.ui, "ask", lambda *_a, **_k: False)
