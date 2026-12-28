@@ -32,8 +32,22 @@ The user, 2026-12-28:
 
 ## Status
 
-The trial is done. Nothing on a real machine was changed. **Next: the user decides whether to
-migrate** (see "Open"). If yes, start at stage 1 of the design.
+The user decided to migrate, skills first (desk card 30, 2026-12-28). **Stage 1 is built**:
+`tasks/apm_skills.py`, `[packages.apm]`, `inv ai.install-skills`. **Next: stage 2 on the Windows
+PC** once stage 1 is merged, then stage 3.
+
+Run on throwaway homes, Windows and WSL Ubuntu 24.04: takeover from the `skills` CLI, a hand edit
+kept and named, `--replace-edited`, update, the way back and forward again, and the old installs put
+back after a refused and after an unreachable install. Not run: a whole `inv setup`.
+
+What building it showed, beyond the trial:
+
+- The `skills` CLI keeps its lock in `$XDG_STATE_HOME/skills/` when that variable is set.
+- APM refuses a skill whose folder it did not make. PULSE puts back any old copy APM did not
+  install, because a run with a refused skill was seen to exit 0.
+- One critical hidden character blocks the whole install. That scan is the only check a skill from
+  anybody gets; `--force` would override it, so nothing passes it.
+- Hashes in the lock are of the installed bytes, so PULSE finds a hand edit itself.
 
 ## Verdict
 
@@ -240,11 +254,6 @@ Not needed to install, and nobody can block one here: with APM or Claude Code it
   temporary home has no login.
 - The `skills` CLI itself on Windows: Node was not on the path, so its junctions were made by hand.
 - Codex, Copilot and Gemini reading what was written for them.
-
-## Open
-
-- **Does the user want the migration?** Recommended: yes, stages 1 and 2 first. Without an answer
-  nothing changes, and the `skills` CLI keeps working.
 
 ## Attachments
 
