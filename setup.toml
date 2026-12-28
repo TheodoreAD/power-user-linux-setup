@@ -259,6 +259,8 @@
 #   Use method = "zsh" for config-only entries with no associated package to install.
 #
 #   skills        list of Agent Skills to install, read by `inv ai.install-skills` (tasks/ai.py) —
+#                 installed by APM ([packages.apm], tasks/apm_skills.py), or by the `skills` CLI
+#                 where that is disabled; the notes below on flags and `agents` are the CLI's —
 #                 independent of this section's own method, same as zshenv/zshrc/zprofile above.
 #                 Use method = "skill" for entries that exist purely to declare skills, with no
 #                 other package attached. Each list item is one of:
@@ -2658,6 +2660,22 @@ package = "nerd-fonts/CascadiaCode-NF-Mono"
 hold = true
 check_path = "~/AppData/Local/Microsoft/Windows/Fonts/CaskaydiaCoveNerdFontMono-Regular.ttf"
 
+[packages.apm]
+description = "APM (microsoft/apm) installs the Agent Skills; disabling it goes back to the `skills` CLI"
+# Installs every `skills` list below, through ~/.apm/apm.yml, which `inv ai.install-skills` writes
+# (tasks/apm_skills.py). One exact version: it is young, and it owns files every agent reads. Trial
+# and design: plans/2026-12-20-replace-npx-skills-with-apm.md.
+#
+# What checks a skill, somebody else's too: APM's scan for hidden Unicode characters, which refuses
+# the whole install on a critical one, and the commit and per-file hashes its lock records. No
+# reputation rating is looked up, and nothing moves to a newer commit without `inv ai.update-skills`.
+#
+# Back to the `skills` CLI: `enabled = false` here, or for one machine in overrides.toml, then
+# `inv ai.install-skills`.
+method = "uv-tool"
+platforms = ["linux", "windows"]
+package = "apm-cli==1.0.2"
+
 [packages.node]
 description = "Node.js LTS via nvm — installs to ~/.local/share/nvm; via fnm on native Windows"
 method = "nvm"
@@ -2827,25 +2845,20 @@ description = """
 Installs every Agent Skill this machine uses from github.com/TheodoreAD/agent-skills, where they are
 now authored. No skill is developed in this repo any more — there is no skills/ directory — so the
 `skills` field carries no `names` filter: whatever that repo publishes is what gets installed, and a
-skill added upstream arrives without editing this file. Anyone can install the same set with
-`npx skills add TheodoreAD/agent-skills`, on any agent the `skills` CLI supports. Design and the
-move's measured findings: plans/2026-08-26-agent-artifact-authoring-decoupling.md.
+skill added upstream arrives with the next `inv ai.update-skills`, without editing this file. Anyone
+can install the same set with `npx skills add TheodoreAD/agent-skills` or `apm install -g
+TheodoreAD/agent-skills`. Design and the move's measured findings:
+plans/2026-08-26-agent-artifact-authoring-decoupling.md.
 
 A one-skill refresh is still `inv ai.install-skills --skill=<name>`: ai.py can't know this repo's
-skill list without fetching it, so it hands the name to the `skills` CLI with this entry's `agents`,
-and the CLI validates it. Not a bare `skills add … --skill <name>`, which has no `--agent` and
-installs for every agent the CLI detects.
+skill list without fetching it, so an undeclared name belongs to this entry, and APM updates the
+whole repo.
 
-No `agents` here: the default in tasks/ai.py, `universal` plus `claude-code`, is the minimal
-install. It writes the one real copy to ~/.agents/skills, which every agent surveyed except Claude
-Code reads natively, and one relative link per skill into ~/.claude/skills for Claude Code, and
-touches no other agent's directory. Both names are needed: with claude-code alone the CLI (1.9.0)
-copies straight into ~/.claude/skills and leaves ~/.agents/skills empty. Naming more agents only
-adds redundant links — the CLI's registry still records vendor directories for agents that read
-~/.agents/skills themselves. Survey and sources:
-plans/2026-11-25-agents-md-and-agents-skills-as-the-only-source.md and contributing/ai-tooling.md.
-
-Updating what is installed is `inv ai.update-skills` (`skills update -g`), run by `inv upgrade`.
+Installed by APM into ~/.agents/skills, which every agent surveyed except Claude Code reads
+natively, and into ~/.claude/skills for Claude Code. No `agents` here: with the `skills` CLI, where
+[packages.apm] is off, the default in tasks/ai.py (`universal` plus `claude-code`) gives the same
+two folders. Survey and sources: plans/2026-11-25-agents-md-and-agents-skills-as-the-only-source.md
+and contributing/ai-tooling.md.
 """
 method = "skill"
 platforms = ["linux", "windows"]

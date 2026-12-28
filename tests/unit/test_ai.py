@@ -18,7 +18,7 @@ from typing import override
 import pytest
 from invoke import Context, MockContext, Result
 
-from tasks import ai, deploy, ui, util
+from tasks import ai, apm_skills, deploy, ui, util
 from tests.platforms import EVERYWHERE
 
 
@@ -28,6 +28,14 @@ def _reset_dry_run():
     util.DRY_RUN = False
     yield
     util.DRY_RUN = saved
+
+
+@pytest.fixture(autouse=True)
+def _skills_cli_installer(monkeypatch):
+    """These tests are about the `skills` CLI's half, which runs where [packages.apm] is off.
+    tests/unit/test_apm_skills.py has the other half."""
+    monkeypatch.setattr(apm_skills, "active", lambda: False)
+    monkeypatch.setattr(apm_skills, "installed_names", lambda _where: set())
 
 
 @pytest.fixture(autouse=True)
@@ -1476,3 +1484,41 @@ def test_labelled_rules_reads_headings_and_skips_the_readme(tmp_path, monkeypatc
     monkeypatch.setattr(ai, "_AGENTS_MD_FRAGMENTS", frag)
 
     assert ai._labelled_rules() == [("bash.md", "Labelled rule", "needs direnv")]
+
+
+# ---------------------------------------------------------------------------
+# Which installer runs, and what --skill means to APM
+# ---------------------------------------------------------------------------
+
+
+def test_skill_under_apm_updates_the_whole_source_and_never_narrows_the_manifest(monkeypatch):
+    calls: list[tuple[str, object]] = []
+    monkeypatch.setattr(apm_skills, "active", lambda: True)
+    monkeypatch.setattr(ai, "_declared_skills", lambda: [("agent-skills", {"source": "npx", "repo": "o/all"})])
+    monkeypatch.setattr(apm_skills, "sync", lambda _c, wanted, **_k: calls.append(("sync", wanted)))
+    monkeypatch.setattr(apm_skills, "update", lambda _c, packages, **_k: calls.append(("update", packages)))
+    monkeypatch.setattr(apm_skills, "installed_names", lambda _where: {"one"})
+
+    ai._sync_skills(MockContext(), Path("/base"), yes=True, selected={"one"})
+
+    assert calls == [("sync", [apm_skills.Source("o/all", local=False, names=None)]), ("update", ["o/all"])]
+
+
+def test_leaving_apm_removes_its_skills_before_the_cli_installs(monkeypatch):
+    calls: list[str] = []
+    monkeypatch.setattr(apm_skills, "installed_names", lambda _where: {"one"})
+    monkeypatch.setattr(ai, "_skills_command", lambda command: command)
+    monkeypatch.setattr(apm_skills, "remove_all", lambda _c, **_k: calls.append("remove"))
+    monkeypatch.setattr(ai, "_install_declared_skills", lambda *_a, **_k: calls.append("install"))
+
+    ai._sync_skills(MockContext(), Path("/base"), yes=True)
+
+    assert calls == ["remove", "install"]
+
+
+def test_leaving_apm_waits_for_the_cli_to_exist(monkeypatch):
+    monkeypatch.setattr(apm_skills, "installed_names", lambda _where: {"one"})
+    monkeypatch.setattr(ai, "_skills_command", lambda _command: None)
+    monkeypatch.setattr(apm_skills, "remove_all", _fail_if_asked("nothing could install them again"))
+
+    ai._sync_skills(MockContext(), Path("/base"), yes=True)

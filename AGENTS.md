@@ -15,12 +15,13 @@ this repo.
 
 ## AI agent tooling (`tasks/ai.py`)
 
-`inv ai.install-skills` ensures `~/.agents/skills/` exists and installs every skill declared via a
-`skills` field anywhere in `setup.toml` through the `skills` CLI, as
-`--agent universal --agent
-claude-code`: one real copy in `~/.agents/skills/` and one link per skill
-in `~/.claude/skills/`. `inv ai.update-skills` refreshes what is installed, and `inv upgrade` runs
-it after upgrading the CLI itself — upgrading is never part of `inv setup`.
+`inv ai.install-skills` installs every skill declared via a `skills` field anywhere in `setup.toml`
+with [APM](https://github.com/microsoft/apm), pinned in `[packages.apm]`: PULSE writes
+`~/.apm/apm.yml`, APM keeps one copy in `~/.agents/skills/` and one in `~/.claude/skills/`.
+`inv ai.update-skills` takes newer versions, and `inv upgrade` runs it. **Never pass APM
+`--force`**: it overwrites hand edits and installs what its hidden-character scan blocked.
+`tasks/apm_skills.py` has why each step is there, the takeover from the `skills` CLI and the way
+back to it.
 
 **Skills are not authored here.** There is no `skills/` directory; every skill lives in
 [`agent-skills`](https://github.com/TheodoreAD/agent-skills) and is installed from there by
@@ -29,9 +30,8 @@ it after upgrading the CLI itself — upgrading is never part of `inv setup`.
 installer clones from the remote, so an unpushed edit reaches nothing. Editing the installed copy
 under `~/.agents/skills/` is always wrong: it is overwritten by the next install and never leaves
 this machine. The `source = "local"` mechanism still exists as an escape hatch for a skill that
-genuinely cannot be published, and is deliberately unused — it goes through the same `skills` CLI as
-everything else, handed an absolute directory path instead of a repo, rather than PULSE copying the
-tree itself.
+genuinely cannot be published, and is deliberately unused — the installer takes an absolute
+directory path in place of a repo.
 
 Project-scoped scaffolding (a new Python project's own `AGENTS.md`/`skills/` setup) isn't this
 repo's job anymore — see [`scaffoldapy`](https://github.com/TheodoreAD/scaffoldapy), which stamps
@@ -74,9 +74,9 @@ path is "not PULSE-managed", run `inv home.list-claims` (read-only): it is the r
 ways this repo writes into the home directory — declared whole-file deploys, undeclared ones whose
 destination is decided at run time, `util.ensure_block` marker regions, merges into co-owned JSON,
 regex surgery on one key of an app-owned file, `gsettings`/`dconf`, symlinks, installed trees,
-generated files, and skills fetched by the `skills` CLI — each classified by writer, authority and
-portability tier. `deploy.status`'s "not deployed by PULSE" is true of its own registry and
-misleading about the repo.
+generated files, and skills fetched by APM — each classified by writer, authority and portability
+tier. `deploy.status`'s "not deployed by PULSE" is true of its own registry and misleading about the
+repo.
 
 **A destination declared in `setup.toml` is one `inv verify.all` requires to exist** at the end of
 `inv setup`'s packages phase. A file written only in some situations (a corporate-only systemd unit)

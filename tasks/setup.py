@@ -43,7 +43,8 @@ PACKAGES_PHASE = [
     python.pin_default,
     python.install_tools,
     node.install,
-    # After node.install: the `skills` CLI it installs globally is what ai.install_skills runs.
+    # After python.install_tools, which installs APM, and node.install, which installs the `skills`
+    # CLI that stands in for it where [packages.apm] is off.
     ai.install_skills,
     verify.all,
 ]

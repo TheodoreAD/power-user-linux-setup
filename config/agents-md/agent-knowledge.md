@@ -22,8 +22,8 @@ another skill with `skills add` writes.
 2026-09-09, three distinct inodes here, link count 1 each). So editing whichever one a session
 happens to open is not editing the original, and the next deploy overwrites it silently rather than
 refusing. There is deliberately nothing at `~/AGENTS.md`, retired 2026-09-09 because no agent ever
-read it. Home skills are installed by the `skills` CLI as one real copy in `~/.agents/skills/` plus
-a per-skill link in `~/.claude/skills/`; that directory stays real, because Claude Code keeps its
+read it. Home skills are installed by APM from `setup.toml`: one real copy in `~/.agents/skills/`
+and one in `~/.claude/skills/`. The latter folder stays real, because Claude Code keeps its
 account-synced skills in it.
 
 ### Where durable knowledge goes
@@ -65,11 +65,13 @@ it.
 
 ### Installing agent instructions and skills on this machine [needs setup.toml]
 
-`inv ai.install-skills` installs every skill declared in `setup.toml` through the `skills` CLI: one
-real copy per skill in `~/.agents/skills/` and one link per skill in `~/.claude/skills/` (a junction
-on Windows), never overwriting existing content. A new Python project's own `AGENTS.md` and skills
-scaffold comes from [`scaffoldapy`](https://github.com/TheodoreAD/scaffoldapy) at generation time,
-not from a task run afterwards.
+`inv ai.install-skills` installs every skill declared in `setup.toml` with APM, one real copy in
+`~/.agents/skills/` and one in `~/.claude/skills/`, and `inv ai.update-skills` takes newer ones. A
+skill file edited by hand is named and kept, never overwritten (`--replace-edited` backs it up and
+installs the published one). Never run `apm ... --force`: it also installs what APM's scan blocked.
+A new Python project's own `AGENTS.md` and skills scaffold comes from
+[`scaffoldapy`](https://github.com/TheodoreAD/scaffoldapy) at generation time, not from a task run
+afterwards.
 
 **Every skill on this machine is authored in `agent-skills`** — published as
 `TheodoreAD/agent-skills`, checked out alongside the other personal repos — not in
