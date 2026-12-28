@@ -74,6 +74,11 @@ Orders from the session "plans", done by the repo's counter.
   plans filed for the other repos. The user said yes on the desk (card 33): the rule is in
   `config/agents-md/collaboration.md` and deployed. No skill or script of this repo drives Edge;
   `[packages.edge]` installs it for a person and stays.
+- Card 18, this repo's part, done (`6d2b521`): `pyrefly-lsp` replaces `basedpyright-lsp`, proven by
+  an LSP call on Windows and in WSL (that checkout is now on `develop`); basedpyright removed. No
+  editor PULSE sets up had it. repo-tasks still ships `pyrightconfig.json` to `configs.pull`, and
+  `[pyright] unchecked` in `repo-tasks.toml` is its table name. `basedpyright-langserver.exe` could
+  not be removed from `.venv` while sessions ran it; `uv sync` after they restart.
 - Still to do: `inv deploy.all --name venv-shims` once the other sessions are done, then retire
   `plans/2026-12-20-venv-shim-drops-piped-input.md`.
 
