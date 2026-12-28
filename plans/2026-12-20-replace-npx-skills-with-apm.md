@@ -49,6 +49,26 @@ What building it showed, beyond the trial:
   anybody gets; `--force` would override it, so nothing passes it.
 - Hashes in the lock are of the installed bytes, so PULSE finds a hand edit itself.
 
+## The switch of the Windows PC, next
+
+The job: the head office (session "plans", `sessions.py driver` for the address) ordered stage 1, the
+throwaway-home tests (done), then this switch, then `crowley.py say 30 --state done --path ~/plans`,
+a report under 150 words and a LEFT list. Don't push: develop's push waits on the user's word.
+
+1. Hand `worktree-apm-move` to the counter "power-user-linux-setup" to merge into local develop, so
+   the main checkout's tasks don't run the `skills` CLI over APM's copies. Ask it to redeploy
+   `agents-md` after the merge (a fragment changed).
+2. Copy `~/.agents/skills`, `~/.claude/skills` entries and `~/.agents/.skill-lock.json` to
+   `~/.local/state/power-user-linux-setup/skills-backup/pre-apm/`.
+3. From this worktree, `inv python.install-tools --name apm` (never without `--name` here: it would
+   repoint `spowse` at the worktree).
+4. Tell the head office, then `inv ai.install-skills --skills-only -y`.
+5. A fresh `claude` session must list every skill: the 22 of `agent-skills` and `nexus-brain`, which
+   stays with the `skills` CLI. The PC had 15 of the 22, so 7 are new there. If it fails, restore
+   from the backup and report.
+
+Test scripts from building stage 1 are in the session's scratchpad (`lab/run.py`, `lab/wsl.sh`) and
+may go: the unit tests in `tests/unit/test_apm_skills.py` cover what they showed.
 ## Verdict
 
 **It passes, and the recommendation is to migrate, in stages.** One `~/.apm/apm.yml` installed our
