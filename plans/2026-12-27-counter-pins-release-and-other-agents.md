@@ -66,8 +66,8 @@ Orders from the session "plans", done by the repo's counter.
 ### Since, 2026-12-28
 
 - Merged into local `develop`, gate green: the APM trial's plan (`0303e1f`) and APM as the installer
-  of skills (`e31c4cf`); `agents-md` redeployed here. `apm-move` switches this PC's skills and
-  reports; don't run `inv ai.install-skills` in this folder before that.
+  of skills (`e31c4cf`); `agents-md` redeployed here. This PC's skills are switched to APM, and the
+  takeover's fix is merged too (`c0957bf`); `inv ai.install-skills` is safe here again.
 - `repo-tasks` pinned at v0.19.0 (`d989e03`).
 - Still to do: `inv deploy.all --name venv-shims` once the other sessions are done, then retire
   `plans/2026-12-20-venv-shim-drops-piped-input.md`.
