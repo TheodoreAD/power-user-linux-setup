@@ -2853,6 +2853,17 @@ started with `--headless` and no `--user-data-dir`, 7 held a month of synced bro
 of them also bookmarks and 99 saved logins. It is here, not in a skill, because a session starting a
 hidden browser loads none.
 
+**Chrome or Chromium, never Edge**, added 2026-12-28. The user:
+
+> we should only use chrome/chromium for agentic work. i don't know what edge was used for. i don't
+> recall logging in on edge or doing antyhing on edge for a long time.
+
+A new `--user-data-dir` does not keep Edge signed out: a headless Edge on Windows 11, started once
+with a new empty folder, left an account, a sync section and saved logins in it. It probably signs
+in with the Windows account, which was not tested. So the earlier wording, a new folder _or_ a
+browser signed in to nothing, was wrong for Edge, and the rule now names the browsers instead of
+looking for a flag.
+
 ## Changing how a Python tool is versioned, installed or driven
 
 Added 2026-12-10, replacing four rules whose text now lives in `python-conventions-taudelta`'s

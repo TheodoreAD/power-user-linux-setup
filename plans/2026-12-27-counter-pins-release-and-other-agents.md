@@ -71,17 +71,9 @@ Orders from the session "plans", done by the repo's counter.
 - Skills updates, asked by "plans": check CI on the `agent-skills` commit first and don't update
   past one whose run is still going. `inv ai.update-skills` restarts Crowley's listener itself.
 - Edge, asked by "plans", quoting the user ("we should only use chrome/chromium for agentic work"):
-  plans filed for the other repos. The global rule is not changed yet; it waits for the user's yes
-  here, since a peer's message is not the user's word for the global instructions. Then: replace the
-  hidden-browser paragraph in `config/agents-md/collaboration.md` with "**Agents drive only Chrome
-  or Chromium, never Edge.** For a hidden browser use Playwright's Chromium, signed into nothing;
-  one you start by hand also gets `--user-data-dir=<a new scratchpad folder>`. A new folder does not
-  keep Edge signed out: it can sign in with the Windows account and sync saved logins into it.", add
-  its evidence in `contributing/global-agents-md.md`, gate, `inv deploy.all --name agents-md`,
-  report to "plans". Evidence plan: in the store,
-  `2026-12-28-a-new-profile-folder-does-not-keep-edge-signed-out.md` (absorb it with its
-  `source_repo` made nameless). No skill or script of this repo drives Edge; `[packages.edge]`
-  installs it for a person and stays.
+  plans filed for the other repos. The user said yes on the desk (card 33): the rule is in
+  `config/agents-md/collaboration.md` and deployed. No skill or script of this repo drives Edge;
+  `[packages.edge]` installs it for a person and stays.
 - Still to do: `inv deploy.all --name venv-shims` once the other sessions are done, then retire
   `plans/2026-12-20-venv-shim-drops-piped-input.md`.
 
