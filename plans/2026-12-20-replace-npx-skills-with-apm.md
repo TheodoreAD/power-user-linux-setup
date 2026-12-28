@@ -241,12 +241,6 @@ Not needed to install, and nobody can block one here: with APM or Claude Code it
 - The `skills` CLI itself on Windows: Node was not on the path, so its junctions were made by hand.
 - Codex, Copilot and Gemini reading what was written for them.
 
-## Left to do on this branch
-
-- The full gate has not passed on it: withdrawn on 2026-12-28 to free the test queue. After 06:00
-  that day run `inv quality.precommit`, then hand the branch `worktree-apm-trial` to the repo's
-  counter.
-
 ## Open
 
 - **Does the user want the migration?** Recommended: yes, stages 1 and 2 first. Without an answer
