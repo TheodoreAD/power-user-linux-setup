@@ -15,6 +15,18 @@ file.
 
 [UNVERIFIED: that the missing `$input` is the whole cause; it was read from the script, not tested.]
 
+## Seen again, 2026-12-28
+
+[PITFALL: a test of this against the unfixed shim never ends: `python -` gets `NUL` for stdin, which
+Windows treats as a console, and the interpreter outlives the test's timeout. Give the test's `pwsh`
+an empty pipe (`input=""`), not `DEVNULL`.]
+
+## State, 2026-12-28
+
+Fixed in `config/venv-shim.ps1`, 3 tests in `tests/unit/test_venv_shim.py` pass. **Left:**
+`inv deploy.all --name venv-shims` once the night's sessions are done (every one of them runs
+`python` through this file), then retire.
+
 ## Recommended direction
 
 Pipe `$input` to the child when `$MyInvocation.ExpectingInput`, and leave the call as it is
