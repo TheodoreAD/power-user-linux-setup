@@ -1,7 +1,7 @@
 ---
 status: idea
 updated: 2026-12-13
-source_repo: personal/nexus
+source_repo: a private repo
 source_session: c58f34e2-d318-4a58-bdd4-b155b791ca9a.jsonl
 source_moment: 2026-12-13T14:27:00Z
 source_plan:

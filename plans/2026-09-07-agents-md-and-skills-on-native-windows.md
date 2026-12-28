@@ -169,7 +169,7 @@ skill stays silently ignored until its line is added. Rejected: a committed `ski
 with Developer Mode, which needs admin once and is unavailable on a work machine.
 
 **Verified 2026-11-25 on the Windows machine (Claude Code 2.1.332, no Developer Mode):** Claude Code
-follows a junction for a skill entry. In `nexus`,
+follows a junction for a skill entry. In a private repo,
 `npx skills add ./skills -a universal claude-code -y` left a real copy in `.agents/skills/` and a
 junction in `.claude/skills/`, and a headless `claude -p` listed the project skill alongside the
 seven global ones, which were reinstalled the same way and are junctions too.

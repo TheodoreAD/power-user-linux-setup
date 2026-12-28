@@ -58,10 +58,9 @@ Orders from the session "plans", done by the repo's counter.
 - Done: 13 filed plans absorbed (pushed), statuses made true, seven plans retired, the rest ordered
   in `plans/2026-12-28-roadmap.md`. Four landed plans still owe their retirement; the roadmap names
   them.
-- Not pushed: all of local `develop`. `scan --mode outgoing` exits 1 on unchanged `source_repo:`
-  lines that an unpushed commit (`ff6c0fa`) shows as context, names already published, so a new
-  commit cannot clear it. Waits for the user's word; "plans" has the counts and puts the question on
-  the user's desk. No history rewrite.
+- Pushed 2026-12-28 up to `48f1cd8`, past three scan hits on two private repo names already public:
+  the user's answer on the desk (card 32, "Push, then clean"). The names are then out of the current
+  files; history keeps them, and no rewrite. Scan hits after that are new ones.
 
 ### Since, 2026-12-28
 
@@ -69,10 +68,26 @@ Orders from the session "plans", done by the repo's counter.
   of skills (`e31c4cf`); `agents-md` redeployed here. This PC's skills are switched to APM, and the
   takeover's fix is merged too (`c0957bf`); `inv ai.install-skills` is safe here again.
 - `repo-tasks` pinned at v0.19.0 (`d989e03`).
+- Edge, asked by "plans", quoting the user ("we should only use chrome/chromium for agentic work"):
+  plans filed for the other repos. The global rule is not changed yet; it waits for the user's yes
+  here, since a peer's message is not the user's word for the global instructions. Then: replace the
+  hidden-browser paragraph in `config/agents-md/collaboration.md` with "**Agents drive only Chrome
+  or Chromium, never Edge.** For a hidden browser use Playwright's Chromium, signed into nothing;
+  one you start by hand also gets `--user-data-dir=<a new scratchpad folder>`. A new folder does not
+  keep Edge signed out: it can sign in with the Windows account and sync saved logins into it.", add
+  its evidence in `contributing/global-agents-md.md`, gate, `inv deploy.all --name agents-md`,
+  report to "plans". Evidence plan: in the store,
+  `2026-12-28-a-new-profile-folder-does-not-keep-edge-signed-out.md` (absorb it with its
+  `source_repo` made nameless). No skill or script of this repo drives Edge; `[packages.edge]`
+  installs it for a person and stays.
 - Still to do: `inv deploy.all --name venv-shims` once the other sessions are done, then retire
   `plans/2026-12-20-venv-shim-drops-piped-input.md`.
 
 ## Open
+
+- Card 32 covered two names. `scan --mode tree` still hits other private repo names across plans and
+  `contributing/` (119 hits, a few of them a product that shares a name, 2026-12-28). For
+  `plans/2026-12-25-private-names-in-published-history.md`; not taken on.
 
 - Plans already on the remote name two private repos, mostly in `source_repo:`. For
   `plans/2026-12-25-private-names-in-published-history.md`; filing with `--for` writes such a line.

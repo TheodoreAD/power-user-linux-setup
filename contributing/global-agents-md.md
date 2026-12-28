@@ -2606,9 +2606,9 @@ neighbour of the four above), and nothing said to write it. Measured over the se
 misses were a pattern, not noise. In `power-user-linux-setup` 124 of 173 carried it and **49 did not
 — every one from 2026-12-20 and 2026-12-21**, the days the messages were written as here-strings
 passed to `-m`, which bypass whatever a harness adds to a message it builds itself. Of the 745, 55
-named no model (`Claude <noreply@anthropic.com>`: 8 here, 47 in `ataraxia`), which says nothing once
-a second model or harness commits to the same repo. `repo-tasks` showed 0 of 14, including commits
-written by subagents.
+named no model (`Claude <noreply@anthropic.com>`: 8 here, 47 in a private repo), which says nothing
+once a second model or harness commits to the same repo. `repo-tasks` showed 0 of 14, including
+commits written by subagents.
 
 Criterion 4 classes it as an **omission**, which takes a structural slot: the trailer block, now
 with the trailer first and always, and the PowerShell example carrying it so the shape is in front
@@ -2829,14 +2829,14 @@ what `pr-scribe` and `release-herald` are improved with.
 
 ### Which vault work goes in, added 2026-11-27
 
-Stated 2026-11-27 in `nexus`, after research on two companies was asked for "in a work vault" and
-none existed: the user asked for leads, prospects and interviews to be kept apart from actual work,
-with each actual engagement in a vault of its own, and then for the rule to live user-wide rather
-than in `nexus`'s `AGENTS.md`, because work research starts from any repo. An omission and a
-discipline failure in one rule: without it an agent has no way to know the `work` vaults exist, and
-the engagement boundary is a prohibition because putting client material in a shared vault is the
-miss that can't be taken back. It extends the write-up rule rather than opening its own, since its
-trigger is the same: deciding where a write-up goes.
+Stated 2026-11-27 in a private repo, after research on two companies was asked for "in a work vault"
+and none existed: the user asked for leads, prospects and interviews to be kept apart from actual
+work, with each actual engagement in a vault of its own, and then for the rule to live user-wide
+rather than in a private repo's `AGENTS.md`, because work research starts from any repo. An omission
+and a discipline failure in one rule: without it an agent has no way to know the `work` vaults
+exist, and the engagement boundary is a prohibition because putting client material in a shared
+vault is the miss that can't be taken back. It extends the write-up rule rather than opening its
+own, since its trigger is the same: deciding where a write-up goes.
 
 ## Making a picture or a page for the user
 
