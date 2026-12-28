@@ -51,9 +51,10 @@ What building it showed, beyond the trial:
 
 ## The switch of the Windows PC, next
 
-The job: the head office (session "plans", `sessions.py driver` for the address) ordered stage 1, the
-throwaway-home tests (done), then this switch, then `crowley.py say 30 --state done --path ~/plans`,
-a report under 150 words and a LEFT list. Don't push: develop's push waits on the user's word.
+The job: the head office (session "plans", `sessions.py driver` for the address) ordered stage 1,
+the throwaway-home tests (done), then this switch, then
+`crowley.py say 30 --state done --path ~/plans`, a report under 150 words and a LEFT list. Don't
+push: develop's push waits on the user's word.
 
 1. Hand `worktree-apm-move` to the counter "power-user-linux-setup" to merge into local develop, so
    the main checkout's tasks don't run the `skills` CLI over APM's copies. Ask it to redeploy
@@ -69,6 +70,7 @@ a report under 150 words and a LEFT list. Don't push: develop's push waits on th
 
 Test scripts from building stage 1 are in the session's scratchpad (`lab/run.py`, `lab/wsl.sh`) and
 may go: the unit tests in `tests/unit/test_apm_skills.py` cover what they showed.
+
 ## Verdict
 
 **It passes, and the recommendation is to migrate, in stages.** One `~/.apm/apm.yml` installed our
