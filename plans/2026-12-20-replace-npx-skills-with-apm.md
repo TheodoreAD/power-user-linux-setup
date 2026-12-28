@@ -32,13 +32,15 @@ The user, 2026-12-28:
 
 ## Status
 
-The user decided to migrate, skills first (desk card 30, 2026-12-28). **Stage 1 is built**:
-`tasks/apm_skills.py`, `[packages.apm]`, `inv ai.install-skills`. **Next: stage 2 on the Windows
-PC** once stage 1 is merged, then stage 3.
-
-Run on throwaway homes, Windows and WSL Ubuntu 24.04: takeover from the `skills` CLI, a hand edit
-kept and named, `--replace-edited`, update, the way back and forward again, and the old installs put
-back after a refused and after an unreachable install. Not run: a whole `inv setup`.
+The user decided to migrate, skills first (desk card 30, 2026-12-28). **Stage 1 is built and stage 2
+is done on the Windows PC** (2026-12-28): APM installs the 22 skills of `agent-skills`, a fresh
+Claude Code session lists them and `nexus-brain`, which stays with the `skills` CLI. The old
+installs are in `~/.local/state/power-user-linux-setup/skills-backup/`, to delete once nobody misses
+them. **Next: stage 3**, the plugin and the direnv hook. The Linux machine takes stages 1 and 2 over
+by itself on its next `inv ai.install-skills`. Run on throwaway homes, Windows and WSL Ubuntu 24.04:
+takeover from the `skills` CLI, a hand edit kept and named, `--replace-edited`, update, the way back
+and forward again, and the old installs put back after a refused and after an unreachable install.
+Not run: a whole `inv setup`.
 
 What building it showed, beyond the trial:
 
@@ -51,28 +53,6 @@ What building it showed, beyond the trial:
 - Windows refuses to rename a folder a running program sits in (the PC: a server started from
   `plan-conveyor/scripts`), and `shutil.move` then deletes half of it. The takeover moves such a
   folder's files one by one; APM installs into the empty folder.
-
-## The switch of the Windows PC, next
-
-The job: the head office (session "plans", `sessions.py driver` for the address) ordered stage 1,
-the throwaway-home tests (done), then this switch, then
-`crowley.py say 30 --state done --path ~/plans`, a report under 150 words and a LEFT list. Don't
-push: develop's push waits on the user's word.
-
-1. Hand `worktree-apm-move` to the counter "power-user-linux-setup" to merge into local develop, so
-   the main checkout's tasks don't run the `skills` CLI over APM's copies. Ask it to redeploy
-   `agents-md` after the merge (a fragment changed).
-2. Copy `~/.agents/skills`, `~/.claude/skills` entries and `~/.agents/.skill-lock.json` to
-   `~/.local/state/power-user-linux-setup/skills-backup/pre-apm/`.
-3. From this worktree, `inv python.install-tools --name apm` (never without `--name` here: it would
-   repoint `spowse` at the worktree).
-4. Tell the head office, then `inv ai.install-skills --skills-only -y`.
-5. A fresh `claude` session must list every skill: the 22 of `agent-skills` and `nexus-brain`, which
-   stays with the `skills` CLI. The PC had 15 of the 22, so 7 are new there. If it fails, restore
-   from the backup and report.
-
-Test scripts from building stage 1 are in the session's scratchpad (`lab/run.py`, `lab/wsl.sh`) and
-may go: the unit tests in `tests/unit/test_apm_skills.py` cover what they showed.
 
 ## Verdict
 
