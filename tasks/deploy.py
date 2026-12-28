@@ -878,7 +878,7 @@ def mirror_dests(cfg: util.PackageConfig) -> list[Path]:
         # TOML at runtime says whatever the author typed, whatever the annotation claims, and this
         # field carried an `always` table form until 2026-09-09 that a setup.toml may still have.
         # Without this a mapping would reach `Path()` and fail with a message about os.PathLike.
-        if not isinstance(entry, dict) or "path" not in entry or "platforms" not in entry:  # pyright: ignore[reportUnnecessaryIsInstance]
+        if not isinstance(entry, dict) or "path" not in entry or "platforms" not in entry:
             raise TypeError(f"also_deploy_to takes a path string or a {{ path, platforms }} table, got {entry!r}")
         if util.applies_here(f"also_deploy_to {entry['path']}", entry["platforms"]):
             paths.append(Path(entry["path"]).expanduser())

@@ -161,22 +161,22 @@ launching shell comes earlier on PATH than the shims and wins.
 
 Hooks are read when a session starts, so an existing session needs a restart to pick them up.
 
-## Python code intelligence — `[packages.basedpyright-lsp]`
+## Python code intelligence — `[packages.pyrefly-lsp]`
 
 Claude Code takes language servers from plugins, and with one enabled it gets two things: the
 server's diagnostics handed back after every edit of a file the server covers, and an `LSP` tool for
-definitions, references and call hierarchy in place of grep round trips. `basedpyright-lsp` is a
-plugin in this repo's own marketplace, `config/claude-plugins/`, that runs basedpyright's server:
+definitions, references and call hierarchy in place of grep round trips. `pyrefly-lsp` is a plugin
+in this repo's own marketplace, `config/claude-plugins/`, that runs pyrefly's server:
 
 ```text
-uv run --no-sync --color never --directory ${CLAUDE_PROJECT_DIR} --with basedpyright basedpyright-langserver --stdio
+uv run --no-sync --color never --directory ${CLAUDE_PROJECT_DIR} --with pyrefly pyrefly lsp
 ```
 
 - **`--directory ${CLAUDE_PROJECT_DIR}`**: the session's project, so its `pyproject.toml` settings
   apply. Claude Code does not document the server's working directory, so it is not relied on.
-- **`--with basedpyright`**: a project that already has basedpyright keeps its own version, because
-  uv adds the overlay only when the environment does not satisfy it. Anything else gets the latest
-  from uv's cache.
+- **`--with pyrefly`**: a project that already has pyrefly keeps its own version, because uv adds
+  the overlay only when the environment does not satisfy it. Anything else gets the latest from uv's
+  cache.
 - **`--no-sync`**: starting a language server never changes a project's `.venv`.
 - **`uv` as the command**: the same on Linux and Windows. No shim is involved, because Claude Code
   starts a language server directly rather than through a shell.
@@ -189,21 +189,16 @@ this mechanism installed is ever uninstalled (manifest:
 `~/.local/state/power-user-linux-setup/claude-plugins-applied.json`). The marketplace is a local
 directory, so the plugin loads in place from this checkout, and a pull is live at the next session.
 
-Measured 2026-11-26 on Windows, in headless sessions writing a file with a type error:
-
-- **In a project pinning basedpyright 1.30.0** (`uv run --with basedpyright basedpyright --version`
-  answers 1.30.0 there), the session got the `reportAssignmentType` diagnostic back, and the LSP
-  tool found both references, in 247 ms.
-- **In a directory with no project**, the session got the same result.
+Measured 2026-12-28 on Windows, in a headless session in this repo: the LSP tool's `findReferences`
+on a function in `tasks/ai.py` returned all three of its uses, and the server published diagnostics
+for the file it opened.
 
 **Diagnostics on a file in another repo are not evidence.** One server runs per session, rooted at
 the session's project, and a plugin's server config takes a single fixed `workspaceFolder` with
 nothing that picks a root per edited file. So when a session edits a file in a different repo, that
-file is resolved against this project's environment and settings: measured 2026-11-27, a scaffoldapy
-test came back with `Import "copier" could not be resolved` and a cascade of `reportUnknown*`
-warnings, while scaffoldapy's own gate ran basedpyright over the same file with 0 errors and 0
-warnings. A scratch script picks up this project's strict `reportAny` errors the same way. In
-another repo, its own `inv quality.precommit` is the type check to believe.
+file is resolved against this project's environment and settings, so an import that only the other
+repo has comes back unresolved. In another repo, its own `inv quality.precommit` is the type check
+to believe.
 
 `claude --debug-file <path>` logs every server start and protocol message, and `/plugin` → Errors
 shows a server that failed to start.

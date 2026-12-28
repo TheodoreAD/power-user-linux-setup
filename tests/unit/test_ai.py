@@ -756,7 +756,7 @@ def test_apply_declared_hooks_writes_settings_and_manifest(monkeypatch, tmp_path
 # ---------------------------------------------------------------------------
 
 _MKT = ai._PLUGIN_MARKETPLACE
-_LSP = f"basedpyright-lsp@{_MKT}"
+_LSP = f"pyrefly-lsp@{_MKT}"
 
 
 def _registered(path: Path = ai._PLUGIN_MARKETPLACE_DIR) -> dict[str, dict[str, dict[str, str]]]:
@@ -764,7 +764,7 @@ def _registered(path: Path = ai._PLUGIN_MARKETPLACE_DIR) -> dict[str, dict[str, 
 
 
 def test_plugin_commands_register_the_marketplace_then_install():
-    cmds = ai._plugin_commands({}, {}, ["basedpyright-lsp"], [])
+    cmds = ai._plugin_commands({}, {}, ["pyrefly-lsp"], [])
 
     assert cmds == [
         ["plugin", "marketplace", "add", str(ai._PLUGIN_MARKETPLACE_DIR)],
@@ -773,15 +773,15 @@ def test_plugin_commands_register_the_marketplace_then_install():
 
 
 def test_plugin_commands_are_empty_when_in_line():
-    assert ai._plugin_commands({_LSP: True}, _registered(), ["basedpyright-lsp"], ["basedpyright-lsp"]) == []
+    assert ai._plugin_commands({_LSP: True}, _registered(), ["pyrefly-lsp"], ["pyrefly-lsp"]) == []
 
 
 def test_plugin_commands_leave_a_plugin_the_user_disabled_alone():
-    assert ai._plugin_commands({_LSP: False}, _registered(), ["basedpyright-lsp"], []) == []
+    assert ai._plugin_commands({_LSP: False}, _registered(), ["pyrefly-lsp"], []) == []
 
 
 def test_plugin_commands_reregister_a_moved_checkout_and_reinstall():
-    cmds = ai._plugin_commands({_LSP: True}, _registered(Path("/old/clone")), ["basedpyright-lsp"], [])
+    cmds = ai._plugin_commands({_LSP: True}, _registered(Path("/old/clone")), ["pyrefly-lsp"], [])
 
     assert cmds == [
         ["plugin", "marketplace", "remove", _MKT],
@@ -793,7 +793,7 @@ def test_plugin_commands_reregister_a_moved_checkout_and_reinstall():
 def test_plugin_commands_uninstall_only_what_this_installed_and_no_longer_declares():
     enabled = {_LSP: True, f"mine@{_MKT}": True}
 
-    cmds = ai._plugin_commands(enabled, _registered(), [], ["basedpyright-lsp", "gone"])
+    cmds = ai._plugin_commands(enabled, _registered(), [], ["pyrefly-lsp", "gone"])
 
     assert cmds == [["plugin", "uninstall", _LSP]]
 
@@ -802,7 +802,7 @@ def test_apply_declared_plugins_runs_the_cli_and_records_the_manifest(monkeypatc
     monkeypatch.setattr(
         util,
         "load_config",
-        lambda: {"packages": {"basedpyright-lsp": {"platforms": EVERYWHERE, "claude_plugins": ["basedpyright-lsp"]}}},
+        lambda: {"packages": {"pyrefly-lsp": {"platforms": EVERYWHERE, "claude_plugins": ["pyrefly-lsp"]}}},
     )
     monkeypatch.setattr(util, "load_overrides", dict)
     monkeypatch.setattr(util, "_excluded_tags", set)
@@ -820,7 +820,7 @@ def test_apply_declared_plugins_runs_the_cli_and_records_the_manifest(monkeypatc
         ["claude", "plugin", "marketplace", "add", str(ai._PLUGIN_MARKETPLACE_DIR)],
         ["claude", "plugin", "install", _LSP],
     ]
-    assert json.loads(manifest.read_text(encoding="utf-8")) == ["basedpyright-lsp"]
+    assert json.loads(manifest.read_text(encoding="utf-8")) == ["pyrefly-lsp"]
 
 
 # ---------------------------------------------------------------------------

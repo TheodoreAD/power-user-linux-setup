@@ -1,8 +1,8 @@
 {
-  "name": "basedpyright-lsp",
-  "description": "Python code intelligence from basedpyright-langserver, run through uv in the project so its own pinned basedpyright and its pyproject.toml settings answer",
+  "name": "pyrefly-lsp",
+  "description": "Python code intelligence from pyrefly's language server, run through uv in the project so its own pinned pyrefly and its pyrefly.toml or pyproject.toml settings answer",
   "lspServers": {
-    "basedpyright": {
+    "pyrefly": {
       "command": "uv",
       "args": [
         "run",
@@ -12,9 +12,9 @@
         "--directory",
         "${CLAUDE_PROJECT_DIR}",
         "--with",
-        "basedpyright",
-        "basedpyright-langserver",
-        "--stdio"
+        "pyrefly",
+        "pyrefly",
+        "lsp"
       ],
       "extensionToLanguage": {
         ".py": "python",

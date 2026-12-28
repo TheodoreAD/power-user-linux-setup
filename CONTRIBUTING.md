@@ -14,8 +14,8 @@ activation. Tests live in `tests/unit/`; there is deliberately no integration ti
 
 This repo lints/formats Python with [ruff](https://docs.astral.sh/ruff/) and formats
 JSON/TOML/Markdown/YAML/Dockerfile with [dprint](https://dprint.dev/), both declared in the `dev`
-dependency group. `ruff.toml`/`pyrightconfig.json`/`dprint.json`/`pytest.ini`/`.editorconfig` are
-all committed. `pytest.ini`, `pyrightconfig.json` and `.editorconfig` are still pulled whole from
+dependency group. `ruff.toml`/`dprint.json`/`pytest.ini`/`.editorconfig` are all committed.
+`pytest.ini` and `.editorconfig` are still pulled whole from
 [`repo-tasks`](https://github.com/TheodoreAD/repo-tasks)'s canonical copies (`inv configs.pull`).
 Ruff, dprint and pyrefly are **layered** (since repo-tasks v0.12.0): the shipped profile is
 `.repo-tasks/<tool>-base.*`, rewritten by a pull and never edited here, and the root `ruff.toml`,
@@ -179,8 +179,8 @@ live in [`contributing/`](contributing/) instead, one file per topic, never publ
 - [`contributing/verify.md`](contributing/verify.md) — every gotcha `inv verify.all`'s first
   implementation pass hit, and how testing (not review) caught each one.
 - [`contributing/quality-tooling.md`](contributing/quality-tooling.md) — why each quality tool was
-  picked and tuned the way it is (basedpyright, ruff, dprint, shellcheck/shfmt), and the traps that
-  only showed up once the config met real code.
+  picked and tuned the way it is (pyrefly, ruff, dprint, shellcheck/shfmt), and the traps that only
+  showed up once the config met real code.
 - [`contributing/chrome-ozone.md`](contributing/chrome-ozone.md) — every measured dead end in
   forcing Chrome onto X11, and why `inv chrome.status` reports rather than repairs (companion to
   [`docs/chrome.md`](docs/chrome.md)).

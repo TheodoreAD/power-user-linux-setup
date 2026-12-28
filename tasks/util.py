@@ -1363,12 +1363,12 @@ def ensure_sudo(reason: str = "the rest of this run") -> bool:
         # per file or, at a terminal without askpass, stop at the invisible in-invoke prompt this
         # function exists to rule out. `-n` makes such a read fail instead, and sudo_read reads a
         # readable file without sudo at all, so only a genuinely root-only file is affected.
-        SUDO = "" if is_root() else "sudo -n"  # pyright: ignore[reportConstantRedefinition]
+        SUDO = "" if is_root() else "sudo -n"
         return True
 
     state = sudo_state()
     if state.root:
-        SUDO = ""  # pyright: ignore[reportConstantRedefinition]
+        SUDO = ""
         _sudo_ready = True
         return True
     if not command_exists("sudo"):
@@ -1401,7 +1401,7 @@ def ensure_sudo(reason: str = "the rest of this run") -> bool:
                 "at its own invisible password prompt."
             )
 
-    SUDO = "sudo -n"  # pyright: ignore[reportConstantRedefinition]
+    SUDO = "sudo -n"
     _sudo_ready = True
     if _sudo_keepalive is None and not state.passwordless:
         _sudo_keepalive = threading.Thread(target=_sudo_keepalive_loop, daemon=True, name="pulse-sudo-keepalive")

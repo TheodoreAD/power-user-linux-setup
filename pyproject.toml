@@ -24,7 +24,6 @@ spowse-askpass = "spowse_askpass:main"
 
 [dependency-groups]
 dev = [
-  "basedpyright>=1.39.10",
   "pytest",
   "repo-tasks",
   "ruff",

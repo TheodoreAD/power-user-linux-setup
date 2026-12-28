@@ -38,7 +38,8 @@ change only. `dprint.json` already worked this way.
 (`.repo-tasks/pyrefly-base.toml`, `pyrefly.toml`), because basedpyright went into maintenance mode.
 Why pyrefly and not ty is in repo-tasks'
 [`contributing/type-checker-selection.md`](https://github.com/TheodoreAD/repo-tasks/blob/main/contributing/type-checker-selection.md).
-basedpyright stays installed for editors, so what follows still describes `pyrightconfig.json`.
+basedpyright and `pyrightconfig.json` were removed on 2026-12-28, the editors' language server
+included: what follows is the record of the old setup.
 
 The four real contenders as of Aug 2026, none of them a consensus winner: **mypy** (incumbent,
 deepest ecosystem, lowest typing-spec conformance at ~58% in one third-party run, slowest),

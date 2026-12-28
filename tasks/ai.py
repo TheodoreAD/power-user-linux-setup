@@ -368,7 +368,7 @@ def _perm_lists(perms: util.ClaudePermissions) -> dict[str, list[str]]:
 
     `ClaudePermissions` is a TypedDict, so a tier name held in a variable cannot index it — and the
     three tiers here are driven by a table, not written out one by one. This is the single place
-    that gap is bridged, via the `object` hop basedpyright asks for. The returned dict is the same
+    that gap is bridged, via the `object` hop the type checker asks for. The returned dict is the same
     object, so writing through it updates the settings being saved.
     """
     return cast(dict[str, list[str]], cast(object, perms))
@@ -879,7 +879,7 @@ def _apply_declared_plugins() -> None:
     machine (a language server), never hold instructions or skills, which go through AGENTS.md and
     the `skills` CLI. The marketplace is a local directory, so Claude Code loads each plugin in place
     from this checkout and a pull is live at the next session. The first user is
-    `[packages.basedpyright-lsp]`; docs/claude-code.md has what it does and how it was verified.
+    `[packages.pyrefly-lsp]`; docs/claude-code.md has what it does and how it was verified.
     """
     declared = sorted({p for cfg in util.enabled_packages().values() for p in cfg.get("claude_plugins", [])})
     previous: list[str] = (

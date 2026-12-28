@@ -65,7 +65,7 @@ def _named() -> dict[str, str | int]:
     if missing := [k for k in _FONT_KEYS if k not in cfg]:
         raise util.missing_fields("settings.fonts", *missing)
     # pyrefly: ignore[not-required-key-access]  -- every key in _FONT_KEYS was checked present above
-    return {**{k: cfg[k] for k in _FONT_KEYS}, "size": cfg.get("size", 12)}  # pyright: ignore[reportTypedDictNotRequiredAccess]
+    return {**{k: cfg[k] for k in _FONT_KEYS}, "size": cfg.get("size", 12)}
 
 
 def monospace_font() -> str:
