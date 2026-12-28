@@ -53,8 +53,8 @@ def _skip_own_reinstall() -> bool:
     raise Exit(f"[python] spowse can't replace itself while it runs on Windows. Finish with:\n  {again}")
 
 
-@task
-def install_tools(c: Context):
+@task(help={"name": "Only this [packages.*] section, e.g. apm."})
+def install_tools(c: Context, name: str | None = None):
     """Install global Python CLI tools via uv tool install."""
     if not util.command_exists("uv"):
         if util.DRY_RUN:
@@ -66,7 +66,11 @@ def install_tools(c: Context):
 
     default_python = util.load_config().get("settings", {}).get("uv_python_default", "")
 
-    for name, cfg in util.packages_by_method(util.PackageMethod.UV_TOOL).items():
+    declared = util.packages_by_method(util.PackageMethod.UV_TOOL)
+    if name is not None and name not in declared:
+        raise Exit(f"[python] no enabled uv-tool package [packages.{name}]")
+    wanted = {n: c for n, c in declared.items() if name is None or n == name}
+    for name, cfg in wanted.items():
         if "package" not in cfg:
             raise util.missing_fields(name, "package")
         package = cfg["package"]
