@@ -58,8 +58,19 @@ Orders from the session "plans", done by the repo's counter.
 - Done: 13 filed plans absorbed (pushed), statuses made true, seven plans retired, the rest ordered
   in `plans/2026-12-28-roadmap.md`. Four landed plans still owe their retirement; the roadmap names
   them.
-- Not pushed: three commits. `scan --mode outgoing` exits 1 on unchanged `source_repo:` lines beside
-  the edits, names that are already published. Waits for the user's word.
+- Not pushed: all of local `develop`. `scan --mode outgoing` exits 1 on unchanged `source_repo:`
+  lines that an unpushed commit (`ff6c0fa`) shows as context, names already published, so a new
+  commit cannot clear it. Waits for the user's word; "plans" has the counts and puts the question on
+  the user's desk. No history rewrite.
+
+### Since, 2026-12-28
+
+- Merged into local `develop`, gate green: the APM trial's plan (`0303e1f`) and APM as the installer
+  of skills (`e31c4cf`); `agents-md` redeployed here. `apm-move` switches this PC's skills and
+  reports; don't run `inv ai.install-skills` in this folder before that.
+- `repo-tasks` pinned at v0.19.0 (`d989e03`).
+- Still to do: `inv deploy.all --name venv-shims` once the other sessions are done, then retire
+  `plans/2026-12-20-venv-shim-drops-piped-input.md`.
 
 ## Open
 
