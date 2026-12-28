@@ -87,6 +87,9 @@ class Mechanism(StrEnum):
     # One file of an agent plugin that carries what the agent cuts off an assembled destination: see
     # "Rules past an agent's size cap" below.
     OVERFLOW = "rules-overflow"
+    # A file whose text a task builds from setup.toml itself, with no repo-side source file:
+    # ~/.apm/apm.yml. MANAGED like the rest, and never in the registry below.
+    GENERATED = "generated"
 
 
 class Policy(StrEnum):
@@ -135,6 +138,8 @@ class Managed:
     # agent's limit in bytes for one rule file.
     index: int = 0
     cap: int = 0
+    # GENERATED only: the text itself.
+    content: str = ""
 
     @property
     def policy(self) -> Policy:
@@ -185,6 +190,8 @@ def expected_bytes(m: Managed) -> bytes:
     included."""
     if m.mechanism == Mechanism.OVERFLOW:
         return _overflow_file(m).encode()
+    if m.mechanism == Mechanism.GENERATED:
+        return m.content.encode()
     if m.mechanism == Mechanism.ASSEMBLED:
         return (assemble(m.parts).strip() + "\n").encode()
     if m.mechanism == Mechanism.WRAPPER_SCRIPT:

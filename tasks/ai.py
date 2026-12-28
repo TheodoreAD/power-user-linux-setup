@@ -8,7 +8,7 @@ from typing import cast
 
 from invoke import Context, Exit, task
 
-from . import instruction_shape, node, ui, util
+from . import apm_skills, instruction_shape, node, ui, util
 
 # Its own constant rather than reaching into deploy's, matching fonts.py/python.py/system.py. Only
 # `source = "local"` needs it, to turn a repo-relative `path` into the absolute one the `skills` CLI
@@ -262,6 +262,10 @@ def _install_skill(c: Context, entry: util.SkillEntry, *, label: str, yes: bool)
     print(f"[{label}] installed {desc}")
 
 
+def _declared_skills() -> list[tuple[str, util.SkillEntry]]:
+    return [(name, entry) for name, cfg in util.enabled_packages().items() for entry in cfg.get("skills", [])]
+
+
 def _install_declared_skills(c: Context, base: Path, *, yes: bool, selected: set[str] | None = None) -> None:
     """Process every `skills` list found on any setup.toml package entry, regardless of that
     entry's own `method` — same any-section pattern as zshenv/zshrc/zprofile.
@@ -277,7 +281,7 @@ def _install_declared_skills(c: Context, base: Path, *, yes: bool, selected: set
     reading the code. Already-installed skills are left alone; this stops them being re-installed,
     and removing a skill directory is not something to do behind the user's back.
     """
-    entries = [(name, entry) for name, cfg in util.enabled_packages().items() for entry in cfg.get("skills", [])]
+    entries = _declared_skills()
     known = frozenset(n for _, entry in entries for n in _entry_skill_names(entry) or [])
     open_ended = [name for name, entry in entries if _entry_skill_names(entry) is None]
     # Two open-ended entries would each be handed the same undeclared names, and the CLI exits 1
@@ -306,6 +310,56 @@ def _install_declared_skills(c: Context, base: Path, *, yes: bool, selected: set
             f"--skill matched no declared skill: {', '.join(sorted(selected))}. "
             f"Declared: {', '.join(sorted(known)) or '(none)'}."
         )
+
+
+def _apm_skills(c: Context, *, yes: bool, selected: set[str] | None, replace_edited: bool) -> None:
+    """The APM counterpart of _install_declared_skills: one manifest holding every declared source,
+    so `selected` cannot narrow it (APM would remove the rest). It names what to *update* instead,
+    by source: APM moves a whole repo at once."""
+    entries = _declared_skills()
+    known = frozenset(n for _, entry in entries for n in _entry_skill_names(entry) or [])
+    wanted: list[tuple[str, util.SkillEntry]] = []
+    where = apm_skills.layout()
+    present = where.lock.read_text(encoding="utf-8").lower() if where.lock.is_file() else ""
+    for name, entry in entries:
+        source = _skill_source(entry, label=name)
+        label = _remote_skill_label(entry.get("names"), source)
+        # Asked once, when a source is new to this machine: after that the lock holds it.
+        new = not yes and not util.DRY_RUN and source.lower() not in present
+        if new and not ui.ask(_remote_skill_prompt(label, entry.get("description"))):
+            print(f"[{name}] {label}: skipped (declined)")
+            continue
+        wanted.append((name, entry))
+    apm_skills.sync(c, apm_skills.sources(wanted, _REPO_ROOT), yes=yes, replace_edited=replace_edited)
+    if selected is None or util.DRY_RUN:
+        return
+    chosen = [(name, e) for name, e in wanted if _select_entry(e, selected, known) is not None]
+    packages = [s.where for s in apm_skills.sources(chosen, _REPO_ROOT) if not s.local]
+    if packages:
+        print(f"[ai.install-skills] APM updates a whole source at once: {', '.join(packages)}")
+        apm_skills.update(c, packages)
+    if missing := selected - apm_skills.installed_names(where):
+        raise ValueError(
+            f"--skill matched no installed skill: {', '.join(sorted(missing))}. "
+            f"Installed: {', '.join(sorted(apm_skills.installed_names(where))) or '(none)'}."
+        )
+
+
+def _sync_skills(
+    c: Context, base: Path, *, yes: bool, selected: set[str] | None = None, replace_edited: bool = False
+) -> None:
+    """Install the declared skills with APM, or with the `skills` CLI where [packages.apm] is off."""
+    if apm_skills.active():
+        _apm_skills(c, yes=yes, selected=selected, replace_edited=replace_edited)
+        return
+    if apm_skills.installed_names(apm_skills.layout()) and not util.DRY_RUN:
+        # The way back. Checked first: removing APM's skills with nothing to install them again
+        # would leave none.
+        if _skills_command("skills --version") is None:
+            ui.warn("[ai.install-skills] skills left with APM: the `skills` CLI isn't available yet")
+            return
+        apm_skills.remove_all(c, replace_edited=replace_edited)
+    _install_declared_skills(c, base, yes=yes, selected=selected)
 
 
 def _perm_lists(perms: util.ClaudePermissions) -> dict[str, list[str]]:
@@ -922,11 +976,20 @@ def _ensure_agents_skills(base: Path, *, label: str) -> None:
 
 
 @task
-def install_skills(c: Context, dir: str | None = None, yes: bool = False, skill: str | None = None):  # noqa: A002
+def install_skills(
+    c: Context,
+    dir: str | None = None,  # noqa: A002
+    yes: bool = False,
+    skill: str | None = None,
+    skills_only: bool = False,
+    replace_edited: bool = False,
+):
     """Ensure .agents/skills exists, then install every skill declared via a `skills` field
-    anywhere in setup.toml through the `skills` CLI (see [packages.node].global_packages), which
-    also makes each skill's own .claude/skills link — see _ensure_agents_skills for why this task
-    no longer links the whole directory.
+    anywhere in setup.toml with APM (tasks/apm_skills.py), which keeps one copy in ~/.agents/skills
+    and one in ~/.claude/skills. An installed skill file edited by hand is named and kept;
+    --replace-edited moves it into a backup and installs the published one. Where [packages.apm] is
+    disabled, the `skills` CLI installs them instead, after APM's are removed. Pass --skills-only
+    to touch no Claude Code setting.
     On the default (global) run, also merges every declared `claude_permissions_allow` rule and
     `claude_additional_directories` entry into ~/.claude/settings.json, syncs the declared
     `claude_default_mode`, `claude_auto_mode`, `claude_skill_listing_budget_fraction` and
@@ -936,27 +999,24 @@ def install_skills(c: Context, dir: str | None = None, yes: bool = False, skill:
     every declared `claude_hooks` command into `hooks`, installs every declared `claude_plugins`
     entry from config/claude-plugins/, and checks for GitHub Copilot (see docs/claude-code.md).
 
-    Before actually installing or updating a skill, shows its own description and asks — same
-    `-y`/`--yes` convention as apt/the `skills` CLI itself (already used below for its own `skills
-    add --yes`), rather than a bespoke `--confirm`-to-opt-in flag: pass -y/--yes to skip the
-    prompts and install everything, e.g. for a fully unattended `inv setup`. It answers the
-    replace-a-different-setting questions above too, as apt's `-y` answers every prompt. Skills that are
-    already up to date are never prompted for, so a re-run of an unchanged setup stays quiet
-    either way. Like every other prompt in this repo (see ui.ask), a non-interactive run (piped,
+    Before installing from a source new to this machine, shows its description and asks — same
+    `-y`/`--yes` convention as apt, rather than a bespoke `--confirm`-to-opt-in flag: pass -y/--yes
+    to skip the prompts and install everything, e.g. for a fully unattended `inv setup`. It answers the
+    replace-a-different-setting questions above too, as apt's `-y` answers every prompt. (The
+    `skills` CLI path asks on every run.) Like every other prompt in this repo (see ui.ask), a
+    non-interactive run (piped,
     CI, PULSE_DRY_RUN) skips the prompt and proceeds — this never hangs a scripted run even
     without -y.
 
-    Pass --skill=<name> (comma-separated for several) to act on just those skills instead of every
-    declared one. A --skill that matches nothing raises, rather than quietly doing no work and
-    looking like a successful refresh (here, or as the CLI's own exit 1). Permissions/statusLine/
+    Pass --skill=<name> (comma-separated for several) to refresh those skills: APM updates the
+    whole source that provides each. A --skill that matches nothing raises, rather than quietly
+    doing no work and looking like a successful refresh. Permissions/statusLine/
     Copilot are skipped for a --skill run, same as for --dir: they're global settings with nothing
     to do with which skill was named.
 
-    A name no entry declares is handed to the one entry that installs a whole repo —
-    `[packages.agent-skills]`, which deliberately declares no `names` — with that entry's own
-    `agents`, and the `skills` CLI validates it: `inv ai.install-skills --skill=<name>` is the
-    one-skill refresh for those skills too. See _select_entry for why that beats a hand-typed
-    `skills add`.
+    A name no entry declares belongs to the one entry that installs a whole repo —
+    `[packages.agent-skills]`, which deliberately declares no `names` — so
+    `inv ai.install-skills --skill=<name>` refreshes those skills too.
 
     Defaults to the home directory (the personal, cross-project skills location). Pass --dir to
     set this up for a specific project instead — permissions/statusLine/Copilot are skipped for a
@@ -965,8 +1025,8 @@ def install_skills(c: Context, dir: str | None = None, yes: bool = False, skill:
     base = Path(dir).expanduser().resolve() if dir else Path.home()
     selected = _selected_skill_names(skill)
     _ensure_agents_skills(base, label="ai.install-skills")
-    _install_declared_skills(c, base, yes=yes, selected=selected)
-    if dir is None and selected is None:
+    _sync_skills(c, base, yes=yes, selected=selected, replace_edited=replace_edited)
+    if dir is None and selected is None and not skills_only:
         _apply_static_claude_permissions()
         _apply_additional_directories()
         _apply_declared_default_mode(yes=yes)
@@ -984,24 +1044,32 @@ def install_skills_only(c: Context) -> None:
     """What inv setup does on native Windows: the skills, and no Claude Code setting. Those are the user's own
     there, permissions above all; `inv ai.install-skills` writes them for whoever wants them."""
     _ensure_agents_skills(Path.home(), label="ai.install-skills")
-    _install_declared_skills(c, Path.home(), yes=True)
+    _sync_skills(c, Path.home(), yes=True)
 
 
 @task(name="update-skills")
-def update_skills(c: Context):
-    """Update every globally installed skill to its source's latest, through `skills update`.
+def update_skills(c: Context, replace_edited: bool = False):
+    """Update every installed skill to its source's latest, through `apm update`.
+
+    Where APM has not installed them yet, or [packages.apm] is off, `skills update` does it. A
+    hand-edited file stops APM's update as a whole, and is named; --replace-edited moves it into a
+    backup first.
 
     The counterpart to `install_skills`, the same way `node.update-globals` is to `node.install`:
     installing reproduces what `setup.toml` declares, updating takes whatever upstream published
     today, and the second is a choice rather than a side effect of the first. `inv upgrade` runs it.
 
-    The CLI reads `~/.agents/.skill-lock.json`, compares each skill against its source's current
+    The `skills` CLI reads `~/.agents/.skill-lock.json`, compares each skill against its source's current
     tree and reinstalls only what moved, keeping each skill's agent links. So this needs no list of
     its own: whatever `install_skills` installed, from any entry, is what gets updated. `--yes` only
     skips the CLI's project-or-global scope question, which `--global` already answers.
     """
+    by_apm = apm_skills.active() and apm_skills.layout().lock.is_file()
     if util.DRY_RUN:
-        print("[ai.update-skills] would run: skills update --global --yes")
+        print(f"[ai.update-skills] would run: {'apm update -g' if by_apm else 'skills update --global'} --yes")
+        return
+    if by_apm:
+        apm_skills.update(c, [], replace_edited=replace_edited)
         return
     command = _skills_command("skills update --global --yes")
     if command is None:

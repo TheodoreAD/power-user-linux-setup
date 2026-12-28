@@ -32,9 +32,43 @@ The user, 2026-12-28:
 
 ## Status
 
-The trial is done. Nothing on a real machine was changed. **Next: the user decides whether to
-migrate** (see "Open"). If yes, start at stage 1 of the design.
+The user decided to migrate, skills first (desk card 30, 2026-12-28). **Stage 1 is built**:
+`tasks/apm_skills.py`, `[packages.apm]`, `inv ai.install-skills`. **Next: stage 2 on the Windows
+PC** once stage 1 is merged, then stage 3.
 
+Run on throwaway homes, Windows and WSL Ubuntu 24.04: takeover from the `skills` CLI, a hand edit
+kept and named, `--replace-edited`, update, the way back and forward again, and the old installs put
+back after a refused and after an unreachable install. Not run: a whole `inv setup`.
+
+What building it showed, beyond the trial:
+
+- The `skills` CLI keeps its lock in `$XDG_STATE_HOME/skills/` when that variable is set.
+- APM refuses a skill whose folder it did not make. PULSE puts back any old copy APM did not
+  install, because a run with a refused skill was seen to exit 0.
+- One critical hidden character blocks the whole install. That scan is the only check a skill from
+  anybody gets; `--force` would override it, so nothing passes it.
+- Hashes in the lock are of the installed bytes, so PULSE finds a hand edit itself.
+
+## The switch of the Windows PC, next
+
+The job: the head office (session "plans", `sessions.py driver` for the address) ordered stage 1, the
+throwaway-home tests (done), then this switch, then `crowley.py say 30 --state done --path ~/plans`,
+a report under 150 words and a LEFT list. Don't push: develop's push waits on the user's word.
+
+1. Hand `worktree-apm-move` to the counter "power-user-linux-setup" to merge into local develop, so
+   the main checkout's tasks don't run the `skills` CLI over APM's copies. Ask it to redeploy
+   `agents-md` after the merge (a fragment changed).
+2. Copy `~/.agents/skills`, `~/.claude/skills` entries and `~/.agents/.skill-lock.json` to
+   `~/.local/state/power-user-linux-setup/skills-backup/pre-apm/`.
+3. From this worktree, `inv python.install-tools --name apm` (never without `--name` here: it would
+   repoint `spowse` at the worktree).
+4. Tell the head office, then `inv ai.install-skills --skills-only -y`.
+5. A fresh `claude` session must list every skill: the 22 of `agent-skills` and `nexus-brain`, which
+   stays with the `skills` CLI. The PC had 15 of the 22, so 7 are new there. If it fails, restore
+   from the backup and report.
+
+Test scripts from building stage 1 are in the session's scratchpad (`lab/run.py`, `lab/wsl.sh`) and
+may go: the unit tests in `tests/unit/test_apm_skills.py` cover what they showed.
 ## Verdict
 
 **It passes, and the recommendation is to migrate, in stages.** One `~/.apm/apm.yml` installed our
@@ -240,11 +274,6 @@ Not needed to install, and nobody can block one here: with APM or Claude Code it
   temporary home has no login.
 - The `skills` CLI itself on Windows: Node was not on the path, so its junctions were made by hand.
 - Codex, Copilot and Gemini reading what was written for them.
-
-## Open
-
-- **Does the user want the migration?** Recommended: yes, stages 1 and 2 first. Without an answer
-  nothing changes, and the `skills` CLI keeps working.
 
 ## Attachments
 

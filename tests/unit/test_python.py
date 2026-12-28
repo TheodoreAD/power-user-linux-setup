@@ -47,11 +47,13 @@ def _live_mode(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(util, "current_platform", lambda: util.Platform.LINUX)
 
 
-def _run_with(monkeypatch: pytest.MonkeyPatch, packages: dict[str, util.PackageConfig]) -> list[str]:
+def _run_with(
+    monkeypatch: pytest.MonkeyPatch, packages: dict[str, util.PackageConfig], name: str | None = None
+) -> list[str]:
     monkeypatch.setattr(util, "packages_by_method", lambda _method: packages)
     monkeypatch.setattr(util, "load_config", lambda: {})
     context = _FakeContext()
-    python_tasks.install_tools(context)
+    python_tasks.install_tools(context, name=name)
     return context.commands
 
 
@@ -66,6 +68,15 @@ def test_a_normal_package_is_untouched_by_the_editable_branch(monkeypatch: pytes
     commands = _run_with(monkeypatch, {"glances": {"package": "glances"}})
     assert commands == ["uv tool install --upgrade glances"]
     assert "--editable" not in commands[0]
+
+
+def test_name_installs_that_package_alone(monkeypatch: pytest.MonkeyPatch):
+    """So installing one tool from a second checkout doesn't repoint the editable `spowse` at it."""
+    declared: dict[str, util.PackageConfig] = {
+        "spowse": {"package": ".", "editable": True},
+        "apm": {"package": "apm-cli==1.0.2"},
+    }
+    assert _run_with(monkeypatch, declared, name="apm") == ["uv tool install --upgrade apm-cli==1.0.2"]
 
 
 def test_editable_composes_with_python_and_extras(monkeypatch: pytest.MonkeyPatch):
