@@ -48,6 +48,9 @@ What building it showed, beyond the trial:
 - One critical hidden character blocks the whole install. That scan is the only check a skill from
   anybody gets; `--force` would override it, so nothing passes it.
 - Hashes in the lock are of the installed bytes, so PULSE finds a hand edit itself.
+- Windows refuses to rename a folder a running program sits in (the PC: a server started from
+  `plan-conveyor/scripts`), and `shutil.move` then deletes half of it. The takeover moves such a
+  folder's files one by one; APM installs into the empty folder.
 
 ## The switch of the Windows PC, next
 
