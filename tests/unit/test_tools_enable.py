@@ -78,3 +78,12 @@ def test_listing_changes_nothing(overrides: Path, installed: list[str], capsys: 
     assert "extra" in capsys.readouterr().out
     assert installed == []
     assert not overrides.exists()
+
+
+def test_turning_on_a_package_that_has_a_version_keeps_one_table(overrides: Path, installed: list[str]):
+    overrides.parent.mkdir(parents=True, exist_ok=True)
+    _ = overrides.write_text('[packages.extra]\nversion = "1.0"\n', encoding="utf-8")
+
+    tools.enable.body(Context(), "extra")
+
+    assert overrides.read_text(encoding="utf-8") == '[packages.extra]\nenabled = true\nversion = "1.0"\n'

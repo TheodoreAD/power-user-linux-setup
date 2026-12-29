@@ -2667,6 +2667,33 @@ plugins = ["json", "toml", "markdown", "g-plane/pretty_yaml", "dockerfile"]
 [packages.dprint.env]
 DPRINT_INSTALL = "~/.local"
 
+# Off by default: one person's choices, which a machine turns on with `inv tools.enable <name>` or
+# in its overrides.toml.
+[packages.oh-my-posh]
+description = "Prompt theme engine for PowerShell, on native Windows"
+method = "scoop"
+platforms = ["windows"]
+tags = ["shell"]
+enabled = false
+package = "main/oh-my-posh"
+
+[packages.ludusavi]
+description = "Backs up PC game saves and settings, on native Windows"
+method = "scoop"
+platforms = ["windows"]
+tags = ["files"]
+enabled = false
+package = "extras/ludusavi"
+
+[packages.smartmontools]
+description = "smartctl: drive health and wear, on native Windows (reading a drive needs admin)"
+method = "scoop"
+platforms = ["windows"]
+tags = ["files"]
+enabled = false
+package = "main/smartmontools"
+verify_cmd = "smartctl --version"
+
 # On native Windows, where the font is a Scoop package. On Linux `inv fonts.install` reads
 # [settings.fonts]. Held, because Windows keeps every font file open from sign-in on: Scoop can't
 # replace it, and `scoop update *` stops there.
