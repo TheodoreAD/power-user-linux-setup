@@ -94,8 +94,14 @@ Orders from the session "plans", done by the repo's counter.
   installs the tool on Windows. No release: it waits for the user. Its own plan,
   `plans/2026-12-29-versions-from-config-and-the-win-configs-move.md`, has what is unproven.
 
+- pyrefly-only job (card 18's rest, asked by "plans"): merged as #22 (`473ff5c`), gates green on
+  Windows and in WSL. basedpyright is out of `.venv` and of the repo's current text outside evidence
+  records; repo-tasks is at v0.20.0 here.
+
 ## Open
 
+- No checker reads the two Python files under `config/`; their `keyring` imports resolve only in the
+  keyring tool's environment (`inv configs.check-include` names them).
 - Card 32 covered two names. The others still in current files are written up in
   `plans/2026-12-25-private-names-in-published-history.md`.
 - Closed by "plans" 2026-12-28. Left: the venv shim deploy (its plan), the names above, and the four
