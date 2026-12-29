@@ -56,6 +56,15 @@ def nvm_command(command: str) -> str | None:
     return f"bash -c {shlex.quote(f'{nvm_sh} && {command}')}"
 
 
+def default_version() -> str | None:
+    """The version of nvm's default Node, or None without nvm. Asked of nvm, because the `node` on PATH is
+    the one the calling shell chose, and stays that one after the default has moved (_nvm_sh)."""
+    if util.current_platform() == util.Platform.WINDOWS:
+        return None
+    _cfg, nvm_dir, nvm_sh = _node_cfg()
+    return _node_version(["bash", "-c", f"{nvm_sh} && node --version"]) if nvm_dir.exists() else None
+
+
 def _install_with_fnm() -> None:
     """Native Windows: `inv scoop.install-packages` brought fnm, and this gets it the newest LTS Node.
 

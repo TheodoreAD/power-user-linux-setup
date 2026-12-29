@@ -191,7 +191,24 @@ def uv_tools() -> dict[str, str]:
 
 
 def uv_commits() -> dict[str, str]:
-    """Distribution name -> commit, for each uv tool that was installed from git at an exact one."""
-    listed = _uv_tool_list("--show-version-specifiers")
-    found = re.findall(r"(?m)^([A-Za-z0-9][A-Za-z0-9._-]*) v\S+ \[required: .*@([0-9a-f]{40})\]", listed)
-    return dict(cast(list[tuple[str, str]], found))
+    """Distribution name -> commit, for each uv tool that was installed from git.
+
+    Read from the record each install leaves in its environment: `uv tool list` names a commit only for
+    a tool that was asked for by one, not for one installed from a branch."""
+    if shutil.which("uv") is None:
+        return {}
+    command = ["uv", "--color", "never", "tool", "dir"]
+    root = subprocess.run(command, capture_output=True, text=True, check=False).stdout.strip()
+    if not root:
+        return {}
+    return {dist: commit for dist in uv_tools() if (commit := _installed_commit(Path(root) / dist, dist))}
+
+
+def _installed_commit(environment: Path, dist: str) -> str | None:
+    """The commit `dist` was installed at, from its direct_url.json, or None if not from git."""
+    module = re.sub(r"[-.]+", "_", dist)
+    for site in ("lib/python*/site-packages", "Lib/site-packages"):
+        for record in environment.glob(f"{site}/{module}-*.dist-info/direct_url.json"):
+            data = cast(dict[str, dict[str, str]], util.load_json(record))
+            return data.get("vcs_info", {}).get("commit_id")
+    return None
