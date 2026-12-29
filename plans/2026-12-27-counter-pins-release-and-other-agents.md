@@ -106,6 +106,12 @@ Orders from the session "plans", done by the repo's counter.
   `plans/2026-12-29-lock-file-upgrade-and-sync.md`: where to try the first real `inv sync --yes`
   (before a release), whether a newer shipped version wins over a machine's own, the config repo's
   folder name and `identity.toml`.
+- The first real run, ordered by "plans", was in a throwaway WSL distro (`pulse-sync-test`, made and
+  removed the same day): install from `develop`, `sync --yes` back, `upgrade --apply`, removals, the
+  config repo option. Three faults, fixed in #24 (`dbf5d20`): Node read from `PATH`, a
+  branch-installed git tool read as its version number, global npm packages not rechecked under a
+  new Node. Not run for real: native Windows. "plans" decided: the folder name stays, no
+  `identity.toml` for now, and which lock wins is asked later.
 - The WSL checkout fetches `develop` only: fetch a branch by name and check out `FETCH_HEAD`, and
   chain with `&&`. A failed checkout once let the old `inv upgrade` apply skill updates there.
 - Sessions: Opus only where something is still undecided that Sonnet cannot settle; building a

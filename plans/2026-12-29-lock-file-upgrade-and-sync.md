@@ -117,15 +117,17 @@ deploy.declared_paths() now. The three old mod files of herdr-app it lists are r
 
 ## Open questions
 
-[NEEDS CLARIFICATION: the first real `inv sync --yes`, on a machine the user picks. A disposable WSL
-distro or the Windows VM (`inv vm.create windows`) would try installs, moves and removals for real.]
-
 [NEEDS CLARIFICATION: a package upgraded here stops following the shipped lock until its line is
-taken out by hand. Is that wanted, or should a newer shipped version win?]
+taken out by hand. Is that wanted, or should a newer shipped version win? "plans" asks the user
+later; it stays as built until then.]
 
-[NEEDS CLARIFICATION: is `power-user-linux-setup/` the right folder name in a config repo, and
-should identity.toml be taken from there too? It is left out, because it holds email addresses.]
-[UNVERIFIED: no install, move or removal ran for real, on Linux or on Windows; tests use fakes.]
+[DECISION: 2026-12-29, "plans": the folder stays `power-user-linux-setup/` and identity.toml is left
+out for now. Both are cheap to change and "plans" lists them for the user.]
+
+The first real run was made on 2026-12-29 in a throwaway WSL distro: install, moves back and
+forward, removals and the config repo option. Its three faults are fixed in #24.
+
+[UNVERIFIED: no real install, move or removal has run on native Windows; tests use fakes there.]
 
 [DEFERRED: skills in our lock, so that two machines get the same commit. APM reads a `ref`, but then
 `ai.install-skills --skill` would no longer fetch what was just pushed.]
