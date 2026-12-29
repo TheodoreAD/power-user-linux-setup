@@ -98,6 +98,14 @@ Orders from the session "plans", done by the repo's counter.
   Windows and in WSL. basedpyright is out of `.venv` and of the repo's current text outside evidence
   records; repo-tasks is at v0.20.0 here.
 
+## In hand, 2026-12-29
+
+- "plans" ordered the lock file, `upgrade`/`sync` and the user's configs from a git repo. Session
+  `lockfile` (judge, own worktree) builds it, from `plans/2026-12-29-lock-file-upgrade-and-sync.md`.
+  When it is done: read the diff, merge by pull request into `develop`, no release, then tell
+  "plans" what landed, the config repo's layout and what in the direction does not work.
+- The stage-hunks rule (`plans/2026-12-29-home-rules-name-stage-hunks.md`) waits for the user's yes.
+
 ## Open
 
 - No checker reads the two Python files under `config/`; their `keyring` imports resolve only in the
