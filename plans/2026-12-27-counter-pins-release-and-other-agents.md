@@ -112,6 +112,8 @@ Orders from the session "plans", done by the repo's counter.
   branch-installed git tool read as its version number, global npm packages not rechecked under a
   new Node. Not run for real: native Windows. "plans" decided: the folder name stays, no
   `identity.toml` for now, and which lock wins is asked later.
+- From win-configs: `overrides.absorb` judges config files by the incoming `overrides.toml`, and the
+  docs list every seeded file (#25, `6d11026`).
 - The WSL checkout fetches `develop` only: fetch a branch by name and check out `FETCH_HEAD`, and
   chain with `&&`. A failed checkout once let the old `inv upgrade` apply skill updates there.
 - Sessions: Opus only where something is still undecided that Sonnet cannot settle; building a
