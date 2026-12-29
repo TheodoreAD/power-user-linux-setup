@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import herdr, receipts, scoop, util, versions
+from . import node as nvm
 
 _APT = (util.PackageMethod.APT, util.PackageMethod.APT_REPO)
 _BY_COMMAND = (
@@ -63,6 +64,8 @@ class Inventory:
 
     @staticmethod
     def node() -> str | None:
+        if default := nvm.default_version():
+            return default
         # fnm's own Node on Windows is not on the PATH of a shell started before fnm was.
         fnm = said_by(["fnm", "exec", "--using", "default", "node", "--version"])
         return said_by(["node", "--version"]) or fnm or versions.recorded(versions.NODE)

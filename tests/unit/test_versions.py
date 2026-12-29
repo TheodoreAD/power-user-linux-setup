@@ -236,6 +236,8 @@ def test_on_windows_a_node_override_is_nodes_version_and_leaves_fnm_alone(monkey
     monkeypatch.setattr(scoop, "installed_version", lambda _app: "1.39.0")
     monkeypatch.setattr(versions, "uv_tools", dict)
     monkeypatch.setattr(inventory, "said_by", lambda _command: None)
+    monkeypatch.setattr(node, "default_version", lambda: None)
+    monkeypatch.setattr(versions, "uv_commits", dict)
     assert ("node", "22.1.0 (overrides.toml)", "22.1.0") in version_status.rows()
 
 
@@ -243,8 +245,30 @@ def test_status_lists_what_is_asked_beside_what_is_installed(monkeypatch, overri
     overrides(repo_tasks="latest")
     monkeypatch.setattr(versions, "uv_tools", lambda: {"repo-tasks": "0.19.0"})
     monkeypatch.setattr(inventory, "said_by", lambda _command: None)
+    monkeypatch.setattr(node, "default_version", lambda: None)
+    monkeypatch.setattr(versions, "uv_commits", dict)
     monkeypatch.setattr(herdr, "TSUKIMORI", util.OVERRIDES_PATH.parent / "no-checkout")
     rows = {name: (wanted, have) for name, wanted, have in version_status.rows()}
     assert rows["repo-tasks"] == ("latest (overrides.toml)", "0.19.0")
     assert rows["apm"] == ("1.0.2 (setup.toml)", "not recorded")
     assert rows["herdr-tsukimori"] == ("v0.5.0 (setup.toml)", "not recorded")
+
+
+def test_commit_of_a_tool_installed_from_a_branch_is_read_from_its_install_record(monkeypatch, tmp_path):
+    # `uv tool list` shows only a version for one installed from `@main`, which never matches a locked commit.
+    commit = "b" * 40
+    record = tmp_path / "repo-tasks" / "lib" / "python3.14" / "site-packages" / "repo_tasks-0.20.0.dist-info"
+    record.mkdir(parents=True)
+    (record / "direct_url.json").write_text(f'{{"vcs_info": {{"commit_id": "{commit}"}}}}', encoding="utf-8")
+    done = type("Done", (), {"stdout": f"{tmp_path}\n", "returncode": 0})()
+    monkeypatch.setattr(versions.shutil, "which", lambda _name: "uv")
+    monkeypatch.setattr(versions.subprocess, "run", lambda *_args, **_kwargs: done)
+    monkeypatch.setattr(versions, "uv_tools", lambda: {"repo-tasks": "0.20.0", "copier": "9.19.3"})
+    assert versions.uv_commits() == {"repo-tasks": commit}
+
+
+def test_the_installed_node_is_nvms_default_not_the_one_on_path(monkeypatch):
+    # A shell keeps the Node it started with after `nvm alias default` has moved.
+    monkeypatch.setattr(node, "default_version", lambda: "26.15.0")
+    monkeypatch.setattr(inventory, "said_by", lambda _command: "26.15.1")
+    assert inventory.Inventory.node() == "26.15.0"
