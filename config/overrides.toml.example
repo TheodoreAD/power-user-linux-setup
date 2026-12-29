@@ -1,16 +1,16 @@
 # Machine-local overrides — copy to ~/.config/power-user-linux-setup/overrides.toml
 #
 # setup.toml's `enabled` is the default for every machine that clones this repo. This file is how
-# one machine disagrees, in setup.toml's own shape. Only `enabled` is honoured, and only for a
-# package setup.toml already declares — every package *definition* stays in git where it can be
-# reviewed.
+# one machine disagrees, in setup.toml's own shape. Only `enabled` and `version` are honoured, and
+# only for a package setup.toml already declares — every package *definition* stays in git where it
+# can be reviewed. After a change, `inv sync` brings the machine in line.
 #
 # Precedence: setup.toml -> this file -> PULSE_EXCLUDE_TAGS. The environment is last and absolute,
 # because tags describe capability (a container with no display server genuinely cannot run a `gui`
 # package) while this file only describes intent.
 #
-# Deliberately outside git, and not backed up by anything in this repo: preserving a home directory
-# is the user's own job. What PULSE guarantees is the stability of its defaults.
+# Deliberately outside this repo's git, and not backed up by anything in it. Keep it in a repo of your
+# own, and take it from there with `inv overrides.absorb` (docs/configuration.md).
 
 # Turn on a workaround that ships off for everyone else. This pair forces Chrome onto XWayland,
 # working around an NVIDIA-driver + native-Wayland bug where protected/DRM video (Netflix) renders
@@ -25,3 +25,10 @@
 # Turn off something this repo enables by default.
 # [packages.atuin]
 # enabled = false
+
+# Stay at one version, or take the newest at every install, whatever setup.lock says.
+# [packages.ripgrep]
+# version = "14.1.1"
+#
+# [packages.copier]
+# version = "latest"
