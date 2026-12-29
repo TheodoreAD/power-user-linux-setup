@@ -327,9 +327,10 @@ silently before, and only this live check sees it.
 
 **The tsukimori mods, the Estro layout and the themes are written in
 [`herdr-tsukimori`](https://github.com/TheodoreAD/herdr-tsukimori), never here.**
-`inv herdr.install-mods` installs them from a release of that repo, pinned in `tasks/herdr.py` by
-tag and commit, and the upstream mods from reviewed commits. To change a mod, work there and
-release; a machine gets it when the pin here moves. A plan about Herdr's mods is filed with
+`inv herdr.install-mods` installs them from a release of that repo, pinned in `setup.toml`'s
+`[packages.herdr-tsukimori]` by tag and commit, and the upstream mods from reviewed commits. To
+change a mod, work there and release; a machine gets it when the pin here moves, or at once where
+its overrides.toml asks for `latest` (`tasks/versions.py`). A plan about Herdr's mods is filed with
 `new <topic> --for personal/herdr-tsukimori`. `docs/herdr.md` has what stays here: installing the
 app, its settings, and the upstream mods' reviews.
 

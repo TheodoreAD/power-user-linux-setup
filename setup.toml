@@ -130,6 +130,13 @@
 #   python        override the Python version for this tool (default: settings.uv_python_default)
 #   extras        list of extra packages to install alongside (--with <extra>, e.g. python-dotenv)
 #   check_cmd     binary name to check/install as (default: section name)
+#   executables_from  further packages whose commands the tool gets too (--with-executables-from)
+#   keep_only     install nothing on a machine without the tool; keep it at its version where it is
+#
+# Versions: a machine asks for another than the one a section names, or for the newest, in
+# ~/.config/power-user-linux-setup/overrides.toml (tasks/versions.py, docs/configuration.md):
+#   [packages.<name>]
+#   version = "1.2.3"   # or "latest"
 #
 # script sections:
 #   script_url    URL of an installer script, downloaded to a temp file and fed to <shell> on stdin
@@ -1628,16 +1635,25 @@ agents_md = [
 
 [packages.repo-tasks]
 description = """
-Claude Code read grants for the directories cross-repo work reads: sibling repos, transcripts, and
-the deployed files this repo owns. No `method` here — this entry exists purely to declare the
-grants, not to install anything; repo-tasks itself is bootstrapped by
-`bootstrap.sh`/`install_repo_tasks` above, not by this package mechanism. The `inv` command rules
+The shared task runner of the personal repo family, with its `inv` and `invoke` commands. On Linux
+`bootstrap.sh` installs it (`install_repo_tasks` above), before there is anything to run a task with,
+so this entry only keeps it at its version where it is; on native Windows this installs it.
+
+Its Linux side also declares the Claude Code read grants for the directories cross-repo work reads:
+sibling repos, transcripts, and the deployed files this repo owns. The `inv` command rules
 (`quality.*`, `test.*`, the read-only-by-name convention) are not here: every Bash command rule
 lives in `cli-allowlist/tools.toml`'s `[inv]` entry and is rendered per harness by
 `inv allowlist.apply`, so there is one source for them.
 """
+method = "uv-tool"
+# `@main` holds the releases, the same ref bootstrap.sh installs.
+package = "repo-tasks @ git+https://github.com/TheodoreAD/repo-tasks@main"
+executables_from = ["invoke"]
+check_cmd = "repo-tasks"
+keep_only = true
+windows = { method = "uv-tool", package = "repo-tasks @ git+https://github.com/TheodoreAD/repo-tasks@main", executables_from = ["invoke"], check_cmd = "repo-tasks" }
 tags = ["ai"]
-platforms = ["linux"]
+platforms = ["linux", "windows"]
 claude_permissions_allow = [
   # Read/Grep/Glob outside the session's working directory prompt under acceptEdits; ~/projects
   # holds only git repos (nothing downloaded — that lives in ~/research, which has the same grant),
@@ -1964,6 +1980,18 @@ gpg_url = "https://pkg.claude-desktop-debian.dev/KEY.gpg"
 gpg_path = "/usr/share/keyrings/claude-desktop.gpg"
 sources_path = "/etc/apt/sources.list.d/claude-desktop.list"
 sources_entry = "deb [arch=amd64,arm64 signed-by={gpg_path}] https://pkg.claude-desktop-debian.dev stable main"
+
+[packages.herdr-tsukimori]
+description = """
+The release of the tsukimori mods, the Estro layout and the themes that `inv herdr.install-mods`
+installs (tasks/herdr.py). No `method`: only that task installs it. `commit` is what was reviewed
+for `tag`; a tag that moved is refused.
+"""
+platforms = ["linux", "windows"]
+tags = ["terminal", "ai", "desktop", "gui"]
+repo = "https://github.com/TheodoreAD/herdr-tsukimori"
+tag = "v0.5.0"
+commit = "7b6feca04947203a6871c0cd10c92444284a3259"
 
 [packages.herdr-app]
 description = """
@@ -2638,6 +2666,33 @@ plugins = ["json", "toml", "markdown", "g-plane/pretty_yaml", "dockerfile"]
 
 [packages.dprint.env]
 DPRINT_INSTALL = "~/.local"
+
+# Off by default: one person's choices, which a machine turns on with `inv tools.enable <name>` or
+# in its overrides.toml.
+[packages.oh-my-posh]
+description = "Prompt theme engine for PowerShell, on native Windows"
+method = "scoop"
+platforms = ["windows"]
+tags = ["shell"]
+enabled = false
+package = "main/oh-my-posh"
+
+[packages.ludusavi]
+description = "Backs up PC game saves and settings, on native Windows"
+method = "scoop"
+platforms = ["windows"]
+tags = ["files"]
+enabled = false
+package = "extras/ludusavi"
+
+[packages.smartmontools]
+description = "smartctl: drive health and wear, on native Windows (reading a drive needs admin)"
+method = "scoop"
+platforms = ["windows"]
+tags = ["files"]
+enabled = false
+package = "main/smartmontools"
+verify_cmd = "smartctl --version"
 
 # On native Windows, where the font is a Scoop package. On Linux `inv fonts.install` reads
 # [settings.fonts]. Held, because Windows keeps every font file open from sign-in on: Scoop can't

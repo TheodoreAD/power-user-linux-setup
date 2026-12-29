@@ -2,6 +2,7 @@ import getpass
 import hashlib
 import json
 import os
+import re
 import shlex
 import shutil
 import stat
@@ -73,8 +74,12 @@ def is_dev_only(obj: object) -> bool:
 # files tasks/ai.py and tasks/allowlist.py each track their own writes to settings.json with.
 # Deliberately the full repo name, not "pulse" — "~/.config/pulse" is PulseAudio's own real config
 # dir, and this namespace used to collide with it silently before this rename.
-PULSE_CONFIG_DIR = Path.home() / ".config" / "power-user-linux-setup"
-PULSE_STATE_DIR = Path.home() / ".local" / "state" / "power-user-linux-setup"
+def _xdg(variable: str, default: str) -> Path:
+    return Path(os.environ.get(variable) or Path.home() / default) / "power-user-linux-setup"
+
+
+PULSE_CONFIG_DIR = _xdg("XDG_CONFIG_HOME", ".config")
+PULSE_STATE_DIR = _xdg("XDG_STATE_HOME", ".local/state")
 
 IDENTITY_PATH = PULSE_CONFIG_DIR / "identity.toml"
 OVERRIDES_PATH = PULSE_CONFIG_DIR / "overrides.toml"
@@ -249,7 +254,12 @@ class PackageConfig(TypedDict, total=False):
     strip_components: int
     bin_pick: str
     bin_in_root: bool
+    # A git ref's commit, checked against `tag` ([packages.herdr-tsukimori]).
+    commit: str
     # uv-tool
+    executables_from: list[str]
+    # Upgrade it where it is installed, but leave a machine without it alone.
+    keep_only: bool
     package: str
     python: str
     extras: list[str]
@@ -387,6 +397,7 @@ class Identity(TypedDict, total=False):
 
 class PackageOverride(TypedDict, total=False):
     enabled: bool
+    version: str
 
 
 class Overrides(TypedDict, total=False):
@@ -963,6 +974,47 @@ def load_docker_override() -> DockerSection:
     return cast(Identity, load_toml(IDENTITY_PATH)).get("docker", {})
 
 
+LATEST = "latest"
+# A version reaches a command line, so nothing a shell reads specially, and no leading dash.
+_VERSION = re.compile(r"[A-Za-z0-9][A-Za-z0-9._+~-]*")
+# What an override's `version` can act on. A section with a `tag` and no method is one a task of its
+# own installs, such as [packages.herdr-tsukimori].
+_VERSIONED_METHODS = ("uv-tool", "scoop", "deb-github", "deb-url", "archive", "binary", "nvm")
+
+
+def _takes_a_version(cfg: PackageConfig) -> bool:
+    method = cfg.get("method")
+    if method is None:
+        return "tag" in cfg
+    if method == "scoop":
+        return not cfg.get("package", "").endswith(".json")
+    if method in ("deb-url", "archive", "binary"):
+        return "{version}" in cfg.get("url", "") or "{version}" in cfg.get("download_url", "")
+    return method in _VERSIONED_METHODS and not cfg.get("editable")
+
+
+@cache
+def load_version_overrides() -> dict[str, str]:
+    """`version` per package from overrides.toml, for tasks/versions.py, which describes it.
+
+    A value that cannot be a version raises: skipping it would install something else than asked."""
+    if not OVERRIDES_PATH.exists():
+        return {}
+    declared = load_config()["packages"]
+    versions: dict[str, str] = {}
+    for name, cfg in cast(Overrides, load_toml(OVERRIDES_PATH)).get("packages", {}).items():
+        version = cfg.get("version")
+        if name not in declared or version is None:
+            continue  # load_overrides() reports the unknown name
+        if not isinstance(version, str) or not _VERSION.fullmatch(version):
+            raise RuntimeError(f'[overrides] [packages.{name}] version must be a version or "{LATEST}": {version!r}')
+        if not _takes_a_version(_for_this_platform(name, declared[name])):
+            print(f"[overrides] [packages.{name}] can't be installed at a chosen version here — ignoring `version`")
+            continue
+        versions[name] = version
+    return versions
+
+
 @cache
 def load_overrides() -> dict[str, bool]:
     """Machine-local `enabled` flips from ~/.config/power-user-linux-setup/overrides.toml, keyed by
@@ -979,8 +1031,9 @@ def load_overrides() -> dict[str, bool]:
     directory is the user's own job, not this repo's. What PULSE guarantees is the stability of its
     defaults, not of any one machine's customizations on top of them.
 
-    Only `enabled` is honoured, and only for a package setup.toml already declares — every package
-    *definition* stays in git where it can be reviewed. Tolerant of a missing file, like
+    Only `enabled` and `version` (load_version_overrides) are honoured, and only for a package
+    setup.toml already declares — every package *definition* stays in git where it can be reviewed. Tolerant of a
+    missing file, like
     load_proxy_override()/load_certs_override(), since the common case is a machine with no
     overrides at all. Cached like load_identity(): unlike the proxy/certs tables this is read on
     every enabled_packages() call, which happens many times per task run.

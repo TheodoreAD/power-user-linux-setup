@@ -194,3 +194,26 @@ def test_the_admin_extras_run_alone_and_are_not_offered_on_a_work_pc(
     setup._windows(MockContext(), admin)
     assert ran == [phase]
     assert ("--admin" in capsys.readouterr().out) is mentions_extras
+
+
+@pytest.fixture
+def screen(monkeypatch) -> list[int]:
+    """A 60 Hz display that also offers 30 and 165, and the rates it was switched to."""
+    changed: list[int] = []
+    monkeypatch.setattr(windows, "_require_windows", lambda: None)
+    monkeypatch.setattr(windows.display, "read", lambda: (2560, 1440, 60, [30, 60, 165]))
+    monkeypatch.setattr(windows.display, "change", changed.append)
+    monkeypatch.setattr(util, "DRY_RUN", False)
+    return changed
+
+
+@pytest.mark.parametrize(("hz", "switched"), [(0, []), (60, []), (165, [165])])
+def test_the_refresh_rate_changes_only_when_another_one_is_asked(screen, hz, switched):
+    windows.set_refresh_rate.body(MockContext(), hz=hz)
+    assert screen == switched
+
+
+def test_a_rate_the_display_does_not_offer_is_refused(screen):
+    with pytest.raises(Exit, match="not offered"):
+        windows.set_refresh_rate.body(MockContext(), hz=144)
+    assert screen == []

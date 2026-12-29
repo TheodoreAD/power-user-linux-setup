@@ -49,8 +49,8 @@ class _Recorder(Context):
         self.commands: list[str] = []
         self.envs: list[dict[str, str]] = []
         self._mods_dir: Path = mods_dir
-        self.origin: str = herdr._TSUKIMORI_REPO
-        self.tagged: str = herdr._TSUKIMORI_COMMIT
+        self.origin: str = herdr._pinned()[0]
+        self.tagged: str = herdr._pinned()[2]
 
     @override
     def run(self, command: str, **kwargs: object) -> Result:
@@ -58,7 +58,7 @@ class _Recorder(Context):
         env = kwargs.get("env")
         self.envs.append(env if isinstance(env, dict) else {})
         words = command.split()
-        if words[0] == "git" and words[-2:-1] == [herdr._TSUKIMORI_REPO]:
+        if words[0] == "git" and words[-2:-1] == [herdr._pinned()[0]]:
             _release(Path(words[-1]))
         elif words[0] == "git" and "clone" in words:
             clone = Path(words[-1])
@@ -68,7 +68,7 @@ class _Recorder(Context):
                 (clone / path / "mod.json").write_text('{"title": "upstream"}\n', encoding="utf-8")
         if words[:2] == ["go", "-C"]:
             (self._mods_dir / "branch-pr").mkdir()
-        answers = {"remote get-url origin": self.origin, f"rev-list -n 1 {herdr._TSUKIMORI_TAG}": self.tagged}
+        answers = {"remote get-url origin": self.origin, f"rev-list -n 1 {herdr._pinned()[1]}": self.tagged}
         stdout = next((answer + "\n" for asked, answer in answers.items() if command.endswith(asked)), "")
         return Result(command=command, stdout=stdout)
 
@@ -135,10 +135,10 @@ def test_the_release_is_cloned_once_and_taken_at_its_commit_every_time(app_home)
     herdr.install_mods(first)
     herdr.install_mods(second)
 
-    clones = [[c for c in run.commands if "clone" in c and herdr._TSUKIMORI_REPO in c] for run in (first, second)]
+    clones = [[c for c in run.commands if "clone" in c and herdr._pinned()[0] in c] for run in (first, second)]
     assert [len(c) for c in clones] == [1, 0]
     for run in (first, second):
-        assert any(f"checkout --quiet --detach {herdr._TSUKIMORI_COMMIT}" in c for c in run.commands)
+        assert any(f"checkout --quiet --detach {herdr._pinned()[2]}" in c for c in run.commands)
 
 
 @pytest.mark.parametrize(

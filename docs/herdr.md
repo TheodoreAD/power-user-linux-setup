@@ -130,12 +130,15 @@ inv herdr.install-mods
 herdr-app do layout.switch '{"name":"estro"}'
 ```
 
-Nothing is installed from a branch. `tasks/herdr.py` pins every source by commit:
+Nothing is installed from a branch. Every source is pinned by commit, herdr-tsukimori in
+`setup.toml` and the upstream mods in `tasks/herdr.py`:
 
 - **herdr-tsukimori** at the release `v0.5.0`: the layout, the themes and the `tsukimori-*`,
   `session-panel`, `plans-panel` and `herdr-sessions` mods. Its checkout stays in
   `~/.local/share/herdr-tsukimori`, because `inv deploy.status` and `inv home.list-claims` compare
-  the machine to it. A tag that no longer points at the pinned commit is refused.
+  the machine to it. A tag that no longer points at the pinned commit is refused. A machine may ask
+  for another release, or the newest: see
+  [configuration.md](configuration.md#another-version-than-the-one-shipped).
 - **munza/herdr-mods** at `35425e69` (2026-11-26, Apache-2.0, reviewed 2026-12-20).
 - **jankeesvw/herdr-issues** at `15ffaad0` (2026-11-03).
 

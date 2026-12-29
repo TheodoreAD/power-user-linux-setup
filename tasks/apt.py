@@ -7,7 +7,7 @@ from urllib.parse import unquote
 
 from invoke import Context, Exit, task
 
-from . import deploy, util
+from . import deploy, util, versions
 
 # Ubuntu system keys that legitimately live in trusted.gpg.d — everything else is old-style.
 _SYSTEM_TRUSTED_D = frozenset(
@@ -413,7 +413,12 @@ def _resolve_version(c: Context, name: str, cfg: util.PackageConfig) -> str | No
     on exactly that, 2026-09-29, for two packages at once. The web redirect is not subject to that
     limit and needs no token; it is what GitHub's own runner-images build scripts use.
     """
-    if "tag" in cfg:
+    wanted = versions.asked(name)
+    if wanted is not None and wanted != util.LATEST:
+        # tag_prefix is added back when downloading.
+        prefix = cfg.get("tag_prefix", "v")
+        return wanted.removeprefix(prefix) if prefix else wanted
+    if wanted is None and "tag" in cfg:
         return cfg["tag"]
     if "repo" not in cfg:
         raise util.missing_fields(name, "repo")
@@ -515,13 +520,19 @@ def _install_github_deb(c: Context, name: str, cfg: util.PackageConfig) -> str |
         return None
 
     failure: str | None = None
-    if not util.command_exists(cfg.get("check_cmd", name)):
+    present = util.command_exists(cfg.get("check_cmd", name))
+    if present and versions.asked(name) is None:
+        print(f"[{name}] already installed")
+    else:
         version = _resolve_version(c, name, cfg)
         if version is None:
             return "could not resolve the latest release"
-        failure = _dpkg_install_and_report(c, name, cfg, version, "installing", "installed")
-    else:
-        print(f"[{name}] already installed")
+        if present and versions.recorded(name) == version:
+            print(f"[{name}] already at {version}")
+        else:
+            failure = _dpkg_install_and_report(c, name, cfg, version, "installing", "installed")
+            if failure is None:
+                versions.record(name, version)
 
     deploy.apply_config_files(name, cfg)
     return failure
@@ -565,12 +576,27 @@ def _install_manual_deb(c: Context, name: str, page: str) -> None:
     _report_deb_result(name, c.run(util.dpkg_command(f"-i {path}"), warn=True).ok)
 
 
+def _url_version(c: Context, name: str, cfg: util.PackageConfig) -> str | None:
+    """What goes into a deb-url's `{version}`: the override's, else what `version_cmd` prints, or
+    None where that failed."""
+    if (wanted := versions.asked(name)) and wanted != util.LATEST:
+        return wanted
+    if "version_cmd" not in cfg:
+        raise util.missing_fields(name, "version_cmd")
+    result = c.run(cfg["version_cmd"], hide=True, warn=True)
+    if not result.ok:
+        print(f"[{name}] FAILED: version_cmd — cannot build the download URL")
+        return None
+    return result.stdout.strip()
+
+
 def _install_deb_url(c: Context, name: str, cfg: util.PackageConfig) -> str | None:
     if util.DRY_RUN:
         ok = util.command_exists(cfg.get("check_cmd", name))
         print(f"[{name}] {util.ok_label(ok)}")
         return None
-    if util.command_exists(cfg.get("check_cmd", name)):
+    present = util.command_exists(cfg.get("check_cmd", name))
+    if present and versions.asked(name) is None:
         print(f"[{name}] already installed")
         return None
     url = cfg.get("url", "")
@@ -584,14 +610,15 @@ def _install_deb_url(c: Context, name: str, cfg: util.PackageConfig) -> str | No
             return "no url or download_page in setup.toml"
         _install_manual_deb(c, name, page)
         return None
+    version = None
     if "{version}" in url:
-        if "version_cmd" not in cfg:
-            raise util.missing_fields(name, "version_cmd")
-        version_result = c.run(cfg["version_cmd"], hide=True, warn=True)
-        if not version_result.ok:
-            print(f"[{name}] FAILED: version_cmd — cannot build the download URL")
+        version = _url_version(c, name, cfg)
+        if version is None:
             return "version_cmd failed, so the download URL could not be built"
-        url = url.format(version=version_result.stdout.strip())
+        if present and versions.recorded(name) == version:
+            print(f"[{name}] already at {version}")
+            return None
+        url = url.format(version=version)
     print(f"[{name}] installing...")
     deb = f"/tmp/{name}.deb"
     if not c.run(f'curl -fsSL "{url}" -o {deb}', warn=True).ok:
@@ -603,6 +630,8 @@ def _install_deb_url(c: Context, name: str, cfg: util.PackageConfig) -> str | No
     # /tmp, where the next run neither reuses nor cleans it.
     c.run(f"rm -f {deb}", warn=True)
     _report_deb_result(name, accepted)
+    if version:
+        versions.record(name, version)
     return None
 
 
@@ -747,6 +776,8 @@ def upgrade_debs(c: Context):
             continue
         if reason := _dpkg_install_and_report(c, name, cfg, version, "upgrading to", "upgraded to"):
             failed[name] = [reason]
+        else:
+            versions.record(name, version)
     _report_failures("apt.upgrade-debs", failed)
 
 

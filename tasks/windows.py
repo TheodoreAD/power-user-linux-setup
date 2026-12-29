@@ -28,7 +28,7 @@ from typing import cast
 
 from invoke import Context, Exit, task
 
-from . import ui, util
+from . import display, ui, util
 
 _ENV_KEY = "Environment"
 
@@ -312,6 +312,24 @@ def configure_python_utf8(c: Context):
         return
     _ = set_user_variable("PYTHONUTF8", "1")
     print("[windows] PYTHONUTF8=1 set for this user (restart programs to pick it up)")
+
+
+@task(help={"hz": "Switch to this rate. Without it, the current rate and those offered are listed"})
+def set_refresh_rate(c: Context, hz: int = 0):
+    """Set the primary display's refresh rate at its current resolution, such as a low one for
+    desktop work and the highest for games. Only a rate the driver offers there is accepted."""
+    _require_windows()
+    width, height, now, offered = display.read()
+    print(f"[windows] display: {width}x{height} at {now} Hz; offered there: {', '.join(map(str, offered))}")
+    if not hz or hz == now:
+        return
+    if hz not in offered:
+        raise Exit(f"[windows] {hz} Hz is not offered at {width}x{height}")
+    if util.DRY_RUN:
+        print(f"[windows] would switch to {hz} Hz")
+        return
+    display.change(hz)
+    print(f"[windows] now at {hz} Hz")
 
 
 _NORDVPN_TASK = "NordVPN scheduled start"

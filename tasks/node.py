@@ -1,3 +1,4 @@
+import re
 import shlex
 import shutil
 import subprocess
@@ -6,7 +7,7 @@ from tempfile import TemporaryDirectory
 
 from invoke import Context, Exit, task
 
-from . import util
+from . import util, versions
 
 
 def _nvm_sh(nvm_dir: Path) -> str:
@@ -67,10 +68,43 @@ def _install_with_fnm() -> None:
         if fnm is None and not util.DRY_RUN:
             raise Exit("[node] fnm is not installed; run `inv scoop.install-packages` first")
         return
-    for args in (["install", "--lts"], ["default", "lts-latest"]):
+    wanted = versions.target("node", lambda: _newest_node(fnm))
+    steps = (["install", "--lts"], ["default", "lts-latest"])
+    if wanted:
+        steps = (["install", wanted], ["default", wanted])
+    for args in steps:
         if subprocess.run([fnm, *args], check=False).returncode:
             raise Exit(f"[node] `fnm {' '.join(args)}` failed; its own message is above")
-    print("[node] the newest LTS is the default")
+    if version := _node_version([fnm, "exec", "--using", "default", "node", "--version"]):
+        versions.record("node", version)
+    print(f"[node] {wanted or 'the newest LTS'} is the default")
+
+
+def _newest_node(fnm: str) -> str:
+    listed = subprocess.run([fnm, "ls-remote", "--latest"], capture_output=True, text=True, check=False)
+    found = re.search(r"v(\d+\.\d+\.\d+)", listed.stdout)
+    if found is None:
+        raise Exit(f"[node] fnm did not name a newest version: {listed.stderr.strip()}")
+    return found[1]
+
+
+def _node_version(command: list[str]) -> str | None:
+    result = subprocess.run(command, capture_output=True, text=True, check=False)
+    return result.stdout.strip().removeprefix("v") if result.returncode == 0 else None
+
+
+def _install_with_nvm(c: Context, nvm_sh: str, shipped: str) -> None:
+    """Install Node and make it the default: the line setup.toml names, or the override's version."""
+    wanted = versions.asked("node")
+    if wanted is None:
+        c.run(f"bash -c '{nvm_sh} && nvm install --{shipped} && nvm alias default {shipped}/*'")
+    else:
+        # nvm's own name for the newest release is `node`.
+        wanted = "node" if wanted == util.LATEST else wanted
+        c.run(f"bash -c '{nvm_sh} && nvm install {wanted} && nvm alias default {wanted}'")
+    got = c.run(f"bash -c '{nvm_sh} && node --version'", hide=True, warn=True)
+    if got and got.ok:
+        versions.record("node", got.stdout.strip().removeprefix("v"))
 
 
 @task
@@ -109,7 +143,7 @@ def install(c: Context):
     else:
         print("[nvm] already installed")
 
-    c.run(f"bash -c '{nvm_sh} && nvm install --{version} && nvm alias default {version}/*'")
+    _install_with_nvm(c, nvm_sh, version)
 
     for pkg in global_packages:
         result = c.run(f"bash -c '{nvm_sh} && npm list -g {pkg} --depth=0'", hide=True, warn=True)
