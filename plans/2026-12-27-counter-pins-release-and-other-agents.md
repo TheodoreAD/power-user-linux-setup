@@ -89,9 +89,13 @@ Orders from the session "plans", done by the repo's counter.
   `bootstrap.sh` installs it with that flag already. On native Windows nothing of PULSE's installs
   the tool: `install.py` only fetches invoke for its own run.
 
+- `worktree-setup-versions` merged into `develop` as #21 (`7a21d88`), CI green: per-machine
+  versions, `inv versions.status`, `inv windows.set-refresh-rate`, and `[packages.repo-tasks]` now
+  installs the tool on Windows. No release: it waits for the user. Its own plan,
+  `plans/2026-12-29-versions-from-config-and-the-win-configs-move.md`, has what is unproven.
+
 ## Open
 
-- Whether PULSE should install the `repo-tasks` tool on native Windows.
 - Card 32 covered two names. The others still in current files are written up in
   `plans/2026-12-25-private-names-in-published-history.md`.
 - Closed by "plans" 2026-12-28. Left: the venv shim deploy (its plan), the names above, and the four
