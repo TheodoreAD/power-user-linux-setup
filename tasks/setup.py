@@ -9,6 +9,7 @@ from . import (
     git,
     next_steps,
     node,
+    overrides,
     phases,
     python,
     scoop,
@@ -102,13 +103,18 @@ def _windows(c: Context, admin: bool) -> None:
 
 
 @task
-def setup(c: Context, admin: bool = False):
+def setup(c: Context, admin: bool = False, overrides_from: str | None = None):
     """Run full machine setup, in phases (system, packages, shell, desktop) — delegates to
     wsl.install under WSL. Each phase is skippable (default: skip) if it already looks done.
     Skips the system/desktop phases automatically in a container or other environment with no
     systemd (and not WSL) — see docs/dev-container.md. On native Windows it is one phase, without
     admin; `--admin` runs the extras that need it instead, each explained and asked about first.
+
+    `--overrides-from=<folder or git address>` first takes your own overrides.toml, setup.lock and
+    config files from there, as `inv overrides.absorb` does.
     """
+    if overrides_from:
+        overrides.take_from(overrides_from)
     if util.current_platform() == util.Platform.WINDOWS:
         _windows(c, admin)
         return

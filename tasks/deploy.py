@@ -374,12 +374,21 @@ def config_file_entries(name: str, cfg: util.PackageConfig) -> Iterator[Managed]
     for mapping in cfg.get("config_files", []):
         if "platforms" in mapping and not util.applies_here(f"{name}: {mapping['dst']}", mapping["platforms"]):
             continue
+        path = Path(mapping["dst"]).expanduser()
+        own = own_file(path)
         yield Managed(
-            path=Path(mapping["dst"]).expanduser(),
+            path=path,
             package=name,
-            source=mapping["src"],
+            source=str(own) if own.is_file() else mapping["src"],
             mechanism=Mechanism.CONFIG_FILE,
         )
+
+
+def own_file(path: Path) -> Path:
+    """Where this machine's own version of a seeded file is kept, which wins over the repo's: the same
+    path below the home directory, inside util.OWN_FILES. `inv overrides.absorb` puts files there."""
+    home = Path.home()
+    return util.OWN_FILES / (path.relative_to(home) if path.is_relative_to(home) else path.name)
 
 
 def _config_file_entries() -> Iterator[Managed]:

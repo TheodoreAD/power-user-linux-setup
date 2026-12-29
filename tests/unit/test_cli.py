@@ -72,6 +72,7 @@ def test_machine_administration_tasks_are_present():
         "ai.update-skills",
         "upgrade",
         "sync",
+        "overrides.absorb",
         "versions.status",
         "verify.all",
         "home.list-claims",

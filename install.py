@@ -92,10 +92,18 @@ def main() -> None:
     _ = parser.add_argument("--ref", default="stable", help="tag or branch to install (default: stable)")
     _ = parser.add_argument("--repo", default=REPO, help="clone from somewhere else, a git bundle included")
     _ = parser.add_argument("--source", type=Path, help="an unpacked copy of this repo to install Git from")
+    _ = parser.add_argument(
+        "--overrides-from",
+        help="a folder or git repository of yours with a power-user-linux-setup/ folder: your overrides.toml, "
+        "setup.lock and config files are taken from there first",
+    )
     _ = parser.add_argument("--yes", action="store_true", help="don't ask before starting")
     args = parser.parse_args()
     ref, repo = cast(str, args.ref), cast(str, args.repo)
     source, yes = cast("Path | None", args.source), cast(bool, args.yes)
+    own = cast("str | None", args.overrides_from)
+    # A folder as an absolute path, since setup runs in the clone.
+    setup = ["setup", f"--overrides-from={Path(own).resolve() if Path(own).is_dir() else own}"] if own else ["setup"]
 
     if sys.platform != "win32":
         sys.exit("install.py: this is for Windows; on Linux use install.sh")
@@ -125,7 +133,7 @@ def main() -> None:
             clone = [str(git), "clone", "--branch", ref, "--depth", "1", repo, str(CLONE)]
             if subprocess.run(clone, check=False).returncode:
                 sys.exit("install.py: cloning failed; git's own message is above")
-        invoke(["setup"], CLONE, environment)
+        invoke(setup, CLONE, environment)
     print("\nDone. Open a new terminal: `spowse --list` shows what this can do from now on.")
 
 
