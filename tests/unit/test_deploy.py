@@ -1328,3 +1328,24 @@ def test_a_file_left_over_from_longer_rules_is_emptied(tmp_path, monkeypatch):
 
     assert [e.path for e in after] == [e.path for e in before]
     assert "### Rule" not in after[-1].path.read_text(encoding="utf-8")
+
+
+def test_the_file_apm_reads_is_never_an_orphan(tmp_path, monkeypatch):
+    """Nothing in setup.toml declares ~/.apm/apm.yml, since a task builds it, so prune took it for one."""
+    for variable in ("HOME", "USERPROFILE"):
+        monkeypatch.setenv(variable, str(tmp_path))
+    assert tmp_path / ".apm" / "apm.yml" in deploy.declared_paths()
+
+
+def test_an_update_shows_what_it_changes(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(deploy, "_MANIFEST", tmp_path / "deployed.json")
+    monkeypatch.setattr(util, "DRY_RUN", False)
+
+    def managed(content: str) -> deploy.Managed:
+        return deploy.Managed(tmp_path / "file", "x", "setup.toml", deploy.Mechanism.GENERATED, content=content)
+
+    deploy.deploy(managed("one\n"))
+    assert deploy.deploy(managed("two\n")) == deploy.Action.UPDATED
+    out = capsys.readouterr().out
+    assert "-one" in out
+    assert "+two" in out

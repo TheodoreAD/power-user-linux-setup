@@ -547,12 +547,12 @@ def _write(m: Managed) -> str:
 def deploy(m: Managed, *, assume_yes: bool = False, manifest: Manifest | None = None) -> Action:
     """Deploy `m`, never destroying content PULSE can't prove it wrote.
 
-    ABSENT creates and STALE overwrites, both silently — neither can lose anything, since a STALE
-    destination still holds exactly what we last put there. DIRTY and UNKNOWN are the cases that
-    matter: for a MANAGED path they print the diff and ask (defaulting to *not* overwriting, so a
-    piped or CI run without `assume_yes` leaves the file alone rather than clobbering it); for a
-    SEEDED path they leave it alone and say so, because a user-customized config is the expected
-    state there, not a problem.
+    ABSENT creates and STALE overwrites without asking — neither can lose anything, since a STALE
+    destination still holds exactly what we last put there. What STALE changes is printed first. DIRTY
+    and UNKNOWN are the cases that matter: for a MANAGED path they print the diff and ask (defaulting
+    to *not* overwriting, so a piped or CI run without `assume_yes` leaves the file alone rather than
+    clobbering it); for a SEEDED path they leave it alone and say so, because a user-customized config
+    is the expected state there, not a problem.
 
     `assume_yes` is the `--yes` flag; `PULSE_ASSUME_YES=1` (util.ASSUME_YES) is the same thing for
     the install tasks, which reach this writer from `inv setup` with no flag of their own.
@@ -566,6 +566,8 @@ def deploy(m: Managed, *, assume_yes: bool = False, manifest: Manifest | None = 
 
     if state in (State.ABSENT, State.STALE):
         verb = "create" if state == State.ABSENT else "update"
+        if state == State.STALE:
+            print(diff(m))
         if util.DRY_RUN:
             print(f"[deploy] {m.package}: would {verb} {m.path}")
             return Action.CREATED if state == State.ABSENT else Action.UPDATED
@@ -739,13 +741,29 @@ def declared_paths() -> set[Path]:
     # Deferred: `home` imports this module, and so do the writing modules it aggregates. Read from
     # there rather than re-listing them here, so this and `inv home.list-claims` cannot disagree
     # about what PULSE owns — which is exactly how the third source came to be missing.
-    from . import home  # noqa: PLC0415
+    from . import apm_skills, home  # noqa: PLC0415
 
     paths = set(managed_paths())
+    # Built from setup.toml rather than declared in it, and APM reads it on every run.
+    if apm_skills.active():
+        paths.add(apm_skills.layout().manifest)
     for cfg in util.enabled_packages().values():
         paths.update(mirror_dests(cfg))
     paths.update(m.path for m in home.runtime_managed())
     return paths
+
+
+def orphans() -> list[tuple[Path, ManifestEntry]]:
+    """What the manifest says PULSE wrote and nothing declares any more, whatever became of it since."""
+    declared = declared_paths()
+    return sorted(
+        ((Path(p), entry) for p, entry in load_manifest().items() if Path(p) not in declared), key=lambda pair: pair[0]
+    )
+
+
+def untouched(path: Path, entry: ManifestEntry) -> bool:
+    """Whether a file is there and still holds exactly what PULSE wrote."""
+    return path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == entry["digest"]
 
 
 @task(
@@ -768,20 +786,17 @@ def prune(c: Context, name: str | None = None, path: str | None = None, yes: boo
     edited since is reported and kept, the same rule `deploy()` follows for overwriting: this
     command removes its own output and nothing else. `PULSE_DRY_RUN=1` reports without deleting.
     """
-    declared = declared_paths()
-    manifest = load_manifest()
     only = Path(path).expanduser() if path else None
-    orphans = [
-        Path(p)
-        for p, entry in manifest.items()
-        if Path(p) not in declared and (name is None or entry["package"] == name) and (only is None or Path(p) == only)
+    found = [
+        (orphan, entry)
+        for orphan, entry in orphans()
+        if (name is None or entry["package"] == name) and (only is None or orphan == only)
     ]
-    if not orphans:
+    if not found:
         print("[deploy] nothing to prune — every recorded path is still declared")
         return
 
-    for orphan in sorted(orphans):
-        entry = manifest[str(orphan)]
+    for orphan, entry in found:
         if not orphan.exists():
             verb = "would drop its record" if util.DRY_RUN else "dropping its record"
             print(f"[deploy] {orphan}: already gone — {verb}")
@@ -795,7 +810,7 @@ def prune(c: Context, name: str | None = None, path: str | None = None, yes: boo
         if not orphan.is_file():
             print(f"[deploy] {orphan}: skipped — not a regular file, so not this command's to remove")
             continue
-        if hashlib.sha256(orphan.read_bytes()).hexdigest() != entry["digest"]:
+        if not untouched(orphan, entry):
             ui.warn(
                 f"{orphan} no longer matches what PULSE wrote, so it is not ours to delete.",
                 "Move anything you want to keep out of it, then delete it yourself.",
