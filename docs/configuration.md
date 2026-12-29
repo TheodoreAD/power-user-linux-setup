@@ -233,8 +233,19 @@ change, don't mix them:
    discarding (`inv deploy.status` shows the same diff without offering to write). Copy anything
    worth keeping back into `config/<file>` first.
 
-Currently declared: [`config/wezterm.lua`](terminal.md) → `~/.config/wezterm/wezterm.lua`, and
-`config/terminator.conf` → `~/.config/terminator/config`.
+Currently declared, each seeded only where its package is enabled:
+
+- **Linux and Windows** — [`config/wezterm.lua`](terminal.md) → `~/.config/wezterm/wezterm.lua`,
+  `config/herdr-app/settings.json` → `~/.config/herdr-app/settings.json`,
+  `config/tilt-analytics-choice.txt` → `~/.tilt-dev/analytics/user/choice.txt`, `config/codex.toml`
+  → `~/.codex/config.toml` (off by default).
+- **Linux only** — `config/terminator.conf` → `~/.config/terminator/config`, `config/p10k.zsh` →
+  `~/.p10k.zsh`, `config/uv.toml` → `~/.config/uv/uv.toml`, `config/actrc` → `~/.config/act/actrc`,
+  `config/parallel-agents-taudelta.toml` → `~/.config/parallel-agents-taudelta/config.toml`,
+  `config/cameractrls.desktop` → `~/.local/share/applications/cameractrls.desktop`,
+  `config/claude-daemon-notice.desktop` → `~/.config/autostart/claude-daemon-notice.desktop`.
+- **Windows only** — `config/telegraf/windows.conf` → `~/.config/telegraf/telegraf.conf` (off by
+  default).
 
 ---
 

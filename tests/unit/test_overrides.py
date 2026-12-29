@@ -123,3 +123,13 @@ def test_a_source_without_the_folder_is_refused(tmp_path, home, where):
     (tmp_path / "empty").mkdir()
     with pytest.raises(Exit):
         overrides.take_from(str(tmp_path / where) if where == "empty" else where)
+
+
+def test_a_package_the_incoming_overrides_enables_brings_its_config_file(source, home):
+    # codex ships disabled, so under this machine's own settings its file would be left out.
+    base = source / overrides.FOLDER
+    (base / "overrides.toml").write_text("[packages.codex]\nenabled = true\n", encoding="utf-8")
+    (base / "home/.codex").mkdir(parents=True)
+    (base / "home/.codex/config.toml").write_text("# my own\n", encoding="utf-8")
+    overrides.take_from(str(source))
+    assert (util.OWN_FILES / ".codex/config.toml").is_file()

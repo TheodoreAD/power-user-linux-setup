@@ -65,6 +65,24 @@ def _seeded() -> dict[Path, str]:
     return {m.path: name for name, cfg in util.named_packages().items() for m in deploy.config_file_entries(name, cfg)}
 
 
+@contextmanager
+def _as_if_taken(incoming: Path) -> Generator[None]:
+    """Read the config as it will be with the source's overrides.toml in place, where it has one: that
+    file can be what enables a package whose config file comes with it."""
+    if not incoming.is_file() or incoming.is_symlink():
+        yield
+        return
+    _check(File(incoming, util.OVERRIDES_PATH))
+    own = util.OVERRIDES_PATH
+    util.OVERRIDES_PATH = incoming
+    util.load_overrides.cache_clear()
+    try:
+        yield
+    finally:
+        util.OVERRIDES_PATH = own
+        util.load_overrides.cache_clear()
+
+
 def _find(root: Path) -> tuple[list[File], list[str]]:
     """(the files to take, a line for each one that is not)."""
     base = root / FOLDER
@@ -73,7 +91,8 @@ def _find(root: Path) -> tuple[list[File], list[str]]:
     single = {"overrides.toml": util.OVERRIDES_PATH, "setup.lock": util.LOCK_PATH}
     files: list[File] = []
     left: list[str] = []
-    seeded = _seeded()
+    with _as_if_taken(base / "overrides.toml"):
+        seeded = _seeded()
     for path in sorted(p for p in base.rglob("*") if p.is_file() or p.is_symlink()):
         inside = path.relative_to(base)
         name = inside.as_posix()
