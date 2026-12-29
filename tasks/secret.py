@@ -326,7 +326,7 @@ def unlock_linux_keyring(c: Context) -> None:
     c.run(f"busctl --user call {bus} /org/freedesktop/DBus {bus} ReloadConfig", hide=True, warn=True)
     if not _linux_keyring_is_open(c, tries=1):
         # A locked one from before this was set up, which may run outside the service.
-        c.run(f"pkill -u {os.getuid()} gnome-keyring", hide=True, warn=True)
+        c.run("pkill -u $(id -u) gnome-keyring", hide=True, warn=True)
         c.run(f"systemctl --user restart {_KEYRING_SERVICE}", hide=True, warn=True)
     if _linux_keyring_is_open(c, tries=10):
         print("[secrets] this distro's own keyring: open, and from now on whenever something asks for it")
