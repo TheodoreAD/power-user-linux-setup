@@ -71,6 +71,19 @@ defaults and no-login, Claude Code's settings). See the question on where config
 The suite in WSL: 1378 passed, 2 failed, both in `tests/unit/test_vm.py`, which this work does not
 touch (plans/2026-12-29-vm-powershell-tests-fail-under-wsl.md).
 
+### Left unproven or out of scope, 2026-12-29
+
+- Never run for real: an override on a Scoop, apt, archive or Linux install; an install of the three
+  optional packages; `inv windows.set-refresh-rate --hz`.
+- No override for: apt packages, vendors' installer scripts, the upstream Herdr mods' commits
+  (reviewed third-party pins), and the skills APM installs, `agent-skills` among them, which
+  `inv ai.update-skills` moves. `nexus-brain` is not in setup.toml at all.
+- The user's own overrides.toml on the PC has no `version` entry yet, so nothing there is at
+  `latest`. It is outside this session's folders; win-configs is to hold it.
+- Handed to "power-user-linux-setup" to merge. No release: the PC follows `develop` after the merge,
+  but a new machine installs from `stable`, so it gets none of this until a release, which waits for
+  the user's word.
+
 ## Open questions
 
 [NEEDS CLARIFICATION: how does this repo deploy a person's configs from their private repo, so that
