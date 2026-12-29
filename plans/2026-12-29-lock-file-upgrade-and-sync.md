@@ -102,27 +102,29 @@ that differs is shown and asked about. With nobody to ask, the run stops.
 
 ## Progress
 
-Written on branch worktree-lockfile: tasks/lock.py, receipts.py, inventory.py, newest.py, sync.py,
-upgrade.py, overrides.py, the installers' part, tests and docs. The shipped setup.lock was resolved
-from upstream on 2026-12-29.
+Done on branch worktree-lockfile: setup.lock, `inv sync`, `inv upgrade`, `inv overrides.absorb`,
+tests and docs. The shipped setup.lock was resolved from upstream on 2026-12-29.
 
-Next, in this order:
+The whole check ran on Windows from a fresh clone with an empty home: absorb from a local git
+repository, `inv upgrade` and `inv sync --dry-run`. The last two changed no file. A real `inv sync`
+was not run, because this PC must not change.
 
-1. `inv quality.precommit` clean, with tests/unit/test_lock.py, test_sync.py, test_upgrade.py and
-   test_overrides.py run. pytest waits for one of this machine's 4 shared worker slots, so run it in
-   the background and never set REPO_TASKS_LEDGER_ON_TIMEOUT.
-2. Commit by path, one concern each, with bodies and trailers. No push.
-3. The whole check: a fresh clone in the scratchpad, HOME and USERPROFILE in a new folder there,
-   following docs/updating.md and docs/configuration.md: `inv upgrade`, `inv sync --dry-run`, and
-   `inv overrides.absorb` from a git repo. Nothing on this PC may be installed or moved.
-4. session-harvest, `closing.py list` and `answer`, then the report to the driver with SendMessage.
-
+[PITFALL: the empty home showed that a sync on Windows handed Node to Scoop, which installs only
+fnm, and wrapper scripts to a task that leaves them out there. tools.install_one now sends both on.]
 [PITFALL: run read-only on this PC, `inv sync --dry-run` listed ~/.apm/apm.yml for removal, a file
 APM reads on every run. No section declares it, so deploy.prune took it for an orphan too. It is in
 deploy.declared_paths() now. The three old mod files of herdr-app it lists are real orphans.]
 
 ## Open questions
 
+[NEEDS CLARIFICATION: the first real `inv sync --yes`, on a machine the user picks. A disposable WSL
+distro or the Windows VM (`inv vm.create windows`) would try installs, moves and removals for real.]
+
+[NEEDS CLARIFICATION: a package upgraded here stops following the shipped lock until its line is
+taken out by hand. Is that wanted, or should a newer shipped version win?]
+
+[NEEDS CLARIFICATION: is `power-user-linux-setup/` the right folder name in a config repo, and
+should identity.toml be taken from there too? It is left out, because it holds email addresses.]
 [UNVERIFIED: no install, move or removal ran for real, on Linux or on Windows; tests use fakes.]
 
 [DEFERRED: skills in our lock, so that two machines get the same commit. APM reads a `ref`, but then
