@@ -42,7 +42,7 @@ git. this way we don't need a split and config files don't end up in a vault."
          asks it. `repo-tasks` and `herdr-tsukimori` become `[packages.*]` sections so their pins
          sit beside the rest.
 -
-  2. [ ] Install record and `inv versions.status`.
+  2. [x] Install record and `inv versions.status`.
 -
   3. [ ] The move out of win-configs (plans/2026-12-25-win-configs-keeps-only-configs.md).
 

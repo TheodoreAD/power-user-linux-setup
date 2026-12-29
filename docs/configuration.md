@@ -256,7 +256,7 @@ version = "14.1.1"
 ```
 
 The next run of that package's install task moves it there, downwards too, and needs no new release
-of this repo.
+of this repo. `inv versions.status` shows what is asked beside what is installed.
 
 - **`latest`** is the newest release at the moment of the install. For a tool installed from git it
   is the newest `vX.Y.Z` tag, never a branch.

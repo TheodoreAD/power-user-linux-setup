@@ -5,7 +5,7 @@ from typing import cast
 import pytest
 from invoke import Context, Exit
 
-from tasks import apt, herdr, node, python, scoop, tools, util, verify, versions
+from tasks import apt, herdr, node, python, scoop, tools, util, verify, version_status, versions
 
 REFS = """aaa\trefs/tags/v0.9.2
 bbb\trefs/tags/v0.19.0
@@ -233,3 +233,18 @@ def test_on_windows_a_node_override_is_nodes_version_and_leaves_fnm_alone(monkey
     monkeypatch.setattr(scoop.deploy, "apply_config_files", lambda *_: None)
     scoop.install_packages.body(Run().context(), name="node")
     versions.record("node", "22.1.0")
+    monkeypatch.setattr(scoop, "installed_version", lambda _app: "1.39.0")
+    monkeypatch.setattr(versions, "uv_tools", dict)
+    monkeypatch.setattr(version_status, "_said_by", lambda _command: None)
+    assert ("node", "22.1.0 (overrides.toml)", "22.1.0") in version_status.rows()
+
+
+def test_status_lists_what_is_asked_beside_what_is_installed(monkeypatch, overrides):
+    overrides(repo_tasks="latest")
+    monkeypatch.setattr(versions, "uv_tools", lambda: {"repo-tasks": "0.19.0"})
+    monkeypatch.setattr(version_status, "_said_by", lambda _command: None)
+    monkeypatch.setattr(herdr, "TSUKIMORI", util.OVERRIDES_PATH.parent / "no-checkout")
+    rows = {name: (wanted, have) for name, wanted, have in version_status.rows()}
+    assert rows["repo-tasks"] == ("latest (overrides.toml)", "0.19.0")
+    assert rows["apm"] == ("1.0.2 (setup.toml)", "not recorded")
+    assert rows["herdr-tsukimori"] == ("v0.5.0 (setup.toml)", "not recorded")

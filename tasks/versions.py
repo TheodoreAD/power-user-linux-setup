@@ -7,7 +7,7 @@ setup.toml ships the versions everybody gets. One machine asks for another in ov
 
 `latest` is the newest release at the moment of the install; anything else is used as written. Every
 installer that can install a chosen version asks `target()` or `uv_requirement()` here, records what
-it got with `record()`,. Without an override
+it got with `record()`, and `inv versions.status` (version_status.py) shows the two side by side. Without an override
 nothing about an install changes.
 """
 
