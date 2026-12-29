@@ -87,3 +87,24 @@ def test_turning_on_a_package_that_has_a_version_keeps_one_table(overrides: Path
     tools.enable.body(Context(), "extra")
 
     assert overrides.read_text(encoding="utf-8") == '[packages.extra]\nenabled = true\nversion = "1.0"\n'
+
+
+@pytest.mark.parametrize(
+    ("name", "method", "expected"),
+    [
+        ("node", util.PackageMethod.SCOOP, ["scoop node", "node"]),
+        ("fd", util.PackageMethod.SCOOP, ["scoop fd"]),
+        ("venv-shims", util.PackageMethod.WRAPPER_SCRIPT, ["deploy venv-shims"]),
+        ("herdr-app", util.PackageMethod.SCRIPT, ["tools herdr-app"]),
+    ],
+)
+def test_on_windows_one_package_reaches_the_task_that_installs_it(monkeypatch, name, method, expected):
+    """Scoop's part of Node is only fnm, and tools.install leaves out wrapper scripts there."""
+    ran: list[str] = []
+    monkeypatch.setattr(util, "current_platform", lambda: util.Platform.WINDOWS)
+    monkeypatch.setattr(tools.scoop, "install_packages", lambda _c, name: ran.append(f"scoop {name}"))
+    monkeypatch.setattr(tools.node, "install", lambda _c: ran.append("node"))
+    monkeypatch.setattr(tools.deploy, "all_", lambda _c, name: ran.append(f"deploy {name}"))
+    monkeypatch.setattr(tools, "install", lambda _c, name: ran.append(f"tools {name}"))
+    tools.install_one(Context(), name, method)
+    assert ran == expected

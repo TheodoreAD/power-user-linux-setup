@@ -431,6 +431,11 @@ def install_one(c: Context, name: str, method: util.PackageMethod) -> None:
     # A method without a choice of one package installs whatever else it finds missing too.
     if method == util.PackageMethod.SCOOP:
         scoop.install_packages(c, name=name)
+        if name == versions.NODE:
+            # Scoop brings fnm, and fnm the Node that this section is about.
+            node.install(c)
+    elif method == util.PackageMethod.WRAPPER_SCRIPT and util.current_platform() == util.Platform.WINDOWS:
+        deploy.all_(c, name=name)
     elif method == util.PackageMethod.UV_TOOL:
         python.install_tools(c, name=name)
     elif method == util.PackageMethod.NVM:
