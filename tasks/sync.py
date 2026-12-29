@@ -265,7 +265,8 @@ def install(c: Context, changes: list[Change], failed: list[str]) -> None:
     packages = util.enabled_packages()
     done: set[str] = set()
     with versions.asking(wanted):
-        for change in changes:
+        # Node first: a global package goes into whichever Node is the default when it is installed.
+        for change in sorted(changes, key=lambda x: x.name != versions.NODE):
             package = change.name.removeprefix("npm/")
             if package != change.name:
                 _ = attempt(change.name, lambda p=package, ch=change: _install_npm(c, p, ch), failed)
@@ -276,6 +277,18 @@ def install(c: Context, changes: list[Change], failed: list[str]) -> None:
             if whole not in done:
                 done.add(whole)
                 _ = attempt(whole, lambda n=change.name, m=method: tools.install_one(c, n, m), failed)
+    if versions.NODE in done:
+        _globals_after_node(c, {change.name for change in changes}, failed)
+
+
+def _globals_after_node(c: Context, listed: set[str], failed: list[str]) -> None:
+    """nvm keeps global packages per Node version, so what was true under the old default may not be
+    under the new one. Adds and moves up only: going back waits for the next run's question."""
+    for change in _npm_changes(c).changes:
+        if change.name not in listed and change.kind in (Kind.ADD, Kind.MOVE):
+            print(f"[sync] under the new Node:{change.line()}")
+            package = change.name.removeprefix("npm/")
+            _ = attempt(change.name, lambda p=package, ch=change: _install_npm(c, p, ch), failed)
 
 
 def _install_npm(c: Context, package: str, change: Change) -> None:

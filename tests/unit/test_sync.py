@@ -325,3 +325,22 @@ def test_under_wsl_sync_leaves_out_what_wsl_install_does(monkeypatch):
     monkeypatch.delenv("PULSE_EXCLUDE_TAGS")
     wsl.exclude_default_tags()
     assert "gui" in util._excluded_tags()
+
+
+def test_global_packages_are_checked_again_under_a_newly_installed_node(monkeypatch):
+    # nvm keeps them per Node version: the new default can hold an older one than the old default did.
+    globals_ = {"skills": "1.13.1"}
+    steps: list[str] = []
+
+    def switch(_c, name, _method):
+        steps.append(name)
+        globals_["skills"] = "1.13.0"
+
+    monkeypatch.setattr(util, "current_platform", lambda: util.Platform.LINUX)
+    monkeypatch.setattr(util, "enabled_packages", lambda: {"node": {"method": "nvm", "global_packages": ["skills"]}})
+    monkeypatch.setattr(tools, "install_one", switch)
+    monkeypatch.setattr(node, "global_version", lambda _c, package: globals_[package])
+    monkeypatch.setattr(node, "install_global", lambda _c, package, version: steps.append(f"{package}@{version}"))
+    lock.put({"npm/skills": "1.13.1"})
+    sync.install(Context(), [sync.Change(sync.Kind.BACK, "node", "26.15.1", "26.15.0")], [])
+    assert steps == ["node", "skills@1.13.1"]
