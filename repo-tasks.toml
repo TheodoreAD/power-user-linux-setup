@@ -14,9 +14,9 @@ trunk = "master"
 
 # `plans/` holds committed plan attachments, among them a probe script (`sandbox_probe.py`) kept as
 # evidence for the plan it sits beside. It is not product code and is not type-checked, so it is
-# declared unchecked rather than added to pyright's `include`; `inv configs.check-include` then
+# declared unchecked rather than added to `project-includes`; `inv configs.check-include` then
 # reports it as unchecked by declaration instead of failing.
-[pyright]
+[typecheck]
 unchecked = ["plans*"]
 
 # What repo-tasks' shared CI does here beside the gate. There is no integration tier.
