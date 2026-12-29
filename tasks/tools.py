@@ -11,7 +11,7 @@ from urllib.parse import urlparse
 
 from invoke import Context, Exit, task
 
-from . import apt, deploy, python, scoop, util, windows
+from . import apt, deploy, python, scoop, util, versions, windows
 
 
 def _expand(value: str) -> str:
@@ -137,8 +137,11 @@ def _resolve_url_version(c: Context, name: str, url: str, cfg: util.PackageConfi
 
 
 def _version(c: Context, name: str, cfg: util.PackageConfig, field: str) -> str:
-    """The upstream version string, from `version_cmd` or `version_url`. `field` names the setting
-    whose `{version}` asked for it, so a missing source is reported against the right key."""
+    """The version to install: the one overrides.toml names, else the upstream version string from
+    `version_cmd` or `version_url`. `field` names the setting whose `{version}` asked for it, so a
+    missing source is reported against the right key."""
+    if (wanted := versions.asked(name)) and wanted != util.LATEST:
+        return wanted
     if version_cmd := cfg.get("version_cmd"):
         return c.run(version_cmd, hide=True).stdout.strip()
     if version_url := cfg.get("version_url"):
@@ -146,8 +149,11 @@ def _version(c: Context, name: str, cfg: util.PackageConfig, field: str) -> str:
     raise util.missing_fields(name, f"version_cmd or version_url ({field} has {{version}})")
 
 
-def _archive_urls(c: Context, name: str, cfg: util.PackageConfig, download: str) -> tuple[str, str | None]:
-    """`download_url` and the optional `checksum_url`, with `{version}` filled in from one lookup.
+def _archive_urls(
+    c: Context, name: str, cfg: util.PackageConfig, download: str, version: str | None = None
+) -> tuple[str, str | None]:
+    """`download_url` and the optional `checksum_url`, with `{version}` filled in from one lookup,
+    or from `version` where the caller already has it.
 
     One lookup rather than two calls to _resolve_url_version: `version_cmd` is usually a GitHub
     releases API call, and a release published between two calls would pair one version's tarball
@@ -157,8 +163,25 @@ def _archive_urls(c: Context, name: str, cfg: util.PackageConfig, download: str)
     templated = [(f, t) for f, t in (("download_url", download), ("checksum_url", checksum)) if t and "{version}" in t]
     if not templated:
         return download, checksum
-    version = _version(c, name, cfg, templated[0][0])
+    version = version or _version(c, name, cfg, templated[0][0])
     return download.format(version=version), checksum.format(version=version) if checksum else None
+
+
+def _resolved(c: Context, name: str, cfg: util.PackageConfig, url: str, field: str) -> str | None:
+    """The version that will be in `url`, or None for a URL that names none."""
+    return _version(c, name, cfg, field) if "{version}" in url else None
+
+
+def _at_asked_version(c: Context, name: str, cfg: util.PackageConfig, url: str, field: str) -> tuple[bool, str | None]:
+    """For a package already here: whether to leave it, and the version an override wants instead."""
+    if versions.asked(name) is None:
+        print(f"[{name}] already installed")
+        return True, None
+    version = _resolved(c, name, cfg, url, field)
+    if versions.recorded(name) == version:
+        print(f"[{name}] already at {version}")
+        return True, version
+    return False, version
 
 
 def _install_binary(c: Context, name: str, cfg: util.PackageConfig) -> None:
@@ -166,17 +189,22 @@ def _install_binary(c: Context, name: str, cfg: util.PackageConfig) -> None:
     if util.DRY_RUN:
         print(f"[{name}] {util.ok_label(util.command_exists(check_cmd))}")
         return
+    version = None
     if util.command_exists(check_cmd):
-        print(f"[{name}] already installed")
-        return
+        leave, version = _at_asked_version(c, name, cfg, cfg.get("url", ""), "url")
+        if leave:
+            return
     if "url" not in cfg:
         raise util.missing_fields(name, "url")
-    url = _resolve_url_version(c, name, cfg["url"], cfg, "url")
+    version = version or _resolved(c, name, cfg, cfg["url"], "url")
+    url = cfg["url"].format(version=version) if version else cfg["url"]
     dest = Path.home() / ".local" / "bin" / check_cmd
     dest.parent.mkdir(parents=True, exist_ok=True)
     print(f"[{name}] installing...")
     c.run(f'curl -fsSL "{url}" -o {dest}')
     c.run(f"chmod +x {dest}")
+    if version:
+        versions.record(name, version)
     print(f"[{name}] installed")
 
 
@@ -251,13 +279,16 @@ def _install_archive(c: Context, name: str, cfg: util.PackageConfig) -> None:  #
     if util.DRY_RUN:
         print(f"[{name}] {util.ok_label(_check_tool(name, cfg))}")
         return
+    version = None
     if _check_tool(name, cfg):
-        print(f"[{name}] already installed")
-        return
+        leave, version = _at_asked_version(c, name, cfg, cfg.get("download_url", ""), "download_url")
+        if leave:
+            return
 
     if not (download := cfg.get("download_url")):
         raise util.missing_fields(name, "download_url")
-    url, checksum_url = _archive_urls(c, name, cfg, download)
+    version = version or _resolved(c, name, cfg, download, "download_url")
+    url, checksum_url = _archive_urls(c, name, cfg, download, version)
 
     print(f"[{name}] installing...")
     # Downloaded to a file rather than piped into tar, because tar can only auto-detect an
@@ -308,6 +339,8 @@ def _install_archive(c: Context, name: str, cfg: util.PackageConfig) -> None:  #
             if util.ensure_symlink_path(Path(cfg["install_dir"]).expanduser() / lnk["src"], lnk["dst"]):
                 print(f"[{name}] symlink: ~/.local/bin/{lnk['dst']}")
 
+    if version:
+        versions.record(name, version)
     print(f"[{name}] installed")
 
 
@@ -362,7 +395,12 @@ def _remember(name: str) -> None:
         raise Exit(f"[{name}] is off in {util.OVERRIDES_PATH}; change that line first")
     if said is None:
         old = util.OVERRIDES_PATH.read_text(encoding="utf-8") if util.OVERRIDES_PATH.is_file() else ""
-        new = f"{old.rstrip()}\n\n[packages.{name}]\nenabled = true\n".lstrip()
+        header = f"[packages.{name}]\n"
+        # A table that is there already, for a `version`, can't be opened a second time.
+        if header in old:
+            new = old.replace(header, f"{header}enabled = true\n", 1)
+        else:
+            new = f"{old.rstrip()}\n\n{header}enabled = true\n".lstrip()
         util.OVERRIDES_PATH.parent.mkdir(parents=True, exist_ok=True)
         _ = util.OVERRIDES_PATH.write_text(new, encoding="utf-8", newline="\n")
         util.load_overrides.cache_clear()

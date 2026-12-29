@@ -24,7 +24,7 @@ from typing import cast
 from invoke import Context, task
 from invoke.exceptions import Exit
 
-from . import deploy, util
+from . import deploy, util, versions
 
 _REPO_ROOT = Path(__file__).parent.parent
 APP_HOME = Path.home() / ".config" / "herdr-app"
@@ -70,9 +70,9 @@ _SOURCES = (_MUNZA, _ISSUES)
 _BRANCH_PR = "branch-pr"
 _BRANCH_PR_HELPER = "branch-pr/helper"
 
-_TSUKIMORI_REPO = "https://github.com/TheodoreAD/herdr-tsukimori"
-_TSUKIMORI_TAG = "v0.5.0"
-_TSUKIMORI_COMMIT = "7b6feca04947203a6871c0cd10c92444284a3259"
+# The pinned release is [packages.herdr-tsukimori] in setup.toml: `repo`, `tag` and the reviewed
+# `commit`. overrides.toml may ask for another tag, or for the newest.
+_TSUKIMORI_PACKAGE = "herdr-tsukimori"
 # Kept, not a temporary clone: `deploy.status`, `home.list-claims` and `deploy.prune` compare the
 # deployed files to it, so they need it between two installs.
 TSUKIMORI = Path.home() / ".local" / "share" / "herdr-tsukimori"
@@ -200,24 +200,36 @@ def _check(mod: Path) -> None:
     print(f"[herdr] {mod.name}: installed, but herdr-app check gave no answer; see `herdr-app status`")
 
 
-def _take_release(c: Context) -> None:
-    """Put the checkout of herdr-tsukimori at the pinned release, cloning it the first time.
+def _pinned() -> tuple[str, str, str]:
+    """(repo, tag, commit) of the release setup.toml ships."""
+    cfg = util.load_config()["packages"][_TSUKIMORI_PACKAGE]
+    if "repo" not in cfg or "tag" not in cfg or "commit" not in cfg:
+        raise util.missing_fields(_TSUKIMORI_PACKAGE, "repo", "tag", "commit")
+    return cfg["repo"], cfg["tag"], cfg["commit"]
 
-    The commit is what is installed; the tag is its readable name, and one that points elsewhere is a
-    release somebody moved, which is refused rather than installed."""
+
+def _take_release(c: Context) -> None:
+    """Put the checkout of herdr-tsukimori at the release asked for, cloning it the first time.
+
+    Without an override that is the pinned one: the commit is what is installed, the tag is its
+    readable name, and a tag that points elsewhere is a release somebody moved, which is refused
+    rather than installed. A release overrides.toml names has no reviewed commit to compare with."""
+    repo, pinned_tag, commit = _pinned()
+    tag = versions.target(_TSUKIMORI_PACKAGE, lambda: versions.newest_tag(repo)) or pinned_tag
     if not TSUKIMORI.exists():
         TSUKIMORI.parent.mkdir(parents=True, exist_ok=True)
-        c.run(f"git clone --quiet --no-checkout {_TSUKIMORI_REPO} {TSUKIMORI}")
+        c.run(f"git clone --quiet --no-checkout {repo} {TSUKIMORI}")
     git = f"git -C {TSUKIMORI}"
     origin = c.run(f"{git} remote get-url origin", hide=True, warn=True)
-    if not origin or origin.stdout.strip() != _TSUKIMORI_REPO:
-        raise Exit(f"[herdr] {TSUKIMORI} is not a clone of {_TSUKIMORI_REPO}; move it away and re-run")
-    c.run(f"{git} fetch --quiet origin tag {_TSUKIMORI_TAG}")
-    tagged = c.run(f"{git} rev-list -n 1 {_TSUKIMORI_TAG}", hide=True).stdout.strip()
-    if tagged != _TSUKIMORI_COMMIT:
-        raise Exit(f"[herdr] {_TSUKIMORI_TAG} is {tagged}, not the reviewed {_TSUKIMORI_COMMIT}; nothing installed")
+    if not origin or origin.stdout.strip() != repo:
+        raise Exit(f"[herdr] {TSUKIMORI} is not a clone of {repo}; move it away and re-run")
+    c.run(f"{git} fetch --quiet origin tag {tag}")
+    tagged = c.run(f"{git} rev-list -n 1 {tag}", hide=True).stdout.strip()
+    if tag == pinned_tag and tagged != commit:
+        raise Exit(f"[herdr] {tag} is {tagged}, not the reviewed {commit}; nothing installed")
     # Fails, and changes nothing, on a checkout somebody edited.
-    c.run(f"{git} -c advice.detachedHead=false checkout --quiet --detach {_TSUKIMORI_COMMIT}")
+    c.run(f"{git} -c advice.detachedHead=false checkout --quiet --detach {tagged}")
+    versions.record(_TSUKIMORI_PACKAGE, tag)
 
 
 @task

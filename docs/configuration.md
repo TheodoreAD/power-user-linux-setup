@@ -238,6 +238,41 @@ Currently declared: [`config/wezterm.lua`](terminal.md) → `~/.config/wezterm/w
 
 ---
 
+## Another version than the one shipped
+
+`setup.toml` names the version everybody gets, or none where a package takes what is newest at its
+first install. One machine asks for another in `~/.config/power-user-linux-setup/overrides.toml`,
+with a version or `latest`:
+
+```toml
+[packages.repo-tasks]
+version = "latest"
+
+[packages.herdr-tsukimori]
+version = "latest"
+
+[packages.ripgrep]
+version = "14.1.1"
+```
+
+The next run of that package's install task moves it there, downwards too, and needs no new release
+of this repo.
+
+- **`latest`** is the newest release at the moment of the install. For a tool installed from git it
+  is the newest `vX.Y.Z` tag, never a branch.
+- **A version is written the way upstream writes it** in the address it is downloaded from, such as
+  `go1.25.1` for Go.
+- **It works for** `uv-tool`, `scoop`, `nvm`, `deb-github` and `[packages.herdr-tsukimori]`, and for
+  `deb-url`, `archive` and `binary` where the address holds `{version}`. Anything else, `apt` and
+  vendors' installer scripts among them, can't be installed at a chosen version: the entry is
+  reported and ignored.
+- **A chosen Scoop version is held**, so `scoop update *` leaves it. Changing it uninstalls the app
+  and installs it again, after the new version has been downloaded.
+- **A release of herdr-tsukimori other than the shipped one has no reviewed commit** to be checked
+  against.
+
+---
+
 ## Tags, `enabled`, and which tasks actually respect either
 
 Every `[packages.*]` entry has four independent ways to be skipped. The first is checked before the

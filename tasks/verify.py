@@ -83,12 +83,20 @@ def _deploy_check(m: deploy.Managed, state: deploy.State) -> tuple[bool, str]:
     return False, f"{m.path} {deploy.SUMMARY[state]} — see `inv deploy.status --name {m.package}`"
 
 
+def _skipped(name: str, cfg: util.PackageConfig) -> str | None:
+    if cfg.get("verify") is False:
+        return "opted out (verify = false)"
+    if cfg.get("keep_only") and not util.command_exists(cfg.get("check_cmd", name)):
+        return "not installed here, and only kept up to date where it is"
+    return None
+
+
 def _resolve(name: str, cfg: util.PackageConfig, method: util.PackageMethod) -> tuple[str, str]:
     """Return (kind, target) for one package — 'skip'/'path'/'cmd'/'error', and the reason,
     path, or shell command respectively. One deterministic outcome per package, no fallback chain.
     """
-    if cfg.get("verify") is False:
-        return "skip", "opted out (verify = false)"
+    if reason := _skipped(name, cfg):
+        return "skip", reason
     if verify_cmd := cfg.get("verify_cmd"):
         return "cmd", verify_cmd
 

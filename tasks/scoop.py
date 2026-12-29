@@ -14,10 +14,11 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from typing import cast
 
 from invoke import Context, Exit, task
 
-from . import deploy, util, windows
+from . import deploy, util, versions, windows
 
 _INSTALLER = "https://get.scoop.sh"
 _REPO_ROOT = Path(__file__).parent.parent
@@ -49,6 +50,16 @@ def installed(app: str) -> bool:
     # versions of Scoop write the first name, and what older ones installed keeps the second.
     current = root() / "apps" / app / "current"
     return any((current / record).is_file() for record in ("scoop-install.json", "install.json"))
+
+
+def installed_version(app: str) -> str | None:
+    """The version Scoop's current install of `app` says it is, or None."""
+    manifest = root() / "apps" / app / "current"
+    # Scoop keeps the app's manifest beside its install record, under the same two names.
+    for name in ("scoop-manifest.json", "manifest.json"):
+        if (manifest / name).is_file():
+            return str(cast(dict[str, object], util.load_json(manifest / name)).get("version", "")) or None
+    return None
 
 
 def _script() -> Path:
@@ -133,6 +144,44 @@ def _install(name: str, cfg: util.PackageConfig, bucket: str | None, app: str) -
         _run("hold", app)
 
 
+def _fetched(app: str, version: str) -> bool:
+    return any((Path(os.environ.get("SCOOP_CACHE") or root() / "cache")).glob(f"{app}#{version}#*"))
+
+
+def _install_version(name: str, cfg: util.PackageConfig, bucket: str, app: str, wanted: str) -> None:
+    """Put `app` at the version overrides.toml asks for, and hold a chosen one, so that
+    `scoop update *` leaves it there."""
+    _ensure_bucket(bucket)
+    have = installed_version(app) if installed(app) else None
+    if wanted == util.LATEST:
+        if have is None:
+            _install(name, cfg, bucket, app)
+        else:
+            _run("unhold", app)
+            _run("update", app)
+            if cfg.get("hold"):
+                _run("hold", app)
+    elif have != wanted:
+        spec = f"{bucket}/{app}@{wanted}"
+        if have is not None:
+            # Scoop won't install over another version. Fetched first, so that a version that does
+            # not exist costs nothing: after the uninstall there would be no app.
+            _run("download", spec)
+            if not _fetched(app, wanted):
+                raise Exit(f"[{name}] Scoop could not fetch {spec}; {have} is left installed")
+            _run("uninstall", app)
+        print(f"[{name}] installing {spec}")
+        _run("install", spec)
+        if installed_version(app) != wanted:
+            raise Exit(f"[{name}] Scoop did not install {spec}; its own message is above")
+        _run("hold", app)
+    else:
+        print(f"[{name}] already at {wanted}")
+        _run("hold", app)
+    if version := installed_version(app):
+        versions.record(name, version)
+
+
 @task(help={"name": "Install this one package only"})
 def install_packages(c: Context, name: str | None = None):
     """Install every package declared for Scoop, on native Windows, and Scoop itself. Skips what is there."""
@@ -154,8 +203,12 @@ def install_packages(c: Context, name: str | None = None):
         if util.DRY_RUN:
             print(f"[{name}] {util.ok_label(installed(app))}  ({cfg.get('package')})")
             continue
-        if installed(app):
+        if bucket is not None and name != versions.NODE and (wanted := versions.asked(name)):
+            _install_version(name, cfg, bucket, app, wanted)
+        elif installed(app):
             print(f"[{name}] already installed")
         else:
             _install(name, cfg, bucket, app)
+            if version := installed_version(app):
+                versions.record(name, version)
         deploy.apply_config_files(name, cfg)
