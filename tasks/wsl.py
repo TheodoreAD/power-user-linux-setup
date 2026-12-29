@@ -459,6 +459,28 @@ def use_windows_browser(c: Context):
         print("[windows-browser] no xdg-mime here, so only BROWSER points at it")
 
 
+def exclude_default_tags(label: str = "wsl", *, use_wslg: bool | None = None, docker: bool = False) -> None:
+    """Under WSL, leave out the packages that make no sense there, unless PULSE_EXCLUDE_TAGS already says
+    what to leave out. `inv sync` calls it too: without it a sync in a new shell would add everything
+    that `inv wsl.install` had left out."""
+    if not util.is_wsl():
+        return
+    if "PULSE_EXCLUDE_TAGS" in os.environ:
+        print(
+            f"[{label}] PULSE_EXCLUDE_TAGS already set in the environment "
+            f"({os.environ['PULSE_EXCLUDE_TAGS']!r}) — using it as-is instead of the WSL default"
+        )
+        return
+    if _wslg_available() if use_wslg is None else use_wslg:
+        excluded = {"gnome", "ide", "windows-native", "workstation", "corporate"}
+    else:
+        excluded = {"gui", "desktop", "gnome", "workstation", "corporate"}
+    if docker:
+        excluded.discard("workstation")
+    os.environ["PULSE_EXCLUDE_TAGS"] = ",".join(sorted(excluded))
+    print(f"[{label}] PULSE_EXCLUDE_TAGS={os.environ['PULSE_EXCLUDE_TAGS']}")
+
+
 @task
 def install(c: Context, wslg: str = "auto", docker: bool = False, dns: str = "auto"):  # noqa: C901
     """Run the docs/wsl.md recommended install sequence in one shot, as named phases: wsl config,
@@ -603,22 +625,7 @@ def install(c: Context, wslg: str = "auto", docker: bool = False, dns: str = "au
         print("[wsl.install] systemd/DNS not both live yet — skipping system.configure-dns (restart WSL and re-run)")
 
     use_wslg = _wslg_available() if wslg == "auto" else _parse_tristate(wslg, "wslg")
-
-    if use_wslg:
-        excluded = {"gnome", "ide", "windows-native", "workstation", "corporate"}
-    else:
-        excluded = {"gui", "desktop", "gnome", "workstation", "corporate"}
-    if docker:
-        excluded.discard("workstation")
-
-    if "PULSE_EXCLUDE_TAGS" in os.environ:
-        print(
-            f"[wsl.install] PULSE_EXCLUDE_TAGS already set in the environment "
-            f"({os.environ['PULSE_EXCLUDE_TAGS']!r}) — using it as-is instead of the WSL default"
-        )
-    else:
-        os.environ["PULSE_EXCLUDE_TAGS"] = ",".join(sorted(excluded))
-        print(f"[wsl.install] PULSE_EXCLUDE_TAGS={os.environ['PULSE_EXCLUDE_TAGS']}")
+    exclude_default_tags("wsl.install", use_wslg=use_wslg, docker=docker)
 
     phases.run_phase(
         c,

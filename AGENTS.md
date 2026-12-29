@@ -18,7 +18,7 @@ this repo.
 `inv ai.install-skills` installs every skill declared via a `skills` field anywhere in `setup.toml`
 with [APM](https://github.com/microsoft/apm), pinned in `[packages.apm]`: PULSE writes
 `~/.apm/apm.yml`, APM keeps one copy in `~/.agents/skills/` and one in `~/.claude/skills/`.
-`inv ai.update-skills` takes newer versions, and `inv upgrade` runs it. **Never pass APM
+`inv ai.update-skills` takes newer versions, and `inv upgrade --apply` runs it. **Never pass APM
 `--force`**: it overwrites hand edits and installs what its hidden-character scan blocked.
 `tasks/apm_skills.py` has why each step is there, the takeover from the `skills` CLI and the way
 back to it.
@@ -151,6 +151,21 @@ back missing with **exit 0 and no error**.
 the editable anchor survives every `uv tool upgrade` shape, the one failure that does bite (a moved
 checkout, reported as `ModuleNotFoundError: No module named 'tasks'`), why the name is not `pulse`,
 and the alternatives that lose. Read it before "simplifying" the per-task marker into a list.
+
+## Versions: `setup.lock`, `inv sync`, `inv upgrade`
+
+[`docs/updating.md`](docs/updating.md#the-lock-file-inv-sync-and-inv-upgrade) says what each does.
+What fires while you are editing something else:
+
+- **A new or changed `[packages.*]` entry that can be installed at a chosen version needs its entry
+  in `setup.lock`**: `inv versions.lock-shipped --apply --name <pkg>`. `tests/unit/test_lock.py`
+  fails without it.
+- **A new installer, or a new method, writes a receipt** (`tasks/receipts.py`) for what was absent
+  before it ran, and nothing for what was there. `inv sync` deletes what has a receipt and no
+  section.
+- **A file this repo writes and `setup.toml` does not declare must be in
+  `deploy.declared_paths()`**, or `inv sync` and `inv deploy.prune` take it for an orphan and offer
+  to delete it.
 
 ## Post-install verification (`inv verify.all`)
 

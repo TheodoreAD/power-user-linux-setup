@@ -11,7 +11,7 @@ from urllib.parse import urlparse
 
 from invoke import Context, Exit, task
 
-from . import apt, deploy, python, scoop, util, versions, windows
+from . import apt, deploy, node, python, receipts, scoop, util, versions, windows
 
 
 def _expand(value: str) -> str:
@@ -63,6 +63,7 @@ def _install_program(_c: Context, name: str, cfg: util.PackageConfig) -> None:
     windows.adopt_changes(before, windows.user_environment())
     if not _check_tool(name, cfg):
         raise Exit(f"[{name}] did not install")
+    _ = receipts.take(name, cfg)
     print(f"[{name}] installed")
 
 
@@ -80,6 +81,7 @@ def _install_powershell_script(name: str, cfg: util.PackageConfig) -> None:
     # Not by its exit code: several of them exit 0 after an error.
     if not _check_tool(name, cfg):
         raise Exit(f"[{name}] did not install; its installer's own message is above")
+    _ = receipts.take(name, cfg)
     print(f"[{name}] installed")
 
 
@@ -118,6 +120,7 @@ def _install_script(c: Context, name: str, cfg: util.PackageConfig) -> None:
     if post_install := cfg.get("post_install"):
         c.run(post_install, env=env)
 
+    _ = receipts.take(name, cfg)
     print(f"[{name}] installed")
 
 
@@ -137,10 +140,10 @@ def _resolve_url_version(c: Context, name: str, url: str, cfg: util.PackageConfi
 
 
 def _version(c: Context, name: str, cfg: util.PackageConfig, field: str) -> str:
-    """The version to install: the one overrides.toml names, else the upstream version string from
-    `version_cmd` or `version_url`. `field` names the setting whose `{version}` asked for it, so a
-    missing source is reported against the right key."""
-    if (wanted := versions.asked(name)) and wanted != util.LATEST:
+    """The version to install: the one overrides.toml or setup.lock names, else the upstream version
+    string from `version_cmd` or `version_url`. `field` names the setting whose `{version}` asked for
+    it, so a missing source is reported against the right key."""
+    if wanted := versions.chosen(name):
         return wanted
     if version_cmd := cfg.get("version_cmd"):
         return c.run(version_cmd, hide=True).stdout.strip()
@@ -184,6 +187,14 @@ def _at_asked_version(c: Context, name: str, cfg: util.PackageConfig, url: str, 
     return False, version
 
 
+def _note(name: str, cfg: util.PackageConfig, *, fresh: bool) -> None:
+    """The receipt of a downloaded tool: a new one only when nothing was at any of its paths before."""
+    if fresh:
+        _ = receipts.take(name, cfg)
+    else:
+        receipts.refresh(name, cfg)
+
+
 def _install_binary(c: Context, name: str, cfg: util.PackageConfig) -> None:
     check_cmd = cfg.get("check_cmd", name)
     if util.DRY_RUN:
@@ -200,9 +211,11 @@ def _install_binary(c: Context, name: str, cfg: util.PackageConfig) -> None:
     url = cfg["url"].format(version=version) if version else cfg["url"]
     dest = Path.home() / ".local" / "bin" / check_cmd
     dest.parent.mkdir(parents=True, exist_ok=True)
+    fresh = not receipts.exists(dest)
     print(f"[{name}] installing...")
     c.run(f'curl -fsSL "{url}" -o {dest}')
     c.run(f"chmod +x {dest}")
+    _note(name, cfg, fresh=fresh)
     if version:
         versions.record(name, version)
     print(f"[{name}] installed")
@@ -222,6 +235,7 @@ def _install_git_clone(c: Context, name: str, cfg: util.PackageConfig) -> None:
     depth_flag = f"--depth={depth} " if depth else ""
     print(f"[{name}] installing...")
     c.run(f"git clone {depth_flag}{cfg['repo']} {dest}")
+    _note(name, cfg, fresh=True)
     print(f"[{name}] installed")
 
 
@@ -289,6 +303,7 @@ def _install_archive(c: Context, name: str, cfg: util.PackageConfig) -> None:  #
         raise util.missing_fields(name, "download_url")
     version = version or _resolved(c, name, cfg, download, "download_url")
     url, checksum_url = _archive_urls(c, name, cfg, download, version)
+    fresh = not any(receipts.exists(path) for path in receipts.paths(name, cfg))
 
     print(f"[{name}] installing...")
     # Downloaded to a file rather than piped into tar, because tar can only auto-detect an
@@ -339,6 +354,7 @@ def _install_archive(c: Context, name: str, cfg: util.PackageConfig) -> None:  #
             if util.ensure_symlink_path(Path(cfg["install_dir"]).expanduser() / lnk["src"], lnk["dst"]):
                 print(f"[{name}] symlink: ~/.local/bin/{lnk['dst']}")
 
+    _note(name, cfg, fresh=fresh)
     if version:
         versions.record(name, version)
     print(f"[{name}] installed")
@@ -407,17 +423,28 @@ def _remember(name: str) -> None:
         print(f"[{name}] on for this machine, in {util.OVERRIDES_PATH}")
 
 
-def _install_one(c: Context, name: str, method: util.PackageMethod) -> None:
+APT_METHODS = (util.PackageMethod.APT, util.PackageMethod.APT_REPO)
+DEB_METHODS = (util.PackageMethod.DEB_GITHUB, util.PackageMethod.DEB_URL)
+
+
+def install_one(c: Context, name: str, method: util.PackageMethod) -> None:
     # A method without a choice of one package installs whatever else it finds missing too.
     if method == util.PackageMethod.SCOOP:
         scoop.install_packages(c, name=name)
+        if name == versions.NODE:
+            # Scoop brings fnm, and fnm the Node that this section is about.
+            node.install(c)
+    elif method == util.PackageMethod.WRAPPER_SCRIPT and util.current_platform() == util.Platform.WINDOWS:
+        deploy.all_(c, name=name)
     elif method == util.PackageMethod.UV_TOOL:
-        python.install_tools(c)
+        python.install_tools(c, name=name)
+    elif method == util.PackageMethod.NVM:
+        node.install(c)
     elif method == util.PackageMethod.APT:
         apt.install_base(c)
     elif method == util.PackageMethod.APT_REPO:
         apt.install_repos(c)
-    elif method in (util.PackageMethod.DEB_GITHUB, util.PackageMethod.DEB_URL):
+    elif method in DEB_METHODS:
         apt.install_debs(c)
     else:
         install(c, name=name)
@@ -443,7 +470,7 @@ def enable(c: Context, name: str):
     cfg = util.enabled_packages().get(name)
     if cfg is None:
         raise Exit(f"[{name}] stays off: PULSE_EXCLUDE_TAGS excludes one of its tags")
-    _install_one(c, name, util.PackageMethod(cfg.get("method", "")))
+    install_one(c, name, util.PackageMethod(cfg.get("method", "")))
 
 
 # Matches [packages.rust]'s CARGO_HOME in setup.toml. Only the registry (downloaded crate

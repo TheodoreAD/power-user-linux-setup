@@ -240,9 +240,10 @@ Currently declared: [`config/wezterm.lua`](terminal.md) → `~/.config/wezterm/w
 
 ## Another version than the one shipped
 
-`setup.toml` names the version everybody gets, or none where a package takes what is newest at its
-first install. One machine asks for another in `~/.config/power-user-linux-setup/overrides.toml`,
-with a version or `latest`:
+`setup.lock` has the exact version everybody gets, and `setup.toml` a few that are fixed there.
+`inv upgrade` moves them ([updating.md](updating.md#the-lock-file-inv-sync-and-inv-upgrade)). One
+machine asks for another in `~/.config/power-user-linux-setup/overrides.toml`, with a version or
+`latest`:
 
 ```toml
 [packages.repo-tasks]
@@ -255,8 +256,8 @@ version = "latest"
 version = "14.1.1"
 ```
 
-The next run of that package's install task moves it there, downwards too, and needs no new release
-of this repo. `inv versions.status` shows what is asked beside what is installed.
+`inv sync`, or the next run of that package's install task, moves it there, downwards too, and needs
+no new release of this repo. `inv versions.status` shows what is asked beside what is installed.
 
 - **`latest`** is the newest release at the moment of the install. For a tool installed from git it
   is the newest `vX.Y.Z` tag, never a branch.
@@ -270,6 +271,43 @@ of this repo. `inv versions.status` shows what is asked beside what is installed
   and installs it again, after the new version has been downloaded.
 - **A release of herdr-tsukimori other than the shipped one has no reviewed commit** to be checked
   against.
+
+---
+
+## Your own files, from a git repository of yours
+
+Keep your overrides in a repo of your own and point the setup at it. That repo has one folder at its
+root for this, so anything else can live beside it:
+
+```text
+power-user-linux-setup/
+  overrides.toml                      which packages, and which versions you ask for
+  setup.lock                          the exact versions of your machines
+  home/.config/wezterm/wezterm.lua    your version of a config file this repo seeds
+```
+
+Every file is optional. Give the repo as a folder or as an address:
+
+```shell
+bash /tmp/pulse-install.sh --overrides-from https://git.example.com/my-user/my-config.git
+inv setup --overrides-from ~/projects/my-config       # the same, with a checkout of this repo there
+inv overrides.absorb --source ~/projects/my-config    # on a machine that is set up; then `inv sync`
+```
+
+On Windows, `install.py` takes `--overrides-from` too.
+
+- **The files are copied** to `~/.config/power-user-linux-setup/`, and nothing remembers where from.
+  Run it again after changing them in your repo.
+- **A file that is there and differs is shown and asked about.** With nobody to ask, the run stops
+  and changes nothing further; `--yes` takes the repo's. `PULSE_DRY_RUN=1` only shows.
+- **`home/` mirrors your home directory**, and only files that `setup.toml` seeds through
+  `config_files` are taken from it. Others are named and left out: this changes the content of files
+  the setup already places and places no new ones. One you edited on this machine is left alone.
+- **`setup.lock` holds both operating systems**, so one file serves a Linux and a Windows machine.
+  After `inv upgrade --apply`, copy `~/.config/power-user-linux-setup/setup.lock` back into your
+  repo yourself. Nothing is ever written there.
+- **An overrides.toml can only choose** among the packages `setup.toml` declares. It cannot bring in
+  a new one or a command.
 
 ---
 
@@ -297,11 +335,11 @@ other three, and nothing overrides it:
   enabled = true
   ```
 
-  Only `enabled` is honoured, and only for a package `setup.toml` already declares — every package
-  _definition_ stays in git where it can be reviewed. The file is deliberately outside git and is
-  not backed up by anything here: preserving a home directory is the user's own job. What this repo
-  guarantees is the stability of its defaults, not of any one machine's customizations on top of
-  them.
+  Only `enabled` and `version` are honoured, and only for a package `setup.toml` already declares —
+  every package _definition_ stays in git where it can be reviewed. The file is deliberately outside
+  this repo's git and is not backed up by anything here: keep it in a repo of your own (above). What
+  this repo guarantees is the stability of its defaults, not of any one machine's customizations on
+  top of them.
 - **`tags = [...]` + `PULSE_EXCLUDE_TAGS`** — a runtime filter layered on top, for building
   environment-specific profiles (headless, container, WSL) without editing `setup.toml` per
   environment. See [index.md's Quick start](index.md#quick-start) for a live example.

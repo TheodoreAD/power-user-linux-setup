@@ -100,8 +100,8 @@ install notes in `contributing/ai-tooling.md`.
 
 `inv ai.install-skills` installs what `setup.toml` lists and removes what it no longer lists,
 without moving a skill to a newer version; `inv ai.update-skills` does that, from each skill's
-source. `inv upgrade` runs it, and `inv self.update` offers that. None of it is part of `inv setup`,
-which reproduces the machine rather than taking whatever upstream released today.
+source. `inv upgrade --apply` runs it, and `inv self.update` offers that. None of it is part of
+`inv setup`, which reproduces the machine rather than taking whatever upstream released today.
 
 **A skill file edited by hand is named, and kept.** An update that would replace it changes nothing
 at all. Move the change into the skill's own repo, or run `inv ai.install-skills --replace-edited`,

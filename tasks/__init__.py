@@ -23,6 +23,7 @@ from . import (
     net,
     node,
     nvidia,
+    overrides,
     proxy,
     python,
     scoop,
@@ -31,6 +32,7 @@ from . import (
     selfupdate,
     setup,
     ssh,
+    sync,
     system,
     tailscale,
     tools,
@@ -153,6 +155,7 @@ def _configure_runner(ns: Collection, simulate_missing: bool = False) -> bool:
 
 namespace = Collection(
     setup.setup,
+    sync.sync,
     upgrade.upgrade,
     Collection.from_module(ai),
     Collection.from_module(allowlist),
@@ -173,6 +176,7 @@ namespace = Collection(
     Collection.from_module(ide),
     Collection.from_module(net),
     Collection.from_module(nvidia),
+    Collection.from_module(overrides),
     Collection.from_module(proxy),
     Collection.from_module(python),
     Collection.from_module(scoop),

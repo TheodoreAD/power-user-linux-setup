@@ -3,12 +3,11 @@
 Its own module because it reads every installer's answer, and the installers import versions.py.
 """
 
-import shutil
-import subprocess
+from functools import partial
 
 from invoke import Context, task
 
-from . import herdr, scoop, util, versions
+from . import inventory, lock, newest, util, versions
 
 
 def shipped(cfg: util.PackageConfig) -> str | None:
@@ -25,47 +24,19 @@ def shipped(cfg: util.PackageConfig) -> str | None:
     return cfg.get("version")
 
 
-def _said_by(command: list[str]) -> str | None:
-    """What a program prints as its version, or None. A tag keeps its `v`, Node's loses it, so that
-    both read like the value one would ask for."""
-    if shutil.which(command[0]) is None:
-        return None
-    result = subprocess.run(command, capture_output=True, text=True, check=False)
-    said = result.stdout.strip()
-    if result.returncode or not said:
-        return None
-    return said.removeprefix("v") if "node" in command else said
-
-
-def _installed(name: str, cfg: util.PackageConfig, tools: dict[str, str]) -> str | None:
-    """What is on this machine now: read from the thing itself where it says, else from the record."""
-    method = cfg.get("method")
-    if name == versions.NODE:
-        # fnm's own Node on Windows is not on the PATH of a shell started before fnm was.
-        fnm = _said_by(["fnm", "exec", "--using", "default", "node", "--version"])
-        return _said_by(["node", "--version"]) or fnm or versions.recorded(name)
-    # An install from before there was a record still says what it is.
-    if name == "herdr-tsukimori" and herdr.TSUKIMORI.is_dir():
-        return _said_by(["git", "-C", str(herdr.TSUKIMORI), "describe", "--tags", "--exact-match"])
-    if method == util.PackageMethod.UV_TOOL and not cfg.get("editable"):
-        return tools.get(versions.distribution(cfg.get("package", name)))
-    if method == util.PackageMethod.SCOOP:
-        _, app = scoop.split_package(name, cfg)
-        return scoop.installed_version(app)
-    return versions.recorded(name)
-
-
 def rows() -> list[tuple[str, str, str]]:
     """(package, what the config asks for, what is installed) for every package with a version."""
-    tools = versions.uv_tools()
+    machine = inventory.look()
     out: list[tuple[str, str, str]] = []
     for name, cfg in sorted(util.enabled_packages().items()):
-        override, default = versions.asked(name), shipped(cfg)
-        have = _installed(name, cfg, tools)
-        if override is None and default is None and have is None:
+        override, default, held = versions.asked(name), shipped(cfg), lock.version(name)
+        have = machine.version(name, cfg)
+        if override is None and default is None and held is None and have is None:
             continue
         if override is not None:
             wanted = f"{override} (overrides.toml)"
+        elif held is not None and not newest.pinned(cfg):
+            wanted = f"{held} ({'this machine' if name in lock.own() else 'shipped'}: setup.lock)"
         elif default is not None:
             wanted = f"{default} (setup.toml)"
         else:
@@ -81,3 +52,34 @@ def status(_c: Context):
     widths = [max(len(row[i]) for row in table) for i in range(2)]
     for name, wanted, have in table:
         print(f"{name:<{widths[0]}}  {wanted:<{widths[1]}}  {have}")
+
+
+@task(help={"apply": "Write it into setup.lock in this repo.", "name": "Only this package."})
+@util.dev_only
+def lock_shipped(_c: Context, apply: bool = False, name: str | None = None):
+    """Show what upstream has beside the setup.lock this repo ships, for both platforms, and with --apply
+    write it there. Installs nothing: CI's install jobs are what tests a new lock."""
+    tables = lock.read(lock.SHIPPED)
+    for platform in util.Platform:
+        sections = util.sections(platform)
+        ask = {
+            package: partial(newest.version, package, cfg, platform)
+            for package, cfg in sections.items()
+            if newest.has_version(cfg) and newest.unlockable(cfg) is None
+        }
+        node_cfg = sections.get(versions.NODE, {})
+        if node_cfg.get("method") == util.PackageMethod.NVM:
+            ask |= {f"npm/{p}": partial(newest.npm_global, p) for p in node_cfg.get("global_packages", [])}
+        old = tables.get(platform.value, {})
+        found = newest.ask_all({package: ask[package] for package in sorted(ask) if name in (None, package)})
+        changes: dict[str, str | None] = {}
+        for package, answer in found.items():
+            if isinstance(answer, newest.LookupFailed):
+                print(f"[{platform}] {package}: no answer, entry left as it is: {answer}")
+            elif old.get(package) != answer:
+                print(f"[{platform}] {package}: {old.get(package, 'no entry')} -> {answer}")
+                changes[package] = answer
+        changes |= {package: None for package in old if name is None and package not in ask}
+        if apply:
+            lock.put(changes, lock.SHIPPED, platform.value)
+    print(f"[versions] {'wrote' if apply else 'nothing was written; --apply writes'} {lock.SHIPPED}")

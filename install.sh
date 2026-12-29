@@ -42,6 +42,9 @@ set -euo pipefail
 #                           gui,desktop,gnome,workstation,corporate for a headless box, which has
 #                           no login keyring for workstation's credential helper to use. See
 #                           docs/configuration.md.
+#   --overrides-from <path|url>  a folder or git repository of yours with a power-user-linux-setup/
+#                           folder in it: your overrides.toml, setup.lock and config files are taken
+#                           from there before anything is installed. See docs/configuration.md.
 #   --bootstrap-only        stop after bootstrap.sh; print the `inv setup` command instead of
 #                           running it.
 #   --yes                   ask nothing: skip the confirmation before `inv setup`, and take the default
@@ -75,6 +78,7 @@ CLONE_DIR_CHOSEN=false
 # A new file is not reachable through the raw URL until the release that adds it.
 REF="stable"
 EXCLUDE_TAGS=""
+OVERRIDES_FROM=""
 BOOTSTRAP_ONLY=false
 ASSUME_YES=false
 
@@ -106,6 +110,12 @@ while [ $# -gt 0 ]; do
       ;;
     --exclude-tags)
       EXCLUDE_TAGS="$2"
+      shift 2
+      ;;
+    --overrides-from)
+      # Made absolute now: this script changes directory before `inv setup` reads it.
+      OVERRIDES_FROM="$2"
+      if [ -d "$2" ]; then OVERRIDES_FROM="$(cd "$2" && pwd)"; fi
       shift 2
       ;;
     --bootstrap-only)
@@ -216,6 +226,11 @@ if [ -n "${EXCLUDE_TAGS}" ]; then
 else
   setup_cmd="inv setup"
 fi
+setup_args=()
+if [ -n "${OVERRIDES_FROM}" ]; then
+  setup_args=("--overrides-from=${OVERRIDES_FROM}")
+  setup_cmd="${setup_cmd} '--overrides-from=${OVERRIDES_FROM}'"
+fi
 
 echo ""
 echo "Bootstrap complete. The checkout is at:"
@@ -268,7 +283,7 @@ fi
 
 echo ""
 if [ -n "${EXCLUDE_TAGS}" ]; then
-  PULSE_EXCLUDE_TAGS="${EXCLUDE_TAGS}" inv setup
+  PULSE_EXCLUDE_TAGS="${EXCLUDE_TAGS}" inv setup "${setup_args[@]}"
 else
-  inv setup
+  inv setup "${setup_args[@]}"
 fi

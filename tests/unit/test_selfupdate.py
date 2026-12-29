@@ -66,13 +66,19 @@ def _live_and_unattended(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(util, "ASSUME_YES", False)
     # Nothing here may reach the real `inv setup`; each test that cares asserts on this list.
     monkeypatch.setattr(selfupdate.setup, "setup", lambda _c: _ran_setup.append(True))
-    monkeypatch.setattr(selfupdate.upgrade, "upgrade", lambda _c: _ran_upgrade.append(True))
+    monkeypatch.setattr(selfupdate.upgrade, "upgrade", _upgrade)
     _ran_setup.clear()
     _ran_upgrade.clear()
 
 
 _ran_setup: list[bool] = []
+# What each call to `inv upgrade` was told about applying.
 _ran_upgrade: list[bool] = []
+
+
+def _upgrade(_c: Context, apply: bool = False) -> bool:
+    _ran_upgrade.append(apply)
+    return not apply
 
 
 def _consumer_clone(before: str = "a" * 40, after: str = "b" * 40, changed: str = "") -> _FakeContext:
@@ -269,7 +275,7 @@ def test_the_upgrade_is_offered_even_when_nothing_was_pulled(checkout: Path, mon
     monkeypatch.setattr(util, "interactive", lambda: True)
     monkeypatch.setattr(ui, "ask", lambda *_args, **_kwargs: True)
     selfupdate.update(_consumer_clone(before="a" * 40, after="a" * 40))
-    assert _ran_upgrade == [True]
+    assert _ran_upgrade == [False, True]
     assert _ran_setup == []
 
 
@@ -277,14 +283,14 @@ def test_the_upgrade_follows_setup_after_a_pull(checkout: Path, monkeypatch: pyt
     monkeypatch.setattr(util, "interactive", lambda: True)
     monkeypatch.setattr(ui, "ask", lambda *_args, **_kwargs: True)
     selfupdate.update(_consumer_clone())
-    assert (_ran_setup, _ran_upgrade) == ([True], [True])
+    assert (_ran_setup, _ran_upgrade) == ([True], [False, True])
 
 
-def test_a_declined_upgrade_runs_nothing(checkout: Path, monkeypatch: pytest.MonkeyPatch):
+def test_a_declined_upgrade_was_only_shown(checkout: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(util, "interactive", lambda: True)
     monkeypatch.setattr(ui, "ask", lambda *_args, **_kwargs: False)
     selfupdate.update(_consumer_clone(before="a" * 40, after="a" * 40))
-    assert _ran_upgrade == []
+    assert _ran_upgrade == [False]
 
 
 def test_upgrade_after_yes_runs_without_asking(checkout: Path, monkeypatch: pytest.MonkeyPatch):
@@ -304,3 +310,8 @@ def test_nobody_to_ask_means_no_upgrade_but_the_command_is_named(checkout: Path,
     selfupdate.update(_consumer_clone())
     assert _ran_upgrade == []
     assert "inv upgrade" in capsys.readouterr().out
+
+
+def test_a_pulled_lock_names_sync(checkout: Path, capsys):
+    selfupdate.update(_consumer_clone(changed="setup.lock"))
+    assert "inv sync" in capsys.readouterr().out

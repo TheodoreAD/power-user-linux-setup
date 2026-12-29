@@ -295,8 +295,8 @@ survey checked except Claude Code, which discovers skills only from `~/.claude/s
   in `setup.toml` (see below) with APM: one real copy per skill in `~/.agents/skills/` and one in
   `~/.claude/skills/`, nothing in any other agent's directory. Part of the standard
   `inv setup`/`inv wsl.install` chain. `--skills-only` touches no Claude Code setting.
-- `inv ai.update-skills` — `apm update`, which moves every source to its latest. `inv upgrade` runs
-  it.
+- `inv ai.update-skills` — `apm update`, which moves every source to its latest.
+  `inv upgrade --apply` runs it.
 
 What a hand-edited file does, what checks a skill and how to go back to the `skills` CLI are in
 [AI agents](ai.md#keeping-skills-current). `~/.claude/skills/` stays a real directory: Claude Code
