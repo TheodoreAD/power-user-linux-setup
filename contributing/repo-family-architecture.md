@@ -32,17 +32,16 @@ daily-driver global install lifecycle (`repo_tasks`, nested as `repo-tasks.*` �
 install`, decoupled from any one consumer's dependency groups, the same way `make` is a
 system utility and not a per-project dependency of the `Makefile` it runs (see "The global
 daily-driver install" below). `configs` exists because a fix to
-`ruff.toml`/`pyrightconfig.json`/`dprint.json`/`pytest.ini`/ `.editorconfig` needs to reach every
-consumer without three repos' worth of hand-copying and silent drift. Distributed as a pinned git
-dependency for a repo that wants its own locked version (no PyPI — see `repo-tasks/README.md`,
-synced deliberately via `uv lock --upgrade-package repo-tasks`, `inv configs.pull`, never
-automatically) — or, the recommended default, a single global `uv tool install` every repo in the
-family shares, moved forward by `inv repo-tasks.update` rather than a per-repo lockfile bump.
-`inv
-configure` is the one command anything outside this package should ever need to name by value —
-it composes `dev_env.setup` + `configs.pull` + `repo_tasks.stamp` internally, and that composition
-is free to change without anything outside `repo-tasks` (a `scaffoldapy` `_tasks` hook, a human)
-noticing.
+`ruff.toml`/`pyrefly.toml`/`dprint.json`/`pytest.ini`/ `.editorconfig` needs to reach every consumer
+without three repos' worth of hand-copying and silent drift. Distributed as a pinned git dependency
+for a repo that wants its own locked version (no PyPI — see `repo-tasks/README.md`, synced
+deliberately via `uv lock --upgrade-package repo-tasks`, `inv configs.pull`, never automatically) —
+or, the recommended default, a single global `uv tool install` every repo in the family shares,
+moved forward by `inv repo-tasks.update` rather than a per-repo lockfile bump. `inv
+configure` is
+the one command anything outside this package should ever need to name by value — it composes
+`dev_env.setup` + `configs.pull` + `repo_tasks.stamp` internally, and that composition is free to
+change without anything outside `repo-tasks` (a `scaffoldapy` `_tasks` hook, a human) noticing.
 
 ### Taking a `repo-tasks` bump here: the pin and the generated docs index move together
 
@@ -102,10 +101,10 @@ implementation detail:
   task (and `gitflow.py`'s release/hotfix flows) shell out to it — any consumer running
   `inv
   version.bump` needs it resolvable, not just `repo-tasks`' own dev loop.
-- **`dependency-groups.quality`** (basedpyright/pytest/ruff/shellcheck-py/shfmt-py/dprint-py) — the
-  test: does a repo need this only if it opts into `repo-tasks`' quality gates. Never a main
-  dependency or an installable extra — either would leak these into the global tool venv, which
-  should stay exactly the three main deps above, nothing quality-tool-shaped. **Getting these into a
+- **`dependency-groups.quality`** (pyrefly/pytest/ruff/shellcheck-py/shfmt-py/dprint-py) — the test:
+  does a repo need this only if it opts into `repo-tasks`' quality gates. Never a main dependency or
+  an installable extra — either would leak these into the global tool venv, which should stay
+  exactly the three main deps above, nothing quality-tool-shaped. **Getting these into a
   _consumer's_ own `dependency-groups.dev` isn't automatic** — PEP 735 dependency-groups are
   per-project, never inherited transitively through a regular dependency (confirmed real: adding a
   tool to `repo-tasks`' own group did nothing for `power-user-linux-setup`'s `.venv` until its own

@@ -23,7 +23,7 @@ from invoke import Context
 
 def is_root() -> bool:
     """Whether this process runs as root. Always False on Windows, which has no euid and no sudo."""
-    return sys.platform != "win32" and os.geteuid() == 0
+    return os.geteuid() == 0 if sys.platform != "win32" else False
 
 
 DRY_RUN: bool = os.environ.get("PULSE_DRY_RUN", "").lower() in ("1", "true", "yes")
@@ -562,16 +562,17 @@ def login_shell() -> str:
     different question: a task run from a bash subshell inside a zsh terminal sees `$SHELL=/bin/zsh`
     while `bash -c` is what is actually reading rc files. Empty on Windows, which has no passwd.
     """
-    if sys.platform == "win32":
-        return ""
-    # POSIX-only, so imported here rather than at the top: this module is imported by every task
-    # module, and a top-level `import pwd` stopped `inv` from loading at all on native Windows.
-    import pwd  # noqa: PLC0415
+    # A block and not an early return: pyrefly narrows the platform only inside one.
+    if sys.platform != "win32":
+        # POSIX-only, so imported here rather than at the top: this module is imported by every task
+        # module, and a top-level `import pwd` stopped `inv` from loading at all on native Windows.
+        import pwd  # noqa: PLC0415
 
-    try:
-        return pwd.getpwnam(current_user()).pw_shell
-    except KeyError:
-        return ""
+        try:
+            return pwd.getpwnam(current_user()).pw_shell
+        except KeyError:
+            return ""
+    return ""
 
 
 def login_shell_is_zsh() -> bool:
@@ -625,10 +626,10 @@ def session_bus_address() -> str | None:
     """
     if address := os.environ.get("DBUS_SESSION_BUS_ADDRESS"):
         return address
-    if sys.platform == "win32":
-        return None
-    path = Path(f"/run/user/{os.getuid()}/bus")
-    return f"unix:path={path}" if path.exists() else None
+    if sys.platform != "win32":
+        path = Path(f"/run/user/{os.getuid()}/bus")
+        return f"unix:path={path}" if path.exists() else None
+    return None
 
 
 def secret_service_state(c: Context) -> str:

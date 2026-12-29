@@ -4,6 +4,9 @@ the real bytes read from a running 2.1.283 daemon and its children on 2026-09-28
 notification and stopping the daemon shell out and are not covered here. See tests/README.md.
 """
 
+# pyrefly: ignore-errors[missing-attribute]
+# Structural: the test that asks for the real uid is POSIX-only, and Windows' os has no getuid.
+
 import ast
 import os
 import subprocess

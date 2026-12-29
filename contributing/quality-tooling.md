@@ -1,6 +1,6 @@
 # Why the quality tools are configured the way they are
 
-The canonical config files — `ruff.toml`, `pyrightconfig.json`, `pytest.ini`, `dprint.json`,
+The canonical config files — `ruff.toml`, `pyrefly.toml`, `pytest.ini`, `dprint.json`,
 `.editorconfig` — live in [`repo-tasks`](https://github.com/TheodoreAD/repo-tasks) and reach this
 repo through `inv configs.pull`. See [`repo-family-architecture.md`](repo-family-architecture.md)
 for that distribution mechanism and which repo owns what.
@@ -22,7 +22,7 @@ hygiene — are a different concern and live in the `python-conventions` skill, 
 
 ## Each tool gets its own config file, not a `pyproject.toml` block
 
-`ruff.toml`, `pyrightconfig.json`, `pytest.ini` — never `[tool.ruff]`/`[tool.basedpyright]`/
+`ruff.toml`, `pyrefly.toml`, `pytest.ini` — never `[tool.ruff]`/`[tool.pyrefly]`/
 `[tool.pytest.ini_options]`. The reason is distribution, in the user's own framing: consolidating
 every tool's config into `pyproject.toml` makes template-driven updates across many repos "very
 difficult and risky", because that file also carries each repo's own `[project]` metadata,
@@ -32,81 +32,22 @@ or replaced wholesale without touching anything repo-specific sitting next to it
 All three tools prefer the dedicated file natively when both are present, so this is a location
 change only. `dprint.json` already worked this way.
 
-## Type checking: basedpyright, `recommended` — not `strict`
+## Type checking: pyrefly
 
-**The gate runs pyrefly since 2026-12-13**, with the profile repo-tasks ships
-(`.repo-tasks/pyrefly-base.toml`, `pyrefly.toml`), because basedpyright went into maintenance mode.
-Why pyrefly and not ty is in repo-tasks'
-[`contributing/type-checker-selection.md`](https://github.com/TheodoreAD/repo-tasks/blob/main/contributing/type-checker-selection.md).
-basedpyright and `pyrightconfig.json` were removed on 2026-12-28, the editors' language server
-included: what follows is the record of the old setup.
+The gate runs pyrefly with the profile repo-tasks ships (`.repo-tasks/pyrefly-base.toml`), which
+`pyrefly.toml` extends with this repo's own choices. Why pyrefly and not another checker is in
+repo-tasks'
+[`contributing/type-checker-selection.md`](https://github.com/TheodoreAD/repo-tasks/blob/main/contributing/type-checker-selection.md),
+and the profile itself in its
+[`contributing/type-checking.md`](https://github.com/TheodoreAD/repo-tasks/blob/main/contributing/type-checking.md).
 
-The four real contenders as of Aug 2026, none of them a consensus winner: **mypy** (incumbent,
-deepest ecosystem, lowest typing-spec conformance at ~58% in one third-party run, slowest),
-**pyright** (mature, highest install base via Pylance, ~95–98% conformance), **pyrefly** (Meta, 1.0
-in May 2026, best speed+conformance combination, smallest troubleshooting footprint), and **ty**
-(Astral, fast and ecosystem-aligned, but still pre-1.0 by its own maintainers' versioning signal).
+**One checker, one config.** pyrefly went in on 2026-12-13 and the checker before it was removed on
+2026-12-28; its record is in this file's history.
 
-**basedpyright** is a fork of pyright that closes two real gaps: several editor-facing features
-(inlay hints, semantic highlighting, docstring completions) exist only in Microsoft's closed-source
-Pylance, licensed for VS Code alone, and basedpyright reimplements them so any editor gets parity;
-and plain pyright's CLI ships only via npm, an awkward fit for a pure-Python/uv toolchain, where
-basedpyright publishes a normal PyPI package bundling its own Node runtime. It tracks upstream
-within 0–2 days — confirmed from commit history, not the docs' framing — so it is a superset rather
-than a diverging fork. The real caveat, worth naming rather than omitting: single-maintainer
-bus-factor risk against Microsoft's institutional backing of plain pyright. No source treats it as a
-current problem.
-
-**`recommended`, not `strict`**, and this corrects the obvious first instinct. `strict` mode does
-**not** enable most of basedpyright's own exclusive bug-catching rules — `reportAny`,
-`reportUnreachable`, `reportImplicitStringConcatenation` and `reportIgnoreCommentWithoutRule` all
-default to `"none"` under `strict` (or `"hint"`, which is invisible to a CLI-driven agent loop
-entirely), because those rules were wired into `recommended`/`all` rather than retrofitted into the
-older `strict` ladder. Picking the tier that sounds more rigorous would have silently missed exactly
-the three bug classes this profile exists to catch.
-
-**The tuned profile itself is not documented here.** `repo-tasks`'
-[`contributing/type-checking.md`](https://github.com/TheodoreAD/repo-tasks/blob/main/contributing/type-checking.md)
-owns it — per-directory strictness tiers, every rule level that deviates from `recommended`, the
-`invoke-stubs` distribution, `failOnWarnings`, and what was rejected — and it is current where this
-page's research is not. Two of the original pilot's conclusions have since been reversed there on
-better evidence: `failOnWarnings` is `true` again (flipped 2026-08-25, once every repo in the family
-had reached zero warnings), and `allowedUntypedLibraries: ["invoke"]` turned out to be moot rather
-than load-bearing — invoke ≥2 ships `py.typed`, and the setting only acts on names imported _from_
-invoke, so an unannotated `c` was never associated with it at all. Annotating `c: Context` was the
-actual fix. Read that page, not this one, before changing a rule level.
-
-**Dissent worth keeping in view, not adopting.** Armin Ronacher's
-["Untyped Python: The Python That Was"](https://lucumr.pocoo.org/2023/12/1/the-python-that-was/) and
-["In Support Of Shitty Types"](https://lucumr.pocoo.org/2025/8/4/shitty-types/) argue that
-fragmented, disagreeing type checkers actively hurt LLM coding agents, because models struggle when
-tools disagree on what counts as an error — his conclusion is that _consistency_ of one checker's
-opinion matters more than maximal strictness. Unusually on-point for this family's agent-heavy
-workflow, and exactly why "pick one checker, one config, stop arguing" is the right shape of
-decision even though "strict" is not universally endorsed.
-
-### Two traps the upstream page does not cover
-
-**Setting `exclude` replaces basedpyright's default exclude list — it does not add to it.** The
-default includes `**/.*`, which is how `.venv` gets skipped with zero config. Adding
-`exclude = ["reference"]` for a vendored-repos directory silently un-excluded `.venv` too: the first
-run reported 16,009 errors from typeshed and third-party packages inside the virtualenv. Repeat the
-defaults (`**/node_modules`, `**/__pycache__`, `**/.*`) alongside whatever you add. The family's
-config sidesteps this entirely now by anchoring `include` and carrying no `exclude` at all, but the
-behavior is still there for anyone who adds one.
-
-**`cast(SomeTypedDict, x)` fails the "sufficient overlap" check when `x` is a concrete
-`dict[str, Any]`** — `tomllib.load()`'s real return type — even though the same cast succeeds when
-`x` is genuinely `Any`, as with `json.loads()`. basedpyright's own message names the fix: route
-through `object` first, `cast(SomeTypedDict, cast(object, x))`.
-
-One superseded finding, kept because the _shape_ recurs: `reportImplicitStringConcatenation` at
-`"error"` was pure noise on this codebase — all 52 hits were the routine convention of wrapping one
-long string literal across parenthesized lines, not one missing-comma bug. Ruff's `ISC001` has the
-identical conflict with the formatter and is disabled for the same documented reason. The rule sits
-at `"none"` family-wide now. The generalizable part: a rule that reads as obviously-correct in a
-rule table can still be a pure false-positive generator against a codebase's real style, and only
-running it tells you which.
+**pyrefly checks one platform per run**, the one `pyrefly.toml` names (Linux), and this repo is kept
+clean under both, so `pyrefly check --python-platform windows` reports nothing either. It narrows on
+`if sys.platform != "win32":` blocks and conditional expressions, not on an early return or `and`. A
+module that belongs to one OS carries a file-level `ignore-errors` naming the reason.
 
 ## Ruff
 
@@ -153,10 +94,9 @@ narrow hand-picked selections are the actual norm:
   primary interface, so there is no minority to exempt — printing _is_ the product. Good fit for
   library code where a stray `print()` really is leftover debug output; wrong for a CLI-tool repo.
 
-**No official Ruff "recommended baseline" ladder exists**, basedpyright-style — confirmed, no
-curated tier is published. Ruff's own _default_ jumped from 4 categories to 413 rules across 34
-categories in v0.16.0 (2026), which is exactly the broad-default posture a hand-picked `select` opts
-out of.
+**No official Ruff "recommended baseline" ladder exists** — confirmed, no curated tier is published.
+Ruff's own _default_ jumped from 4 categories to 413 rules across 34 categories in v0.16.0 (2026),
+which is exactly the broad-default posture a hand-picked `select` opts out of.
 
 Two pilot findings worth carrying:
 
@@ -186,21 +126,17 @@ reconfigures both halves of ruff in the same commit**, and the gate then goes re
 than on the type check everyone was braced for.
 
 Measured here 2026-09-18 raising `>=3.11` to `>=3.14`: **18 lint findings, 12 auto-fixed, 6 needing
-the unsafe fix**, and **0 from basedpyright** once its own `pythonVersion` was re-pulled. The
-findings are not defects — `UP040` asking for PEP 695's `type` statement, `UP047` for a generic's
-type parameters, `typing_extensions.override` collapsing into `typing.override` — they are upgrades
-that only became available at the new floor. `ingesta` hit the same shape on the same day in a
-different codebase, so the class generalizes even though the counts do not.
+the unsafe fix**, and **0 from the type checker** once its own Python version followed. The findings
+are not defects — `UP040` asking for PEP 695's `type` statement, `UP047` for a generic's type
+parameters, `typing_extensions.override` collapsing into `typing.override` — they are upgrades that
+only became available at the new floor. A second repo of the family hit the same shape on the same
+day in a different codebase, so the class generalizes even though the counts do not.
 
 **Two traps, and the second is the expensive one.**
 
-[PITFALL: **basedpyright does not move with the field; it is re-derived by `inv configs.pull`.**
-`pyrightconfig.json` carries a literal `"pythonVersion"` that the pull computes from
-`requires-python`, so between the edit and the pull the two checkers disagree — and the disagreement
-reads as nonsense rather than as staleness: the formatter emits PEP 758 `except` clauses at 3.14
-while the type checker calls them errors "prior to Python 3.14", and a `type` statement it accepts
-at 3.12 is rejected as needing 3.12 or newer. Run the pull, and read its diff: here it was that one
-field and nothing else, which is what makes it safe to take mid-change.]
+[PITFALL: **the type checker does not move with the field.** `pyrefly.toml` carries a literal
+`python-version`, so change it with `requires-python`; `inv quality.type-check` fails while the two
+disagree.]
 
 [PITFALL: **the formatter rewrites files whose own floor is lower, and nothing in the lint output
 names them.** A repo may hold scripts that deliberately run below its floor — this one has three, a

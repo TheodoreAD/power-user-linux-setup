@@ -69,7 +69,7 @@ Not moved: the README's blocks that write configs (the PowerShell profile, `ssh/
 defaults and no-login, Claude Code's settings). See the question on where configs are read from.
 
 The suite in WSL: 1378 passed, 2 failed, both in `tests/unit/test_vm.py`, which this work does not
-touch (plans/2026-12-29-vm-powershell-tests-fail-under-wsl.md).
+touch; they are skipped by platform since.
 
 ### Left unproven or out of scope, 2026-12-29
 

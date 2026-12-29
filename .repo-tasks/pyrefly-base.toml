@@ -25,7 +25,7 @@ required-version = ">=1.5.3,<1.6"
 # or raises the rest rather than relying on the preset's membership, which changes between releases.
 preset = "strict"
 
-# basedpyright's `failOnWarnings`: a warning fails the run. pyrefly otherwise exits 0 on warnings.
+# A warning fails the run. pyrefly otherwise exits 0 on warnings.
 # A warning that is structural rather than a defect is suppressed at its one site with
 # `# pyrefly: ignore[kind]` and a comment saying why, never by lowering the kind for everyone.
 min-severity = "warn"
@@ -39,36 +39,36 @@ use-ignore-files = true
 ignore-missing-imports = ["repo_tasks", "repo_tasks.*"]
 
 [errors]
-# basedpyright's `reportAny`. pyrefly's `explicit-any-use` is the closest kind, and was rejected: it
-# flags every value whose type merely contains `Any` (the groups of `re.Match.group()`, the argument
-# of `cast()`, argparse's namespace), which `reportAny` does not. Measured on one repo, 75 findings
-# against 0. These two catch an `Any` written in an annotation and an `Any` leaving a typed function.
+# Against `Any`. `explicit-any-use` was rejected: it flags every value whose type merely contains
+# `Any` (the groups of `re.Match.group()`, the argument of `cast()`, argparse's namespace), 75
+# findings on one repo with nothing to fix. These two catch an `Any` written in an annotation and an
+# `Any` leaving a typed function.
 explicit-any = "error"
 no-any-return = "error"
-# reportUnreachable, reportUnnecessaryIsInstance, reportUnnecessaryComparison, reportUnnecessaryContains
+# Code and conditions that can never matter
 unreachable = "error"
 redundant-condition = "error"
 incompatible-comparison = "error"
 unnecessary-comparison = "error"
-# reportUnnecessaryTypeIgnoreComment
+# A suppression nothing needs
 unused-ignore = "error"
 unused-type-ignore = "error"
-# reportUnusedImport, reportUnusedVariable, reportUnusedCoroutine (hints by default in pyrefly)
+# Unused names (hints by default in pyrefly)
 unused-import = "error"
 unused-variable = "error"
 unused-coroutine = "error"
-# reportUnnecessaryCast, reportMatchNotExhaustive, reportRedeclaration
+# Casts, matches and redefinitions
 redundant-cast = "error"
 non-exhaustive-match = "error"
 redefinition = "error"
-# reportPrivateUsage
+# Private names used from outside
 protected-access = "error"
-# reportMissingTypeArgument was a warning, which `min-severity = "warn"` still fails on.
+# A warning, which `min-severity = "warn"` still fails on.
 implicit-any-type-argument = "warn"
-# reportTypedDictNotRequiredAccess
+# Reading a TypedDict key that may be absent
 not-required-key-access = "error"
 
-# The tests tier, the `executionEnvironments[root=tests]` equivalent: every kind that finds a bug in
+# The tests tier: every kind that finds a bug in
 # a test stays on (unused imports and variables, redundant casts and conditions, a misused
 # TypedDict); off are the ones that only measure annotation discipline or police API conventions
 # tests violate on purpose. Without the `no-any-return` kinds an untyped fixture parameter, which

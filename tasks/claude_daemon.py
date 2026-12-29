@@ -51,6 +51,10 @@ lists `stop` and `--any`; if not, the notification only informs, rather than nam
 may no longer exist.
 """
 
+# pyrefly: ignore-errors[missing-attribute]
+# Structural: this reads /proc and runs on Linux only, so under Windows' stubs os.getuid and
+# os.sysconf do not exist.
+
 from __future__ import annotations
 
 import argparse
