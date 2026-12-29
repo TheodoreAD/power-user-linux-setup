@@ -46,7 +46,36 @@ git. this way we don't need a split and config files don't end up in a vault."
 -
   3. [ ] The move out of win-configs (plans/2026-12-25-win-configs-keeps-only-configs.md).
 
+### The move out of win-configs, 2026-12-29
+
+Done in this repo, each in its own commit:
+
+- repo-tasks with `inv` on Windows is `[packages.repo-tasks]`. Tried with `UV_TOOL_DIR` and
+  `UV_TOOL_BIN_DIR` in a scratch folder: `inv.exe` and `invoke.exe` appeared, from `@main` (0.20.0).
+- `scripts/set-refresh.py` is `inv windows.set-refresh-rate`. Listing was run on the PC; switching
+  was not.
+- The optional apps are `[packages.oh-my-posh]`, `[packages.ludusavi]` and
+  `[packages.smartmontools]`, off by default.
+
+Sent to the session "plans", since this session edits neither repo (not confirmed done):
+
+- win-configs: hold `overrides.toml` (those three on, telegraf on, `repo-tasks` and
+  `herdr-tsukimori` at `latest`); remove `scripts/set-refresh.py` and the README lines this repo now
+  does. Removing an install command waits for a release, since a new PC installs from `stable`.
+- agent-skills: take `skills/drive-salvage` with its test, and `scripts/stage-hunks.py` and
+  `claude-session-extract.py` unless something newer does their job.
+
+Not moved: the README's blocks that write configs (the PowerShell profile, `ssh/config`, Git
+defaults and no-login, Claude Code's settings). See the question on where configs are read from.
+
+The suite in WSL: 1378 passed, 2 failed, both in `tests/unit/test_vm.py`, which this work does not
+touch (plans/2026-12-29-vm-powershell-tests-fail-under-wsl.md).
+
 ## Open questions
+
+[NEEDS CLARIFICATION: how does this repo deploy a person's configs from their private repo, so that
+a rebuild is one run? Proposed: overrides.toml, or a file beside it, names the checkout, and
+`inv deploy.all` reads a manifest there of source and destination.]
 
 [NEEDS CLARIFICATION: most third-party packages in setup.toml name no version, so they take the
 newest at first install and `inv upgrade` or `scoop update` moves them. The user says latest is a
