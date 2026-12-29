@@ -98,12 +98,18 @@ Orders from the session "plans", done by the repo's counter.
   Windows and in WSL. basedpyright is out of `.venv` and of the repo's current text outside evidence
   records; repo-tasks is at v0.20.0 here.
 
-## In hand, 2026-12-29
+## 2026-12-29: lock file, and what is in hand
 
-- "plans" ordered the lock file, `upgrade`/`sync` and the user's configs from a git repo. Session
-  `lockfile` (judge, own worktree) builds it, from `plans/2026-12-29-lock-file-upgrade-and-sync.md`.
-  When it is done: read the diff, merge by pull request into `develop`, no release, then tell
-  "plans" what landed, the config repo's layout and what in the direction does not work.
+- Ordered by "plans": the lock file, `inv sync`, an `inv upgrade` that shows first, and the user's
+  own files from a git repo. Landed in `develop` as #23 (`c050c3d`), no release; checked on Windows
+  and, dry runs only, in WSL. Open questions for the user are in
+  `plans/2026-12-29-lock-file-upgrade-and-sync.md`: where to try the first real `inv sync --yes`
+  (before a release), whether a newer shipped version wins over a machine's own, the config repo's
+  folder name and `identity.toml`.
+- The WSL checkout fetches `develop` only: fetch a branch by name and check out `FETCH_HEAD`, and
+  chain with `&&`. A failed checkout once let the old `inv upgrade` apply skill updates there.
+- Sessions: Opus only where something is still undecided that Sonnet cannot settle; building a
+  direction already written is Sonnet work (the user, through "plans", 2026-12-29).
 - The stage-hunks rule (`plans/2026-12-29-home-rules-name-stage-hunks.md`) waits for the user's yes.
 
 ## Open
