@@ -133,10 +133,14 @@
 #   executables_from  further packages whose commands the tool gets too (--with-executables-from)
 #   keep_only     install nothing on a machine without the tool; keep it at its version where it is
 #
+# self_updates (any method): the app moves itself to newer versions, so setup.lock holds none for it.
+#
 # Versions: a machine asks for another than the one a section names, or for the newest, in
 # ~/.config/power-user-linux-setup/overrides.toml (tasks/versions.py, docs/configuration.md):
 #   [packages.<name>]
 #   version = "1.2.3"   # or "latest"
+# Every other version is in setup.lock beside this file, exact, and `inv upgrade` moves it
+# (docs/updating.md). `inv versions.lock-shipped --apply` renews the one this repo ships.
 #
 # script sections:
 #   script_url    URL of an installer script, downloaded to a temp file and fed to <shell> on stdin
@@ -2386,6 +2390,7 @@ checksum_url = "https://download.jetbrains.com/toolbox/jetbrains-toolbox-{versio
 extract_to = "~/.local/share/jetbrains-toolbox"
 install_dir = "~/.local/share/jetbrains-toolbox"
 strip_components = 2
+self_updates = true
 symlinks = [{ src = "jetbrains-toolbox", dst = "jetbrains-toolbox" }]
 
 [packages.wezterm]

@@ -83,6 +83,12 @@ PULSE_STATE_DIR = _xdg("XDG_STATE_HOME", ".local/state")
 
 IDENTITY_PATH = PULSE_CONFIG_DIR / "identity.toml"
 OVERRIDES_PATH = PULSE_CONFIG_DIR / "overrides.toml"
+# This machine's own versions (tasks/lock.py), and its own copies of the files PULSE seeds
+# (tasks/overrides.py).
+LOCK_PATH = PULSE_CONFIG_DIR / "setup.lock"
+OWN_FILES = PULSE_CONFIG_DIR / "home"
+# What this repo itself installed here (tasks/receipts.py).
+RECEIPTS_PATH = PULSE_STATE_DIR / "receipts.json"
 CLAUDE_SETTINGS = Path.home() / ".claude" / "settings.json"
 
 
@@ -260,6 +266,8 @@ class PackageConfig(TypedDict, total=False):
     executables_from: list[str]
     # Upgrade it where it is installed, but leave a machine without it alone.
     keep_only: bool
+    # The app moves itself to newer versions, so no lock can hold it.
+    self_updates: bool
     package: str
     python: str
     extras: list[str]
@@ -438,6 +446,11 @@ def load_toml(path: Path) -> object:
     TypedDict happens at the loader and nothing downstream inherits an `Any`."""
     with path.open("rb") as f:
         return cast(object, tomllib.load(f))
+
+
+def parse_toml(text: str) -> dict[str, object]:
+    """TOML already in hand. Raises ValueError (tomllib's own error) for anything else."""
+    return cast(dict[str, object], tomllib.loads(text))
 
 
 def load_json(path: Path) -> object:
@@ -978,12 +991,17 @@ def load_docker_override() -> DockerSection:
 LATEST = "latest"
 # A version reaches a command line, so nothing a shell reads specially, and no leading dash.
 _VERSION = re.compile(r"[A-Za-z0-9][A-Za-z0-9._+~-]*")
+_DISTRIBUTION = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 # What an override's `version` can act on. A section with a `tag` and no method is one a task of its
 # own installs, such as [packages.herdr-tsukimori].
 _VERSIONED_METHODS = ("uv-tool", "scoop", "deb-github", "deb-url", "archive", "binary", "nvm")
 
 
-def _takes_a_version(cfg: PackageConfig) -> bool:
+def is_version(text: str) -> bool:
+    return _VERSION.fullmatch(text) is not None
+
+
+def takes_a_version(cfg: PackageConfig) -> bool:
     method = cfg.get("method")
     if method is None:
         return "tag" in cfg
@@ -1007,9 +1025,9 @@ def load_version_overrides() -> dict[str, str]:
         version = cfg.get("version")
         if name not in declared or version is None:
             continue  # load_overrides() reports the unknown name
-        if not isinstance(version, str) or not _VERSION.fullmatch(version):
+        if not isinstance(version, str) or not is_version(version):
             raise RuntimeError(f'[overrides] [packages.{name}] version must be a version or "{LATEST}": {version!r}')
-        if not _takes_a_version(_for_this_platform(name, declared[name])):
+        if not takes_a_version(_for_this_platform(name, declared[name])):
             print(f"[overrides] [packages.{name}] can't be installed at a chosen version here — ignoring `version`")
             continue
         versions[name] = version
@@ -1150,13 +1168,14 @@ class PackageMethod(StrEnum):
 _SHARED_FIELDS = ("description", "enabled", "tags", "platforms")
 
 
-def _for_this_platform(name: str, cfg: PackageConfig) -> PackageConfig:
-    """The section as this machine should read it: on Windows, its `windows` table where it has one."""
+def _for_this_platform(name: str, cfg: PackageConfig, platform: Platform | None = None) -> PackageConfig:
+    """The section as this machine should read it, or one of `platform`: on Windows, its `windows` table
+    where it has one."""
     if "windows" not in cfg:
         return cfg
     if Platform.WINDOWS.value not in cfg.get("platforms", []):
         raise RuntimeError(f'[{name}] has a `windows` table, but its `platforms` does not list "windows"')
-    if current_platform() == Platform.WINDOWS:
+    if (platform or current_platform()) == Platform.WINDOWS:
         shared = {key: value for key, value in cfg.items() if key in _SHARED_FIELDS}
         return cast(PackageConfig, cast(object, {**shared, **cfg["windows"]}))
     return cast(PackageConfig, cast(object, {key: value for key, value in cfg.items() if key != "windows"}))
@@ -1176,14 +1195,36 @@ def enabled_packages() -> dict[str, PackageConfig]:
     what they can run.
     """
     excluded = _excluded_tags()
+    return {name: cfg for name, cfg in named_packages().items() if not (excluded & set(cfg.get("tags", [])))}
+
+
+def named_packages() -> dict[str, PackageConfig]:
+    """enabled_packages() without PULSE_EXCLUDE_TAGS: what the config names on this machine, whatever
+    the shell this runs in leaves out. `inv sync` removes only what is not in here."""
     overrides = load_overrides()
     sections = {name: _for_this_platform(name, cfg) for name, cfg in load_config()["packages"].items()}
     return {
         name: cfg
         for name, cfg in sections.items()
-        if applies_here(name, cfg.get("platforms"))
-        and overrides.get(name, cfg.get("enabled", True))
-        and not (excluded & set(cfg.get("tags", [])))
+        if applies_here(name, cfg.get("platforms")) and overrides.get(name, cfg.get("enabled", True))
+    }
+
+
+def distribution(requirement: str) -> str:
+    """`apm-cli` of `apm-cli==1.0.2`, `repo-tasks` of `repo-tasks @ git+https://…`."""
+    match = _DISTRIBUTION.match(requirement)
+    if match is None:
+        raise RuntimeError(f"no distribution name in {requirement!r}")
+    return match[0]
+
+
+def sections(platform: Platform) -> dict[str, PackageConfig]:
+    """Every section that declares `platform`, as it reads there, whether it is enabled or not."""
+    declared = load_config()["packages"]
+    return {
+        name: _for_this_platform(name, cfg, platform)
+        for name, cfg in declared.items()
+        if platform.value in cfg.get("platforms", [])
     }
 
 

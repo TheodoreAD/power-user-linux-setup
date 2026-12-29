@@ -32,7 +32,7 @@ def overrides(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[Path]
 @pytest.fixture
 def installed(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     names: list[str] = []
-    monkeypatch.setattr(tools, "_install_one", lambda _c, name, _method: names.append(name))
+    monkeypatch.setattr(tools, "install_one", lambda _c, name, _method: names.append(name))
     return names
 
 

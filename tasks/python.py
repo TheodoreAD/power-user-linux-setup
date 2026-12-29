@@ -7,7 +7,7 @@ from typing import cast
 
 from invoke import Context, Exit, task
 
-from . import deploy, util, versions
+from . import deploy, receipts, util, versions
 
 _REPO_ROOT = Path(__file__).parent.parent
 _SETUP_TOML = _REPO_ROOT / "setup.toml"
@@ -63,6 +63,25 @@ def _replaces_itself(distribution: str) -> bool:
     )
 
 
+def _flags(cfg: util.PackageConfig, default_python: str, *, fresh: bool) -> str:
+    python = cfg.get("python", default_python)
+    flags = f" --python {_interpreter(python)}" if python else ""
+    flags += "".join(f" --with {e}" for e in cfg.get("extras", []))
+    flags += "".join(f" --with-executables-from {e}" for e in cfg.get("executables_from", []))
+    # Over another tool's commands, such as the bare invoke a first install may find.
+    return flags + (" --force" if cfg.get("executables_from") and fresh else "")
+
+
+def _left_alone(name: str, package: str, have: str | None) -> str | None:
+    """Why a tool that is here is not installed again, or None to go on."""
+    if _replaces_itself(util.distribution(package)):
+        return "ok, and in use right now, so not installed again"
+    if have and versions.locked(name) and versions.git_source(package):
+        # Nothing says which of two commits is the newer one, so only `inv sync` moves it.
+        return "already installed; `inv sync` moves it to the lock"
+    return None
+
+
 def _install_tool(c: Context, name: str, cfg: util.PackageConfig, default_python: str, before: dict[str, str]) -> None:
     """One `uv-tool` section. `before` is what uv had installed when the run started."""
     if "package" not in cfg:
@@ -75,23 +94,18 @@ def _install_tool(c: Context, name: str, cfg: util.PackageConfig, default_python
     if cfg.get("editable") and _skip_own_reinstall():
         print(f"[{name}] ok, and in use right now, so not installed again")
         return
-    have = None if cfg.get("editable") else versions.distribution(package) in before
+    have = None if cfg.get("editable") else before.get(util.distribution(package))
     if cfg.get("keep_only") and not have:
         print(f"[{name}] not installed here, so left alone")
         return
-    python = cfg.get("python", default_python)
     extras = cfg.get("extras", [])
-    flags = f" --python {_interpreter(python)}" if python else ""
-    flags += "".join(f" --with {e}" for e in extras)
-    flags += "".join(f" --with-executables-from {e}" for e in cfg.get("executables_from", []))
-    # Over another tool's commands, such as the bare invoke a first install may find.
-    if cfg.get("executables_from") and not have:
-        flags += " --force"
+    flags = _flags(cfg, default_python, fresh=not have)
     if not cfg.get("editable"):
-        if _replaces_itself(versions.distribution(package)):
-            print(f"[{name}] ok, and in use right now, so not installed again")
+        if reason := _left_alone(name, package, have):
+            print(f"[{name}] {reason}")
+            deploy.apply_config_files(name, cfg)
             return
-        package = versions.uv_requirement(name, package)
+        package = versions.uv_requirement(name, package, have)
     if cfg.get("editable"):
         # A tool installed from a path in this repo rather than from an index, and it has to be
         # editable: the package reaches setup.toml and config/ through
@@ -104,8 +118,10 @@ def _install_tool(c: Context, name: str, cfg: util.PackageConfig, default_python
     print(f"[{name}] installing: {package}{' + ' + ', '.join(extras) if extras else ''}")
     quoted = f'"{package}"' if " " in package and not cfg.get("editable") else package
     c.run(f"uv tool install --upgrade{flags} {quoted}")
-    if not cfg.get("editable") and (version := versions.uv_tools().get(versions.distribution(package))):
+    if not cfg.get("editable") and (version := versions.uv_tools().get(util.distribution(package))):
         versions.record(name, version)
+        if not have:
+            _ = receipts.take(name, cfg)
     # Seeded here so a declared config lands in the packages phase with its package, which
     # `inv verify.all` at the end of that phase then requires to exist — the same call apt.py
     # and tools.py already make for every other method. This was the one installer without it,

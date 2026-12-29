@@ -634,6 +634,9 @@ def _bin_targets(name: str, cfg: util.PackageConfig) -> Iterator[tuple[Path, str
         yield _LOCAL_BIN / link["dst"], "symlinks"
 
 
+_OWN = (util.OVERRIDES_PATH, util.LOCK_PATH, util.OWN_FILES)
+
+
 def _install_claims() -> Iterator[Claim]:
     seen: set[Path] = set()
     for name, cfg in util.enabled_packages().items():
@@ -676,6 +679,8 @@ def _install_claims() -> Iterator[Claim]:
         ),
         (util.PULSE_STATE_DIR, "deploy/ai/allowlist manifests", "generated per machine"),
         (util.OVERRIDES_PATH, "hand-written", "machine-local, deliberately out of git"),
+        (util.LOCK_PATH, "inv upgrade --apply, inv sync", "machine-local versions, over the shipped setup.lock"),
+        (util.OWN_FILES, "inv overrides.absorb", "a user's own versions of the files setup.toml seeds"),
     )
     for path, owner, source in coded:
         yield Claim(
@@ -684,7 +689,7 @@ def _install_claims() -> Iterator[Claim]:
             authority=Authority.PULSE,
             # overrides.toml is the one machine-local *declaration* on the surface rather than
             # regenerable state: losing it changes which packages this machine installs.
-            tier=Tier.MACHINE if path == util.OVERRIDES_PATH else Tier.DERIVED,
+            tier=Tier.MACHINE if path in _OWN else Tier.DERIVED,
             owner=owner,
             source=source,
             path=path,

@@ -31,6 +31,7 @@ from . import (
     selfupdate,
     setup,
     ssh,
+    sync,
     system,
     tailscale,
     tools,
@@ -153,6 +154,7 @@ def _configure_runner(ns: Collection, simulate_missing: bool = False) -> bool:
 
 namespace = Collection(
     setup.setup,
+    sync.sync,
     upgrade.upgrade,
     Collection.from_module(ai),
     Collection.from_module(allowlist),

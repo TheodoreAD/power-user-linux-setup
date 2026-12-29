@@ -1,28 +1,33 @@
 """Which version a package is installed at: what this machine asks for, and what it got.
 
-setup.toml ships the versions everybody gets. One machine asks for another in overrides.toml:
+Three things decide it, the first that has an answer:
 
-    [packages.repo-tasks]
-    version = "latest"
+1. overrides.toml, where one machine asks for a version, or for `latest`, the newest release at the
+   moment of the install: `asked()`. It also moves a package that is there already.
+2. setup.lock (lock.py), the exact version everybody gets: `locked()`. It decides what a *missing*
+   package is installed at and moves nothing by itself; `inv sync` does that.
+3. Upstream, for what no lock names.
 
-`latest` is the newest release at the moment of the install; anything else is used as written. Every
-installer that can install a chosen version asks `target()` or `uv_requirement()` here, records what
-it got with `record()`, and `inv versions.status` (version_status.py) shows the two side by side. Without an override
-nothing about an install changes.
+        [packages.repo-tasks]
+        version = "latest"
+
+Every installer that can install a chosen version asks here, records what it got with `record()`, and
+`inv versions.status` (version_status.py) shows it all side by side.
 """
 
 import json
 import re
 import shutil
 import subprocess
-from collections.abc import Callable
+from collections.abc import Callable, Generator, Mapping
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import cast
 
 from invoke import Exit
 
-from . import util
+from . import lock, util
 
 LATEST = util.LATEST
 INSTALLED_NAME = "installed-versions.json"
@@ -30,18 +35,61 @@ INSTALLED_NAME = "installed-versions.json"
 NODE = "node"
 
 _RELEASE_TAG = re.compile(r"refs/tags/(v?(\d+)\.(\d+)\.(\d+))$")
-_DISTRIBUTION = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
+_COMMIT = re.compile(r"[0-9a-f]{40}")
+_NUMBERS = re.compile(r"[A-Za-z]*(\d+(?:\.\d+)*)")
+
+# What `asking()` put in the place of overrides.toml.
+_instead: Mapping[str, str] | None = None
 
 
 def asked(name: str) -> str | None:
-    """The version this machine asks for, or None to take what setup.toml says."""
-    return util.load_version_overrides().get(name)
+    """The version this machine asks for, or None to leave a package that is there alone."""
+    return (util.load_version_overrides() if _instead is None else _instead).get(name)
+
+
+@contextmanager
+def asking(wanted: Mapping[str, str]) -> Generator[None]:
+    """Ask for these versions, and for no other, whatever overrides.toml says. This is how `inv sync`
+    and `inv upgrade` move the packages they listed through the installers and nothing beside them."""
+    global _instead  # noqa: PLW0603 — read by every installer below this call
+    before, _instead = _instead, wanted
+    try:
+        yield
+    finally:
+        _instead = before
+
+
+def locked(name: str) -> str | None:
+    """What setup.lock says, or None where overrides.toml asks for something itself."""
+    return None if asked(name) else lock.version(name)
+
+
+def chosen(name: str) -> str | None:
+    """The exact version to install, or None to look up the newest."""
+    wanted = asked(name)
+    return lock.version(name) if wanted is None else None if wanted == LATEST else wanted
 
 
 def target(name: str, newest: Callable[[], str]) -> str | None:
-    """The version to install, `latest` already looked up, or None without an override."""
+    """The version an override asks for, `latest` already looked up, or None without one."""
     wanted = asked(name)
     return newest() if wanted == LATEST else wanted
+
+
+def older(version: str, than: str) -> bool | None:
+    """Whether `version` comes before `than`, or None where nothing says: a commit, a tag by name."""
+    if _COMMIT.fullmatch(version) or _COMMIT.fullmatch(than):
+        return None
+    left, right = _NUMBERS.match(version), _NUMBERS.match(than)
+    if left is None or right is None:
+        return None
+    a, b = ([int(part) for part in match[1].split(".")] for match in (left, right))
+    width = max(len(a), len(b))
+    a, b = a + [0] * (width - len(a)), b + [0] * (width - len(b))
+    if a == b:
+        # Only what follows the numbers differs (a pre-release, a build), which has no common order.
+        return False if version.removeprefix("v") == than.removeprefix("v") else None
+    return a < b
 
 
 # ---------------------------------------------------------------------------
@@ -101,35 +149,49 @@ def newest_tag(repo: str) -> str:
 # ---------------------------------------------------------------------------
 
 
-def distribution(requirement: str) -> str:
-    """`apm-cli` of `apm-cli==1.0.2`, `repo-tasks` of `repo-tasks @ git+https://…`."""
-    match = _DISTRIBUTION.match(requirement)
-    if match is None:
-        raise Exit(f"[versions] no distribution name in {requirement!r}")
-    return match[0]
-
-
-def uv_requirement(name: str, package: str) -> str:
-    """The requirement to hand `uv tool install`: setup.toml's, or the one an override makes of it.
-
-    A package installed from git takes the override as a ref, and `latest` is its newest release tag,
-    never its default branch."""
-    wanted = asked(name)
-    if wanted is None:
-        return package
-    dist = distribution(package)
+def git_source(package: str) -> tuple[str, str | None] | None:
+    """(address, ref) of `name @ git+https://host/a/b@ref`, or None for a package from an index."""
     _, git, source = package.partition(" @ git+")
-    if git:
-        repo, at, ref = source.rpartition("@")
-        url = repo if at and "/" not in ref else source
-        return f"{dist} @ git+{url}@{newest_tag(url) if wanted == LATEST else wanted}"
+    if not git:
+        return None
+    repo, at, ref = source.rpartition("@")
+    return (repo, ref) if at and "/" not in ref else (source, None)
+
+
+def uv_requirement(name: str, package: str, have: str | None = None) -> str:
+    """The requirement to hand `uv tool install`: an override's, setup.toml's own exact one, the
+    lock's, or setup.toml's as it stands.
+
+    A package installed from git takes a version as a ref, and `latest` is its newest release tag,
+    never its default branch. `have` is what is installed: without an override it is never replaced
+    by something older."""
+    wanted = asked(name)
+    dist, source = util.distribution(package), git_source(package)
+    if wanted is None:
+        held = lock.version(name)
+        if held is None or "==" in package:
+            return package
+        wanted = have if have and source is None and older(held, than=have) else held
+    if source:
+        return f"{dist} @ git+{source[0]}@{newest_tag(source[0]) if wanted == LATEST else wanted}"
     return dist if wanted == LATEST else f"{dist}=={wanted}"
+
+
+def _uv_tool_list(*args: str) -> str:
+    if shutil.which("uv") is None:
+        return ""
+    command = ["uv", "--color", "never", "tool", "list", *args]
+    return subprocess.run(command, capture_output=True, text=True, check=False).stdout
 
 
 def uv_tools() -> dict[str, str]:
     """Distribution name -> version of every uv tool installed here."""
-    if shutil.which("uv") is None:
-        return {}
-    result = subprocess.run(["uv", "--color", "never", "tool", "list"], capture_output=True, text=True, check=False)
-    found = re.findall(r"(?m)^([A-Za-z0-9][A-Za-z0-9._-]*) v(\S+)", result.stdout)
+    found = re.findall(r"(?m)^([A-Za-z0-9][A-Za-z0-9._-]*) v(\S+)", _uv_tool_list())
+    return dict(cast(list[tuple[str, str]], found))
+
+
+def uv_commits() -> dict[str, str]:
+    """Distribution name -> commit, for each uv tool that was installed from git at an exact one."""
+    listed = _uv_tool_list("--show-version-specifiers")
+    found = re.findall(r"(?m)^([A-Za-z0-9][A-Za-z0-9._-]*) v\S+ \[required: .*@([0-9a-f]{40})\]", listed)
     return dict(cast(list[tuple[str, str]], found))

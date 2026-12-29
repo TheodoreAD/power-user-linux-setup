@@ -50,6 +50,7 @@ def test_development_tasks_are_absent():
         "allowlist.render",
         "allowlist.reconfirm",
         "allowlist.check-man-deps",
+        "versions.lock-shipped",
     ):
         assert name not in published, name
 
@@ -70,6 +71,8 @@ def test_machine_administration_tasks_are_present():
         "ai.install-skills",
         "ai.update-skills",
         "upgrade",
+        "sync",
+        "versions.status",
         "verify.all",
         "home.list-claims",
         "net.check",

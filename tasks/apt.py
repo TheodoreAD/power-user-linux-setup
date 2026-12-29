@@ -1,3 +1,4 @@
+import os
 import shutil
 import subprocess
 from enum import StrEnum
@@ -7,7 +8,7 @@ from urllib.parse import unquote
 
 from invoke import Context, Exit, task
 
-from . import deploy, util, versions
+from . import deploy, lock, receipts, util, versions
 
 # Ubuntu system keys that legitimately live in trusted.gpg.d — everything else is old-style.
 _SYSTEM_TRUSTED_D = frozenset(
@@ -216,6 +217,7 @@ def _install_apt_package(c: Context, name: str, cfg: util.PackageConfig) -> list
     if missing:
         print(f"[{name}] installing: {', '.join(missing)}")
         failed = _install_batch(c, name, missing)
+        _ = receipts.take(name, cfg, [f"apt:{p}" for p in missing if p not in failed])
     else:
         print(f"[{name}] already installed")
     for sym in cfg.get("symlinks", []):
@@ -300,6 +302,7 @@ def _install_repo_packages(c: Context, name: str, cfg: util.PackageConfig) -> li
     if missing:
         print(f"[{name}] installing: {', '.join(missing)}")
         failed = _install_batch(c, name, missing)
+        _ = receipts.take(name, cfg, [f"apt:{p}" for p in missing if p not in failed])
     else:
         print(f"[{name}] already installed")
     if post_install := cfg.get("post_install"):
@@ -391,7 +394,7 @@ class DebOutcome(StrEnum):
     FAILED = "failed"
 
 
-def _tag_from_release_url(url: str) -> str | None:
+def tag_from_release_url(url: str) -> str | None:
     """The version named by a `…/releases/tag/<tag>` URL, less one leading `v`, or None.
 
     None covers the case that is not an error to curl: a repo with no releases redirects
@@ -413,21 +416,27 @@ def _resolve_version(c: Context, name: str, cfg: util.PackageConfig) -> str | No
     on exactly that, 2026-09-29, for two packages at once. The web redirect is not subject to that
     limit and needs no token; it is what GitHub's own runner-images build scripts use.
     """
-    wanted = versions.asked(name)
-    if wanted is not None and wanted != util.LATEST:
+    if versions.asked(name) is None and "tag" in cfg:
+        return cfg["tag"]
+    if wanted := versions.chosen(name):
         # tag_prefix is added back when downloading.
         prefix = cfg.get("tag_prefix", "v")
         return wanted.removeprefix(prefix) if prefix else wanted
-    if wanted is None and "tag" in cfg:
-        return cfg["tag"]
+    return newest_release(c, name, cfg)
+
+
+def newest_release(c: Context, name: str, cfg: util.PackageConfig) -> str | None:
+    """The version of a repo's newest GitHub release, or None on failure, with the reason printed."""
     if "repo" not in cfg:
         raise util.missing_fields(name, "repo")
     result = c.run(
-        f"curl -fsSLI --retry 3 -o /dev/null -w '%{{url_effective}}' https://github.com/{cfg['repo']}/releases/latest",
+        # The null device by its name on this system, and double quotes, which cmd.exe reads too.
+        f'curl -fsSLI --retry 3 -o {os.devnull} -w "%{{url_effective}}" '
+        f"https://github.com/{cfg['repo']}/releases/latest",
         hide=True,
         warn=True,
     )
-    version = _tag_from_release_url(result.stdout) if result.ok else None
+    version = tag_from_release_url(result.stdout) if result.ok else None
     if not version:
         # Say why. The previous version hid curl's stderr and printed only "could not fetch", which
         # left a rate limit, a typo'd repo and a repo with no releases looking identical.
@@ -513,6 +522,12 @@ def _dpkg_install_and_report(
     return f"could not fetch {tag_prefix}{version}"
 
 
+def _note_deb(name: str, cfg: util.PackageConfig, *, fresh: bool) -> None:
+    """A receipt for a .deb dpkg took. One it left unconfigured has no command yet and gets none."""
+    if fresh and util.command_exists(cfg.get("check_cmd", name)):
+        _ = receipts.take(name, cfg)
+
+
 def _install_github_deb(c: Context, name: str, cfg: util.PackageConfig) -> str | None:
     if util.DRY_RUN:
         ok = util.command_exists(cfg.get("check_cmd", name))
@@ -533,6 +548,7 @@ def _install_github_deb(c: Context, name: str, cfg: util.PackageConfig) -> str |
             failure = _dpkg_install_and_report(c, name, cfg, version, "installing", "installed")
             if failure is None:
                 versions.record(name, version)
+                _note_deb(name, cfg, fresh=not present)
 
     deploy.apply_config_files(name, cfg)
     return failure
@@ -577,9 +593,9 @@ def _install_manual_deb(c: Context, name: str, page: str) -> None:
 
 
 def _url_version(c: Context, name: str, cfg: util.PackageConfig) -> str | None:
-    """What goes into a deb-url's `{version}`: the override's, else what `version_cmd` prints, or
+    """What goes into a deb-url's `{version}`: the override's or the lock's, else what `version_cmd` prints, or
     None where that failed."""
-    if (wanted := versions.asked(name)) and wanted != util.LATEST:
+    if wanted := versions.chosen(name):
         return wanted
     if "version_cmd" not in cfg:
         raise util.missing_fields(name, "version_cmd")
@@ -630,6 +646,7 @@ def _install_deb_url(c: Context, name: str, cfg: util.PackageConfig) -> str | No
     # /tmp, where the next run neither reuses nor cleans it.
     c.run(f"rm -f {deb}", warn=True)
     _report_deb_result(name, accepted)
+    _note_deb(name, cfg, fresh=not present)
     if version:
         versions.record(name, version)
     return None
@@ -763,14 +780,17 @@ def uninstall(c: Context, name: str):
 
 @task
 def upgrade_debs(c: Context):
-    """Upgrade all deb-github packages to their latest versions (re-downloads and reinstalls each).
+    """Upgrade all deb-github packages to their latest versions (re-downloads and reinstalls each), and
+    write what they are at now into this machine's setup.lock.
 
     Reports the same failures install_debs does, for the same reason — an upgrade sweep where every
     download 404'd is worth more than a zero exit.
     """
     failed: Failures = {}
     for name, cfg in util.packages_by_method(util.PackageMethod.DEB_GITHUB).items():
-        version = _resolve_version(c, name, cfg)
+        # Not _resolve_version: that one stays at the lock, and moving past it is what this is for.
+        held = versions.asked(name) or cfg.get("tag")
+        version = _resolve_version(c, name, cfg) if held else newest_release(c, name, cfg)
         if version is None:
             failed[name] = ["could not resolve the latest release"]
             continue
@@ -778,6 +798,8 @@ def upgrade_debs(c: Context):
             failed[name] = [reason]
         else:
             versions.record(name, version)
+            if not held:
+                lock.put({name: version})
     _report_failures("apt.upgrade-debs", failed)
 
 

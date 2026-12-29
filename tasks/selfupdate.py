@@ -102,6 +102,12 @@ def _report_pull(c: Context, before: str, after: str, version_before: str) -> No
             f"Read this before 'inv setup': {_RELEASES}/tag/v{version}",
         )
 
+    if "setup.lock" in changed:
+        ui.note(
+            "This pull changed setup.lock, the versions this release was tested with. 'inv setup' uses them",
+            "for what is missing. 'inv sync' also moves what is here already, and lists it first.",
+        )
+
     if any(path in _REINSTALL_TRIGGERS for path in changed):
         ui.note(
             "This pull changed " + " or ".join(_REINSTALL_TRIGGERS) + ".",
@@ -138,29 +144,24 @@ def _apply_or_explain(c: Context, setup_after: str) -> None:
 
 
 def _offer_upgrade(c: Context, upgrade_after: str) -> None:
-    """Offer `inv upgrade` once the checkout question is settled, whether or not anything was pulled.
+    """Show what `inv upgrade` would move, and apply it only after a yes.
 
     Separate from `_apply_or_explain` because it answers a different question: setup applies what
-    the checkout declares, and an upgrade moves the agent tooling to what upstream released, which
-    changes even when the checkout did not. So it is offered after "already up to date" too.
+    the checkout declares, and an upgrade takes what upstream released past setup.lock, which changes
+    even when the checkout did not. So it is offered after "already up to date" too.
     """
     if upgrade_after == "no":
         return
     if upgrade_after == "yes" or util.ASSUME_YES:
-        upgrade.upgrade(c)
+        upgrade.upgrade(c, apply=True)
         return
     if not util.interactive():
-        print("[self.update] to also move the agent tooling to upstream's latest, run 'inv upgrade'.")
+        print("[self.update] 'inv upgrade' shows what is newer upstream, and 'inv upgrade --apply' takes it.")
         return
-    ui.block(
-        "'inv upgrade' moves the `skills` CLI and every installed skill to what upstream publishes",
-        "today. It needs no sudo, and nothing in it is part of 'inv setup'.",
-        label="upgrade",
-    )
-    if ui.ask("Run it now?", default=True):
-        upgrade.upgrade(c)
-    else:
-        print("[self.update] skipped the upgrade. Run 'inv upgrade' when you want it.")
+    report = upgrade.upgrade(c)
+    # No default yes: this goes past the versions that were tested together.
+    if report and ui.ask("Move these now? They go past the versions this release was tested with.", default=False):
+        upgrade.upgrade(c, apply=True)
 
 
 @task
