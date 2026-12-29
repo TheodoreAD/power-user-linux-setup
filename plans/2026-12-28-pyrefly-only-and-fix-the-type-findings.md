@@ -36,8 +36,9 @@ survey (the setup counter may have removed it since, develop 6d2b521).
 ## Progress, 2026-12-29
 
 Branch `feature/pyrefly-only`: repo-tasks v0.20.0, basedpyright gone, pyrefly at 0 findings under
-`--python-platform linux` and `windows`, Windows gate green (1337 passed, 46 skipped). Next: the
-gate in WSL, then the pull request.
+`--python-platform linux` and `windows`, Windows gate green (1337 passed, 46 skipped). The WSL gate
+failed on two `test_vm.py` tests that ran there through WSL's interop; they are now skipped by
+platform. Next: the pull request.
 
 `inv configs.check-include` names two Python files under `config/` that no checker reads. Adding
 them shows `keyring` imports that resolve only inside the keyring tool's own environment; left as it
