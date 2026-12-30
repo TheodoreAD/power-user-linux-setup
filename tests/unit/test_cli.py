@@ -84,6 +84,9 @@ def test_machine_administration_tasks_are_present():
         "windows.configure-path",
         "windows.check-path",
         "windows.disable-nordvpn-autostart",
+        # The daily scheduled task runs the first through `spowse`, so both have to ship in it.
+        "windows.collect-hardware-logs",
+        "windows.schedule-hardware-logs",
         "nvidia.cap-frame-rate",
         # Getting onto the tailnet starts on a machine that may have no checkout anyone opens.
         "tailscale.setup",

@@ -23,12 +23,13 @@ import re
 import shutil
 import subprocess
 import sys
+from datetime import datetime
 from pathlib import Path
 from typing import cast
 
 from invoke import Context, Exit, task
 
-from . import display, ui, util
+from . import display, hardware_logs, ui, util
 
 _ENV_KEY = "Environment"
 
@@ -330,6 +331,81 @@ def set_refresh_rate(c: Context, hz: int = 0):
         return
     display.change(hz)
     print(f"[windows] now at {hz} Hz")
+
+
+@task(
+    iterable=["source"],
+    help={
+        "source": "A folder with logs (repeatable). Default: the monitor's, under Scoop",
+        "dest": "Where to keep them",
+    },
+)
+def collect_hardware_logs(c: Context, source: list[str], dest: str = ""):
+    """Move LibreHardwareMonitor's finished daily logs into ~/.local/share/hardware-logs, compressed, with each
+    day's peaks beside them. Today's is left alone, and nothing kept is ever removed."""
+    _require_windows()
+    sources = [Path(folder) for folder in source] or hardware_logs.default_sources()
+    target = Path(dest) if dest else hardware_logs.default_dest()
+    # The local day: the monitor names its files by the PC's clock.
+    logs = hardware_logs.finished_logs(sources, datetime.now().astimezone().date())
+    for log in logs:
+        if util.DRY_RUN:
+            print(f"[windows] would keep {log} in {target}")
+        else:
+            print(f"[windows] {log} -> {hardware_logs.keep(log, target)}")
+    if not util.DRY_RUN:
+        print(f"[windows] {len(logs)} day(s) moved")
+
+
+_HARDWARE_LOGS_TASK = "hardware-logs"
+
+
+def _installed_spowse() -> Path:
+    """The `spowse` uv installed as a tool. Not the first one on PATH, which in a checkout is its .venv's."""
+    done = subprocess.run(["uv", "tool", "dir", "--bin"], capture_output=True, text=True, check=False)
+    program = Path(done.stdout.strip()) / "spowse.exe"
+    if done.returncode or not program.is_file():
+        raise Exit("[windows] spowse is not installed; run `inv python.install-tools` first")
+    return program
+
+
+def hardware_logs_arguments(spowse: Path) -> str:
+    """What the daily task gives conhost.exe. `--headless`, so that no window takes the focus from a game."""
+    return f'--headless "{spowse}" windows.collect-hardware-logs'
+
+
+def register_hardware_logs_script(arguments: str) -> str:
+    """Registers the task for this user, over any of the same name. Needs no admin."""
+    return f"""
+$action = New-ScheduledTaskAction -Execute "$env:SystemRoot\\System32\\conhost.exe" -Argument {quote(arguments)}
+$trigger = New-ScheduledTaskTrigger -Daily -At '12:00'
+# Not $env:USERDOMAIN and USERNAME, which name nobody over SSH.
+$user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+$principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
+$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable
+Register-ScheduledTask -TaskName '{_HARDWARE_LOGS_TASK}' -Action $action -Trigger $trigger `
+    -Principal $principal -Settings $settings -Force | Out-Null
+"""
+
+
+@task
+def schedule_hardware_logs(c: Context):
+    """Run `windows.collect-hardware-logs` every day at 12:00, or as soon as the PC is on after that. The task
+    "hardware-logs" is replaced where it exists. No admin."""
+    _require_windows()
+    arguments = hardware_logs_arguments(_installed_spowse())
+    query = (
+        f"Get-ScheduledTask | Where-Object {{ $_.TaskPath -eq '\\' -and $_.TaskName -eq '{_HARDWARE_LOGS_TASK}' }} |\n"
+        "    ForEach-Object { $_.Actions[0].Arguments }"
+    )
+    if powershell(query).strip() == arguments:
+        print("[windows] the daily hardware-logs task: ok")
+        return
+    if util.DRY_RUN:
+        print(f"[windows] would register the daily task {_HARDWARE_LOGS_TASK}: conhost.exe {arguments}")
+        return
+    _ = powershell(register_hardware_logs_script(arguments))
+    print("[windows] the daily hardware-logs task is registered")
 
 
 _NORDVPN_TASK = "NordVPN scheduled start"
