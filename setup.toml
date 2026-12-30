@@ -586,8 +586,15 @@ verify_cmd = "make --version" # multi-package bundle, no single "build-tools" co
 description = "Distributed version control system"
 method = "apt"
 platforms = ["linux", "windows"]
-windows = { method = "scoop", package = "main/git" }
 tags = ["dev", "vcs"]
+
+# `windows_path`: Scoop's shims give git alone. The Unix tools it brings (grep, sed, awk, ...), which the
+# Windows agent instructions count on, are in these two folders. System32 still comes first, so
+# `find`, `sort` and `ssh` there stay Windows' own.
+[packages.git.windows]
+method = "scoop"
+package = "main/git"
+windows_path = ["~/scoop/apps/git/current/usr/bin", "~/scoop/apps/git/current/bin"]
 
 [packages.vim]
 description = "Full Vim editor (vim-tiny is the 24.04 default; this installs the complete version)"
