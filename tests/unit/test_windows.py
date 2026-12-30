@@ -163,6 +163,11 @@ def test_setup_on_windows_asks_for_no_admin():
     assert elevating.isdisjoint(setup.WINDOWS_PHASE)
 
 
+def test_setup_on_windows_makes_python_utf8():
+    """The global agent instructions tell sessions that it is set already."""
+    assert windows.configure_python_utf8 in setup.WINDOWS_PHASE
+
+
 def test_a_quoted_value_cannot_end_its_powershell_string():
     assert windows.quote("it's") == "'it''s'"
 

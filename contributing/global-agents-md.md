@@ -375,6 +375,17 @@ than doing nothing.
 - [Writing up research, notes, a plan or a design](#writing-up-research-notes-a-plan-or-a-design)
 - [Making a picture or a page for the user](#making-a-picture-or-a-page-for-the-user)
 - [Checking Linux-side behaviour from the Windows machine](#checking-linux-side-behaviour-from-the-windows-machine)
+- [The shell on the Windows machine](#the-shell-on-the-windows-machine)
+
+## The shell on the Windows machine
+
+**The UTF-8 bullet, added 2026-12-30** on the user's instruction. Counted on 2026-12-27 over 30 days
+of transcripts on the Windows machine: 2,407 shell commands set `PYTHONUTF8` or `PYTHONIOENCODING`,
+and in 35 of 49 sessions the first sight of either name was the session's own command, with no
+installed skill teaching it. Claude Code's shell already had `PYTHONUTF8=1` and
+`PYTHONIOENCODING=utf-8:surrogateescape`, so the usual `='utf-8'` also dropped the
+`surrogateescape`. Setup sets the first one (`inv windows.configure-python-utf8`). It costs about 40
+tokens a session: if the share does not fall, cut it.
 
 ## Changing `~/.claude/settings.json`
 

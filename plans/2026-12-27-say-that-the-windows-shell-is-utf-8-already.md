@@ -29,7 +29,10 @@ the agent-skills plan `2026-12-27-what-needs-the-user-and-where`):
 
 ## Recommended direction
 
-- [ ] One bullet in `config/agents-md/bash.windows.md`, after "Claude Code's own shell does not load
+[DECISION: the user, 2026-12-30: "yes, change the rule and redeploy. just make sure the pythonutf8
+env var is present as part of the setup." It is: the first step of the Windows phase.]
+
+- [x] One bullet in `config/agents-md/bash.windows.md`, after "Claude Code's own shell does not load
       the user's PowerShell profile":
 
   > - **Python is UTF-8 here already**: the shell has `PYTHONUTF8` and `PYTHONIOENCODING` set. Never
