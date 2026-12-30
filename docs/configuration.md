@@ -238,14 +238,28 @@ Currently declared, each seeded only where its package is enabled:
 - **Linux and Windows** — [`config/wezterm.lua`](terminal.md) → `~/.config/wezterm/wezterm.lua`,
   `config/herdr-app/settings.json` → `~/.config/herdr-app/settings.json`,
   `config/tilt-analytics-choice.txt` → `~/.tilt-dev/analytics/user/choice.txt`, `config/codex.toml`
-  → `~/.codex/config.toml` (off by default).
+  → `~/.codex/config.toml` (off by default), `config/parallel-agents-taudelta.toml` →
+  `~/.config/parallel-agents-taudelta/config.toml`.
 - **Linux only** — `config/terminator.conf` → `~/.config/terminator/config`, `config/p10k.zsh` →
   `~/.p10k.zsh`, `config/uv.toml` → `~/.config/uv/uv.toml`, `config/actrc` → `~/.config/act/actrc`,
-  `config/parallel-agents-taudelta.toml` → `~/.config/parallel-agents-taudelta/config.toml`,
   `config/cameractrls.desktop` → `~/.local/share/applications/cameractrls.desktop`,
   `config/claude-daemon-notice.desktop` → `~/.config/autostart/claude-daemon-notice.desktop`.
-- **Windows only** — `config/telegraf/windows.conf` → `~/.config/telegraf/telegraf.conf` (off by
-  default).
+- **Windows only** — `config/git-ignore` → `~/.config/git/ignore`, `config/git-no-login.gitconfig` →
+  `~/.config/git/no-login.gitconfig` (off by default), and `config/telegraf/windows.conf` →
+  `~/.config/telegraf/telegraf.conf` (off by default).
+
+Two git settings are off until a machine turns them on with `inv tools.enable <name>`, and the next
+`inv setup` applies them:
+
+- **`git-push-ssh`** — pushes to GitHub go over SSH, from HTTPS clones too, and `gh` clones over
+  SSH. Fetches keep the clone's URL, so a public clone needs no key.
+- **`git-no-login`** (native Windows) — git has no credential helper and may not prompt, so a
+  request that needs a login fails at once instead of opening a window. It removes
+  `credential.helper` from the global and system git config, and sets `GIT_CONFIG_*`,
+  `GCM_INTERACTIVE` and `GIT_TERMINAL_PROMPT` as user variables. Only for a machine that uses SSH
+  for everything private.
+
+Turning one off again removes nothing it wrote.
 
 ---
 

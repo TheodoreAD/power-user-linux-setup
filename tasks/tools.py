@@ -470,7 +470,11 @@ def enable(c: Context, name: str):
     cfg = util.enabled_packages().get(name)
     if cfg is None:
         raise Exit(f"[{name}] stays off: PULSE_EXCLUDE_TAGS excludes one of its tags")
-    install_one(c, name, util.PackageMethod(cfg.get("method", "")))
+    if "method" not in cfg:
+        # A section of settings: there is nothing to install, and several tasks apply it.
+        print(f"[{name}] turned on; `inv setup` applies it")
+        return
+    install_one(c, name, util.PackageMethod(cfg["method"]))
 
 
 # Matches [packages.rust]'s CARGO_HOME in setup.toml. Only the registry (downloaded crate

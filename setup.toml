@@ -241,6 +241,10 @@
 #                 just that it's installed (default: `<check_cmd or section-name> --version`).
 #                 Override when the default guess is wrong — a multi-binary bundle with no single
 #                 command, a tool that needs a subcommand instead of a flag, etc.
+#   windows_env   table of user environment variables native Windows gets, set by
+#                 `inv windows.configure-environment` where they are not set. A value starting with `~` is
+#                 a path. A package's variables go together: one the user set otherwise leaves them all alone.
+#
 #   verify        set to `false` to opt this section out of inv verify.all entirely — for packages
 #                 with no meaningful check possible even by existence (e.g. a pure library
 #                 dependency with no binary and no file PULSE itself places, like
@@ -586,8 +590,39 @@ verify_cmd = "make --version" # multi-package bundle, no single "build-tools" co
 description = "Distributed version control system"
 method = "apt"
 platforms = ["linux", "windows"]
-windows = { method = "scoop", package = "main/git" }
 tags = ["dev", "vcs"]
+
+# `windows_path`: Scoop's shims give git alone. The Unix tools it brings (grep, sed, awk, ...), which the
+# Windows agent instructions count on, are in these two folders. System32 still comes first, so
+# `find`, `sort` and `ssh` there stay Windows' own.
+[packages.git.windows]
+method = "scoop"
+package = "main/git"
+windows_path = ["~/scoop/apps/git/current/usr/bin", "~/scoop/apps/git/current/bin"]
+config_files = [{ src = "config/git-ignore", dst = "~/.config/git/ignore" }]
+
+[packages.git-push-ssh]
+description = "Push to GitHub over SSH even from a clone made over HTTPS, and have `gh` clone over SSH. Applied by git.apply-settings; fetches keep the clone's URL, so public clones still need no key"
+platforms = ["linux", "windows"]
+tags = ["dev", "vcs"]
+enabled = false
+
+[packages.git-no-login]
+description = "Git on native Windows never opens a login window and never waits for a password: no credential helper, no prompt. A request that needs a login fails at once. For a machine that uses SSH for everything private"
+platforms = ["windows"]
+tags = ["dev", "vcs"]
+enabled = false
+config_files = [{ src = "config/git-no-login.gitconfig", dst = "~/.config/git/no-login.gitconfig" }]
+
+# The environment beside the files: it outlives `scoop update git` and reaches a program whose home
+# folder is empty. An included file, because clearing the helper list takes an empty value, and an empty
+# variable is easily lost on Windows.
+[packages.git-no-login.windows_env]
+GIT_CONFIG_COUNT = "1"
+GIT_CONFIG_KEY_0 = "include.path"
+GIT_CONFIG_VALUE_0 = "~/.config/git/no-login.gitconfig"
+GCM_INTERACTIVE = "never"
+GIT_TERMINAL_PROMPT = "0"
 
 [packages.vim]
 description = "Full Vim editor (vim-tiny is the 24.04 default; this installs the complete version)"
@@ -1607,10 +1642,9 @@ also_deploy_to = [
 ]
 # Where a session started by the `parallel-agents-taudelta` skill, which these instructions load,
 # may write outside its own repo. Declared here because this method seeds `config_files` at setup
-# and `skill`, the method of [packages.agent-skills], does not. Linux only: a Windows machine's
-# agent configs are win-configs'.
+# and `skill`, the method of [packages.agent-skills], does not.
 config_files = [
-  { src = "config/parallel-agents-taudelta.toml", dst = "~/.config/parallel-agents-taudelta/config.toml", platforms = ["linux"] },
+  { src = "config/parallel-agents-taudelta.toml", dst = "~/.config/parallel-agents-taudelta/config.toml" },
 ]
 # Assembled from fragments rather than copied from one file — see config/agents-md/README.md for
 # which fragment owns what, and plans/2026-08-26-agent-artifact-authoring-decoupling.md for why.
@@ -2891,9 +2925,11 @@ internal architecture is the specific outcome that design avoids. Routing lives 
 ~/.config/plan-conveyor/config.toml, not here.
 """
 method = "zsh"
-platforms = ["linux"]
+platforms = ["linux", "windows"]
 tags = ["dev"]
 zshenv = 'export PLANS_HOME="${HOME}/plans"'
+# The same export on native Windows, where no zsh reads the line above.
+windows_env = { PLANS_HOME = "~/plans" }
 # The skill's script creates plan files; an agent then fills the body in with its editing tools,
 # which are what the file-permission checks actually gate. Without this, every such edit prompts
 # under acceptEdits purely for being outside the session's repo — which is the whole point of the

@@ -1,0 +1,9 @@
+# Git never asks for a login: no credential helper, no prompt, no askpass window. Seeded to
+# ~/.config/git/no-login.gitconfig by [packages.git-no-login] and included through GIT_CONFIG_*
+# environment variables, which git reads after every config file, so it also holds for a program whose
+# home folder is empty.
+[credential]
+	# An empty value clears every helper listed before it, the system file's included
+	helper =
+	# Without this git falls back to GIT_ASKPASS or SSH_ASKPASS, which can be a window too
+	interactive = false

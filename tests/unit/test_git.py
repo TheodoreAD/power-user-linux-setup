@@ -2,7 +2,11 @@
 git or touch the filesystem. See tests/README.md.
 """
 
+import subprocess
 from pathlib import Path
+
+import pytest
+from invoke import MockContext
 
 from tasks import git, util
 from tasks.git import PROJECTS_ROOT, include_scopes, resolve_project_dir
@@ -58,6 +62,42 @@ def test_include_scopes_lists_the_profile_directory_first_then_each_extra():
     }
     expected = [PROJECTS_ROOT / "github.com-personal", Path.home() / "plans", _ROOT / "srv" / "notes"]
     assert include_scopes(profile) == expected
+
+
+@pytest.fixture
+def ran(monkeypatch) -> list[str]:
+    """Every command apply_settings would run, none run. Git reports a credential helper where asked."""
+    commands: list[str] = []
+
+    def run(args, **_kwargs):
+        commands.append(" ".join(args))
+        return subprocess.CompletedProcess(args, 0, stdout="manager\n", stderr="")
+
+    monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(util, "DRY_RUN", False)
+    monkeypatch.setattr(util, "command_exists", lambda _name: True)
+    monkeypatch.setattr(util, "current_platform", lambda: util.Platform.WINDOWS)
+    return commands
+
+
+def test_neither_optional_git_package_does_anything_while_off(monkeypatch, ran: list[str]):
+    monkeypatch.setattr(util, "enabled_packages", dict)
+
+    git.apply_settings.body(MockContext())
+
+    assert not [c for c in ran if "pushInsteadOf" in c or "credential" in c or c.startswith("gh ")]
+
+
+def test_push_over_ssh_and_no_login_when_turned_on(monkeypatch, ran: list[str]):
+    monkeypatch.setattr(util, "enabled_packages", lambda: {"git-push-ssh": {}, "git-no-login": {}})
+
+    git.apply_settings.body(MockContext())
+
+    assert "git config --global url.git@github.com:.pushInsteadOf https://github.com/" in ran
+    assert "gh config set git_protocol ssh" in ran
+    assert "git config --global credential.interactive false" in ran
+    assert "git config --system --unset-all credential.helper" in ran
+    assert "git config --global --unset-all credential.helper" in ran
 
 
 def test_windows_decides_itself_what_its_disk_can_do(monkeypatch):

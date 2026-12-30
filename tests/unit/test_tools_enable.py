@@ -73,6 +73,18 @@ def test_an_excluded_tag_still_wins(overrides: Path, installed: list[str], monke
     assert installed == []
 
 
+def test_a_section_of_settings_is_turned_on_with_nothing_to_install(
+    overrides: Path, installed: list[str], monkeypatch: pytest.MonkeyPatch
+):
+    packages: dict[str, util.PackageConfig] = {"quiet": {"platforms": ["linux", "windows"], "enabled": False}}
+    monkeypatch.setattr(util, "load_config", lambda: {"packages": packages})
+
+    tools.enable.body(Context(), "quiet")
+
+    assert installed == []
+    assert "quiet" in overrides.read_text(encoding="utf-8")
+
+
 def test_listing_changes_nothing(overrides: Path, installed: list[str], capsys: pytest.CaptureFixture[str]):
     tools.list_optional.body(Context())
     assert "extra" in capsys.readouterr().out

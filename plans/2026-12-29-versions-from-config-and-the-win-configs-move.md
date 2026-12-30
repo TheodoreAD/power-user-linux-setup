@@ -1,6 +1,6 @@
 ---
-status: idea
-updated: 2026-12-29
+status: in-progress
+updated: 2026-12-30
 source_repo: ~/plans
 source_session: 5f51a623-1d91-46b7-a6a5-44caa2621db9.jsonl
 source_moment: 2026-12-28T23:21:00Z
@@ -84,15 +84,124 @@ touch; they are skipped by platform since.
   but a new machine installs from `stable`, so it gets none of this until a release, which waits for
   the user's word.
 
+### What the private Windows configs repo's READMEs do, against this repo, 2026-12-30
+
+Read from the code: `tasks/setup.py`'s `WINDOWS_PHASE`, `setup.toml`, `install.py` and the tasks
+they call. **Covered** means `inv setup` on Windows does it, **by hand** that a task or a person
+does it, **missing** that nothing here does. Branch `worktree-win-move`.
+
+| **README step**                                  | **State**               | **Where, or what is missing**                                                                            |
+| ------------------------------------------------ | ----------------------- | -------------------------------------------------------------------------------------------------------- |
+| **Execution policy, Scoop, git, pwsh**           | covered                 | `scoop.install-packages`, `[packages.git]`, `[packages.pwsh]`                                            |
+| **git's `usr\bin` and `bin` on the user PATH**   | missing, built here     | nothing declared them, though the deployed Windows instructions rely on those tools                      |
+| **`.local\bin` on the user PATH**                | covered                 | `windows_path` of `[packages.claude-code]`                                                               |
+| **Nerd fonts, held**                             | covered                 | `[packages.nerd-font]`, `[packages.nerd-font-mono]`                                                      |
+| **Oh My Posh, Ludusavi, smartmontools**          | covered, off by default | a machine turns them on in overrides.toml                                                                |
+| **fnm, Node LTS, its PATH**                      | covered                 | `node.install`, `windows_path` of `[packages.node]`                                                      |
+| **PowerShell profile, and 5.1 loading it**       | missing                 | open question below                                                                                      |
+| **WezTerm and its config**                       | covered                 | `[packages.wezterm]`, an own file by `overrides.absorb`                                                  |
+| **WezTerm's context menu (`reg import`)**        | missing                 | open question below                                                                                      |
+| **`ssh-agent` service (admin), key, ssh config** | differs                 | `identity.init`, `ssh.create-keys`, `ssh.configure`, by hand; open question below                        |
+| **GitHub CLI**                                   | covered                 | `[packages.gh]`                                                                                          |
+| **`gh auth login`, key upload**                  | by hand, missing        | no task uploads the key; with the SSH question below                                                     |
+| **Git identity**                                 | by hand                 | `identity.init` then `git.configure`; it asks instead of reading `gh api user`                           |
+| **`core.sshCommand`**                            | missing                 | only needed with the Windows ssh-agent; with the SSH question                                            |
+| **uv**                                           | covered                 | `[packages.uv]`                                                                                          |
+| **uv Pythons 3.11–3.14, default `python`**       | missing                 | open question below                                                                                      |
+| **`PYTHONUTF8`**                                 | covered                 | `windows.configure-python-utf8`                                                                          |
+| **repo-tasks with `inv`**                        | covered                 | `[packages.repo-tasks]`                                                                                  |
+| **fd, jq, ripgrep, go, Claude Code**             | covered                 | their sections                                                                                           |
+| **curl from Scoop**                              | not needed              | Windows ships `curl.exe`, and System32 comes before any user PATH entry                                  |
+| **Docker CLIs, kubectl, helm, kind, Tilt**       | covered                 | their sections                                                                                           |
+| **WSL itself, the distro**                       | by hand                 | `wsl --install` needs admin; `wsl-distro.install`                                                        |
+| **`DOCKER_HOST`, profile `docker` functions**    | superseded              | `docker.connect-windows`, by hand                                                                        |
+| **Herdr app**                                    | covered                 | `[packages.herdr-app]`                                                                                   |
+| **Herdr mods, Estro layout**                     | by hand                 | `herdr.install-mods`, `herdr-app do`                                                                     |
+| **`core.autocrlf`**                              | covered                 | `git.apply-settings`                                                                                     |
+| **`pushInsteadOf`, `gh`'s `git_protocol`**       | missing, built here     | off by default                                                                                           |
+| **Global gitignore**                             | missing, built here     |                                                                                                          |
+| **Git never asks for a login**                   | missing, built here     | off by default; Linux's side is `plans/2026-12-26-git-never-asks-for-a-login.md`                         |
+| **`scoop update *`**                             | covered                 | `inv upgrade`                                                                                            |
+| **Claude Code `settings.json`, status line**     | missing                 | `inv setup` writes none on Windows; `ai.install-skills` writes only the shared ones. Open question below |
+| **`parallel-agents-taudelta` config**            | missing, built here     | seeded on Linux only until now                                                                           |
+| **Global instructions, skills**                  | covered                 | `deploy.all`, `ai.install-skills`                                                                        |
+| **`PLANS_HOME`**                                 | missing, built here     |                                                                                                          |
+| **Obsidian, Syncthing**                          | covered                 | Syncthing Tray, from `docs/obsidian-syncthing.md`, has no section                                        |
+
+### Built on `worktree-win-move`, 2026-12-30
+
+- [x] The table above, its "missing, built here" rows: `windows_path` on `[packages.git]`, the
+      global gitignore and the parallel-agents config seeded on Windows, `PLANS_HOME` through a new
+      `windows_env` field (`windows.configure-environment`, in `WINDOWS_PHASE`), and the opt-in
+      `[packages.git-push-ssh]` and `[packages.git-no-login]`.
+- [x] `windows.collect-hardware-logs` and `windows.schedule-hardware-logs`, from the private repo's
+      `scripts/hardware-logs.py` and its test.
+- [ ] The switch of the scheduled task, below.
+
+Not tried on a real machine: registering the scheduled task and a run from it, setting a variable,
+turning either git package on, and a fresh Windows install with any of this.
+
+### The switch of the daily hardware-logs task
+
+Both PCs run a task named `hardware-logs` (daily 12:00, `conhost --headless uv run --no-project` of
+a script, registered 2026-12-30). `schedule-hardware-logs` replaces it under the same name, so there
+is never a second one or a gap. Agreed with the private repo's counter session: it keeps the script
+and its test until told that both PCs are switched.
+
+1. After the merge: pull the main checkout on this PC and run
+   `spowse windows.schedule-hardware-logs`. It needs `spowse` as a uv tool, which this PC did not
+   have on 2026-12-30 (`inv python.install-tools`).
+2. Second PC: `spowse self.update`, then the same command. Its `spowse` probably follows `stable`,
+   so this waits for a release.
+3. There, delete the copy of the script under `~/.local/share/hardware-logs/` (not the logs).
+4. Tell that session; it then removes the script and the test.
+
+LibreHardwareMonitor itself has no section here, and file logging was off in both monitors on
+2026-12-30.
+
+### What a release has to carry, and what the private repo can then drop
+
+All of this branch, and the earlier `inv overrides.absorb --source`. A new PC installs from
+`stable`, so no install step leaves the private repo's READMEs before that release. Then:
+
+- **`README.md`, Prerequisites** — the PATH block
+- **`README.md`, "Git defaults"** — the gitignore copy and `git/ignore`; `pushInsteadOf` and
+  `gh config set git_protocol` once its overrides.toml has `git-push-ssh` on
+- **`README.md`, "Git never opens a login window"** — the block and `git/no-login.gitconfig`, once
+  its overrides.toml has `git-no-login` on
+- **`claude/README.md`** — the parallel-agents copy and its file, and the `PLANS_HOME` line
+- **`README.md`, list of files** — `hardware-logs.py`, after the switch above
+
+### Answers to the two questions this plan opened
+
+- **A person's own configs:** `inv overrides.absorb --source <checkout>`, or `--overrides-from` on
+  `inv setup` and `install.py`, settles it for every file `setup.toml` seeds through `config_files`:
+  the person's copy under `home/` wins over the shipped one. No manifest is needed for those. It
+  does not reach a file nothing here seeds: the PowerShell profile, Claude Code's `settings.json`
+  and status line.
+- **Pinning third-party tools:** `setup.lock` settles it for a fresh install, which takes the locked
+  version, and `inv upgrade --apply` is what moves it. Not covered: apt packages, vendors' installer
+  scripts (Claude Code, Codex), skills; a Scoop version that is gone falls back to the current one
+  with a message; and `scoop update *` by hand still moves an installed app.
+
 ## Open questions
 
-[NEEDS CLARIFICATION: how does this repo deploy a person's configs from their private repo, so that
-a rebuild is one run? Proposed: overrides.toml, or a file beside it, names the checkout, and
-`inv deploy.all` reads a manifest there of source and destination.]
+[NEEDS CLARIFICATION: how is the PowerShell profile deployed, with 5.1 loading it? Recommended:
+packages contribute profile snippets, as they do zshrc ones, and a person's own part comes by
+`overrides.absorb`. Which lines of today's profile ship to everybody is taste.]
 
-[NEEDS CLARIFICATION: most third-party packages in setup.toml name no version, so they take the
-newest at first install and `inv upgrade` or `scoop update` moves them. The user says latest is a
-risk for third-party tools. Should the shipped defaults be pinned?]
+[NEEDS CLARIFICATION: should Windows setup install uv's Pythons 3.11 to 3.14 and set a default
+`python`? Setup uses python.org's signed Python on purpose, and a managed PC may refuse uv's.
+Recommended: an opt-in package.]
+
+[NEEDS CLARIFICATION: should this repo seed Claude Code's `settings.json` and status line on
+Windows, as the person's own files, or do they stay a by-hand copy from the private repo?]
+
+[NEEDS CLARIFICATION: which SSH design on Windows: the Windows `ssh-agent` service with
+`core.sshCommand` (what the user's PCs do), or `identity.init` + `ssh.configure` with the passphrase
+in Credential Manager (what this repo has)? Uploading the key to GitHub goes with it.]
+
+[NEEDS CLARIFICATION: is WezTerm's "Open here" context menu (`reg import`) wanted on every PC?]
 
 ## Recommended direction
 
