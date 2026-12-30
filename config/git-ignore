@@ -1,0 +1,9 @@
+# Seeded to ~/.config/git/ignore, git's default global excludes file (core.excludesFile stays unset),
+# and yours to change afterwards. Only what any repo on a machine can grow; a repo's own build output
+# belongs in its own .gitignore.
+
+# Claude Code's per-repo, per-machine settings: never committed.
+**/.claude/settings.local.json
+
+# Claude Code's worktrees for parallel sessions, in any repo.
+**/.claude/worktrees/

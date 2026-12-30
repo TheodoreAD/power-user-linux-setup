@@ -595,6 +595,7 @@ tags = ["dev", "vcs"]
 method = "scoop"
 package = "main/git"
 windows_path = ["~/scoop/apps/git/current/usr/bin", "~/scoop/apps/git/current/bin"]
+config_files = [{ src = "config/git-ignore", dst = "~/.config/git/ignore" }]
 
 [packages.vim]
 description = "Full Vim editor (vim-tiny is the 24.04 default; this installs the complete version)"

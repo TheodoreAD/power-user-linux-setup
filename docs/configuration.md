@@ -244,8 +244,8 @@ Currently declared, each seeded only where its package is enabled:
   `config/parallel-agents-taudelta.toml` → `~/.config/parallel-agents-taudelta/config.toml`,
   `config/cameractrls.desktop` → `~/.local/share/applications/cameractrls.desktop`,
   `config/claude-daemon-notice.desktop` → `~/.config/autostart/claude-daemon-notice.desktop`.
-- **Windows only** — `config/telegraf/windows.conf` → `~/.config/telegraf/telegraf.conf` (off by
-  default).
+- **Windows only** — `config/git-ignore` → `~/.config/git/ignore`, and
+  `config/telegraf/windows.conf` → `~/.config/telegraf/telegraf.conf` (off by default).
 
 ---
 
