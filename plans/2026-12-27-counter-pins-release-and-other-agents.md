@@ -120,6 +120,16 @@ Orders from the session "plans", done by the repo's counter.
   direction already written is Sonnet work (the user, through "plans", 2026-12-29).
 - The stage-hunks rule (`plans/2026-12-29-home-rules-name-stage-hunks.md`) waits for the user's yes.
 
+## 2026-12-30: the move out of the private Windows configs repo
+
+- The UTF-8 rule is deployed (`168dc27`), on the user's yes; its measurement is due a week later.
+- "plans" asked for the rest of the move. The session `win-move` (worktree, sonnet) does it: it
+  hands over a branch, what is left, and what a release has to carry. Then merge, pull, apply what
+  is deployed, ask the user for the release here (last tag `v0.3.0`), and report to "plans".
+- The daily hardware-logs task on both PCs keeps working: the path changes in step with the counter
+  of that repo.
+- That repo's name is private since 2026-12-29: the outgoing scan stops new lines that carry it.
+
 ## Open
 
 - No checker reads the two Python files under `config/`; their `keyring` imports resolve only in the
