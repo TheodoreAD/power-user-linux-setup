@@ -2418,6 +2418,11 @@ parse rule.
 
 ## Committing multi-part work
 
+**`stage-hunks.py` named for two concerns in one file, 2026-12-30**, on the user's yes. Tried on
+2026-12-29 on a throwaway repository: one of two hunks committed, the other left in the working
+tree. The copy method stays for anything that has to pass the gate by itself, since the script never
+changes the files the gate reads.
+
 **The commit-message-body floor is deliberately unenforced, moved here 2026-09-12.** The rule states
 the floor and stops; the argument for why nothing checks it was 90 words inside it. A `commit-msg`
 hook is the first thing anybody reaches for and is refused for the same reason every other

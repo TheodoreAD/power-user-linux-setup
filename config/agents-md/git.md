@@ -182,10 +182,17 @@ nothing, if it also names a path a `git mv` has already removed. After a commit 
 `git status --short` shows no `??` under the paths just committed.
 
 **When two concerns land in the _same file_**, staging by path cannot separate them and
-`git add -p`/`-i` is unavailable here. That is not a reason to ship one fat commit. Copy the
-finished file to the scratchpad, edit it back down to just the first concern, verify that state
-passes the gate, commit, then restore the copy and commit the rest. The intermediate gate run is
-what catches a split that does not actually decompose.
+`git add -p`/`-i` is unavailable here. That is not a reason to ship one fat commit. Where the
+`parallel-agents-taudelta` skill is installed, its `scripts/stage-hunks.py list <file>` numbers the
+file's changes and `stage <file> <numbers>` stages the chosen ones, leaving the file on disk alone.
+Check `git diff --cached`, then `git commit` **without paths**: naming the file commits all of it.
+Anything else in the index goes along, so it must hold only what this commit takes.
+
+The gate reads the files on disk, so it does not see what was staged that way. **Where the first
+commit might not stand alone**, as with code, or where both concerns sit in one hunk, or the script
+is absent: copy the finished file to the scratchpad, edit it back down to just the first concern,
+verify that state passes the gate, commit, then restore the copy and commit the rest. The
+intermediate gate run is what catches a split that does not actually decompose.
 
 When a gate run for unrelated work fixes formatting in a file you did not mean to touch, keep the
 fix as its own tiny commit. Reverting it just schedules the same CI failure for someone else to
