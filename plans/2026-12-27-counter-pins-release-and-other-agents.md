@@ -118,7 +118,7 @@ Orders from the session "plans", done by the repo's counter.
   chain with `&&`. A failed checkout once let the old `inv upgrade` apply skill updates there.
 - Sessions: Opus only where something is still undecided that Sonnet cannot settle; building a
   direction already written is Sonnet work (the user, through "plans", 2026-12-29).
-- The stage-hunks rule (`plans/2026-12-29-home-rules-name-stage-hunks.md`) waits for the user's yes.
+- The stage-hunks rule is in the global git rules and deployed (the user's yes, 2026-12-30).
 
 ## 2026-12-30: the move out of the private Windows configs repo
 

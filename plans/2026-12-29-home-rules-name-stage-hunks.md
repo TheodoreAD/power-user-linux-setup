@@ -1,6 +1,6 @@
 ---
-status: idea
-updated: 2026-12-29
+status: landed
+updated: 2026-12-30
 source_repo: agent-skills
 ---
 
@@ -24,3 +24,11 @@ The script is installed (agent-skills `7c74f4b`) and did its job on a throwaway 
 two hunks committed, the other left in the working tree. Its commit goes without paths, which the
 rule has to say, since a pathspec commit takes the whole file. Waiting for the user's yes: it
 changes a global rule.
+
+The user said yes on 2026-12-30, and the rule is changed and deployed.
+
+## Migrated to
+
+- The rule: `config/agents-md/git.md`, "Committing multi-part work".
+- What was tried, and why the copy method stays: `contributing/global-agents-md.md`, under the same
+  heading.
