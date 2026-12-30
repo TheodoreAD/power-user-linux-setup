@@ -3,7 +3,7 @@ from pathlib import Path
 
 from invoke import Context, task
 
-from . import util
+from . import ui, util
 
 PROJECTS_ROOT = Path.home() / "projects"
 
@@ -57,6 +57,12 @@ SETTINGS = {
 }
 
 
+# [packages.git-push-ssh] and [packages.git-no-login], both off unless a machine turns them on.
+_PUSH_SSH = "git-push-ssh"
+_NO_LOGIN = "git-no-login"
+_PUSH_SSH_SETTINGS = {"url.git@github.com:.pushInsteadOf": "https://github.com/"}
+
+
 def settings() -> dict[str, str]:
     """SETTINGS as this platform needs them."""
     if util.current_platform() != util.Platform.WINDOWS:
@@ -70,24 +76,63 @@ def settings() -> dict[str, str]:
     return {**wanted, "core.longpaths": "true"}
 
 
+def _config(*args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(["git", "config", *args], capture_output=True, text=True, check=False)
+
+
+def _push_over_ssh() -> None:
+    if not util.command_exists("gh"):
+        return
+    if util.DRY_RUN:
+        current = subprocess.run(["gh", "config", "get", "git_protocol"], capture_output=True, text=True, check=False)
+        print(f"[git] gh git_protocol ssh: {util.ok_label(current.stdout.strip() == 'ssh')}")
+        return
+    _ = subprocess.run(["gh", "config", "set", "git_protocol", "ssh"], check=True)
+
+
+def _remove_credential_helpers() -> None:
+    """Take `credential.helper` out of the global and system config files. Git for Windows' system file sets
+    one that opens a window on every request. A program already running has no GIT_CONFIG_* variables yet,
+    so the files are what reach it, and an update of git brings the system one back."""
+    for scope in ("--global", "--system"):
+        found = _config(scope, "--get-all", "credential.helper").returncode == 0
+        if util.DRY_RUN:
+            print(f"[git] no {scope} credential.helper: {util.ok_label(not found)}")
+            continue
+        if not found:
+            continue
+        done = _config(scope, "--unset-all", "credential.helper")
+        if done.returncode:
+            ui.warn(f"[git] could not remove the {scope} credential.helper: {done.stderr.strip()}")
+        else:
+            print(f"[git] removed the {scope} credential.helper")
+
+
 @task
 def apply_settings(c: Context):
-    """Apply global git configuration (idempotent, no identity data required)."""
+    """Apply global git configuration (idempotent, no identity data required).
+
+    With [packages.git-push-ssh] on, GitHub pushes and `gh` use SSH. With [packages.git-no-login] on, on
+    native Windows, git is left no credential helper and may not prompt.
+    """
+    enabled = util.enabled_packages()
+    push_ssh, no_login = _PUSH_SSH in enabled, _NO_LOGIN in enabled
+    wanted = {**settings(), **(_PUSH_SSH_SETTINGS if push_ssh else {})}
+    if no_login:
+        wanted["credential.interactive"] = "false"
     if util.DRY_RUN:
-        for key, want in settings().items():
-            result = subprocess.run(
-                ["git", "config", "--global", key],
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-            current = result.stdout.strip()
-            status = "ok" if current == want else f"WRONG (current: {current!r})"
+        for key, want in wanted.items():
+            current = _config("--global", key).stdout.strip()
+            status = util.ok_label(True) if current == want else f"{util.ok_label(False)} (current: {current!r})"
             print(f"[git] {key}: {status}")
-        return
-    for key, val in settings().items():
-        _ = subprocess.run(["git", "config", "--global", key, val], check=True)
-    print("[git] global settings applied")
+    else:
+        for key, val in wanted.items():
+            _ = subprocess.run(["git", "config", "--global", key, val], check=True)
+        print("[git] global settings applied")
+    if push_ssh:
+        _push_over_ssh()
+    if no_login:
+        _remove_credential_helpers()
 
 
 @task

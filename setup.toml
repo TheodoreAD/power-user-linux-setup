@@ -601,6 +601,29 @@ package = "main/git"
 windows_path = ["~/scoop/apps/git/current/usr/bin", "~/scoop/apps/git/current/bin"]
 config_files = [{ src = "config/git-ignore", dst = "~/.config/git/ignore" }]
 
+[packages.git-push-ssh]
+description = "Push to GitHub over SSH even from a clone made over HTTPS, and have `gh` clone over SSH. Applied by git.apply-settings; fetches keep the clone's URL, so public clones still need no key"
+platforms = ["linux", "windows"]
+tags = ["dev", "vcs"]
+enabled = false
+
+[packages.git-no-login]
+description = "Git on native Windows never opens a login window and never waits for a password: no credential helper, no prompt. A request that needs a login fails at once. For a machine that uses SSH for everything private"
+platforms = ["windows"]
+tags = ["dev", "vcs"]
+enabled = false
+config_files = [{ src = "config/git-no-login.gitconfig", dst = "~/.config/git/no-login.gitconfig" }]
+
+# The environment beside the files: it outlives `scoop update git` and reaches a program whose home
+# folder is empty. An included file, because clearing the helper list takes an empty value, and an empty
+# variable is easily lost on Windows.
+[packages.git-no-login.windows_env]
+GIT_CONFIG_COUNT = "1"
+GIT_CONFIG_KEY_0 = "include.path"
+GIT_CONFIG_VALUE_0 = "~/.config/git/no-login.gitconfig"
+GCM_INTERACTIVE = "never"
+GIT_TERMINAL_PROMPT = "0"
+
 [packages.vim]
 description = "Full Vim editor (vim-tiny is the 24.04 default; this installs the complete version)"
 method = "apt"
