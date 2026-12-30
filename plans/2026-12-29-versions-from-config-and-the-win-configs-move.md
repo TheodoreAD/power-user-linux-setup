@@ -143,6 +143,9 @@ turning either git package on, and a fresh Windows install with any of this.
 
 ### The switch of the daily hardware-logs task
 
+2026-12-30: step 1 is done. Merged as #26, `spowse` installed on this PC, the task re-registered and
+run once (result 0), and the private repo's counter session told. Next: the second PC.
+
 Both PCs run a task named `hardware-logs` (daily 12:00, `conhost --headless uv run --no-project` of
 a script, registered 2026-12-30). `schedule-hardware-logs` replaces it under the same name, so there
 is never a second one or a gap. Agreed with the private repo's counter session: it keeps the script
