@@ -231,6 +231,8 @@ class PackageConfig(TypedDict, total=False):
     hold: bool
     # Native Windows: directories `inv windows.configure-path` puts first on the user PATH.
     windows_path: list[str]
+    # User environment variables on native Windows, set by `inv windows.configure-environment`.
+    windows_env: dict[str, str]
     # How native Windows installs this package, where that differs. See _for_this_platform().
     windows: PackageConfig
     omz_plugin: str | list[str]

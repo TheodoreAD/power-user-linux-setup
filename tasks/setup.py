@@ -65,6 +65,7 @@ WINDOWS_PHASE = [
     docker.configure_credential_store_in_setup,
     # Before the uv tools, whose folder it puts on PATH for the rest of this run too.
     windows.configure_path,
+    windows.configure_environment,
     windows.configure_vc_runtime,
     node.install,
     python.install_tools,

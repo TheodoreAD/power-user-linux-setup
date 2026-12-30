@@ -6,6 +6,7 @@ tests/README.md.
 import os
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 from invoke import Exit, MockContext
@@ -72,10 +73,52 @@ def test_utf8_mode_is_set_unless_the_user_already_chose(monkeypatch, chosen: str
     assert writes == written
 
 
+@pytest.fixture
+def declared_environment(monkeypatch) -> dict[str, str]:
+    """Two packages with variables, on a faked user environment: what is in the dict is set."""
+    packages = {
+        "plans": {"platforms": EVERYWHERE, "windows_env": {"PLANS_HOME": "~/plans"}},
+        "quiet-git": {"platforms": EVERYWHERE, "windows_env": {"ONE": "1", "TWO": "never"}},
+    }
+    user: dict[str, str] = {}
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setattr(util, "DRY_RUN", False)
+    monkeypatch.setattr(util, "enabled_packages", lambda: packages)
+    monkeypatch.setattr(windows, "_read_user", lambda name: user.get(name, ""))
+    monkeypatch.setattr(windows, "set_user_variable", user.__setitem__)
+    return user
+
+
+def test_declared_variables_are_set_with_the_home_folder_spelled_out(declared_environment: dict[str, str]):
+    windows.configure_environment(MockContext())
+
+    assert declared_environment == {"PLANS_HOME": (Path.home() / "plans").as_posix(), "ONE": "1", "TWO": "never"}
+
+
+def test_a_variable_the_user_set_keeps_its_whole_package_away(declared_environment: dict[str, str]):
+    # The same folder spelled the Windows way is no difference; another value is.
+    declared_environment.update(PLANS_HOME=str(Path.home() / "plans").replace("/", "\\"), TWO="always")
+
+    windows.configure_environment(MockContext())
+
+    assert set(declared_environment) == {"PLANS_HOME", "TWO"}
+    assert declared_environment["TWO"] == "always"
+
+
+def test_a_missing_variable_is_missing_to_the_phase_probe(monkeypatch, capsys, declared_environment: dict[str, str]):
+    monkeypatch.setattr(util, "DRY_RUN", True)
+
+    windows.configure_environment(MockContext())
+
+    assert "MISSING" in capsys.readouterr().out
+    assert not declared_environment
+
+
 @pytest.mark.parametrize(
     "task",
     [
         windows.check_path,
+        windows.configure_environment,
         windows.configure_path,
         windows.configure_python_utf8,
         windows.disable_nordvpn_autostart,

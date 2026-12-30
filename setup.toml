@@ -241,6 +241,10 @@
 #                 just that it's installed (default: `<check_cmd or section-name> --version`).
 #                 Override when the default guess is wrong — a multi-binary bundle with no single
 #                 command, a tool that needs a subcommand instead of a flag, etc.
+#   windows_env   table of user environment variables native Windows gets, set by
+#                 `inv windows.configure-environment` where they are not set. A value starting with `~` is
+#                 a path. A package's variables go together: one the user set otherwise leaves them all alone.
+#
 #   verify        set to `false` to opt this section out of inv verify.all entirely — for packages
 #                 with no meaningful check possible even by existence (e.g. a pure library
 #                 dependency with no binary and no file PULSE itself places, like
@@ -2898,9 +2902,11 @@ internal architecture is the specific outcome that design avoids. Routing lives 
 ~/.config/plan-conveyor/config.toml, not here.
 """
 method = "zsh"
-platforms = ["linux"]
+platforms = ["linux", "windows"]
 tags = ["dev"]
 zshenv = 'export PLANS_HOME="${HOME}/plans"'
+# The same export on native Windows, where no zsh reads the line above.
+windows_env = { PLANS_HOME = "~/plans" }
 # The skill's script creates plan files; an agent then fills the body in with its editing tools,
 # which are what the file-permission checks actually gate. Without this, every such edit prompts
 # under acceptEdits purely for being outside the session's repo — which is the whole point of the

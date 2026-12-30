@@ -263,6 +263,48 @@ def configure_path(c: Context):
     print(f"[windows] user PATH now starts with: {'; '.join(dirs)} (restart programs to pick it up)")
 
 
+def wanted_environment(cfg: util.PackageConfig) -> dict[str, str]:
+    """A package's `windows_env`, with a leading `~` spelled out, in forward slashes as git wants them."""
+    return {
+        name: Path(value).expanduser().as_posix() if value.startswith("~") else value
+        for name, value in cfg.get("windows_env", {}).items()
+    }
+
+
+def environment_conflicts(wanted: dict[str, str], current: dict[str, str]) -> list[str]:
+    """The variables of `wanted` that the user has set to something else. A path spelled with the other
+    slashes or case is the same value."""
+    return [name for name, value in wanted.items() if current.get(name) and not _same(current[name], value, {})]
+
+
+@task
+def configure_environment(c: Context):
+    """Set every declared `windows_env` user variable (HKCU) that isn't set.
+
+    A package's variables go together: where the user has set one of them to something else, none of that
+    package's is touched, and it is said.
+    """
+    _require_windows()
+    for package, cfg in util.enabled_packages().items():
+        wanted = wanted_environment(cfg)
+        if not wanted:
+            continue
+        current = {name: _read_user(name) for name in wanted}
+        if conflicts := environment_conflicts(wanted, current):
+            print(f"[windows] {package}: left alone, you have your own {', '.join(conflicts)}")
+            continue
+        missing = [name for name in wanted if not current[name]]
+        if not missing:
+            print(f"[windows] {package}: environment ok")
+            continue
+        if util.DRY_RUN:
+            print(f"[windows] {package}: {util.ok_label(False)}  (would set {', '.join(missing)})")
+            continue
+        for name in missing:
+            _ = set_user_variable(name, wanted[name])
+        print(f"[windows] {package}: set {', '.join(missing)} (restart programs to pick it up)")
+
+
 _VC_RUNTIME = ("vcruntime140.dll", "vcruntime140_1.dll")
 
 
