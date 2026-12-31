@@ -452,7 +452,15 @@ _status = deploy.status.body
 
 
 @pytest.fixture
-def wrapper_pkg(tmp_path, src, monkeypatch):
+def no_run_time(monkeypatch):
+    """Keeps this machine's own run-time files, such as installed Herdr mods, out of a status report."""
+    from tasks import home  # noqa: PLC0415
+
+    monkeypatch.setattr(home, "runtime_managed", list)
+
+
+@pytest.fixture
+def wrapper_pkg(tmp_path, src, monkeypatch, no_run_time):
     """One wrapper-script package deploying config/app.conf, with the registry stubbed to it."""
     dest = tmp_path / "home" / "app.conf"
     _stub_config(
@@ -502,7 +510,7 @@ def test_status_shows_the_diff_and_warns_for_a_dirty_managed_path(wrapper_pkg, c
     assert "no longer match their repo source" in out
 
 
-def test_status_doesnt_warn_about_a_seeded_path_that_differs(tmp_path, src, monkeypatch, capsys):
+def test_status_doesnt_warn_about_a_seeded_path_that_differs(tmp_path, src, monkeypatch, capsys, no_run_time):
     dst = tmp_path / "home" / "app.conf"
     dst.parent.mkdir(parents=True)
     dst.write_text("customized by the user\n", encoding="utf-8", newline="\n")
@@ -1262,6 +1270,60 @@ def test_declared_paths_includes_run_time_destinations(monkeypatch, tmp_path):
     assert runtime, "precondition: this machine's config yields at least one run-time destination"
     assert set(runtime) <= declared
     assert tmp_path / "PyCharm2026.1" / "options" / "editor-font.xml" in declared
+
+
+def _run_time(tmp_path, monkeypatch, *names: str) -> list[deploy.Managed]:
+    """Run-time files of one package, their sources outside the repo as a mod's checkout is."""
+    from tasks import home  # noqa: PLC0415
+
+    entries: list[deploy.Managed] = []
+    for name in names:
+        source = tmp_path / "checkout" / name
+        source.parent.mkdir(exist_ok=True)
+        source.write_text("released\n", encoding="utf-8", newline="\n")
+        entries.append(
+            deploy.Managed(
+                path=tmp_path / "home" / name,
+                package="herdr-app",
+                source=str(source),
+                mechanism=deploy.Mechanism.MANAGED_FILE,
+            )
+        )
+    monkeypatch.setattr(home, "runtime_managed", lambda: entries)
+    _stub_config(monkeypatch, {})
+    return entries
+
+
+def test_status_reports_changed_and_missing_run_time_files(tmp_path, monkeypatch, capsys):
+    old, gone, unit = _run_time(tmp_path, monkeypatch, "draw.js", "font.ttf", "start.service")
+    old.path.parent.mkdir(parents=True)
+    old.path.write_text("older\n", encoding="utf-8", newline="\n")
+
+    _status(MockContext(), name="herdr-app")
+
+    out = capsys.readouterr().out
+    assert f"{old.path} — differs from its source" in out
+    assert f"{gone.path} — not deployed yet" in out
+    assert "the task that installed it" in out
+    assert str(unit.path) not in out
+
+
+def test_status_path_knows_a_run_time_file(tmp_path, monkeypatch, capsys):
+    (entry,) = _run_time(tmp_path, monkeypatch, "draw.js")
+    entry.path.parent.mkdir(parents=True)
+    entry.path.write_text("released\n", encoding="utf-8", newline="\n")
+
+    _status(MockContext(), path=str(entry.path))
+
+    assert "herdr-app" in capsys.readouterr().out
+
+
+def test_status_leaves_out_run_time_files_never_set_up_here(tmp_path, monkeypatch, capsys):
+    _run_time(tmp_path, monkeypatch, "draw.js")
+
+    _status(MockContext())
+
+    assert "draw.js" not in capsys.readouterr().out
 
 
 # ---------------------------------------------------------------------------

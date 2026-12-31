@@ -69,10 +69,11 @@ by the `skills` CLI), **who wins a conflict** (PULSE, you, both, or the applicat
 the content lives today** (this public repo, this machine only, a secret, or regenerable state).
 
 This is the command that answers "is this path PULSE-managed?" for the whole home directory.
-`inv deploy.status` answers it only for the whole files declared in `setup.toml` — accurate about
-its own registry, and misleading if read as the whole picture. The `state` column reflects that
-split: a real deploy state wherever `deploy.py` is the writer, plain `present`/`absent` everywhere
-else, because no other writer records what it wrote, and `—` for a claim with no file at all.
+`inv deploy.status` answers it only for whole files: those declared in `setup.toml`, and those whose
+path is found on the machine, such as the Herdr mods. It is accurate about them, and misleading if
+read as the whole picture. The `state` column reflects that split: a real deploy state wherever
+`deploy.py` is the writer, plain `present`/`absent` everywhere else, because no other writer records
+what it wrote, and `—` for a claim with no file at all.
 
 The table below is a curated guide to the files you are most likely to edit; the command is the
 complete, generated answer.
