@@ -1,6 +1,6 @@
 [project]
 name = "power-user-linux-setup"
-version = "0.4.0.dev0"
+version = "0.5.0.dev0"
 # Application tier, not library tier: nothing resolves this project into anyone else's environment
 # — `spowse` is installed from a checkout, and `bootstrap.sh` installs the interpreter it needs. So
 # the floor is the version this repo actually develops on, which .python-version has pinned at 3.14

@@ -392,7 +392,7 @@ wheels = [
 
 [[package]]
 name = "power-user-linux-setup"
-version = "0.4.0.dev0"
+version = "0.5.0.dev0"
 source = { editable = "." }
 default-groups = ["dev", "docs"]
 dependencies = [
