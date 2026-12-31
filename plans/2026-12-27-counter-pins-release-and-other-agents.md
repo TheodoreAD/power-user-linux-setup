@@ -133,6 +133,13 @@ Orders from the session "plans", done by the repo's counter.
   ask one at a time.
 - That repo's name is private since 2026-12-29: the outgoing scan stops new lines that carry it.
 
+## 2026-12-31: the night's tooling job from "plans"
+
+- `deploy.status` now checks the run-time files (#27, plan retired). No release was cut.
+- On this PC it shows 24 Herdr mod files that differ from the pinned checkout. Not redeployed.
+- The venv-shim redeploy (`plans/2026-12-20-venv-shim-drops-piped-input.md`) waits for a moment with
+  no other session on this PC.
+
 ## Open
 
 - No checker reads the two Python files under `config/`; their `keyring` imports resolve only in the
