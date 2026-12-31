@@ -40,10 +40,17 @@ report per machine: what was installed, what proved it, what was left out.
       there), GUI config files never deployed, `.p10k.zsh` (edited there), 10 tools with no recorded
       version.
 - [ ] **The Linux computer:** applied with `PULSE_EXCLUDE_TAGS=desktop inv sync` (no sudo): 13
-      tools, 19 skills, Herdr mods to 0.6.0, three deploys. Left so far: **Obsidian** (a .deb, needs
-      the user's sudo password), 11 mod files that differ, `research-update`, `settings.json`. Next:
-      check the mod files' origin and finish the proof.
-- [ ] **The old Windows PC**
+      tools, 19 skills, Herdr mods to 0.6.0, three deploys. Left: **Obsidian** (a .deb, needs the
+      user's sudo password), `research-update` and Herdr's `settings.json` (edited there).
+- [x] **The Linux computer, rest:** `PULSE_ASSUME_YES=1 inv herdr.install-mods` brought the mod
+      files to 0.6.0 (the six that differed were copies of an unreleased 2026-12-24 commit), and
+      `repo-tasks` needed `inv sync --yes`. Proof: `v0.4.0`, `repo-tasks` 0.21.0, sync has only
+      Obsidian to add. Not restarted.
+- [x] **The old Windows PC:** `spowse sync` (apm, `repo-tasks` 0.21.0), 20 skills, three deploys,
+      the hardware-logs task re-registered and run (result 0). Proof: sync has nothing to do, no
+      drift. Left: **its default `python` is 3.7.5, so the skills' scripts fail under it** (they run
+      under 3.14 by `uv run`); `spowse --version` still says 0.1.0 (not reinstalled while in use,
+      code is current); `7zip` 26.07; no tsukimori mods there.
 
 Outputs of each preview: the session scratchpad, `roll/`.
 
