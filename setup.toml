@@ -2028,8 +2028,8 @@ for `tag`; a tag that moved is refused.
 platforms = ["linux", "windows"]
 tags = ["terminal", "ai", "desktop", "gui"]
 repo = "https://github.com/TheodoreAD/herdr-tsukimori"
-tag = "v0.5.0"
-commit = "7b6feca04947203a6871c0cd10c92444284a3259"
+tag = "v0.6.0"
+commit = "d9c3bc20d4a7a8cc73dd7c08dfbae5b29b8ec24f"
 
 [packages.herdr-app]
 description = """

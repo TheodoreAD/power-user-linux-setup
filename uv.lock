@@ -440,7 +440,7 @@ dev = [
     { name = "pytest-socket" },
     { name = "pytest-timeout" },
     { name = "pytest-xdist", specifier = ">=3.9.0" },
-    { name = "repo-tasks", git = "https://github.com/TheodoreAD/repo-tasks?tag=v0.20.0" },
+    { name = "repo-tasks", git = "https://github.com/TheodoreAD/repo-tasks?tag=v0.21.0" },
     { name = "ruff" },
     { name = "shellcheck-py" },
     { name = "shfmt-py" },
@@ -698,8 +698,8 @@ wheels = [
 
 [[package]]
 name = "repo-tasks"
-version = "0.20.0"
-source = { git = "https://github.com/TheodoreAD/repo-tasks?tag=v0.20.0#b8ea84416a6b2f3592b41bedd2e7ee711c329725" }
+version = "0.21.0"
+source = { git = "https://github.com/TheodoreAD/repo-tasks?tag=v0.21.0#8c516043b510e4e726238b7739a6cbea63ded266" }
 dependencies = [
     { name = "bump-my-version" },
     { name = "dunamai" },

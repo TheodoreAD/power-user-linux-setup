@@ -251,7 +251,7 @@ def test_status_lists_what_is_asked_beside_what_is_installed(monkeypatch, overri
     rows = {name: (wanted, have) for name, wanted, have in version_status.rows()}
     assert rows["repo-tasks"] == ("latest (overrides.toml)", "0.19.0")
     assert rows["apm"] == ("1.0.2 (setup.toml)", "not recorded")
-    assert rows["herdr-tsukimori"] == ("v0.5.0 (setup.toml)", "not recorded")
+    assert rows["herdr-tsukimori"] == ("v0.6.0 (setup.toml)", "not recorded")
 
 
 def test_commit_of_a_tool_installed_from_a_branch_is_read_from_its_install_record(monkeypatch, tmp_path):
