@@ -1,6 +1,6 @@
 ---
-status: idea
-updated: 2026-12-25
+status: landed
+updated: 2026-12-31
 ---
 
 # Herdr mod files are not checked by deploy status
@@ -39,3 +39,9 @@ would have asked about each.
 
 Have `status` cover `home.runtime_managed()` too, since `AGENTS.md` sends people to it first. Check
 `inv home.list-claims` for the same claim before editing the texts.
+
+## Migrated to
+
+- `tasks/deploy.py`, `_run_time_entries`, with its tests: built in #27.
+- `docs/configuration.md` and `AGENTS.md`: what `deploy.status` covers. `docs/herdr.md` was right
+  already.
