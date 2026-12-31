@@ -1333,6 +1333,8 @@ def run_interactive(cmd: Sequence[str], *, check: bool = True) -> int:
 # `sudo VAR=value …` prefix (allowed only where sudoers grants setenv).
 _NONINTERACTIVE_ENV = "env DEBIAN_FRONTEND=noninteractive DEBIAN_PRIORITY=critical"
 _KEEP_LOCAL_CONFFILES = "-o Dpkg::Options::=--force-confold -o Dpkg::Options::=--force-confdef"
+# Seconds.
+_WAIT_FOR_LOCK = "-o DPkg::Lock::Timeout=900"
 
 
 def apt_command(args: str) -> str:
@@ -1341,8 +1343,11 @@ def apt_command(args: str) -> str:
     `apt-get`, not `apt`: apt's own CLI warns that it has no stable interface for scripts, and
     every subcommand this repo uses (install/update/purge/autoremove/clean/autoclean) exists in
     both.
+
+    It waits for the package lock instead of failing on it: a machine that just booted runs Ubuntu's own
+    unattended upgrades, which hold it for minutes.
     """
-    return f"{SUDO} {_NONINTERACTIVE_ENV} apt-get {_KEEP_LOCAL_CONFFILES} {args}".strip()
+    return f"{SUDO} {_NONINTERACTIVE_ENV} apt-get {_WAIT_FOR_LOCK} {_KEEP_LOCAL_CONFFILES} {args}".strip()
 
 
 def dpkg_command(args: str) -> str:
