@@ -22,6 +22,25 @@ Probed read-only on 2026-12-31:
 
 The last two have clean fast-forwards to `master`. The old PC has git 2.21.
 
+## Progress
+
+The user said yes to the release and the installs in the counter's tab (2026-12-31). "plans" wants a
+report per machine: what was installed, what proved it, what was left out.
+
+- **Released** (2027-01-01): `v0.4.0` = `5b9503a`, `stable` moved, back-merge #30 merged. Both VM
+  installs passed; the first Linux one failed on apt's package lock, fixed by `73e654e`.
+- [ ] GitHub release notes: `herald.py publish --tag v0.4.0 --notes-from-pr 29` (release-herald).
+- [x] **This Windows PC:** `inv sync --yes` (15 tools moved, 11 added, 3 leftover mod files
+      removed), skills, `inv herdr.install-mods`. Proof: second sync has nothing to do, `repo-tasks`
+      0.21.0, a skill script runs. Left: `venv-shims` (other sessions running); 10 mod files that
+      differ from 0.6.0 in line endings only; `ignore`, `wezterm.lua`, two settings files (the
+      user's own); `7zip` 26.07 (past the lock).
+- [ ] **WSL**
+- [ ] **The Linux computer**
+- [ ] **The old Windows PC**
+
+Outputs of each preview: the session scratchpad, `roll/`.
+
 ## Recommended direction
 
 One machine at a time, in the table's order. Every step shows before it changes, and the output of
