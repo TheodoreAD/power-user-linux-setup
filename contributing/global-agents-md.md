@@ -375,6 +375,17 @@ than doing nothing.
 - [Writing up research, notes, a plan or a design](#writing-up-research-notes-a-plan-or-a-design)
 - [Making a picture or a page for the user](#making-a-picture-or-a-page-for-the-user)
 - [Checking Linux-side behaviour from the Windows machine](#checking-linux-side-behaviour-from-the-windows-machine)
+- [The shell on the Windows machine](#the-shell-on-the-windows-machine)
+
+## The shell on the Windows machine
+
+**The UTF-8 bullet, added 2026-12-30** on the user's instruction. Counted on 2026-12-27 over 30 days
+of transcripts on the Windows machine: 2,407 shell commands set `PYTHONUTF8` or `PYTHONIOENCODING`,
+and in 35 of 49 sessions the first sight of either name was the session's own command, with no
+installed skill teaching it. Claude Code's shell already had `PYTHONUTF8=1` and
+`PYTHONIOENCODING=utf-8:surrogateescape`, so the usual `='utf-8'` also dropped the
+`surrogateescape`. Setup sets the first one (`inv windows.configure-python-utf8`). It costs about 40
+tokens a session: if the share does not fall, cut it.
 
 ## Changing `~/.claude/settings.json`
 
@@ -2407,6 +2418,11 @@ parse rule.
 
 ## Committing multi-part work
 
+**`stage-hunks.py` named for two concerns in one file, 2026-12-30**, on the user's yes. Tried on
+2026-12-29 on a throwaway repository: one of two hunks committed, the other left in the working
+tree. The copy method stays for anything that has to pass the gate by itself, since the script never
+changes the files the gate reads.
+
 **The commit-message-body floor is deliberately unenforced, moved here 2026-09-12.** The rule states
 the floor and stops; the argument for why nothing checks it was 90 words inside it. A `commit-msg`
 hook is the first thing anybody reaches for and is refused for the same reason every other
@@ -2606,9 +2622,9 @@ neighbour of the four above), and nothing said to write it. Measured over the se
 misses were a pattern, not noise. In `power-user-linux-setup` 124 of 173 carried it and **49 did not
 — every one from 2026-12-20 and 2026-12-21**, the days the messages were written as here-strings
 passed to `-m`, which bypass whatever a harness adds to a message it builds itself. Of the 745, 55
-named no model (`Claude <noreply@anthropic.com>`: 8 here, 47 in `ataraxia`), which says nothing once
-a second model or harness commits to the same repo. `repo-tasks` showed 0 of 14, including commits
-written by subagents.
+named no model (`Claude <noreply@anthropic.com>`: 8 here, 47 in a private repo), which says nothing
+once a second model or harness commits to the same repo. `repo-tasks` showed 0 of 14, including
+commits written by subagents.
 
 Criterion 4 classes it as an **omission**, which takes a structural slot: the trailer block, now
 with the trailer first and always, and the PowerShell example carrying it so the shape is in front
@@ -2829,14 +2845,14 @@ what `pr-scribe` and `release-herald` are improved with.
 
 ### Which vault work goes in, added 2026-11-27
 
-Stated 2026-11-27 in `nexus`, after research on two companies was asked for "in a work vault" and
-none existed: the user asked for leads, prospects and interviews to be kept apart from actual work,
-with each actual engagement in a vault of its own, and then for the rule to live user-wide rather
-than in `nexus`'s `AGENTS.md`, because work research starts from any repo. An omission and a
-discipline failure in one rule: without it an agent has no way to know the `work` vaults exist, and
-the engagement boundary is a prohibition because putting client material in a shared vault is the
-miss that can't be taken back. It extends the write-up rule rather than opening its own, since its
-trigger is the same: deciding where a write-up goes.
+Stated 2026-11-27 in a private repo, after research on two companies was asked for "in a work vault"
+and none existed: the user asked for leads, prospects and interviews to be kept apart from actual
+work, with each actual engagement in a vault of its own, and then for the rule to live user-wide
+rather than in a private repo's `AGENTS.md`, because work research starts from any repo. An omission
+and a discipline failure in one rule: without it an agent has no way to know the `work` vaults
+exist, and the engagement boundary is a prohibition because putting client material in a shared
+vault is the miss that can't be taken back. It extends the write-up rule rather than opening its
+own, since its trigger is the same: deciding where a write-up goes.
 
 ## Making a picture or a page for the user
 
@@ -2852,6 +2868,17 @@ was meant to make it dark can fail without a message.
 started with `--headless` and no `--user-data-dir`, 7 held a month of synced browsing history, one
 of them also bookmarks and 99 saved logins. It is here, not in a skill, because a session starting a
 hidden browser loads none.
+
+**Chrome or Chromium, never Edge**, added 2026-12-28. The user:
+
+> we should only use chrome/chromium for agentic work. i don't know what edge was used for. i don't
+> recall logging in on edge or doing antyhing on edge for a long time.
+
+A new `--user-data-dir` does not keep Edge signed out: a headless Edge on Windows 11, started once
+with a new empty folder, left an account, a sync section and saved logins in it. It probably signs
+in with the Windows account, which was not tested. So the earlier wording, a new folder _or_ a
+browser signed in to nothing, was wrong for Edge, and the rule now names the browsers instead of
+looking for a flag.
 
 ## Changing how a Python tool is versioned, installed or driven
 

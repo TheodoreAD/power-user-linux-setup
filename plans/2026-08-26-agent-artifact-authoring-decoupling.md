@@ -1,6 +1,6 @@
 ---
-status: in-progress
-updated: 2026-08-28
+status: idea
+updated: 2026-12-28
 ---
 
 ## What has landed, and what hasn't

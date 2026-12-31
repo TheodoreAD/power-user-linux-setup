@@ -1,6 +1,6 @@
 ---
-status: in-progress
-updated: 2026-09-06
+status: idea
+updated: 2026-12-28
 ---
 
 # Machine-local overrides for `setup.toml`
@@ -60,8 +60,8 @@ deployed `.desktop` file above stays on disk.
 [NEEDS CLARIFICATION: should `enabled = false`, or a tag that excludes the package, **withdraw** a
 single-value setting an earlier run applied, or only stop applying it? Withdrawing means knowing
 which value PULSE wrote, which is the claims registry's job; leaving it is case (2) again, with no
-`deploy.status` row to show it. Raised 2026-11-27 from a nexus session's wrap-up of the PULSE and
-agent-skills sessions, alongside the Linux catch-up that has since run.]
+`deploy.status` row to show it. Raised 2026-11-27 from a private repo session's wrap-up of the PULSE
+and agent-skills sessions, alongside the Linux catch-up that has since run.]
 
 ## Open questions
 

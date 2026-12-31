@@ -52,15 +52,15 @@ shim for an agent that does not read the cross-tool one, and a shim is written o
 that is installed — the absence of `~/.codex/` is how PULSE knows Codex is not, so nothing is
 created for it.
 
-| Agent                         | Reads the instructions from                          | Finds the skills in                         |
-| ----------------------------- | ---------------------------------------------------- | ------------------------------------------- |
-| Claude Code                   | `~/.claude/CLAUDE.md`, a copy                        | `~/.claude/skills/<name>`, a link per skill |
-| Codex                         | `~/.codex/AGENTS.md`, a copy                         | `~/.agents/skills`, natively                |
-| GitHub Copilot                | `~/.copilot/copilot-instructions.md`, a copy         | `~/.agents/skills`, natively                |
-| Gemini CLI                    | `~/.gemini/GEMINI.md`, a copy                        | `~/.agents/skills`, natively                |
-| Antigravity CLI               | `~/.gemini/GEMINI.md`, and a plugin for the rest     | not checked                                 |
-| Goose, Warp, Cline, Kimi Code | `~/.agents/AGENTS.md`, natively                      | `~/.agents/skills`, natively                |
-| opencode, Zed, Crush, Amp     | a vendor path PULSE does not write yet, see the plan | `~/.agents/skills`, natively                |
+| Agent                         | Reads the instructions from                          | Finds the skills in               |
+| ----------------------------- | ---------------------------------------------------- | --------------------------------- |
+| Claude Code                   | `~/.claude/CLAUDE.md`, a copy                        | `~/.claude/skills/<name>`, a copy |
+| Codex                         | `~/.codex/AGENTS.md`, a copy                         | `~/.agents/skills`, natively      |
+| GitHub Copilot                | `~/.copilot/copilot-instructions.md`, a copy         | `~/.agents/skills`, natively      |
+| Gemini CLI                    | `~/.gemini/GEMINI.md`, a copy                        | `~/.agents/skills`, natively      |
+| Antigravity CLI               | `~/.gemini/GEMINI.md`, and a plugin for the rest     | not checked                       |
+| Goose, Warp, Cline, Kimi Code | `~/.agents/AGENTS.md`, natively                      | `~/.agents/skills`, natively      |
+| opencode, Zed, Crush, Amp     | a vendor path PULSE does not write yet, see the plan | `~/.agents/skills`, natively      |
 
 **The instruction shims are copies, not symlinks.** Claude Code skips a symlinked
 `~/.claude/CLAUDE.md` in some sessions, opencode reads that same file as its fallback, and Windows
@@ -72,12 +72,12 @@ them; install an agent later and the same command adds its copy.
 the rest into the rule files of a plugin, `~/.gemini/config/plugins/global-rules`, where Antigravity
 is installed.
 
-**The skills are one real copy plus Claude Code's links.** The
-[`skills`](https://github.com/vercel-labs/skills) CLI installs with
-`--agent universal --agent claude-code`, which writes each skill once to `~/.agents/skills/` and
-links `~/.claude/skills/<name>` to it, and touches no other agent's directory. Every agent in the
-table except Claude Code reads `~/.agents/skills` itself. `~/.claude/skills` stays a real directory
-because Claude Code keeps skills synced from a claude.ai account there.
+**The skills are installed once per folder.** [APM](https://github.com/microsoft/apm), at the one
+version `[packages.apm]` pins, writes each skill to `~/.agents/skills/`, which every agent in the
+table except Claude Code reads, and a copy to `~/.claude/skills/<name>`, and touches no other
+agent's directory. `~/.claude/skills` stays a real directory because Claude Code keeps skills synced
+from a claude.ai account there. PULSE writes APM's list, `~/.apm/apm.yml`, from `setup.toml`: change
+that, not the list.
 
 ### In a repo
 
@@ -98,10 +98,28 @@ install notes in `contributing/ai-tooling.md`.
 
 ### Keeping skills current
 
-`inv ai.install-skills` installs; `inv ai.update-skills` updates what is installed, from each
-skill's recorded source. `inv upgrade` runs the CLI's own upgrade and then the skills update, and
-`inv self.update` offers it. None of it is part of `inv setup`, which reproduces the machine rather
-than taking whatever upstream released today.
+`inv ai.install-skills` installs what `setup.toml` lists and removes what it no longer lists,
+without moving a skill to a newer version; `inv ai.update-skills` does that, from each skill's
+source. `inv upgrade --apply` runs it, and `inv self.update` offers that. None of it is part of
+`inv setup`, which reproduces the machine rather than taking whatever upstream released today.
+
+**A skill file edited by hand is named, and kept.** An update that would replace it changes nothing
+at all. Move the change into the skill's own repo, or run `inv ai.install-skills --replace-edited`,
+which moves your version into `~/.local/state/power-user-linux-setup/skills-backup/` and installs
+the published one.
+
+**What checks a skill, somebody else's too:** APM scans for hidden Unicode characters and refuses
+the whole install on a critical one, and records the commit and a hash of every file. It looks up no
+reputation rating, unlike the `skills` CLI, so read a skill before adding its source: an installed
+skill runs with the agent's full permissions.
+
+**Moving from the `skills` CLI happens by itself**, on the first `inv ai.install-skills`. The CLI's
+copies of the listed sources are moved into the same backup folder, and moved back if APM doesn't
+install them. Skills from other sources stay with the CLI.
+
+**Going back:** set `enabled = false` on `[packages.apm]`, in `setup.toml` or for one machine in
+`~/.config/power-user-linux-setup/overrides.toml`, then `inv ai.install-skills`. APM's skills are
+removed and the `skills` CLI installs them again.
 
 !!! note
 

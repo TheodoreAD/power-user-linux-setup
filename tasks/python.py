@@ -7,7 +7,7 @@ from typing import cast
 
 from invoke import Context, Exit, task
 
-from . import deploy, util
+from . import deploy, receipts, util, versions
 
 _REPO_ROOT = Path(__file__).parent.parent
 _SETUP_TOML = _REPO_ROOT / "setup.toml"
@@ -53,8 +53,88 @@ def _skip_own_reinstall() -> bool:
     raise Exit(f"[python] spowse can't replace itself while it runs on Windows. Finish with:\n  {again}")
 
 
-@task
-def install_tools(c: Context):
+def _replaces_itself(distribution: str) -> bool:
+    """Whether this process runs from the uv tool about to be installed, which Windows can't replace.
+    The `inv` that the repo-tasks tool brings is the case."""
+    return (
+        util.current_platform() == util.Platform.WINDOWS
+        and _runs_as_uv_tool()
+        and Path(sys.prefix).name == distribution
+    )
+
+
+def _flags(cfg: util.PackageConfig, default_python: str, *, fresh: bool) -> str:
+    python = cfg.get("python", default_python)
+    flags = f" --python {_interpreter(python)}" if python else ""
+    flags += "".join(f" --with {e}" for e in cfg.get("extras", []))
+    flags += "".join(f" --with-executables-from {e}" for e in cfg.get("executables_from", []))
+    # Over another tool's commands, such as the bare invoke a first install may find.
+    return flags + (" --force" if cfg.get("executables_from") and fresh else "")
+
+
+def _left_alone(name: str, package: str, have: str | None) -> str | None:
+    """Why a tool that is here is not installed again, or None to go on."""
+    if _replaces_itself(util.distribution(package)):
+        return "ok, and in use right now, so not installed again"
+    if have and versions.locked(name) and versions.git_source(package):
+        # Nothing says which of two commits is the newer one, so only `inv sync` moves it.
+        return "already installed; `inv sync` moves it to the lock"
+    return None
+
+
+def _install_tool(c: Context, name: str, cfg: util.PackageConfig, default_python: str, before: dict[str, str]) -> None:
+    """One `uv-tool` section. `before` is what uv had installed when the run started."""
+    if "package" not in cfg:
+        raise util.missing_fields(name, "package")
+    package = cfg["package"]
+    if util.DRY_RUN:
+        ok = _own_tool_works() if cfg.get("editable") else util.command_exists(cfg.get("check_cmd", name))
+        print(f"[{name}] {util.ok_label(ok)}  ({package})")
+        return
+    if cfg.get("editable") and _skip_own_reinstall():
+        print(f"[{name}] ok, and in use right now, so not installed again")
+        return
+    have = None if cfg.get("editable") else before.get(util.distribution(package))
+    if cfg.get("keep_only") and not have:
+        print(f"[{name}] not installed here, so left alone")
+        return
+    extras = cfg.get("extras", [])
+    flags = _flags(cfg, default_python, fresh=not have)
+    if not cfg.get("editable"):
+        if reason := _left_alone(name, package, have):
+            print(f"[{name}] {reason}")
+            deploy.apply_config_files(name, cfg)
+            return
+        package = versions.uv_requirement(name, package, have)
+    if cfg.get("editable"):
+        # A tool installed from a path in this repo rather than from an index, and it has to be
+        # editable: the package reaches setup.toml and config/ through
+        # Path(__file__).parent.parent, so a regular install anchors that at the tool's own
+        # site-packages and every repo-side source silently reads as missing — exit 0, nothing
+        # found. Editable keeps the anchor on the checkout, which is also what makes
+        # `deploy.status` compare against a tree you can `git pull` rather than a frozen copy.
+        package = str((_REPO_ROOT / package).resolve())
+        flags += " --editable"
+    print(f"[{name}] installing: {package}{' + ' + ', '.join(extras) if extras else ''}")
+    quoted = f'"{package}"' if " " in package and not cfg.get("editable") else package
+    c.run(f"uv tool install --upgrade{flags} {quoted}")
+    if not cfg.get("editable") and (version := versions.uv_tools().get(util.distribution(package))):
+        versions.record(name, version)
+        if not have:
+            _ = receipts.take(name, cfg)
+    # Seeded here so a declared config lands in the packages phase with its package, which
+    # `inv verify.all` at the end of that phase then requires to exist — the same call apt.py
+    # and tools.py already make for every other method. This was the one installer without it,
+    # and the gap stayed invisible while `act` was the only uv-tool package declaring
+    # `config_files`: it is tagged `workstation`, so containers exclude it and verify never
+    # looked. `python-keyring` declared one on 2026-09-05 with no tags, and every dev container
+    # build since has died on `~/.config/uv/uv.toml not found`.
+    deploy.apply_config_files(name, cfg)
+    print(f"[{name}] ok")
+
+
+@task(help={"name": "Only this [packages.*] section, e.g. apm."})
+def install_tools(c: Context, name: str | None = None):
     """Install global Python CLI tools via uv tool install."""
     if not util.command_exists("uv"):
         if util.DRY_RUN:
@@ -66,41 +146,13 @@ def install_tools(c: Context):
 
     default_python = util.load_config().get("settings", {}).get("uv_python_default", "")
 
-    for name, cfg in util.packages_by_method(util.PackageMethod.UV_TOOL).items():
-        if "package" not in cfg:
-            raise util.missing_fields(name, "package")
-        package = cfg["package"]
-        if util.DRY_RUN:
-            ok = _own_tool_works() if cfg.get("editable") else util.command_exists(cfg.get("check_cmd", name))
-            print(f"[{name}] {util.ok_label(ok)}  ({package})")
-            continue
-        if cfg.get("editable") and _skip_own_reinstall():
-            print(f"[{name}] ok, and in use right now, so not installed again")
-            continue
-        python = cfg.get("python", default_python)
-        extras = cfg.get("extras", [])
-        flags = f" --python {_interpreter(python)}" if python else ""
-        flags += "".join(f" --with {e}" for e in extras)
-        if cfg.get("editable"):
-            # A tool installed from a path in this repo rather than from an index, and it has to be
-            # editable: the package reaches setup.toml and config/ through
-            # Path(__file__).parent.parent, so a regular install anchors that at the tool's own
-            # site-packages and every repo-side source silently reads as missing — exit 0, nothing
-            # found. Editable keeps the anchor on the checkout, which is also what makes
-            # `deploy.status` compare against a tree you can `git pull` rather than a frozen copy.
-            package = str((_REPO_ROOT / package).resolve())
-            flags += " --editable"
-        print(f"[{name}] installing: {package}{' + ' + ', '.join(extras) if extras else ''}")
-        c.run(f"uv tool install --upgrade{flags} {package}")
-        # Seeded here so a declared config lands in the packages phase with its package, which
-        # `inv verify.all` at the end of that phase then requires to exist — the same call apt.py
-        # and tools.py already make for every other method. This was the one installer without it,
-        # and the gap stayed invisible while `act` was the only uv-tool package declaring
-        # `config_files`: it is tagged `workstation`, so containers exclude it and verify never
-        # looked. `python-keyring` declared one on 2026-09-05 with no tags, and every dev container
-        # build since has died on `~/.config/uv/uv.toml not found`.
-        deploy.apply_config_files(name, cfg)
-        print(f"[{name}] ok")
+    declared = util.packages_by_method(util.PackageMethod.UV_TOOL)
+    if name is not None and name not in declared:
+        raise Exit(f"[python] no enabled uv-tool package [packages.{name}]")
+    wanted = {n: c for n, c in declared.items() if name is None or n == name}
+    before: dict[str, str] = {} if util.DRY_RUN else versions.uv_tools()
+    for name, cfg in wanted.items():
+        _install_tool(c, name, cfg, default_python, before)
 
 
 @task

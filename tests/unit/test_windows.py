@@ -6,6 +6,7 @@ tests/README.md.
 import os
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 from invoke import Exit, MockContext
@@ -72,10 +73,52 @@ def test_utf8_mode_is_set_unless_the_user_already_chose(monkeypatch, chosen: str
     assert writes == written
 
 
+@pytest.fixture
+def declared_environment(monkeypatch) -> dict[str, str]:
+    """Two packages with variables, on a faked user environment: what is in the dict is set."""
+    packages = {
+        "plans": {"platforms": EVERYWHERE, "windows_env": {"PLANS_HOME": "~/plans"}},
+        "quiet-git": {"platforms": EVERYWHERE, "windows_env": {"ONE": "1", "TWO": "never"}},
+    }
+    user: dict[str, str] = {}
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setattr(util, "DRY_RUN", False)
+    monkeypatch.setattr(util, "enabled_packages", lambda: packages)
+    monkeypatch.setattr(windows, "_read_user", lambda name: user.get(name, ""))
+    monkeypatch.setattr(windows, "set_user_variable", user.__setitem__)
+    return user
+
+
+def test_declared_variables_are_set_with_the_home_folder_spelled_out(declared_environment: dict[str, str]):
+    windows.configure_environment(MockContext())
+
+    assert declared_environment == {"PLANS_HOME": (Path.home() / "plans").as_posix(), "ONE": "1", "TWO": "never"}
+
+
+def test_a_variable_the_user_set_keeps_its_whole_package_away(declared_environment: dict[str, str]):
+    # The same folder spelled the Windows way is no difference; another value is.
+    declared_environment.update(PLANS_HOME=str(Path.home() / "plans").replace("/", "\\"), TWO="always")
+
+    windows.configure_environment(MockContext())
+
+    assert set(declared_environment) == {"PLANS_HOME", "TWO"}
+    assert declared_environment["TWO"] == "always"
+
+
+def test_a_missing_variable_is_missing_to_the_phase_probe(monkeypatch, capsys, declared_environment: dict[str, str]):
+    monkeypatch.setattr(util, "DRY_RUN", True)
+
+    windows.configure_environment(MockContext())
+
+    assert "MISSING" in capsys.readouterr().out
+    assert not declared_environment
+
+
 @pytest.mark.parametrize(
     "task",
     [
         windows.check_path,
+        windows.configure_environment,
         windows.configure_path,
         windows.configure_python_utf8,
         windows.disable_nordvpn_autostart,
@@ -163,6 +206,11 @@ def test_setup_on_windows_asks_for_no_admin():
     assert elevating.isdisjoint(setup.WINDOWS_PHASE)
 
 
+def test_setup_on_windows_makes_python_utf8():
+    """The global agent instructions tell sessions that it is set already."""
+    assert windows.configure_python_utf8 in setup.WINDOWS_PHASE
+
+
 def test_a_quoted_value_cannot_end_its_powershell_string():
     assert windows.quote("it's") == "'it''s'"
 
@@ -194,3 +242,26 @@ def test_the_admin_extras_run_alone_and_are_not_offered_on_a_work_pc(
     setup._windows(MockContext(), admin)
     assert ran == [phase]
     assert ("--admin" in capsys.readouterr().out) is mentions_extras
+
+
+@pytest.fixture
+def screen(monkeypatch) -> list[int]:
+    """A 60 Hz display that also offers 30 and 165, and the rates it was switched to."""
+    changed: list[int] = []
+    monkeypatch.setattr(windows, "_require_windows", lambda: None)
+    monkeypatch.setattr(windows.display, "read", lambda: (2560, 1440, 60, [30, 60, 165]))
+    monkeypatch.setattr(windows.display, "change", changed.append)
+    monkeypatch.setattr(util, "DRY_RUN", False)
+    return changed
+
+
+@pytest.mark.parametrize(("hz", "switched"), [(0, []), (60, []), (165, [165])])
+def test_the_refresh_rate_changes_only_when_another_one_is_asked(screen, hz, switched):
+    windows.set_refresh_rate.body(MockContext(), hz=hz)
+    assert screen == switched
+
+
+def test_a_rate_the_display_does_not_offer_is_refused(screen):
+    with pytest.raises(Exit, match="not offered"):
+        windows.set_refresh_rate.body(MockContext(), hz=144)
+    assert screen == []

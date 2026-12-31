@@ -23,7 +23,7 @@ Three needs, all currently unmet on the Linux workstation:
 What exists now:
 
 - **Syncthing** was used before, on the Windows desktop and the phones. The vault-restructuring plan
-  in the nexus store folder (2026-11-27) still lists the manual Syncthing steps:
+  in a private repo's store folder (2026-11-27) still lists the manual Syncthing steps:
   - remove the old `obsidian` folder
   - add `main`, `archive`, `family` and `work` as separate folders, sharing `family` only with
     family devices
@@ -374,7 +374,8 @@ What remains, in order:
    expiry off, each device re-logged while physically at it, then re-point the entries it lists.
 4. **The vaults in Syncthing**, after the move so peer addresses are set once:
    - Syncthing on the desktop (its Scoop entry)
-   - split the old `obsidian` folder into nexus's four, `main`, `archive`, `family` and `work`
+   - split the old `obsidian` folder into a private repo's four, `main`, `archive`, `family` and
+     `work`
    - share each only with the devices that need it, the phone getting `family`
    - versioning on the machine that is on most (an open question)
    - declare the Syncthing options in `setup.toml` instead of setting them by hand

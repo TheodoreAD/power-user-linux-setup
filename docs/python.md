@@ -102,7 +102,9 @@ opinion, and yields wherever something does.
 ## System-wide tools
 
 All tools are installed as isolated uv-managed executables and defined in `setup.toml` under
-`method = "uv-tool"`. Install or upgrade all of them with:
+`method = "uv-tool"`. Install all of them, and move them up to the versions in `setup.lock`, with
+the command below. `inv upgrade` goes
+[past the lock](updating.md#the-lock-file-inv-sync-and-inv-upgrade).
 
 ```shell
 inv python.install-tools

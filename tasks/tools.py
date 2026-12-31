@@ -11,7 +11,7 @@ from urllib.parse import urlparse
 
 from invoke import Context, Exit, task
 
-from . import apt, deploy, python, scoop, util, windows
+from . import apt, deploy, node, python, receipts, scoop, util, versions, windows
 
 
 def _expand(value: str) -> str:
@@ -63,6 +63,7 @@ def _install_program(_c: Context, name: str, cfg: util.PackageConfig) -> None:
     windows.adopt_changes(before, windows.user_environment())
     if not _check_tool(name, cfg):
         raise Exit(f"[{name}] did not install")
+    _ = receipts.take(name, cfg)
     print(f"[{name}] installed")
 
 
@@ -80,6 +81,7 @@ def _install_powershell_script(name: str, cfg: util.PackageConfig) -> None:
     # Not by its exit code: several of them exit 0 after an error.
     if not _check_tool(name, cfg):
         raise Exit(f"[{name}] did not install; its installer's own message is above")
+    _ = receipts.take(name, cfg)
     print(f"[{name}] installed")
 
 
@@ -118,6 +120,7 @@ def _install_script(c: Context, name: str, cfg: util.PackageConfig) -> None:
     if post_install := cfg.get("post_install"):
         c.run(post_install, env=env)
 
+    _ = receipts.take(name, cfg)
     print(f"[{name}] installed")
 
 
@@ -137,8 +140,11 @@ def _resolve_url_version(c: Context, name: str, url: str, cfg: util.PackageConfi
 
 
 def _version(c: Context, name: str, cfg: util.PackageConfig, field: str) -> str:
-    """The upstream version string, from `version_cmd` or `version_url`. `field` names the setting
-    whose `{version}` asked for it, so a missing source is reported against the right key."""
+    """The version to install: the one overrides.toml or setup.lock names, else the upstream version
+    string from `version_cmd` or `version_url`. `field` names the setting whose `{version}` asked for
+    it, so a missing source is reported against the right key."""
+    if wanted := versions.chosen(name):
+        return wanted
     if version_cmd := cfg.get("version_cmd"):
         return c.run(version_cmd, hide=True).stdout.strip()
     if version_url := cfg.get("version_url"):
@@ -146,8 +152,11 @@ def _version(c: Context, name: str, cfg: util.PackageConfig, field: str) -> str:
     raise util.missing_fields(name, f"version_cmd or version_url ({field} has {{version}})")
 
 
-def _archive_urls(c: Context, name: str, cfg: util.PackageConfig, download: str) -> tuple[str, str | None]:
-    """`download_url` and the optional `checksum_url`, with `{version}` filled in from one lookup.
+def _archive_urls(
+    c: Context, name: str, cfg: util.PackageConfig, download: str, version: str | None = None
+) -> tuple[str, str | None]:
+    """`download_url` and the optional `checksum_url`, with `{version}` filled in from one lookup,
+    or from `version` where the caller already has it.
 
     One lookup rather than two calls to _resolve_url_version: `version_cmd` is usually a GitHub
     releases API call, and a release published between two calls would pair one version's tarball
@@ -157,8 +166,33 @@ def _archive_urls(c: Context, name: str, cfg: util.PackageConfig, download: str)
     templated = [(f, t) for f, t in (("download_url", download), ("checksum_url", checksum)) if t and "{version}" in t]
     if not templated:
         return download, checksum
-    version = _version(c, name, cfg, templated[0][0])
+    version = version or _version(c, name, cfg, templated[0][0])
     return download.format(version=version), checksum.format(version=version) if checksum else None
+
+
+def _resolved(c: Context, name: str, cfg: util.PackageConfig, url: str, field: str) -> str | None:
+    """The version that will be in `url`, or None for a URL that names none."""
+    return _version(c, name, cfg, field) if "{version}" in url else None
+
+
+def _at_asked_version(c: Context, name: str, cfg: util.PackageConfig, url: str, field: str) -> tuple[bool, str | None]:
+    """For a package already here: whether to leave it, and the version an override wants instead."""
+    if versions.asked(name) is None:
+        print(f"[{name}] already installed")
+        return True, None
+    version = _resolved(c, name, cfg, url, field)
+    if versions.recorded(name) == version:
+        print(f"[{name}] already at {version}")
+        return True, version
+    return False, version
+
+
+def _note(name: str, cfg: util.PackageConfig, *, fresh: bool) -> None:
+    """The receipt of a downloaded tool: a new one only when nothing was at any of its paths before."""
+    if fresh:
+        _ = receipts.take(name, cfg)
+    else:
+        receipts.refresh(name, cfg)
 
 
 def _install_binary(c: Context, name: str, cfg: util.PackageConfig) -> None:
@@ -166,17 +200,24 @@ def _install_binary(c: Context, name: str, cfg: util.PackageConfig) -> None:
     if util.DRY_RUN:
         print(f"[{name}] {util.ok_label(util.command_exists(check_cmd))}")
         return
+    version = None
     if util.command_exists(check_cmd):
-        print(f"[{name}] already installed")
-        return
+        leave, version = _at_asked_version(c, name, cfg, cfg.get("url", ""), "url")
+        if leave:
+            return
     if "url" not in cfg:
         raise util.missing_fields(name, "url")
-    url = _resolve_url_version(c, name, cfg["url"], cfg, "url")
+    version = version or _resolved(c, name, cfg, cfg["url"], "url")
+    url = cfg["url"].format(version=version) if version else cfg["url"]
     dest = Path.home() / ".local" / "bin" / check_cmd
     dest.parent.mkdir(parents=True, exist_ok=True)
+    fresh = not receipts.exists(dest)
     print(f"[{name}] installing...")
     c.run(f'curl -fsSL "{url}" -o {dest}')
     c.run(f"chmod +x {dest}")
+    _note(name, cfg, fresh=fresh)
+    if version:
+        versions.record(name, version)
     print(f"[{name}] installed")
 
 
@@ -194,6 +235,7 @@ def _install_git_clone(c: Context, name: str, cfg: util.PackageConfig) -> None:
     depth_flag = f"--depth={depth} " if depth else ""
     print(f"[{name}] installing...")
     c.run(f"git clone {depth_flag}{cfg['repo']} {dest}")
+    _note(name, cfg, fresh=True)
     print(f"[{name}] installed")
 
 
@@ -251,13 +293,17 @@ def _install_archive(c: Context, name: str, cfg: util.PackageConfig) -> None:  #
     if util.DRY_RUN:
         print(f"[{name}] {util.ok_label(_check_tool(name, cfg))}")
         return
+    version = None
     if _check_tool(name, cfg):
-        print(f"[{name}] already installed")
-        return
+        leave, version = _at_asked_version(c, name, cfg, cfg.get("download_url", ""), "download_url")
+        if leave:
+            return
 
     if not (download := cfg.get("download_url")):
         raise util.missing_fields(name, "download_url")
-    url, checksum_url = _archive_urls(c, name, cfg, download)
+    version = version or _resolved(c, name, cfg, download, "download_url")
+    url, checksum_url = _archive_urls(c, name, cfg, download, version)
+    fresh = not any(receipts.exists(path) for path in receipts.paths(name, cfg))
 
     print(f"[{name}] installing...")
     # Downloaded to a file rather than piped into tar, because tar can only auto-detect an
@@ -308,6 +354,9 @@ def _install_archive(c: Context, name: str, cfg: util.PackageConfig) -> None:  #
             if util.ensure_symlink_path(Path(cfg["install_dir"]).expanduser() / lnk["src"], lnk["dst"]):
                 print(f"[{name}] symlink: ~/.local/bin/{lnk['dst']}")
 
+    _note(name, cfg, fresh=fresh)
+    if version:
+        versions.record(name, version)
     print(f"[{name}] installed")
 
 
@@ -362,24 +411,40 @@ def _remember(name: str) -> None:
         raise Exit(f"[{name}] is off in {util.OVERRIDES_PATH}; change that line first")
     if said is None:
         old = util.OVERRIDES_PATH.read_text(encoding="utf-8") if util.OVERRIDES_PATH.is_file() else ""
-        new = f"{old.rstrip()}\n\n[packages.{name}]\nenabled = true\n".lstrip()
+        header = f"[packages.{name}]\n"
+        # A table that is there already, for a `version`, can't be opened a second time.
+        if header in old:
+            new = old.replace(header, f"{header}enabled = true\n", 1)
+        else:
+            new = f"{old.rstrip()}\n\n{header}enabled = true\n".lstrip()
         util.OVERRIDES_PATH.parent.mkdir(parents=True, exist_ok=True)
         _ = util.OVERRIDES_PATH.write_text(new, encoding="utf-8", newline="\n")
         util.load_overrides.cache_clear()
         print(f"[{name}] on for this machine, in {util.OVERRIDES_PATH}")
 
 
-def _install_one(c: Context, name: str, method: util.PackageMethod) -> None:
+APT_METHODS = (util.PackageMethod.APT, util.PackageMethod.APT_REPO)
+DEB_METHODS = (util.PackageMethod.DEB_GITHUB, util.PackageMethod.DEB_URL)
+
+
+def install_one(c: Context, name: str, method: util.PackageMethod) -> None:
     # A method without a choice of one package installs whatever else it finds missing too.
     if method == util.PackageMethod.SCOOP:
         scoop.install_packages(c, name=name)
+        if name == versions.NODE:
+            # Scoop brings fnm, and fnm the Node that this section is about.
+            node.install(c)
+    elif method == util.PackageMethod.WRAPPER_SCRIPT and util.current_platform() == util.Platform.WINDOWS:
+        deploy.all_(c, name=name)
     elif method == util.PackageMethod.UV_TOOL:
-        python.install_tools(c)
+        python.install_tools(c, name=name)
+    elif method == util.PackageMethod.NVM:
+        node.install(c)
     elif method == util.PackageMethod.APT:
         apt.install_base(c)
     elif method == util.PackageMethod.APT_REPO:
         apt.install_repos(c)
-    elif method in (util.PackageMethod.DEB_GITHUB, util.PackageMethod.DEB_URL):
+    elif method in DEB_METHODS:
         apt.install_debs(c)
     else:
         install(c, name=name)
@@ -405,7 +470,11 @@ def enable(c: Context, name: str):
     cfg = util.enabled_packages().get(name)
     if cfg is None:
         raise Exit(f"[{name}] stays off: PULSE_EXCLUDE_TAGS excludes one of its tags")
-    _install_one(c, name, util.PackageMethod(cfg.get("method", "")))
+    if "method" not in cfg:
+        # A section of settings: there is nothing to install, and several tasks apply it.
+        print(f"[{name}] turned on; `inv setup` applies it")
+        return
+    install_one(c, name, util.PackageMethod(cfg["method"]))
 
 
 # Matches [packages.rust]'s CARGO_HOME in setup.toml. Only the registry (downloaded crate

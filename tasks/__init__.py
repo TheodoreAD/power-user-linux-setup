@@ -1,10 +1,3 @@
-# pyright: reportImportCycles=false
-# This package imports every submodule to build the invoke Collection below, and those submodules
-# do `from . import <sibling>` — a cycle only in the checker's graph (Python resolves it at
-# runtime), and the exact pattern the shared pyrightconfig.json documents. Suppressed here, in the
-# one file that structurally trips it, so `failOnWarnings` can stay on and the rule stays live for
-# every other file. See repo-tasks' contributing/type-checking.md.
-
 from types import ModuleType
 
 from invoke import Collection
@@ -30,6 +23,7 @@ from . import (
     net,
     node,
     nvidia,
+    overrides,
     proxy,
     python,
     scoop,
@@ -38,6 +32,7 @@ from . import (
     selfupdate,
     setup,
     ssh,
+    sync,
     system,
     tailscale,
     tools,
@@ -45,6 +40,7 @@ from . import (
     usage,
     util,
     verify,
+    version_status,
     vm,
     windows,
     wsl,
@@ -61,7 +57,7 @@ def _import_repo_tasks_modules(simulate_missing: bool = False):
     no `uv sync` — see docker/Dockerfile, which never installs this project's own dependencies
     either) has nothing for it to resolve against, so this returns all-Nones rather than taking
     down every other `inv` command with an import error. The real `from repo_tasks import ...`
-    statement stays a literal import (so pyright keeps real module types instead of `Any`, unlike
+    statement stays a literal import (so the type checker keeps real module types instead of `Any`, unlike
     an `importlib.import_module` indirection); `simulate_missing` exercises the degraded branch
     directly and testably instead, with no need to fake an import failure via sys.modules
     patching."""
@@ -144,7 +140,7 @@ def _configure_runner(ns: Collection, simulate_missing: bool = False) -> bool:
     nothing anywhere said the mode was off. `inv doctor` now checks for exactly that.
 
     Imported here rather than in `_import_repo_tasks_modules` above so the module keeps its real
-    type: that helper's Nones-or-modules return widens to Any under basedpyright, which is harmless
+    type: that helper's Nones-or-modules return widens to Any for a type checker, which is harmless
     for `Collection.from_module` but not for reading two attributes off it. `simulate_missing`
     exercises the degraded branch the same way that helper does.
     """
@@ -159,6 +155,7 @@ def _configure_runner(ns: Collection, simulate_missing: bool = False) -> bool:
 
 namespace = Collection(
     setup.setup,
+    sync.sync,
     upgrade.upgrade,
     Collection.from_module(ai),
     Collection.from_module(allowlist),
@@ -179,6 +176,7 @@ namespace = Collection(
     Collection.from_module(ide),
     Collection.from_module(net),
     Collection.from_module(nvidia),
+    Collection.from_module(overrides),
     Collection.from_module(proxy),
     Collection.from_module(python),
     Collection.from_module(scoop),
@@ -196,6 +194,7 @@ namespace = Collection(
     Collection.from_module(node),
     Collection.from_module(usage),
     Collection.from_module(verify),
+    Collection.from_module(version_status, name="versions"),
     Collection.from_module(vm),
     Collection.from_module(windows),
     Collection.from_module(wsl),

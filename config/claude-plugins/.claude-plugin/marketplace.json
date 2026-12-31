@@ -4,9 +4,9 @@
   "owner": { "name": "power-user-linux-setup" },
   "plugins": [
     {
-      "name": "basedpyright-lsp",
-      "source": "./basedpyright-lsp",
-      "description": "Python code intelligence from the project's own basedpyright"
+      "name": "pyrefly-lsp",
+      "source": "./pyrefly-lsp",
+      "description": "Python code intelligence from the project's own pyrefly"
     }
   ]
 }

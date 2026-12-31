@@ -26,7 +26,8 @@ while ($dir) {
         try {
             $env:VIRTUAL_ENV = Join-Path $dir ".venv"
             $env:PATH = (Join-Path $dir ".venv\Scripts") + ";" + $env:PATH
-            & $exe @args
+            # Piped input has to be passed on by hand. Without a pipe the child keeps the terminal.
+            if ($MyInvocation.ExpectingInput) { $input | & $exe @args } else { & $exe @args }
         }
         finally {
             $env:VIRTUAL_ENV, $env:PATH = $venv, $path
@@ -42,5 +43,5 @@ if (-not $next) {
     Write-Error "${name}: not found in a .venv at or above $(Get-Location), or on PATH"
     exit 127
 }
-& $next.Source @args
+if ($MyInvocation.ExpectingInput) { $input | & $next.Source @args } else { & $next.Source @args }
 exit $LASTEXITCODE

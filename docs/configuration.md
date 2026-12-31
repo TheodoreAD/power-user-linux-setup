@@ -69,10 +69,11 @@ by the `skills` CLI), **who wins a conflict** (PULSE, you, both, or the applicat
 the content lives today** (this public repo, this machine only, a secret, or regenerable state).
 
 This is the command that answers "is this path PULSE-managed?" for the whole home directory.
-`inv deploy.status` answers it only for the whole files declared in `setup.toml` — accurate about
-its own registry, and misleading if read as the whole picture. The `state` column reflects that
-split: a real deploy state wherever `deploy.py` is the writer, plain `present`/`absent` everywhere
-else, because no other writer records what it wrote, and `—` for a claim with no file at all.
+`inv deploy.status` answers it only for whole files: those declared in `setup.toml`, and those whose
+path is found on the machine, such as the Herdr mods. It is accurate about them, and misleading if
+read as the whole picture. The `state` column reflects that split: a real deploy state wherever
+`deploy.py` is the writer, plain `present`/`absent` everywhere else, because no other writer records
+what it wrote, and `—` for a claim with no file at all.
 
 The table below is a curated guide to the files you are most likely to edit; the command is the
 complete, generated answer.
@@ -233,8 +234,106 @@ change, don't mix them:
    discarding (`inv deploy.status` shows the same diff without offering to write). Copy anything
    worth keeping back into `config/<file>` first.
 
-Currently declared: [`config/wezterm.lua`](terminal.md) → `~/.config/wezterm/wezterm.lua`, and
-`config/terminator.conf` → `~/.config/terminator/config`.
+Currently declared, each seeded only where its package is enabled:
+
+- **Linux and Windows** — [`config/wezterm.lua`](terminal.md) → `~/.config/wezterm/wezterm.lua`,
+  `config/herdr-app/settings.json` → `~/.config/herdr-app/settings.json`,
+  `config/tilt-analytics-choice.txt` → `~/.tilt-dev/analytics/user/choice.txt`, `config/codex.toml`
+  → `~/.codex/config.toml` (off by default), `config/parallel-agents-taudelta.toml` →
+  `~/.config/parallel-agents-taudelta/config.toml`.
+- **Linux only** — `config/terminator.conf` → `~/.config/terminator/config`, `config/p10k.zsh` →
+  `~/.p10k.zsh`, `config/uv.toml` → `~/.config/uv/uv.toml`, `config/actrc` → `~/.config/act/actrc`,
+  `config/cameractrls.desktop` → `~/.local/share/applications/cameractrls.desktop`,
+  `config/claude-daemon-notice.desktop` → `~/.config/autostart/claude-daemon-notice.desktop`.
+- **Windows only** — `config/git-ignore` → `~/.config/git/ignore`, `config/git-no-login.gitconfig` →
+  `~/.config/git/no-login.gitconfig` (off by default), and `config/telegraf/windows.conf` →
+  `~/.config/telegraf/telegraf.conf` (off by default).
+
+Two git settings are off until a machine turns them on with `inv tools.enable <name>`, and the next
+`inv setup` applies them:
+
+- **`git-push-ssh`** — pushes to GitHub go over SSH, from HTTPS clones too, and `gh` clones over
+  SSH. Fetches keep the clone's URL, so a public clone needs no key.
+- **`git-no-login`** (native Windows) — git has no credential helper and may not prompt, so a
+  request that needs a login fails at once instead of opening a window. It removes
+  `credential.helper` from the global and system git config, and sets `GIT_CONFIG_*`,
+  `GCM_INTERACTIVE` and `GIT_TERMINAL_PROMPT` as user variables. Only for a machine that uses SSH
+  for everything private.
+
+Turning one off again removes nothing it wrote.
+
+---
+
+## Another version than the one shipped
+
+`setup.lock` has the exact version everybody gets, and `setup.toml` a few that are fixed there.
+`inv upgrade` moves them ([updating.md](updating.md#the-lock-file-inv-sync-and-inv-upgrade)). One
+machine asks for another in `~/.config/power-user-linux-setup/overrides.toml`, with a version or
+`latest`:
+
+```toml
+[packages.repo-tasks]
+version = "latest"
+
+[packages.herdr-tsukimori]
+version = "latest"
+
+[packages.ripgrep]
+version = "14.1.1"
+```
+
+`inv sync`, or the next run of that package's install task, moves it there, downwards too, and needs
+no new release of this repo. `inv versions.status` shows what is asked beside what is installed.
+
+- **`latest`** is the newest release at the moment of the install. For a tool installed from git it
+  is the newest `vX.Y.Z` tag, never a branch.
+- **A version is written the way upstream writes it** in the address it is downloaded from, such as
+  `go1.25.1` for Go.
+- **It works for** `uv-tool`, `scoop`, `nvm`, `deb-github` and `[packages.herdr-tsukimori]`, and for
+  `deb-url`, `archive` and `binary` where the address holds `{version}`. Anything else, `apt` and
+  vendors' installer scripts among them, can't be installed at a chosen version: the entry is
+  reported and ignored.
+- **A chosen Scoop version is held**, so `scoop update *` leaves it. Changing it uninstalls the app
+  and installs it again, after the new version has been downloaded.
+- **A release of herdr-tsukimori other than the shipped one has no reviewed commit** to be checked
+  against.
+
+---
+
+## Your own files, from a git repository of yours
+
+Keep your overrides in a repo of your own and point the setup at it. That repo has one folder at its
+root for this, so anything else can live beside it:
+
+```text
+power-user-linux-setup/
+  overrides.toml                      which packages, and which versions you ask for
+  setup.lock                          the exact versions of your machines
+  home/.config/wezterm/wezterm.lua    your version of a config file this repo seeds
+```
+
+Every file is optional. Give the repo as a folder or as an address:
+
+```shell
+bash /tmp/pulse-install.sh --overrides-from https://git.example.com/my-user/my-config.git
+inv setup --overrides-from ~/projects/my-config       # the same, with a checkout of this repo there
+inv overrides.absorb --source ~/projects/my-config    # on a machine that is set up; then `inv sync`
+```
+
+On Windows, `install.py` takes `--overrides-from` too.
+
+- **The files are copied** to `~/.config/power-user-linux-setup/`, and nothing remembers where from.
+  Run it again after changing them in your repo.
+- **A file that is there and differs is shown and asked about.** With nobody to ask, the run stops
+  and changes nothing further; `--yes` takes the repo's. `PULSE_DRY_RUN=1` only shows.
+- **`home/` mirrors your home directory**, and only files that `setup.toml` seeds through
+  `config_files` are taken from it. Others are named and left out: this changes the content of files
+  the setup already places and places no new ones. One you edited on this machine is left alone.
+- **`setup.lock` holds both operating systems**, so one file serves a Linux and a Windows machine.
+  After `inv upgrade --apply`, copy `~/.config/power-user-linux-setup/setup.lock` back into your
+  repo yourself. Nothing is ever written there.
+- **An overrides.toml can only choose** among the packages `setup.toml` declares. It cannot bring in
+  a new one or a command.
 
 ---
 
@@ -262,11 +361,11 @@ other three, and nothing overrides it:
   enabled = true
   ```
 
-  Only `enabled` is honoured, and only for a package `setup.toml` already declares — every package
-  _definition_ stays in git where it can be reviewed. The file is deliberately outside git and is
-  not backed up by anything here: preserving a home directory is the user's own job. What this repo
-  guarantees is the stability of its defaults, not of any one machine's customizations on top of
-  them.
+  Only `enabled` and `version` are honoured, and only for a package `setup.toml` already declares —
+  every package _definition_ stays in git where it can be reviewed. The file is deliberately outside
+  this repo's git and is not backed up by anything here: keep it in a repo of your own (above). What
+  this repo guarantees is the stability of its defaults, not of any one machine's customizations on
+  top of them.
 - **`tags = [...]` + `PULSE_EXCLUDE_TAGS`** — a runtime filter layered on top, for building
   environment-specific profiles (headless, container, WSL) without editing `setup.toml` per
   environment. See [index.md's Quick start](index.md#quick-start) for a live example.

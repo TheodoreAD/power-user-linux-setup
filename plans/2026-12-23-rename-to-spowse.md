@@ -1,7 +1,7 @@
 ---
 status: idea
 updated: 2026-12-23
-source_repo: personal/ataraxia
+source_repo: a private repo
 source_session: 9265839e-42db-48b0-8d8c-c121a6c26bf9.jsonl
 source_moment: 2026-12-23T10:35:00Z
 source_plan: # the filing repo's plan that owns this decision, or blank if it reports a fact

@@ -1,3 +1,4 @@
+import re
 import shlex
 import shutil
 import subprocess
@@ -6,7 +7,7 @@ from tempfile import TemporaryDirectory
 
 from invoke import Context, Exit, task
 
-from . import util
+from . import lock, receipts, util, versions
 
 
 def _nvm_sh(nvm_dir: Path) -> str:
@@ -55,6 +56,15 @@ def nvm_command(command: str) -> str | None:
     return f"bash -c {shlex.quote(f'{nvm_sh} && {command}')}"
 
 
+def default_version() -> str | None:
+    """The version of nvm's default Node, or None without nvm. Asked of nvm, because the `node` on PATH is
+    the one the calling shell chose, and stays that one after the default has moved (_nvm_sh)."""
+    if util.current_platform() == util.Platform.WINDOWS:
+        return None
+    _cfg, nvm_dir, nvm_sh = _node_cfg()
+    return _node_version(["bash", "-c", f"{nvm_sh} && node --version"]) if nvm_dir.exists() else None
+
+
 def _install_with_fnm() -> None:
     """Native Windows: `inv scoop.install-packages` brought fnm, and this gets it the newest LTS Node.
 
@@ -67,10 +77,55 @@ def _install_with_fnm() -> None:
         if fnm is None and not util.DRY_RUN:
             raise Exit("[node] fnm is not installed; run `inv scoop.install-packages` first")
         return
-    for args in (["install", "--lts"], ["default", "lts-latest"]):
+    wanted = versions.target("node", lambda: _newest_node(fnm))
+    if wanted is None and (held := versions.locked("node")):
+        if have := _node_version([fnm, "exec", "--using", "default", "node", "--version"]):
+            print(f"[node] {have} is already the default")
+            return
+        wanted = held
+    steps = (["install", "--lts"], ["default", "lts-latest"])
+    if wanted:
+        steps = (["install", wanted], ["default", wanted])
+    for args in steps:
         if subprocess.run([fnm, *args], check=False).returncode:
             raise Exit(f"[node] `fnm {' '.join(args)}` failed; its own message is above")
-    print("[node] the newest LTS is the default")
+    if version := _node_version([fnm, "exec", "--using", "default", "node", "--version"]):
+        versions.record("node", version)
+    print(f"[node] {wanted or 'the newest LTS'} is the default")
+
+
+def _newest_node(fnm: str) -> str:
+    listed = subprocess.run([fnm, "ls-remote", "--latest"], capture_output=True, text=True, check=False)
+    found = re.search(r"v(\d+\.\d+\.\d+)", listed.stdout)
+    if found is None:
+        raise Exit(f"[node] fnm did not name a newest version: {listed.stderr.strip()}")
+    return found[1]
+
+
+def _node_version(command: list[str]) -> str | None:
+    result = subprocess.run(command, capture_output=True, text=True, check=False)
+    return result.stdout.strip().removeprefix("v") if result.returncode == 0 else None
+
+
+def _install_with_nvm(c: Context, nvm_sh: str, shipped: str) -> None:
+    """Install Node and make it the default: the override's version, the lock's where nvm has no
+    default yet, or else the newest of the line setup.toml names."""
+    wanted = versions.asked("node")
+    if wanted is None and (held := versions.locked("node")):
+        have = c.run(f"bash -c '{nvm_sh} && nvm version default'", hide=True, warn=True)
+        if have.ok and have.stdout.strip().startswith("v"):
+            print(f"[node] {have.stdout.strip()} is already the default")
+            return
+        wanted = held
+    if wanted is None:
+        c.run(f"bash -c '{nvm_sh} && nvm install --{shipped} && nvm alias default {shipped}/*'")
+    else:
+        # nvm's own name for the newest release is `node`.
+        wanted = "node" if wanted == util.LATEST else wanted
+        c.run(f"bash -c '{nvm_sh} && nvm install {wanted} && nvm alias default {wanted}'")
+    got = c.run(f"bash -c '{nvm_sh} && node --version'", hide=True, warn=True)
+    if got and got.ok:
+        versions.record("node", got.stdout.strip().removeprefix("v"))
 
 
 @task
@@ -109,20 +164,44 @@ def install(c: Context):
     else:
         print("[nvm] already installed")
 
-    c.run(f"bash -c '{nvm_sh} && nvm install --{version} && nvm alias default {version}/*'")
+    _install_with_nvm(c, nvm_sh, version)
 
     for pkg in global_packages:
-        result = c.run(f"bash -c '{nvm_sh} && npm list -g {pkg} --depth=0'", hide=True, warn=True)
-        if result.ok:
+        if global_version(c, pkg) is not None:
             print(f"[{pkg}] already installed globally")
         else:
-            c.run(f"bash -c '{nvm_sh} && npm install -g {pkg}'")
+            install_global(c, pkg, versions.chosen(f"npm/{pkg}"))
+            _ = receipts.take("node", cfg, [f"npm:{pkg}"])
             print(f"[{pkg}] installed")
+
+
+def global_version(c: Context, pkg: str) -> str | None:
+    """The version of a global npm package under nvm's default Node, or None where it is missing."""
+    _cfg, nvm_dir, nvm_sh = _node_cfg()
+    if not nvm_dir.exists():
+        return None
+    listed = c.run(f"bash -c '{nvm_sh} && npm list -g {pkg} --depth=0'", hide=True, warn=True)
+    if not listed.ok:
+        return None
+    found = re.search(rf"{re.escape(pkg)}@(\S+)", listed.stdout)
+    return found[1] if found else ""
+
+
+def install_global(c: Context, pkg: str, version: str | None) -> None:
+    """Install a global npm package at `version`, or at npm's `latest`."""
+    _cfg, _nvm_dir, nvm_sh = _node_cfg()
+    c.run(f"bash -c '{nvm_sh} && npm install -g {pkg}{f'@{version}' if version else ''}'")
+
+
+def uninstall_global(c: Context, pkg: str) -> None:
+    _cfg, _nvm_dir, nvm_sh = _node_cfg()
+    c.run(f"bash -c '{nvm_sh} && npm uninstall -g {pkg}'")
 
 
 @task(name="update-globals")
 def update_globals(c: Context):
-    """Update every `global_packages` entry in `[packages.node]` to its latest release.
+    """Update every `global_packages` entry in `[packages.node]` to its latest release, and write that
+    into this machine's setup.lock.
 
     `node.install` only ever *adds* a missing global package — by design, since an install task
     that silently upgraded tooling on every `inv setup` would be a surprise. So updating is its own
@@ -138,8 +217,7 @@ def update_globals(c: Context):
       npm states plainly that "if a package has been upgraded to a version newer than `latest`, it
       will be _downgraded_". Anyone holding a prerelease deliberately would lose it silently.
     """
-    _cfg, nvm_dir, nvm_sh = _node_cfg()
-    cfg = _cfg
+    cfg, nvm_dir, _nvm = _node_cfg()
     global_packages = cfg.get("global_packages", [])
 
     if not nvm_dir.exists():
@@ -153,13 +231,15 @@ def update_globals(c: Context):
         if util.DRY_RUN:
             print(f"[{pkg}] would run: npm install -g {pkg}@latest")
             continue
-        before = c.run(f"bash -c '{nvm_sh} && npm list -g {pkg} --depth=0'", hide=True, warn=True)
-        c.run(f"bash -c '{nvm_sh} && npm install -g {shlex.quote(pkg)}@latest'")
-        after = c.run(f"bash -c '{nvm_sh} && npm list -g {pkg} --depth=0'", hide=True, warn=True)
+        before = global_version(c, pkg)
+        install_global(c, pkg, "latest")
+        after = global_version(c, pkg)
+        if after:
+            lock.put({f"npm/{pkg}": after})
         # Report the version rather than "updated": on a machine already current this task should
         # look like a no-op, and a line saying "updated" when nothing moved is how a report stops
         # being read.
-        print(f"[{pkg}] {'unchanged' if before.stdout == after.stdout else 'updated'}")
+        print(f"[{pkg}] {'unchanged' if before == after else 'updated'}")
 
 
 @task

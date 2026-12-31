@@ -2,6 +2,7 @@ import getpass
 import hashlib
 import json
 import os
+import re
 import shlex
 import shutil
 import stat
@@ -22,7 +23,7 @@ from invoke import Context
 
 def is_root() -> bool:
     """Whether this process runs as root. Always False on Windows, which has no euid and no sudo."""
-    return sys.platform != "win32" and os.geteuid() == 0
+    return os.geteuid() == 0 if sys.platform != "win32" else False
 
 
 DRY_RUN: bool = os.environ.get("PULSE_DRY_RUN", "").lower() in ("1", "true", "yes")
@@ -73,11 +74,21 @@ def is_dev_only(obj: object) -> bool:
 # files tasks/ai.py and tasks/allowlist.py each track their own writes to settings.json with.
 # Deliberately the full repo name, not "pulse" — "~/.config/pulse" is PulseAudio's own real config
 # dir, and this namespace used to collide with it silently before this rename.
-PULSE_CONFIG_DIR = Path.home() / ".config" / "power-user-linux-setup"
-PULSE_STATE_DIR = Path.home() / ".local" / "state" / "power-user-linux-setup"
+def _xdg(variable: str, default: str) -> Path:
+    return Path(os.environ.get(variable) or Path.home() / default) / "power-user-linux-setup"
+
+
+PULSE_CONFIG_DIR = _xdg("XDG_CONFIG_HOME", ".config")
+PULSE_STATE_DIR = _xdg("XDG_STATE_HOME", ".local/state")
 
 IDENTITY_PATH = PULSE_CONFIG_DIR / "identity.toml"
 OVERRIDES_PATH = PULSE_CONFIG_DIR / "overrides.toml"
+# This machine's own versions (tasks/lock.py), and its own copies of the files PULSE seeds
+# (tasks/overrides.py).
+LOCK_PATH = PULSE_CONFIG_DIR / "setup.lock"
+OWN_FILES = PULSE_CONFIG_DIR / "home"
+# What this repo itself installed here (tasks/receipts.py).
+RECEIPTS_PATH = PULSE_STATE_DIR / "receipts.json"
 CLAUDE_SETTINGS = Path.home() / ".claude" / "settings.json"
 
 
@@ -220,6 +231,8 @@ class PackageConfig(TypedDict, total=False):
     hold: bool
     # Native Windows: directories `inv windows.configure-path` puts first on the user PATH.
     windows_path: list[str]
+    # User environment variables on native Windows, set by `inv windows.configure-environment`.
+    windows_env: dict[str, str]
     # How native Windows installs this package, where that differs. See _for_this_platform().
     windows: PackageConfig
     omz_plugin: str | list[str]
@@ -249,7 +262,14 @@ class PackageConfig(TypedDict, total=False):
     strip_components: int
     bin_pick: str
     bin_in_root: bool
+    # A git ref's commit, checked against `tag` ([packages.herdr-tsukimori]).
+    commit: str
     # uv-tool
+    executables_from: list[str]
+    # Upgrade it where it is installed, but leave a machine without it alone.
+    keep_only: bool
+    # The app moves itself to newer versions, so no lock can hold it.
+    self_updates: bool
     package: str
     python: str
     extras: list[str]
@@ -387,6 +407,7 @@ class Identity(TypedDict, total=False):
 
 class PackageOverride(TypedDict, total=False):
     enabled: bool
+    version: str
 
 
 class Overrides(TypedDict, total=False):
@@ -427,6 +448,11 @@ def load_toml(path: Path) -> object:
     TypedDict happens at the loader and nothing downstream inherits an `Any`."""
     with path.open("rb") as f:
         return cast(object, tomllib.load(f))
+
+
+def parse_toml(text: str) -> dict[str, object]:
+    """TOML already in hand. Raises ValueError (tomllib's own error) for anything else."""
+    return cast(dict[str, object], tomllib.loads(text))
 
 
 def load_json(path: Path) -> object:
@@ -551,16 +577,17 @@ def login_shell() -> str:
     different question: a task run from a bash subshell inside a zsh terminal sees `$SHELL=/bin/zsh`
     while `bash -c` is what is actually reading rc files. Empty on Windows, which has no passwd.
     """
-    if sys.platform == "win32":
-        return ""
-    # POSIX-only, so imported here rather than at the top: this module is imported by every task
-    # module, and a top-level `import pwd` stopped `inv` from loading at all on native Windows.
-    import pwd  # noqa: PLC0415
+    # A block and not an early return: pyrefly narrows the platform only inside one.
+    if sys.platform != "win32":
+        # POSIX-only, so imported here rather than at the top: this module is imported by every task
+        # module, and a top-level `import pwd` stopped `inv` from loading at all on native Windows.
+        import pwd  # noqa: PLC0415
 
-    try:
-        return pwd.getpwnam(current_user()).pw_shell
-    except KeyError:
-        return ""
+        try:
+            return pwd.getpwnam(current_user()).pw_shell
+        except KeyError:
+            return ""
+    return ""
 
 
 def login_shell_is_zsh() -> bool:
@@ -614,10 +641,10 @@ def session_bus_address() -> str | None:
     """
     if address := os.environ.get("DBUS_SESSION_BUS_ADDRESS"):
         return address
-    if sys.platform == "win32":
-        return None
-    path = Path(f"/run/user/{os.getuid()}/bus")
-    return f"unix:path={path}" if path.exists() else None
+    if sys.platform != "win32":
+        path = Path(f"/run/user/{os.getuid()}/bus")
+        return f"unix:path={path}" if path.exists() else None
+    return None
 
 
 def secret_service_state(c: Context) -> str:
@@ -963,6 +990,52 @@ def load_docker_override() -> DockerSection:
     return cast(Identity, load_toml(IDENTITY_PATH)).get("docker", {})
 
 
+LATEST = "latest"
+# A version reaches a command line, so nothing a shell reads specially, and no leading dash.
+_VERSION = re.compile(r"[A-Za-z0-9][A-Za-z0-9._+~-]*")
+_DISTRIBUTION = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
+# What an override's `version` can act on. A section with a `tag` and no method is one a task of its
+# own installs, such as [packages.herdr-tsukimori].
+_VERSIONED_METHODS = ("uv-tool", "scoop", "deb-github", "deb-url", "archive", "binary", "nvm")
+
+
+def is_version(text: str) -> bool:
+    return _VERSION.fullmatch(text) is not None
+
+
+def takes_a_version(cfg: PackageConfig) -> bool:
+    method = cfg.get("method")
+    if method is None:
+        return "tag" in cfg
+    if method == "scoop":
+        return not cfg.get("package", "").endswith(".json")
+    if method in ("deb-url", "archive", "binary"):
+        return "{version}" in cfg.get("url", "") or "{version}" in cfg.get("download_url", "")
+    return method in _VERSIONED_METHODS and not cfg.get("editable")
+
+
+@cache
+def load_version_overrides() -> dict[str, str]:
+    """`version` per package from overrides.toml, for tasks/versions.py, which describes it.
+
+    A value that cannot be a version raises: skipping it would install something else than asked."""
+    if not OVERRIDES_PATH.exists():
+        return {}
+    declared = load_config()["packages"]
+    versions: dict[str, str] = {}
+    for name, cfg in cast(Overrides, load_toml(OVERRIDES_PATH)).get("packages", {}).items():
+        version = cfg.get("version")
+        if name not in declared or version is None:
+            continue  # load_overrides() reports the unknown name
+        if not isinstance(version, str) or not is_version(version):
+            raise RuntimeError(f'[overrides] [packages.{name}] version must be a version or "{LATEST}": {version!r}')
+        if not takes_a_version(_for_this_platform(name, declared[name])):
+            print(f"[overrides] [packages.{name}] can't be installed at a chosen version here — ignoring `version`")
+            continue
+        versions[name] = version
+    return versions
+
+
 @cache
 def load_overrides() -> dict[str, bool]:
     """Machine-local `enabled` flips from ~/.config/power-user-linux-setup/overrides.toml, keyed by
@@ -979,8 +1052,9 @@ def load_overrides() -> dict[str, bool]:
     directory is the user's own job, not this repo's. What PULSE guarantees is the stability of its
     defaults, not of any one machine's customizations on top of them.
 
-    Only `enabled` is honoured, and only for a package setup.toml already declares — every package
-    *definition* stays in git where it can be reviewed. Tolerant of a missing file, like
+    Only `enabled` and `version` (load_version_overrides) are honoured, and only for a package
+    setup.toml already declares — every package *definition* stays in git where it can be reviewed. Tolerant of a
+    missing file, like
     load_proxy_override()/load_certs_override(), since the common case is a machine with no
     overrides at all. Cached like load_identity(): unlike the proxy/certs tables this is read on
     every enabled_packages() call, which happens many times per task run.
@@ -1096,13 +1170,14 @@ class PackageMethod(StrEnum):
 _SHARED_FIELDS = ("description", "enabled", "tags", "platforms")
 
 
-def _for_this_platform(name: str, cfg: PackageConfig) -> PackageConfig:
-    """The section as this machine should read it: on Windows, its `windows` table where it has one."""
+def _for_this_platform(name: str, cfg: PackageConfig, platform: Platform | None = None) -> PackageConfig:
+    """The section as this machine should read it, or one of `platform`: on Windows, its `windows` table
+    where it has one."""
     if "windows" not in cfg:
         return cfg
     if Platform.WINDOWS.value not in cfg.get("platforms", []):
         raise RuntimeError(f'[{name}] has a `windows` table, but its `platforms` does not list "windows"')
-    if current_platform() == Platform.WINDOWS:
+    if (platform or current_platform()) == Platform.WINDOWS:
         shared = {key: value for key, value in cfg.items() if key in _SHARED_FIELDS}
         return cast(PackageConfig, cast(object, {**shared, **cfg["windows"]}))
     return cast(PackageConfig, cast(object, {key: value for key, value in cfg.items() if key != "windows"}))
@@ -1122,14 +1197,36 @@ def enabled_packages() -> dict[str, PackageConfig]:
     what they can run.
     """
     excluded = _excluded_tags()
+    return {name: cfg for name, cfg in named_packages().items() if not (excluded & set(cfg.get("tags", [])))}
+
+
+def named_packages() -> dict[str, PackageConfig]:
+    """enabled_packages() without PULSE_EXCLUDE_TAGS: what the config names on this machine, whatever
+    the shell this runs in leaves out. `inv sync` removes only what is not in here."""
     overrides = load_overrides()
     sections = {name: _for_this_platform(name, cfg) for name, cfg in load_config()["packages"].items()}
     return {
         name: cfg
         for name, cfg in sections.items()
-        if applies_here(name, cfg.get("platforms"))
-        and overrides.get(name, cfg.get("enabled", True))
-        and not (excluded & set(cfg.get("tags", [])))
+        if applies_here(name, cfg.get("platforms")) and overrides.get(name, cfg.get("enabled", True))
+    }
+
+
+def distribution(requirement: str) -> str:
+    """`apm-cli` of `apm-cli==1.0.2`, `repo-tasks` of `repo-tasks @ git+https://…`."""
+    match = _DISTRIBUTION.match(requirement)
+    if match is None:
+        raise RuntimeError(f"no distribution name in {requirement!r}")
+    return match[0]
+
+
+def sections(platform: Platform) -> dict[str, PackageConfig]:
+    """Every section that declares `platform`, as it reads there, whether it is enabled or not."""
+    declared = load_config()["packages"]
+    return {
+        name: _for_this_platform(name, cfg, platform)
+        for name, cfg in declared.items()
+        if platform.value in cfg.get("platforms", [])
     }
 
 
@@ -1236,6 +1333,8 @@ def run_interactive(cmd: Sequence[str], *, check: bool = True) -> int:
 # `sudo VAR=value …` prefix (allowed only where sudoers grants setenv).
 _NONINTERACTIVE_ENV = "env DEBIAN_FRONTEND=noninteractive DEBIAN_PRIORITY=critical"
 _KEEP_LOCAL_CONFFILES = "-o Dpkg::Options::=--force-confold -o Dpkg::Options::=--force-confdef"
+# Seconds.
+_WAIT_FOR_LOCK = "-o DPkg::Lock::Timeout=900"
 
 
 def apt_command(args: str) -> str:
@@ -1244,8 +1343,11 @@ def apt_command(args: str) -> str:
     `apt-get`, not `apt`: apt's own CLI warns that it has no stable interface for scripts, and
     every subcommand this repo uses (install/update/purge/autoremove/clean/autoclean) exists in
     both.
+
+    It waits for the package lock instead of failing on it: a machine that just booted runs Ubuntu's own
+    unattended upgrades, which hold it for minutes.
     """
-    return f"{SUDO} {_NONINTERACTIVE_ENV} apt-get {_KEEP_LOCAL_CONFFILES} {args}".strip()
+    return f"{SUDO} {_NONINTERACTIVE_ENV} apt-get {_WAIT_FOR_LOCK} {_KEEP_LOCAL_CONFFILES} {args}".strip()
 
 
 def dpkg_command(args: str) -> str:
@@ -1363,12 +1465,12 @@ def ensure_sudo(reason: str = "the rest of this run") -> bool:
         # per file or, at a terminal without askpass, stop at the invisible in-invoke prompt this
         # function exists to rule out. `-n` makes such a read fail instead, and sudo_read reads a
         # readable file without sudo at all, so only a genuinely root-only file is affected.
-        SUDO = "" if is_root() else "sudo -n"  # pyright: ignore[reportConstantRedefinition]
+        SUDO = "" if is_root() else "sudo -n"
         return True
 
     state = sudo_state()
     if state.root:
-        SUDO = ""  # pyright: ignore[reportConstantRedefinition]
+        SUDO = ""
         _sudo_ready = True
         return True
     if not command_exists("sudo"):
@@ -1401,7 +1503,7 @@ def ensure_sudo(reason: str = "the rest of this run") -> bool:
                 "at its own invisible password prompt."
             )
 
-    SUDO = "sudo -n"  # pyright: ignore[reportConstantRedefinition]
+    SUDO = "sudo -n"
     _sudo_ready = True
     if _sudo_keepalive is None and not state.passwordless:
         _sudo_keepalive = threading.Thread(target=_sudo_keepalive_loop, daemon=True, name="pulse-sudo-keepalive")

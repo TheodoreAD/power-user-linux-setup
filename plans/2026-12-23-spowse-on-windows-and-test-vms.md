@@ -186,11 +186,11 @@ task started in that session, with the output written to a file and copied out.]
 
 Each repo's own `inv quality.check`, run on the development PC:
 
-- **Passed as they were** — repo-tasks, agent-skills, invoke-stubs, whatsapp-polite-client.
-- **Pass after a small fix** — hekate, ingesta (time zone data, and a test that broke asyncio),
-  scaffoldapy (long paths).
-- **Not checked** — ataraxia and herdr-tsukimori, where other sessions were working; nexus, whose
-  tasks did not load, and freshful-polite-mcp, which has no such task.
+- **Passed as they were** — repo-tasks, agent-skills, invoke-stubs and one private repo.
+- **Pass after a small fix** — two private repos (time zone data, and a test that broke asyncio),
+  and scaffoldapy (long paths).
+- **Not checked** — herdr-tsukimori and a private repo, where other sessions were working; a second
+  private repo, whose tasks did not load; and a third, which has no such task.
 
 For spowse's Git settings on Windows: `core.longpaths` on, for the user. Git needs no admin for it,
 and without it `git add` fails past 260 characters.

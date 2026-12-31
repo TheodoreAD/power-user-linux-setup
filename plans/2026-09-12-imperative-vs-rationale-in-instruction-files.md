@@ -491,3 +491,7 @@ pressure scenarios against subagents, which this corpus has not done for any rul
 baseline at the moment it lands, and note in that baseline's `--note` that the audit's
 absolute-count rows were still inflated by resumed transcripts unless `agent-skills` has shipped the
 dedupe by then.]
+
+## The audit's replay dedupe has shipped
+
+agent-skills `28099cd`, 2026-09-13: finding 2's fresh baseline needs no inflation note.

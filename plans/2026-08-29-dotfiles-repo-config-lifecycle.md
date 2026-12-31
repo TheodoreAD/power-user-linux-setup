@@ -1,6 +1,6 @@
 ---
-status: in-progress
-updated: 2026-11-25
+status: idea
+updated: 2026-12-28
 depends_on: [agent-skills]
 ---
 

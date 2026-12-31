@@ -29,7 +29,7 @@ jobs:
       # The pin comes from pyproject.toml's `docs` dependency group via uv.lock, the same one
       # `inv docs.build` resolves locally — a requirements-docs.txt read only here is what let the
       # two drift and fail a deploy that passed locally. `--only-group` skips dev entirely (this
-      # job needs zensical, not basedpyright), and `--frozen` makes a stale lock an error rather
+      # job needs zensical, not pyrefly), and `--frozen` makes a stale lock an error rather
       # than a silent re-resolve to some other version.
       - run: uv run --only-group docs --frozen zensical build --strict
       - uses: peaceiris/actions-gh-pages@v4

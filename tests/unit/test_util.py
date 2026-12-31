@@ -498,6 +498,7 @@ def test_apt_command_can_never_stop_on_a_question(monkeypatch):
     command = util.apt_command("install -y tzdata")
     assert command.startswith("sudo -n env DEBIAN_FRONTEND=noninteractive")
     assert "--force-confold" in command  # a modified conffile must not prompt either
+    assert "DPkg::Lock::Timeout=" in command  # a freshly booted machine holds the lock for minutes
     assert command.endswith("install -y tzdata")
 
 

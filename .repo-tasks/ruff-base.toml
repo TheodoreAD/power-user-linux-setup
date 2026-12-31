@@ -64,8 +64,7 @@ select = [
   # test suite is this fixture-dense. Some of its rules are contested upstream (astral-sh/ruff#8796)
   # — ignore individual codes here on real hits, never the family
   "FURB", # refurb — modernization past UP's syntax-only scope, low false-positive rate
-  "PGH", # blanket-suppression hygiene (a bare `# noqa`, a `# type: ignore` with no rule) — the ruff
-  # half of what pyright's reportIgnoreCommentWithoutRule does for its own comments
+  "PGH", # blanket-suppression hygiene (a bare `# noqa`, a `# type: ignore` with no rule)
   # Five single rules for what pyrefly does not report: self/cls misnamed, an invalid escape, an
   # untyped collections.namedtuple, a # type: comment. The rest of those families is pyrefly's.
   "N804",
@@ -83,9 +82,8 @@ ignore = [
 ]
 
 [lint.flake8-tidy-imports.banned-api]
-# The guard that pays for `extraPaths: ["."]` in pyrightconfig.json. That setting exists so a
-# packaged `tests/` can import a shared helper as `tests.support`, and it has one side effect: it
-# also makes `from src.<pkg> import ...` resolve clean, which is a *second* import route to the same
+# A packaged `tests/` imports a shared helper as `tests.support`, which needs the repo root on the type
+# checker's search path, and that has one side effect: it also makes `from src.<pkg> import ...` resolve clean, which is a *second* import route to the same
 # code. `import src.pkg.mod` and `import pkg.mod` produce different module objects with separate
 # state at runtime, and `src` resolves as a PEP 420 namespace package, so no `src/__init__.py` is
 # needed for the hazard to exist. The type checker stopped objecting, so a linter does instead.

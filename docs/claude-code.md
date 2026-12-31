@@ -161,22 +161,22 @@ launching shell comes earlier on PATH than the shims and wins.
 
 Hooks are read when a session starts, so an existing session needs a restart to pick them up.
 
-## Python code intelligence — `[packages.basedpyright-lsp]`
+## Python code intelligence — `[packages.pyrefly-lsp]`
 
 Claude Code takes language servers from plugins, and with one enabled it gets two things: the
 server's diagnostics handed back after every edit of a file the server covers, and an `LSP` tool for
-definitions, references and call hierarchy in place of grep round trips. `basedpyright-lsp` is a
-plugin in this repo's own marketplace, `config/claude-plugins/`, that runs basedpyright's server:
+definitions, references and call hierarchy in place of grep round trips. `pyrefly-lsp` is a plugin
+in this repo's own marketplace, `config/claude-plugins/`, that runs pyrefly's server:
 
 ```text
-uv run --no-sync --color never --directory ${CLAUDE_PROJECT_DIR} --with basedpyright basedpyright-langserver --stdio
+uv run --no-sync --color never --directory ${CLAUDE_PROJECT_DIR} --with pyrefly pyrefly lsp
 ```
 
 - **`--directory ${CLAUDE_PROJECT_DIR}`**: the session's project, so its `pyproject.toml` settings
   apply. Claude Code does not document the server's working directory, so it is not relied on.
-- **`--with basedpyright`**: a project that already has basedpyright keeps its own version, because
-  uv adds the overlay only when the environment does not satisfy it. Anything else gets the latest
-  from uv's cache.
+- **`--with pyrefly`**: a project that already has pyrefly keeps its own version, because uv adds
+  the overlay only when the environment does not satisfy it. Anything else gets the latest from uv's
+  cache.
 - **`--no-sync`**: starting a language server never changes a project's `.venv`.
 - **`uv` as the command**: the same on Linux and Windows. No shim is involved, because Claude Code
   starts a language server directly rather than through a shell.
@@ -189,21 +189,16 @@ this mechanism installed is ever uninstalled (manifest:
 `~/.local/state/power-user-linux-setup/claude-plugins-applied.json`). The marketplace is a local
 directory, so the plugin loads in place from this checkout, and a pull is live at the next session.
 
-Measured 2026-11-26 on Windows, in headless sessions writing a file with a type error:
-
-- **In a project pinning basedpyright 1.30.0** (`uv run --with basedpyright basedpyright --version`
-  answers 1.30.0 there), the session got the `reportAssignmentType` diagnostic back, and the LSP
-  tool found both references, in 247 ms.
-- **In a directory with no project**, the session got the same result.
+Measured 2026-12-28 on Windows, in a headless session in this repo: the LSP tool's `findReferences`
+on a function in `tasks/ai.py` returned all three of its uses, and the server published diagnostics
+for the file it opened.
 
 **Diagnostics on a file in another repo are not evidence.** One server runs per session, rooted at
 the session's project, and a plugin's server config takes a single fixed `workspaceFolder` with
 nothing that picks a root per edited file. So when a session edits a file in a different repo, that
-file is resolved against this project's environment and settings: measured 2026-11-27, a scaffoldapy
-test came back with `Import "copier" could not be resolved` and a cascade of `reportUnknown*`
-warnings, while scaffoldapy's own gate ran basedpyright over the same file with 0 errors and 0
-warnings. A scratch script picks up this project's strict `reportAny` errors the same way. In
-another repo, its own `inv quality.precommit` is the type check to believe.
+file is resolved against this project's environment and settings, so an import that only the other
+repo has comes back unresolved. In another repo, its own `inv quality.precommit` is the type check
+to believe.
 
 `claude --debug-file <path>` logs every server start and protocol message, and `/plugin` → Errors
 shows a server that failed to start.
@@ -296,19 +291,19 @@ the allowlist pipeline, not something PULSE enforces or will change on your beha
 survey checked except Claude Code, which discovers skills only from `~/.claude/skills/` and
 `<project>/.claude/skills/`. So the skills are installed once and Claude Code is linked to them:
 
-- `inv ai.install-skills [--dir PATH]` — ensures `.agents/skills/` exists, then installs every skill
-  declared via a `skills` field anywhere in `setup.toml` (see below) through the `skills` CLI with
-  `--agent universal --agent claude-code`: one real copy per skill in `~/.agents/skills/` and one
-  relative link per skill in `~/.claude/skills/`, nothing in any other agent's directory. Defaults
-  to `~`; part of the standard `inv setup`/`inv wsl.install` chain.
-- `inv ai.update-skills` — `skills update --global`, which refreshes every installed skill from the
-  source its lock entry records. `inv upgrade` runs it after upgrading the CLI itself.
+- `inv ai.install-skills [--dir PATH]` — installs every skill declared via a `skills` field anywhere
+  in `setup.toml` (see below) with APM: one real copy per skill in `~/.agents/skills/` and one in
+  `~/.claude/skills/`, nothing in any other agent's directory. Part of the standard
+  `inv setup`/`inv wsl.install` chain. `--skills-only` touches no Claude Code setting.
+- `inv ai.update-skills` — `apm update`, which moves every source to its latest.
+  `inv upgrade --apply` runs it.
 
-`~/.claude/skills/` stays a real directory with one link per skill, never a link to the whole of
-`~/.agents/skills/`: Claude Code keeps skills synced from a claude.ai account in its `synced/`
-folder, and those must not land where every other agent reads. A new Python project's own
-`AGENTS.md`/`.agents/skills` scaffold isn't this task's job —
-[`scaffoldapy`](https://github.com/TheodoreAD/scaffoldapy) stamps that at generation time instead.
+What a hand-edited file does, what checks a skill and how to go back to the `skills` CLI are in
+[AI agents](ai.md#keeping-skills-current). `~/.claude/skills/` stays a real directory: Claude Code
+keeps skills synced from a claude.ai account in its `synced/` folder, and those must not land where
+every other agent reads. A new Python project's own `AGENTS.md`/`.agents/skills` scaffold isn't this
+task's job — [`scaffoldapy`](https://github.com/TheodoreAD/scaffoldapy) stamps that at generation
+time instead.
 
 ## Declaring skills to install — the `skills` field
 
@@ -316,45 +311,20 @@ Any `setup.toml` package entry can carry a `skills` list, checked by `inv ai.ins
 regardless of that entry's own `method` — same any-section pattern as `zshenv`/`zshrc`/`zprofile`.
 Two sources:
 
-- **`{ source = "npx", repo = "<owner>/<repo>", names = [...], agents = [...] }`** — the one this
-  repo uses. Skills published on GitHub, installed via the real `skills` CLI
-  (`[packages.node].global_packages`, [skills.sh](https://skills.sh)):
-  `skills add <repo> --global --skill <names...> --agent <agents...> --yes`. `names` omitted
-  installs every skill the repo has, which is what `[packages.agent-skills]` does — so a skill added
-  upstream arrives without editing `setup.toml`. `agents` defaults to `["claude-code"]`. The one
-  real copy of each skill lands in `~/.agents/skills/<name>`, and the CLI links each selected
-  agent's own directory at it per skill — `~/.claude/skills/<name>` on Linux, a junction on Windows,
-  a copy if neither works. The CLI prints its own security-risk assessment (Socket/Snyk-style) per
-  skill at install time — worth actually reading before adding an entry, since an installed skill
-  runs with full agent permissions, same trust level as any other content read into an agent
-  session.
-- **`{ source = "local", path = "skills/<name>" }`** — for a skill authored _in this repo_. **Not
-  used by anything today**, and there is no `skills/` directory: every skill moved to
-  [`agent-skills`](https://github.com/TheodoreAD/agent-skills) by 2026-08-28
-  (`plans/2026-08-26-agent-artifact-authoring-decoupling.md`). The mechanism is kept as the escape
-  hatch for a skill that genuinely cannot be published, and since 2026-09-07 it is the **same
-  installer** as an `npx` entry — the `skills` CLI accepts a directory as a source, so PULSE hands
-  it the absolute path and the CLI does the rest, including writing the per-skill entry into each
-  selected agent's directory. PULSE used to copy the tree itself with a `.pulse-source` marker; that
-  was a second implementation of something the tool already did, and a narrower one. Before reaching
-  for this at all, check the bar the published repo sets: a skill that assumes something about one
-  machine should declare that assumption, not stay unpublishable because of it.
+- **`{ source = "npx", repo = "<owner>/<repo>", names = [...] }`** — the one this repo uses: skills
+  published on GitHub. `names` omitted installs every skill the repo has, which is what
+  `[packages.agent-skills]` does, so a skill added upstream arrives with the next
+  `inv ai.update-skills`, without editing `setup.toml`. (`npx` is the name from when the `skills`
+  CLI was the only installer.) `agents = [...]` works with the `skills` CLI only.
+- **`{ source = "local", path = "skills/<name>" }`** — a folder in this repo. **Not used by
+  anything**: every skill lives in [`agent-skills`](https://github.com/TheodoreAD/agent-skills). It
+  stays for a skill that genuinely cannot be published.
 
 Add a skill to install without attaching it to some other tool's entry by giving it its own
 `[packages.<name>]` block with `method = "skill"` and nothing else but `skills`.
 
-**Caveat found live (2026-08-23): don't run `inv ai.install-skills` from an agent session (or any
-other non-interactive context) if you only need the permissions/statusline side effects.** The
-npx-source install confirmation (`_install_remote_skill`'s `ui.ask(...)`) defaults to **proceed**,
-not skip, when `not yes` — unlike the statusline-overwrite prompt above, which defaults to decline.
-Per "The core problem: no TTY" up top, an agent's Bash tool is always non-interactive, so `ui.ask()`
-always returns that default with no real prompt ever shown. Running the full `skills` task from
-inside an agent session would therefore silently install every declared-but-not-yet-installed
-npx-source skill with no approval gate at all — exactly the scenario this doc's own
-security-risk-assessment paragraph above assumes a human is present to read. To apply just a new
-`claude_permissions_allow` rule or statusline change without touching skill installation, call
-`tasks.ai._apply_static_claude_permissions()` (or `_apply_declared_statusline()`) directly instead
-of the `skills` task.
+**From an agent session, pass `--skills-only` or nothing you didn't mean to.** An agent's shell has
+no terminal, so the question about a source new to the machine answers itself with yes.
 
 The `npx` source was first validated end-to-end against a real package
 ([caveman](https://github.com/JuliusBrussee/caveman), an ultra-compressed communication-style skill)

@@ -130,6 +130,17 @@
 #   python        override the Python version for this tool (default: settings.uv_python_default)
 #   extras        list of extra packages to install alongside (--with <extra>, e.g. python-dotenv)
 #   check_cmd     binary name to check/install as (default: section name)
+#   executables_from  further packages whose commands the tool gets too (--with-executables-from)
+#   keep_only     install nothing on a machine without the tool; keep it at its version where it is
+#
+# self_updates (any method): the app moves itself to newer versions, so setup.lock holds none for it.
+#
+# Versions: a machine asks for another than the one a section names, or for the newest, in
+# ~/.config/power-user-linux-setup/overrides.toml (tasks/versions.py, docs/configuration.md):
+#   [packages.<name>]
+#   version = "1.2.3"   # or "latest"
+# Every other version is in setup.lock beside this file, exact, and `inv upgrade` moves it
+# (docs/updating.md). `inv versions.lock-shipped --apply` renews the one this repo ships.
 #
 # script sections:
 #   script_url    URL of an installer script, downloaded to a temp file and fed to <shell> on stdin
@@ -230,6 +241,10 @@
 #                 just that it's installed (default: `<check_cmd or section-name> --version`).
 #                 Override when the default guess is wrong — a multi-binary bundle with no single
 #                 command, a tool that needs a subcommand instead of a flag, etc.
+#   windows_env   table of user environment variables native Windows gets, set by
+#                 `inv windows.configure-environment` where they are not set. A value starting with `~` is
+#                 a path. A package's variables go together: one the user set otherwise leaves them all alone.
+#
 #   verify        set to `false` to opt this section out of inv verify.all entirely — for packages
 #                 with no meaningful check possible even by existence (e.g. a pure library
 #                 dependency with no binary and no file PULSE itself places, like
@@ -259,6 +274,8 @@
 #   Use method = "zsh" for config-only entries with no associated package to install.
 #
 #   skills        list of Agent Skills to install, read by `inv ai.install-skills` (tasks/ai.py) —
+#                 installed by APM ([packages.apm], tasks/apm_skills.py), or by the `skills` CLI
+#                 where that is disabled; the notes below on flags and `agents` are the CLI's —
 #                 independent of this section's own method, same as zshenv/zshrc/zprofile above.
 #                 Use method = "skill" for entries that exist purely to declare skills, with no
 #                 other package attached. Each list item is one of:
@@ -573,8 +590,39 @@ verify_cmd = "make --version" # multi-package bundle, no single "build-tools" co
 description = "Distributed version control system"
 method = "apt"
 platforms = ["linux", "windows"]
-windows = { method = "scoop", package = "main/git" }
 tags = ["dev", "vcs"]
+
+# `windows_path`: Scoop's shims give git alone. The Unix tools it brings (grep, sed, awk, ...), which the
+# Windows agent instructions count on, are in these two folders. System32 still comes first, so
+# `find`, `sort` and `ssh` there stay Windows' own.
+[packages.git.windows]
+method = "scoop"
+package = "main/git"
+windows_path = ["~/scoop/apps/git/current/usr/bin", "~/scoop/apps/git/current/bin"]
+config_files = [{ src = "config/git-ignore", dst = "~/.config/git/ignore" }]
+
+[packages.git-push-ssh]
+description = "Push to GitHub over SSH even from a clone made over HTTPS, and have `gh` clone over SSH. Applied by git.apply-settings; fetches keep the clone's URL, so public clones still need no key"
+platforms = ["linux", "windows"]
+tags = ["dev", "vcs"]
+enabled = false
+
+[packages.git-no-login]
+description = "Git on native Windows never opens a login window and never waits for a password: no credential helper, no prompt. A request that needs a login fails at once. For a machine that uses SSH for everything private"
+platforms = ["windows"]
+tags = ["dev", "vcs"]
+enabled = false
+config_files = [{ src = "config/git-no-login.gitconfig", dst = "~/.config/git/no-login.gitconfig" }]
+
+# The environment beside the files: it outlives `scoop update git` and reaches a program whose home
+# folder is empty. An included file, because clearing the helper list takes an empty value, and an empty
+# variable is easily lost on Windows.
+[packages.git-no-login.windows_env]
+GIT_CONFIG_COUNT = "1"
+GIT_CONFIG_KEY_0 = "include.path"
+GIT_CONFIG_VALUE_0 = "~/.config/git/no-login.gitconfig"
+GCM_INTERACTIVE = "never"
+GIT_TERMINAL_PROMPT = "0"
 
 [packages.vim]
 description = "Full Vim editor (vim-tiny is the 24.04 default; this installs the complete version)"
@@ -1594,10 +1642,9 @@ also_deploy_to = [
 ]
 # Where a session started by the `parallel-agents-taudelta` skill, which these instructions load,
 # may write outside its own repo. Declared here because this method seeds `config_files` at setup
-# and `skill`, the method of [packages.agent-skills], does not. Linux only: a Windows machine's
-# agent configs are win-configs'.
+# and `skill`, the method of [packages.agent-skills], does not.
 config_files = [
-  { src = "config/parallel-agents-taudelta.toml", dst = "~/.config/parallel-agents-taudelta/config.toml", platforms = ["linux"] },
+  { src = "config/parallel-agents-taudelta.toml", dst = "~/.config/parallel-agents-taudelta/config.toml" },
 ]
 # Assembled from fragments rather than copied from one file — see config/agents-md/README.md for
 # which fragment owns what, and plans/2026-08-26-agent-artifact-authoring-decoupling.md for why.
@@ -1626,16 +1673,25 @@ agents_md = [
 
 [packages.repo-tasks]
 description = """
-Claude Code read grants for the directories cross-repo work reads: sibling repos, transcripts, and
-the deployed files this repo owns. No `method` here — this entry exists purely to declare the
-grants, not to install anything; repo-tasks itself is bootstrapped by
-`bootstrap.sh`/`install_repo_tasks` above, not by this package mechanism. The `inv` command rules
+The shared task runner of the personal repo family, with its `inv` and `invoke` commands. On Linux
+`bootstrap.sh` installs it (`install_repo_tasks` above), before there is anything to run a task with,
+so this entry only keeps it at its version where it is; on native Windows this installs it.
+
+Its Linux side also declares the Claude Code read grants for the directories cross-repo work reads:
+sibling repos, transcripts, and the deployed files this repo owns. The `inv` command rules
 (`quality.*`, `test.*`, the read-only-by-name convention) are not here: every Bash command rule
 lives in `cli-allowlist/tools.toml`'s `[inv]` entry and is rendered per harness by
 `inv allowlist.apply`, so there is one source for them.
 """
+method = "uv-tool"
+# `@main` holds the releases, the same ref bootstrap.sh installs.
+package = "repo-tasks @ git+https://github.com/TheodoreAD/repo-tasks@main"
+executables_from = ["invoke"]
+check_cmd = "repo-tasks"
+keep_only = true
+windows = { method = "uv-tool", package = "repo-tasks @ git+https://github.com/TheodoreAD/repo-tasks@main", executables_from = ["invoke"], check_cmd = "repo-tasks" }
 tags = ["ai"]
-platforms = ["linux"]
+platforms = ["linux", "windows"]
 claude_permissions_allow = [
   # Read/Grep/Glob outside the session's working directory prompt under acceptEdits; ~/projects
   # holds only git repos (nothing downloaded — that lives in ~/research, which has the same grant),
@@ -1737,20 +1793,20 @@ also_deploy_to = [
 # Put first on the user PATH by `inv windows.configure-path`.
 windows_path = ["~/.local/share/venv-shims"]
 
-[packages.basedpyright-lsp]
+[packages.pyrefly-lsp]
 description = """
-Python code intelligence for Claude Code from basedpyright's language server: diagnostics handed back
+Python code intelligence for Claude Code from pyrefly's language server: diagnostics handed back
 after every edit of a .py file, and the LSP tool (definitions, references, call hierarchy) instead
 of grep round trips. A plugin in this repo's own marketplace, config/claude-plugins/, loaded in place
-from this checkout. The server runs as `uv run --no-sync --directory <project> --with basedpyright
-basedpyright-langserver --stdio`, so a project that pins basedpyright gets its own version and its
+from this checkout. The server runs as `uv run --no-sync --directory <project> --with pyrefly
+pyrefly lsp`, so a project that pins pyrefly gets its own version and its pyrefly.toml or
 pyproject.toml settings, and anything else gets the latest from uv's cache; nothing is synced or
 installed into a project. No `method`: the plugin is installed by `inv ai.install-skills`. Verified
 in headless sessions: docs/claude-code.md.
 """
 platforms = ["linux", "windows"]
 tags = ["ai", "dev", "python"]
-claude_plugins = ["basedpyright-lsp"]
+claude_plugins = ["pyrefly-lsp"]
 
 [packages.zsh]
 description = "The zsh shell itself — Oh My Zsh and every zsh-method config entry need it installed first"
@@ -1962,6 +2018,18 @@ gpg_url = "https://pkg.claude-desktop-debian.dev/KEY.gpg"
 gpg_path = "/usr/share/keyrings/claude-desktop.gpg"
 sources_path = "/etc/apt/sources.list.d/claude-desktop.list"
 sources_entry = "deb [arch=amd64,arm64 signed-by={gpg_path}] https://pkg.claude-desktop-debian.dev stable main"
+
+[packages.herdr-tsukimori]
+description = """
+The release of the tsukimori mods, the Estro layout and the themes that `inv herdr.install-mods`
+installs (tasks/herdr.py). No `method`: only that task installs it. `commit` is what was reviewed
+for `tag`; a tag that moved is refused.
+"""
+platforms = ["linux", "windows"]
+tags = ["terminal", "ai", "desktop", "gui"]
+repo = "https://github.com/TheodoreAD/herdr-tsukimori"
+tag = "v0.6.0"
+commit = "d9c3bc20d4a7a8cc73dd7c08dfbae5b29b8ec24f"
 
 [packages.herdr-app]
 description = """
@@ -2356,6 +2424,7 @@ checksum_url = "https://download.jetbrains.com/toolbox/jetbrains-toolbox-{versio
 extract_to = "~/.local/share/jetbrains-toolbox"
 install_dir = "~/.local/share/jetbrains-toolbox"
 strip_components = 2
+self_updates = true
 symlinks = [{ src = "jetbrains-toolbox", dst = "jetbrains-toolbox" }]
 
 [packages.wezterm]
@@ -2637,6 +2706,33 @@ plugins = ["json", "toml", "markdown", "g-plane/pretty_yaml", "dockerfile"]
 [packages.dprint.env]
 DPRINT_INSTALL = "~/.local"
 
+# Off by default: one person's choices, which a machine turns on with `inv tools.enable <name>` or
+# in its overrides.toml.
+[packages.oh-my-posh]
+description = "Prompt theme engine for PowerShell, on native Windows"
+method = "scoop"
+platforms = ["windows"]
+tags = ["shell"]
+enabled = false
+package = "main/oh-my-posh"
+
+[packages.ludusavi]
+description = "Backs up PC game saves and settings, on native Windows"
+method = "scoop"
+platforms = ["windows"]
+tags = ["files"]
+enabled = false
+package = "extras/ludusavi"
+
+[packages.smartmontools]
+description = "smartctl: drive health and wear, on native Windows (reading a drive needs admin)"
+method = "scoop"
+platforms = ["windows"]
+tags = ["files"]
+enabled = false
+package = "main/smartmontools"
+verify_cmd = "smartctl --version"
+
 # On native Windows, where the font is a Scoop package. On Linux `inv fonts.install` reads
 # [settings.fonts]. Held, because Windows keeps every font file open from sign-in on: Scoop can't
 # replace it, and `scoop update *` stops there.
@@ -2657,6 +2753,22 @@ tags = ["fonts"]
 package = "nerd-fonts/CascadiaCode-NF-Mono"
 hold = true
 check_path = "~/AppData/Local/Microsoft/Windows/Fonts/CaskaydiaCoveNerdFontMono-Regular.ttf"
+
+[packages.apm]
+description = "APM (microsoft/apm) installs the Agent Skills; disabling it goes back to the `skills` CLI"
+# Installs every `skills` list below, through ~/.apm/apm.yml, which `inv ai.install-skills` writes
+# (tasks/apm_skills.py). One exact version: it is young, and it owns files every agent reads. Trial
+# and design: plans/2026-12-20-replace-npx-skills-with-apm.md.
+#
+# What checks a skill, somebody else's too: APM's scan for hidden Unicode characters, which refuses
+# the whole install on a critical one, and the commit and per-file hashes its lock records. No
+# reputation rating is looked up, and nothing moves to a newer commit without `inv ai.update-skills`.
+#
+# Back to the `skills` CLI: `enabled = false` here, or for one machine in overrides.toml, then
+# `inv ai.install-skills`.
+method = "uv-tool"
+platforms = ["linux", "windows"]
+package = "apm-cli==1.0.2"
 
 [packages.node]
 description = "Node.js LTS via nvm — installs to ~/.local/share/nvm; via fnm on native Windows"
@@ -2813,9 +2925,11 @@ internal architecture is the specific outcome that design avoids. Routing lives 
 ~/.config/plan-conveyor/config.toml, not here.
 """
 method = "zsh"
-platforms = ["linux"]
+platforms = ["linux", "windows"]
 tags = ["dev"]
 zshenv = 'export PLANS_HOME="${HOME}/plans"'
+# The same export on native Windows, where no zsh reads the line above.
+windows_env = { PLANS_HOME = "~/plans" }
 # The skill's script creates plan files; an agent then fills the body in with its editing tools,
 # which are what the file-permission checks actually gate. Without this, every such edit prompts
 # under acceptEdits purely for being outside the session's repo — which is the whole point of the
@@ -2827,25 +2941,20 @@ description = """
 Installs every Agent Skill this machine uses from github.com/TheodoreAD/agent-skills, where they are
 now authored. No skill is developed in this repo any more — there is no skills/ directory — so the
 `skills` field carries no `names` filter: whatever that repo publishes is what gets installed, and a
-skill added upstream arrives without editing this file. Anyone can install the same set with
-`npx skills add TheodoreAD/agent-skills`, on any agent the `skills` CLI supports. Design and the
-move's measured findings: plans/2026-08-26-agent-artifact-authoring-decoupling.md.
+skill added upstream arrives with the next `inv ai.update-skills`, without editing this file. Anyone
+can install the same set with `npx skills add TheodoreAD/agent-skills` or `apm install -g
+TheodoreAD/agent-skills`. Design and the move's measured findings:
+plans/2026-08-26-agent-artifact-authoring-decoupling.md.
 
 A one-skill refresh is still `inv ai.install-skills --skill=<name>`: ai.py can't know this repo's
-skill list without fetching it, so it hands the name to the `skills` CLI with this entry's `agents`,
-and the CLI validates it. Not a bare `skills add … --skill <name>`, which has no `--agent` and
-installs for every agent the CLI detects.
+skill list without fetching it, so an undeclared name belongs to this entry, and APM updates the
+whole repo.
 
-No `agents` here: the default in tasks/ai.py, `universal` plus `claude-code`, is the minimal
-install. It writes the one real copy to ~/.agents/skills, which every agent surveyed except Claude
-Code reads natively, and one relative link per skill into ~/.claude/skills for Claude Code, and
-touches no other agent's directory. Both names are needed: with claude-code alone the CLI (1.9.0)
-copies straight into ~/.claude/skills and leaves ~/.agents/skills empty. Naming more agents only
-adds redundant links — the CLI's registry still records vendor directories for agents that read
-~/.agents/skills themselves. Survey and sources:
-plans/2026-11-25-agents-md-and-agents-skills-as-the-only-source.md and contributing/ai-tooling.md.
-
-Updating what is installed is `inv ai.update-skills` (`skills update -g`), run by `inv upgrade`.
+Installed by APM into ~/.agents/skills, which every agent surveyed except Claude Code reads
+natively, and into ~/.claude/skills for Claude Code. No `agents` here: with the `skills` CLI, where
+[packages.apm] is off, the default in tasks/ai.py (`universal` plus `claude-code`) gives the same
+two folders. Survey and sources: plans/2026-11-25-agents-md-and-agents-skills-as-the-only-source.md
+and contributing/ai-tooling.md.
 """
 method = "skill"
 platforms = ["linux", "windows"]

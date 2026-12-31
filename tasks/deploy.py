@@ -87,6 +87,9 @@ class Mechanism(StrEnum):
     # One file of an agent plugin that carries what the agent cuts off an assembled destination: see
     # "Rules past an agent's size cap" below.
     OVERFLOW = "rules-overflow"
+    # A file whose text a task builds from setup.toml itself, with no repo-side source file:
+    # ~/.apm/apm.yml. MANAGED like the rest, and never in the registry below.
+    GENERATED = "generated"
 
 
 class Policy(StrEnum):
@@ -135,6 +138,8 @@ class Managed:
     # agent's limit in bytes for one rule file.
     index: int = 0
     cap: int = 0
+    # GENERATED only: the text itself.
+    content: str = ""
 
     @property
     def policy(self) -> Policy:
@@ -185,6 +190,8 @@ def expected_bytes(m: Managed) -> bytes:
     included."""
     if m.mechanism == Mechanism.OVERFLOW:
         return _overflow_file(m).encode()
+    if m.mechanism == Mechanism.GENERATED:
+        return m.content.encode()
     if m.mechanism == Mechanism.ASSEMBLED:
         return (assemble(m.parts).strip() + "\n").encode()
     if m.mechanism == Mechanism.WRAPPER_SCRIPT:
@@ -367,12 +374,21 @@ def config_file_entries(name: str, cfg: util.PackageConfig) -> Iterator[Managed]
     for mapping in cfg.get("config_files", []):
         if "platforms" in mapping and not util.applies_here(f"{name}: {mapping['dst']}", mapping["platforms"]):
             continue
+        path = Path(mapping["dst"]).expanduser()
+        own = own_file(path)
         yield Managed(
-            path=Path(mapping["dst"]).expanduser(),
+            path=path,
             package=name,
-            source=mapping["src"],
+            source=str(own) if own.is_file() else mapping["src"],
             mechanism=Mechanism.CONFIG_FILE,
         )
+
+
+def own_file(path: Path) -> Path:
+    """Where this machine's own version of a seeded file is kept, which wins over the repo's: the same
+    path below the home directory, inside util.OWN_FILES. `inv overrides.absorb` puts files there."""
+    home = Path.home()
+    return util.OWN_FILES / (path.relative_to(home) if path.is_relative_to(home) else path.name)
 
 
 def _config_file_entries() -> Iterator[Managed]:
@@ -540,12 +556,12 @@ def _write(m: Managed) -> str:
 def deploy(m: Managed, *, assume_yes: bool = False, manifest: Manifest | None = None) -> Action:
     """Deploy `m`, never destroying content PULSE can't prove it wrote.
 
-    ABSENT creates and STALE overwrites, both silently — neither can lose anything, since a STALE
-    destination still holds exactly what we last put there. DIRTY and UNKNOWN are the cases that
-    matter: for a MANAGED path they print the diff and ask (defaulting to *not* overwriting, so a
-    piped or CI run without `assume_yes` leaves the file alone rather than clobbering it); for a
-    SEEDED path they leave it alone and say so, because a user-customized config is the expected
-    state there, not a problem.
+    ABSENT creates and STALE overwrites without asking — neither can lose anything, since a STALE
+    destination still holds exactly what we last put there. What STALE changes is printed first. DIRTY
+    and UNKNOWN are the cases that matter: for a MANAGED path they print the diff and ask (defaulting
+    to *not* overwriting, so a piped or CI run without `assume_yes` leaves the file alone rather than
+    clobbering it); for a SEEDED path they leave it alone and say so, because a user-customized config
+    is the expected state there, not a problem.
 
     `assume_yes` is the `--yes` flag; `PULSE_ASSUME_YES=1` (util.ASSUME_YES) is the same thing for
     the install tasks, which reach this writer from `inv setup` with no flag of their own.
@@ -559,6 +575,8 @@ def deploy(m: Managed, *, assume_yes: bool = False, manifest: Manifest | None = 
 
     if state in (State.ABSENT, State.STALE):
         verb = "create" if state == State.ABSENT else "update"
+        if state == State.STALE:
+            print(diff(m))
         if util.DRY_RUN:
             print(f"[deploy] {m.package}: would {verb} {m.path}")
             return Action.CREATED if state == State.ABSENT else Action.UPDATED
@@ -636,14 +654,35 @@ def _scoped(name: str | None, base: Path | None = None) -> list[Managed]:
     return entries
 
 
+def _run_time_entries() -> list[Managed]:
+    """The run-time destinations this machine has. A package counts once one of its files is here or
+    recorded, and then all of its files are reported, so that a missing one shows while what was never
+    set up here stays out. A file whose source is gone cannot be compared, and is left out. A systemd
+    unit is a choice apart from its package's files (and never made on Windows), so it shows only
+    when it is here or recorded itself."""
+    from . import home  # noqa: PLC0415 — deferred, as in declared_paths()
+
+    runtime = home.runtime_managed()
+    recorded = load_manifest()
+    present = {m.path for m in runtime if m.path.is_file() or str(m.path) in recorded}
+    here = {m.package for m in runtime if m.path in present}
+    # An absolute source replaces the repo root in `m.src`, so this covers the checkouts outside it.
+    return [
+        m
+        for m in runtime
+        if m.package in here and m.src.is_file() and (m.path.suffix != ".service" or m.path in present)
+    ]
+
+
 @task(
     help={
-        "name": "Only report paths declared by this [packages.*] section, e.g. agents-md.",
-        "path": "Report on one path instead of the whole registry — including whether PULSE deploys it at all.",
+        "name": "Only report paths of this [packages.*] section, e.g. agents-md.",
+        "path": "Report on one path instead of all of them — including whether PULSE deploys it at all.",
     }
 )
 def status(c: Context, name: str | None = None, path: str | None = None):
     """Report every path this repo deploys under ~, and whether it still matches its repo source.
+    That includes the files whose path is found on the machine, such as the Herdr mods.
 
     Strictly read-only: never writes, never prompts, never fixes. `inv deploy.all` is the repair
     path. A path that differs from what PULSE last wrote there is shown with its full diff, since
@@ -658,7 +697,10 @@ def status(c: Context, name: str | None = None, path: str | None = None):
         _status_one(Path(path).expanduser())
         return
 
-    entries = _scoped(name)
+    run_time = [m for m in _run_time_entries() if name is None or m.package == name]
+    # A package may have run-time files alone, which `_scoped` would refuse as deploying nothing.
+    declared = [m for m in managed_paths().values() if name is None or m.package == name]
+    entries = [*declared, *run_time] if run_time else _scoped(name)
     manifest = load_manifest()
     attention: list[Managed] = []
 
@@ -671,15 +713,18 @@ def status(c: Context, name: str | None = None, path: str | None = None):
 
     if attention:
         edited = [m for m in attention if classify(m, manifest) == State.DIRTY]
+        redeploy = "`inv deploy.all`"
+        if any(m in run_time for m in attention):
+            redeploy += ", or for a file it does not list, the task that installed it,"
         ui.warn(
             f"{len(attention)} deployed file(s) no longer match their repo source.",
             "Read each diff above before redeploying: content that exists only at the destination "
             "is discarded by the next deploy, and only the diff tells you whether there is any.",
             *(f"  {m.path}  ->  {m.source}" for m in attention),
             (
-                "Port anything worth keeping into the repo-side source, then `inv deploy.all`."
+                f"Port anything worth keeping into the source, then run {redeploy} to deploy it."
                 if edited
-                else "If the diffs are all repo-side changes, `inv deploy.all` deploys them."
+                else f"If the diffs are all changes of the source, {redeploy} deploys them."
             ),
         )
 
@@ -732,13 +777,29 @@ def declared_paths() -> set[Path]:
     # Deferred: `home` imports this module, and so do the writing modules it aggregates. Read from
     # there rather than re-listing them here, so this and `inv home.list-claims` cannot disagree
     # about what PULSE owns — which is exactly how the third source came to be missing.
-    from . import home  # noqa: PLC0415
+    from . import apm_skills, home  # noqa: PLC0415
 
     paths = set(managed_paths())
+    # Built from setup.toml rather than declared in it, and APM reads it on every run.
+    if apm_skills.active():
+        paths.add(apm_skills.layout().manifest)
     for cfg in util.enabled_packages().values():
         paths.update(mirror_dests(cfg))
     paths.update(m.path for m in home.runtime_managed())
     return paths
+
+
+def orphans() -> list[tuple[Path, ManifestEntry]]:
+    """What the manifest says PULSE wrote and nothing declares any more, whatever became of it since."""
+    declared = declared_paths()
+    return sorted(
+        ((Path(p), entry) for p, entry in load_manifest().items() if Path(p) not in declared), key=lambda pair: pair[0]
+    )
+
+
+def untouched(path: Path, entry: ManifestEntry) -> bool:
+    """Whether a file is there and still holds exactly what PULSE wrote."""
+    return path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == entry["digest"]
 
 
 @task(
@@ -761,20 +822,17 @@ def prune(c: Context, name: str | None = None, path: str | None = None, yes: boo
     edited since is reported and kept, the same rule `deploy()` follows for overwriting: this
     command removes its own output and nothing else. `PULSE_DRY_RUN=1` reports without deleting.
     """
-    declared = declared_paths()
-    manifest = load_manifest()
     only = Path(path).expanduser() if path else None
-    orphans = [
-        Path(p)
-        for p, entry in manifest.items()
-        if Path(p) not in declared and (name is None or entry["package"] == name) and (only is None or Path(p) == only)
+    found = [
+        (orphan, entry)
+        for orphan, entry in orphans()
+        if (name is None or entry["package"] == name) and (only is None or orphan == only)
     ]
-    if not orphans:
+    if not found:
         print("[deploy] nothing to prune — every recorded path is still declared")
         return
 
-    for orphan in sorted(orphans):
-        entry = manifest[str(orphan)]
+    for orphan, entry in found:
         if not orphan.exists():
             verb = "would drop its record" if util.DRY_RUN else "dropping its record"
             print(f"[deploy] {orphan}: already gone — {verb}")
@@ -788,7 +846,7 @@ def prune(c: Context, name: str | None = None, path: str | None = None, yes: boo
         if not orphan.is_file():
             print(f"[deploy] {orphan}: skipped — not a regular file, so not this command's to remove")
             continue
-        if hashlib.sha256(orphan.read_bytes()).hexdigest() != entry["digest"]:
+        if not untouched(orphan, entry):
             ui.warn(
                 f"{orphan} no longer matches what PULSE wrote, so it is not ours to delete.",
                 "Move anything you want to keep out of it, then delete it yourself.",
@@ -871,7 +929,7 @@ def mirror_dests(cfg: util.PackageConfig) -> list[Path]:
         # TOML at runtime says whatever the author typed, whatever the annotation claims, and this
         # field carried an `always` table form until 2026-09-09 that a setup.toml may still have.
         # Without this a mapping would reach `Path()` and fail with a message about os.PathLike.
-        if not isinstance(entry, dict) or "path" not in entry or "platforms" not in entry:  # pyright: ignore[reportUnnecessaryIsInstance]
+        if not isinstance(entry, dict) or "path" not in entry or "platforms" not in entry:
             raise TypeError(f"also_deploy_to takes a path string or a {{ path, platforms }} table, got {entry!r}")
         if util.applies_here(f"also_deploy_to {entry['path']}", entry["platforms"]):
             paths.append(Path(entry["path"]).expanduser())
@@ -1019,7 +1077,7 @@ def _has_pulse_block(target: Path) -> bool:
 
 
 def _status_one(target: Path) -> None:
-    m = lookup(target)
+    m = lookup(target) or next((r for r in _run_time_entries() if r.path == target), None)
     if m is None and _has_pulse_block(target):
         print(f"[deploy] {target}: not a deploy destination, but contains a PULSE-managed block")
         ui.note(

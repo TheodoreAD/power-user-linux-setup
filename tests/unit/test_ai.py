@@ -18,7 +18,7 @@ from typing import override
 import pytest
 from invoke import Context, MockContext, Result
 
-from tasks import ai, deploy, ui, util
+from tasks import ai, apm_skills, deploy, ui, util
 from tests.platforms import EVERYWHERE
 
 
@@ -28,6 +28,14 @@ def _reset_dry_run():
     util.DRY_RUN = False
     yield
     util.DRY_RUN = saved
+
+
+@pytest.fixture(autouse=True)
+def _skills_cli_installer(monkeypatch):
+    """These tests are about the `skills` CLI's half, which runs where [packages.apm] is off.
+    tests/unit/test_apm_skills.py has the other half."""
+    monkeypatch.setattr(apm_skills, "active", lambda: False)
+    monkeypatch.setattr(apm_skills, "installed_names", lambda _where: set())
 
 
 @pytest.fixture(autouse=True)
@@ -314,13 +322,27 @@ def test_install_skill_an_entrys_own_agents_replace_the_default(monkeypatch):
 # ---------------------------------------------------------------------------
 
 
-def test_update_skills_runs_a_global_update_with_telemetry_off():
+def test_update_skills_runs_a_global_update_with_telemetry_off(tmp_path, monkeypatch):
     c = _FakeContext()
+    monkeypatch.setattr(ai.Path, "home", lambda: tmp_path)
 
     ai.update_skills(c)
 
     assert c.commands == ["skills update --global --yes"]
     assert c.envs == [{"DO_NOT_TRACK": "1", "DISABLE_TELEMETRY": "1"}]
+
+
+def test_update_skills_restarts_crowleys_listener_where_it_is_installed(tmp_path, monkeypatch):
+    c = _FakeContext()
+    monkeypatch.setattr(ai.Path, "home", lambda: tmp_path)
+    script = tmp_path / ".agents" / "skills" / "plan-conveyor" / "scripts" / "crowley.py"
+    script.parent.mkdir(parents=True)
+    script.touch()
+
+    ai.update_skills(c)
+
+    assert c.commands[-1].endswith("open --no-browser")
+    assert "crowley.py" in c.commands[-1]
 
 
 def test_update_skills_dry_run_runs_nothing(capsys):
@@ -734,7 +756,7 @@ def test_apply_declared_hooks_writes_settings_and_manifest(monkeypatch, tmp_path
 # ---------------------------------------------------------------------------
 
 _MKT = ai._PLUGIN_MARKETPLACE
-_LSP = f"basedpyright-lsp@{_MKT}"
+_LSP = f"pyrefly-lsp@{_MKT}"
 
 
 def _registered(path: Path = ai._PLUGIN_MARKETPLACE_DIR) -> dict[str, dict[str, dict[str, str]]]:
@@ -742,7 +764,7 @@ def _registered(path: Path = ai._PLUGIN_MARKETPLACE_DIR) -> dict[str, dict[str, 
 
 
 def test_plugin_commands_register_the_marketplace_then_install():
-    cmds = ai._plugin_commands({}, {}, ["basedpyright-lsp"], [])
+    cmds = ai._plugin_commands({}, {}, ["pyrefly-lsp"], [])
 
     assert cmds == [
         ["plugin", "marketplace", "add", str(ai._PLUGIN_MARKETPLACE_DIR)],
@@ -751,15 +773,15 @@ def test_plugin_commands_register_the_marketplace_then_install():
 
 
 def test_plugin_commands_are_empty_when_in_line():
-    assert ai._plugin_commands({_LSP: True}, _registered(), ["basedpyright-lsp"], ["basedpyright-lsp"]) == []
+    assert ai._plugin_commands({_LSP: True}, _registered(), ["pyrefly-lsp"], ["pyrefly-lsp"]) == []
 
 
 def test_plugin_commands_leave_a_plugin_the_user_disabled_alone():
-    assert ai._plugin_commands({_LSP: False}, _registered(), ["basedpyright-lsp"], []) == []
+    assert ai._plugin_commands({_LSP: False}, _registered(), ["pyrefly-lsp"], []) == []
 
 
 def test_plugin_commands_reregister_a_moved_checkout_and_reinstall():
-    cmds = ai._plugin_commands({_LSP: True}, _registered(Path("/old/clone")), ["basedpyright-lsp"], [])
+    cmds = ai._plugin_commands({_LSP: True}, _registered(Path("/old/clone")), ["pyrefly-lsp"], [])
 
     assert cmds == [
         ["plugin", "marketplace", "remove", _MKT],
@@ -771,7 +793,7 @@ def test_plugin_commands_reregister_a_moved_checkout_and_reinstall():
 def test_plugin_commands_uninstall_only_what_this_installed_and_no_longer_declares():
     enabled = {_LSP: True, f"mine@{_MKT}": True}
 
-    cmds = ai._plugin_commands(enabled, _registered(), [], ["basedpyright-lsp", "gone"])
+    cmds = ai._plugin_commands(enabled, _registered(), [], ["pyrefly-lsp", "gone"])
 
     assert cmds == [["plugin", "uninstall", _LSP]]
 
@@ -780,7 +802,7 @@ def test_apply_declared_plugins_runs_the_cli_and_records_the_manifest(monkeypatc
     monkeypatch.setattr(
         util,
         "load_config",
-        lambda: {"packages": {"basedpyright-lsp": {"platforms": EVERYWHERE, "claude_plugins": ["basedpyright-lsp"]}}},
+        lambda: {"packages": {"pyrefly-lsp": {"platforms": EVERYWHERE, "claude_plugins": ["pyrefly-lsp"]}}},
     )
     monkeypatch.setattr(util, "load_overrides", dict)
     monkeypatch.setattr(util, "_excluded_tags", set)
@@ -798,7 +820,7 @@ def test_apply_declared_plugins_runs_the_cli_and_records_the_manifest(monkeypatc
         ["claude", "plugin", "marketplace", "add", str(ai._PLUGIN_MARKETPLACE_DIR)],
         ["claude", "plugin", "install", _LSP],
     ]
-    assert json.loads(manifest.read_text(encoding="utf-8")) == ["basedpyright-lsp"]
+    assert json.loads(manifest.read_text(encoding="utf-8")) == ["pyrefly-lsp"]
 
 
 # ---------------------------------------------------------------------------
@@ -1476,3 +1498,41 @@ def test_labelled_rules_reads_headings_and_skips_the_readme(tmp_path, monkeypatc
     monkeypatch.setattr(ai, "_AGENTS_MD_FRAGMENTS", frag)
 
     assert ai._labelled_rules() == [("bash.md", "Labelled rule", "needs direnv")]
+
+
+# ---------------------------------------------------------------------------
+# Which installer runs, and what --skill means to APM
+# ---------------------------------------------------------------------------
+
+
+def test_skill_under_apm_updates_the_whole_source_and_never_narrows_the_manifest(monkeypatch):
+    calls: list[tuple[str, object]] = []
+    monkeypatch.setattr(apm_skills, "active", lambda: True)
+    monkeypatch.setattr(ai, "_declared_skills", lambda: [("agent-skills", {"source": "npx", "repo": "o/all"})])
+    monkeypatch.setattr(apm_skills, "sync", lambda _c, wanted, **_k: calls.append(("sync", wanted)))
+    monkeypatch.setattr(apm_skills, "update", lambda _c, packages, **_k: calls.append(("update", packages)))
+    monkeypatch.setattr(apm_skills, "installed_names", lambda _where: {"one"})
+
+    ai._sync_skills(MockContext(), Path("/base"), yes=True, selected={"one"})
+
+    assert calls == [("sync", [apm_skills.Source("o/all", local=False, names=None)]), ("update", ["o/all"])]
+
+
+def test_leaving_apm_removes_its_skills_before_the_cli_installs(monkeypatch):
+    calls: list[str] = []
+    monkeypatch.setattr(apm_skills, "installed_names", lambda _where: {"one"})
+    monkeypatch.setattr(ai, "_skills_command", lambda command: command)
+    monkeypatch.setattr(apm_skills, "remove_all", lambda _c, **_k: calls.append("remove"))
+    monkeypatch.setattr(ai, "_install_declared_skills", lambda *_a, **_k: calls.append("install"))
+
+    ai._sync_skills(MockContext(), Path("/base"), yes=True)
+
+    assert calls == ["remove", "install"]
+
+
+def test_leaving_apm_waits_for_the_cli_to_exist(monkeypatch):
+    monkeypatch.setattr(apm_skills, "installed_names", lambda _where: {"one"})
+    monkeypatch.setattr(ai, "_skills_command", lambda _command: None)
+    monkeypatch.setattr(apm_skills, "remove_all", _fail_if_asked("nothing could install them again"))
+
+    ai._sync_skills(MockContext(), Path("/base"), yes=True)

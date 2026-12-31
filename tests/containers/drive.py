@@ -13,6 +13,9 @@ echoes, whether a prompt can be answered at all, whether the run hangs waiting f
 pipe every one of those looks fine. See tests/containers/README.md.
 """
 
+# pyrefly: ignore-errors[missing-attribute]
+# Structural: a pty exists on POSIX only, and this runs in the Linux test containers alone.
+
 import argparse
 import fcntl
 import os

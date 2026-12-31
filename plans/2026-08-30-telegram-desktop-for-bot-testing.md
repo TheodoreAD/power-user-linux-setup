@@ -1,6 +1,6 @@
 ---
-status: in-progress
-updated: 2026-08-30
+status: idea
+updated: 2026-12-28
 repo: github.com/TheodoreAD/power-user-linux-setup
 ---
 

@@ -81,6 +81,21 @@ then run `inv usage.record` again. The files here stay the record: free hosted p
 days or weeks. Such an output sends the PC's name, session ids and model names with the numbers, and
 the names of sessions too unless it has `namedrop = ["agent_session"]`.
 
+## Keeping LibreHardwareMonitor's logs
+
+For native Windows with
+[LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) from Scoop,
+which this repo does not install, logging on and rotating daily (Options > Log Sensors, File
+rotation method: Daily).
+
+- `inv windows.collect-hardware-logs` moves each finished day into
+  `~/.local/share/hardware-logs/<computer>/` as `.csv.gz`, with that day's highest temperatures,
+  voltages and powers beside it in `.max.csv`. Today's log is left alone, and nothing kept is ever
+  removed. Nothing backs the folder up.
+- `spowse windows.schedule-hardware-logs` runs that every day at 12:00, or as soon as the PC is on
+  after it, without a window and without admin. It replaces the scheduled task `hardware-logs` if
+  there is one. `inv setup` does not do this.
+
 ## Updating
 
 Scoop refuses to update a program that runs: `inv usage.stop`, `scoop update telegraf`,

@@ -24,7 +24,7 @@ from pathlib import Path
 
 from invoke import Context, task
 
-from . import deploy, netdoctor, ui, util
+from . import deploy, netdoctor, ui, util, versions
 
 # Confirmed against a real `px --save` run (not guessed from --help): Px's default config
 # location is XDG's user-config dir, not ~/.px/.
@@ -243,7 +243,9 @@ def _install_px(c: Context) -> None:
     # --keyring-fallback possible: the backend has to be importable inside px's own tool venv.
     extras = "".join(f" --with {extra}" for extra in util.load_config()["packages"]["px-proxy"].get("extras", []))
     print("[proxy] installing px (uv tool)...")
-    c.run(f"uv tool install --upgrade{extras} px-proxy")
+    c.run(f"uv tool install --upgrade{extras} {versions.uv_requirement('px-proxy', 'px-proxy')}")
+    if version := versions.uv_tools().get("px-proxy"):
+        versions.record("px-proxy", version)
     print("[proxy] px installed")
 
 

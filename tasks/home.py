@@ -42,6 +42,7 @@ from pathlib import Path
 from invoke import Context, task
 
 from . import (
+    apm_skills,
     certs,
     chrome,
     deploy,
@@ -633,6 +634,9 @@ def _bin_targets(name: str, cfg: util.PackageConfig) -> Iterator[tuple[Path, str
         yield _LOCAL_BIN / link["dst"], "symlinks"
 
 
+_OWN = (util.OVERRIDES_PATH, util.LOCK_PATH, util.OWN_FILES)
+
+
 def _install_claims() -> Iterator[Claim]:
     seen: set[Path] = set()
     for name, cfg in util.enabled_packages().items():
@@ -675,6 +679,8 @@ def _install_claims() -> Iterator[Claim]:
         ),
         (util.PULSE_STATE_DIR, "deploy/ai/allowlist manifests", "generated per machine"),
         (util.OVERRIDES_PATH, "hand-written", "machine-local, deliberately out of git"),
+        (util.LOCK_PATH, "inv upgrade --apply, inv sync", "machine-local versions, over the shipped setup.lock"),
+        (util.OWN_FILES, "inv overrides.absorb", "a user's own versions of the files setup.toml seeds"),
     )
     for path, owner, source in coded:
         yield Claim(
@@ -683,7 +689,7 @@ def _install_claims() -> Iterator[Claim]:
             authority=Authority.PULSE,
             # overrides.toml is the one machine-local *declaration* on the surface rather than
             # regenerable state: losing it changes which packages this machine installs.
-            tier=Tier.MACHINE if path == util.OVERRIDES_PATH else Tier.DERIVED,
+            tier=Tier.MACHINE if path in _OWN else Tier.DERIVED,
             owner=owner,
             source=source,
             path=path,
@@ -696,7 +702,8 @@ def _install_claims() -> Iterator[Claim]:
 
 
 def _external_claims() -> Iterator[Claim]:
-    """Skills installed by the `skills` CLI, and the directory they land in.
+    """Skills installed by APM (or the `skills` CLI, where [packages.apm] is off), and the directory
+    they land in.
 
     `deploy._skill_entries` only registers `source = "local"` skills, and this repo deliberately
     declares none — every skill is authored in `agent-skills` and fetched from its remote. So the
@@ -709,6 +716,7 @@ def _external_claims() -> Iterator[Claim]:
     # enabled_packages(), matching ai.py's installer and deploy.py's registry — all three moved off
     # a bare `enabled` check on 2026-09-06, which honoured setup.toml and neither overrides.toml nor
     # tags. A claims listing that names what a disabled package would have written is not a claim.
+    installer = "APM" if apm_skills.active() else "skills CLI"
     for name, cfg in util.enabled_packages().items():
         for entry in cfg.get("skills", []):
             if entry.get("source") != "npx":
@@ -721,7 +729,7 @@ def _external_claims() -> Iterator[Claim]:
                 authority=Authority.PULSE,
                 tier=Tier.PUBLIC,
                 owner=name,
-                source=f"skills CLI <- {entry.get('repo', '?')}",
+                source=f"{installer} <- {entry.get('repo', '?')}",
                 note="skill names not knowable offline" if not names else "",
                 path=path,
             )
@@ -763,6 +771,19 @@ def _external_claims() -> Iterator[Claim]:
         path=python.UV_GLOBAL_PIN,
     )
 
+    if apm_skills.active():
+        manifest = apm_skills.layout().manifest
+        yield Claim(
+            target=_rel(manifest),
+            writer=Writer.WHOLE_FILE,
+            authority=Authority.PULSE,
+            tier=Tier.PUBLIC,
+            owner="inv ai.install-skills",
+            source="setup.toml's skills lists",
+            note="APM's lock file and apm_modules/ beside it are APM's own",
+            path=manifest,
+        )
+
     claude_skills = _HOME / ".claude" / "skills"
     yield Claim(
         target=_rel(claude_skills),
@@ -772,10 +793,10 @@ def _external_claims() -> Iterator[Claim]:
         owner="inv ai.install-skills",
         source=str(_HOME / ".agents" / "skills"),
         # PULSE made this a symlink to .agents/skills until 2026-09-07. It now creates neither the
-        # directory nor the links: the `skills` CLI writes one entry per skill here, because
-        # `claude-code` is not one of its universal agents. Still a claim — this repo's declaration
-        # is why anything is here at all — but an EXTERNAL one, same as ~/.agents/skills itself.
-        note="per-skill entries written by the `skills` CLI, not by this repo",
+        # directory nor its entries: the installer writes one per skill here. Still a claim — this
+        # repo's declaration is why anything is here at all — but an EXTERNAL one, same as
+        # ~/.agents/skills itself.
+        note=f"one entry per skill, written by {installer}, not by this repo",
         path=claude_skills,
     )
 

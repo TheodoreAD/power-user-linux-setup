@@ -1,4 +1,3 @@
-import shutil
 import struct
 import subprocess
 import zlib
@@ -11,9 +10,14 @@ import pytest
 from invoke import Exit, MockContext
 
 from tasks import vm
+from tests.platforms import IS_WINDOWS
 
 _REPO = Path(__file__).parents[2]
 _NS = {"u": "urn:schemas-microsoft-com:unattend"}
+
+
+# Not by looking for powershell.exe: WSL's interop puts it on the PATH, where tasks/vm.py refuses to run.
+windows_powershell = pytest.mark.skipif(not IS_WINDOWS, reason="Windows-only: tasks/vm.py runs PowerShell 5.1")
 
 
 def _read(iso_path: Path, **where: str) -> bytes:
@@ -65,7 +69,7 @@ def test_a_quote_inside_a_value_cannot_end_a_powershell_string():
     assert vm.quote("it's $HOME") == "'it''s $HOME'"
 
 
-@pytest.mark.skipif(shutil.which("powershell.exe") is None, reason="needs Windows PowerShell 5.1")
+@windows_powershell
 def test_windows_powershell_loads_its_own_modules_when_started_from_powershell_7(monkeypatch, tmp_path: Path):
     module = tmp_path / "Microsoft.PowerShell.Security"
     module.mkdir()
@@ -76,7 +80,7 @@ def test_windows_powershell_loads_its_own_modules_when_started_from_powershell_7
     assert vm._powershell("(ConvertTo-SecureString x -AsPlainText -Force).Length").stdout.strip() == "1"
 
 
-@pytest.mark.skipif(shutil.which("powershell.exe") is None, reason="needs Windows PowerShell 5.1")
+@windows_powershell
 def test_a_powershell_error_is_reported_as_text():
     with pytest.raises(Exit, match="no such thing"):
         _ = vm._powershell("throw 'no such thing'")
@@ -119,7 +123,7 @@ def test_the_directory_comes_from_the_config_file_when_there_is_one(tmp_path: Pa
     assert vm.vm_dir(config) == Path("D:/pulse-vm")
 
 
-@pytest.mark.skipif(shutil.which("powershell.exe") is None, reason="needs Windows PowerShell 5.1")
+@windows_powershell
 def test_every_powershell_file_parses_under_windows_powershell():
     """5.1 is the only PowerShell every Windows has. It reads a file without a BOM in the machine's
     own code page, so anything beyond ASCII would change on the way in."""

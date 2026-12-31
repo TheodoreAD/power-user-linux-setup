@@ -50,6 +50,7 @@ def test_development_tasks_are_absent():
         "allowlist.render",
         "allowlist.reconfirm",
         "allowlist.check-man-deps",
+        "versions.lock-shipped",
     ):
         assert name not in published, name
 
@@ -70,6 +71,9 @@ def test_machine_administration_tasks_are_present():
         "ai.install-skills",
         "ai.update-skills",
         "upgrade",
+        "sync",
+        "overrides.absorb",
+        "versions.status",
         "verify.all",
         "home.list-claims",
         "net.check",
@@ -79,7 +83,11 @@ def test_machine_administration_tasks_are_present():
         "wsl-distro.remove",
         "windows.configure-path",
         "windows.check-path",
+        "windows.configure-environment",
         "windows.disable-nordvpn-autostart",
+        # The daily scheduled task runs the first through `spowse`, so both have to ship in it.
+        "windows.collect-hardware-logs",
+        "windows.schedule-hardware-logs",
         "nvidia.cap-frame-rate",
         # Getting onto the tailnet starts on a machine that may have no checkout anyone opens.
         "tailscale.setup",

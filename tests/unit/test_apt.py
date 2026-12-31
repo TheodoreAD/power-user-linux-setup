@@ -546,10 +546,10 @@ _UNPINNED: util.PackageConfig = {"repo": "acme/tool", "asset": "tool_{version}.d
         pytest.param("", None, id="empty"),
     ],
 )
-def test_tag_from_release_url(url: str, expected: str | None):
+def testtag_from_release_url(url: str, expected: str | None):
     """A repo with no releases redirects to `/releases` with a 200 — the one failure curl reports
     as success, so the URL has to say it."""
-    assert apt._tag_from_release_url(url) == expected
+    assert apt.tag_from_release_url(url) == expected
 
 
 def test_resolve_version_reads_the_redirect_and_never_calls_the_api():

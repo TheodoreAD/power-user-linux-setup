@@ -1,7 +1,7 @@
 ---
-status: in-progress
-updated: 2026-12-10
-source_repo: personal/nexus
+status: blocked on the Linux machine
+updated: 2026-12-28
+source_repo: a private repo
 source_session: 9faef8b3-ebf2-443f-a078-6a1c486fb3ea.jsonl
 source_moment: 2026-12-10T11:56:00Z
 source_plan: 2026-12-10-nexus-brain-skill.md
@@ -48,9 +48,9 @@ One short global rule, no hook:
 Plus compact instructions: keep the active plan's path, its next step, and anything not yet written
 into it.
 
-The wording is on trial in nexus's own instructions since 2026-12-10. The global file is already far
-past its size reference, so find what this can replace: some of the end-of-session consolidation and
-loose-end guidance exists because plans were written late.
+The wording is on trial in a private repo's own instructions since 2026-12-10. The global file is
+already far past its size reference, so find what this can replace: some of the end-of-session
+consolidation and loose-end guidance exists because plans were written late.
 
 If `plan-conveyor` takes the detail, file that for `agent-skills`. Its `note` command already
 records single items as they happen, into a per-session ledger rather than the plan.

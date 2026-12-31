@@ -36,36 +36,125 @@ Orders from the session "plans", done by the repo's counter.
   (`wsl-distro.install` shuts all of WSL down if it resizes a disk). Remove it afterwards
   (`wsl --unregister pulse-release-test`). The user's own distro, `Ubuntu-24.04`, is never touched.
 
-### Where the release stands
+### The release: done
 
-- `release/0.3.0` is cut and pushed (`0.3.0rc1`); the main folder is on that branch.
-- Next: once `inv doctor` shows 0 workers spent, the WSL install of
-  `install.sh --ref release/0.3.0 --yes`, then `inv wsl.install` again after a `wsl --terminate`;
-  then `inv gitflow.release-finish` (pull request into `master`, merge commit),
-  `inv gitflow.release-finalize`, the pull request back into `develop`, the release notes
-  (`release-herald`), check `git ls-remote --tags origin stable`, `git checkout develop`, and here
-  `spowse`/`inv deploy.status`.
+- `v0.3.0` is released (#19, back-merge #20, GitHub release written) and `stable` points at it
+  (`84771ad`). `develop` is at `0.4.0.dev0`; the main folder is on `develop`.
 - **WSL install passed** (2026-12-27): `install.sh --ref release/0.3.0 --yes` in a new Ubuntu 24.04
   distro, exit 0, 277 s, then `inv wsl.install` again after a restart, exit 0, 17 s; about 5 minutes
   in all. It covered the clone, bootstrap, the WSL and system config, all packages (75 verified,
   from apt, GitHub debs, scripts), agent skills, the agents' instruction file and the shell phase.
   It did not cover `inv identity.init`, the Windows secret store (not reachable there) or any GUI.
   Test distro removed.
-- `inv gitflow.release-finish` done: pull request #19 into `master`, head `2f86b37` (`0.3.0`). Next:
-  its description (pr-scribe, rollup), CI green, merge with a merge commit, then finalize.
+- #19's first container smoke test failed: `tasks/node.py` piped nvm's installer into bash, and a
+  server's error page ran as the script. Fixed in `d3339fd`.
+- Skills re-installed on this PC (`inv ai.install-skills --skill …`): `herdr-mods-taudelta`,
+  `herdr-remote`, `research-library`, `session-harvest`, `pr-scribe`, `release-herald`,
+  `plan-conveyor`. The audit refused none. From a shell without fnm's folder on `PATH`, the task
+  finds no `npx` and skips: put `%APPDATA%\fnm\aliases\default` on `PATH` for that command.
 
-- #19's `smoke-test` (container, run 52169886343) failed: `tasks/node.py:103` piped nvm's installer
-  into bash with no `-f`, and an XML error page from the server ran as the script. Fix it on
-  `release/0.3.0` (download to a file with `curl -fsSL`, then run), gate, push, CI green, merge #19
-  with a merge commit, then finalize. `bootstrap.sh:87` pipes uv's installer the same way: left.
+### The status sweep, 2026-12-28, asked by "plans"
 
-### After the release (orders from "plans")
+- Done: 13 filed plans absorbed (pushed), statuses made true, seven plans retired, the rest ordered
+  in `plans/2026-12-28-roadmap.md`. Four landed plans still owe their retirement; the roadmap names
+  them.
+- Pushed 2026-12-28 up to `48f1cd8`, past three scan hits on two private repo names already public:
+  the user's answer on the desk (card 32, "Push, then clean"). The names are then out of the current
+  files; history keeps them, and no rewrite. Scan hits after that are new ones.
 
-- Reinstall the outdated skills the normal way: the Herdr ones (agent-skills `4f7ecae`),
-  `research-library` and `session-harvest` (`797b560`). Report what the audit refuses; no bypass.
-- Then tell "plans" `saved`.
+### Since, 2026-12-28
+
+- Merged into local `develop`, gate green: the APM trial's plan (`0303e1f`) and APM as the installer
+  of skills (`e31c4cf`); `agents-md` redeployed here. This PC's skills are switched to APM, and the
+  takeover's fix is merged too (`c0957bf`); `inv ai.install-skills` is safe here again.
+- `repo-tasks` pinned at v0.19.0 (`d989e03`).
+- Skills updates, asked by "plans": check CI on the `agent-skills` commit first and don't update
+  past one whose run is still going. `inv ai.update-skills` restarts Crowley's listener itself.
+- Edge, asked by "plans", quoting the user ("we should only use chrome/chromium for agentic work"):
+  plans filed for the other repos. The user said yes on the desk (card 33): the rule is in
+  `config/agents-md/collaboration.md` and deployed. No skill or script of this repo drives Edge;
+  `[packages.edge]` installs it for a person and stays.
+- Card 18, this repo's part, done (`6d2b521`): `pyrefly-lsp` replaces `basedpyright-lsp`, proven by
+  an LSP call on Windows and in WSL (that checkout is now on `develop`); basedpyright removed. No
+  editor PULSE sets up had it. repo-tasks still ships `pyrightconfig.json` to `configs.pull`, and
+  `[pyright] unchecked` in `repo-tasks.toml` is its table name. `basedpyright-langserver.exe` could
+  not be removed from `.venv` while sessions ran it; `uv sync` after they restart.
+- Still to do: `inv deploy.all --name venv-shims` once the other sessions are done, then retire
+  `plans/2026-12-20-venv-shim-drops-piped-input.md`.
+
+### 2026-12-29
+
+- This PC's `repo-tasks` uv tool had no `inv` or `invoke` (its receipt listed none), so a new
+  worktree's setup failed. Reinstalled at v0.19.0 with `--with-executables-from invoke`.
+  `bootstrap.sh` installs it with that flag already. On native Windows nothing of PULSE's installs
+  the tool: `install.py` only fetches invoke for its own run.
+
+- `worktree-setup-versions` merged into `develop` as #21 (`7a21d88`), CI green: per-machine
+  versions, `inv versions.status`, `inv windows.set-refresh-rate`, and `[packages.repo-tasks]` now
+  installs the tool on Windows. No release: it waits for the user. Its own plan,
+  `plans/2026-12-29-versions-from-config-and-the-win-configs-move.md`, has what is unproven.
+
+- pyrefly-only job (card 18's rest, asked by "plans"): merged as #22 (`473ff5c`), gates green on
+  Windows and in WSL. basedpyright is out of `.venv` and of the repo's current text outside evidence
+  records; repo-tasks is at v0.20.0 here.
+
+## 2026-12-29: lock file, and what is in hand
+
+- Ordered by "plans": the lock file, `inv sync`, an `inv upgrade` that shows first, and the user's
+  own files from a git repo. Landed in `develop` as #23 (`c050c3d`), no release; checked on Windows
+  and, dry runs only, in WSL. Open questions for the user are in
+  `plans/2026-12-29-lock-file-upgrade-and-sync.md`: where to try the first real `inv sync --yes`
+  (before a release), whether a newer shipped version wins over a machine's own, the config repo's
+  folder name and `identity.toml`.
+- The first real run, ordered by "plans", was in a throwaway WSL distro (`pulse-sync-test`, made and
+  removed the same day): install from `develop`, `sync --yes` back, `upgrade --apply`, removals, the
+  config repo option. Three faults, fixed in #24 (`dbf5d20`): Node read from `PATH`, a
+  branch-installed git tool read as its version number, global npm packages not rechecked under a
+  new Node. Not run for real: native Windows. "plans" decided: the folder name stays, no
+  `identity.toml` for now, and which lock wins is asked later.
+- From win-configs: `overrides.absorb` judges config files by the incoming `overrides.toml`, and the
+  docs list every seeded file (#25, `6d11026`).
+- The WSL checkout fetches `develop` only: fetch a branch by name and check out `FETCH_HEAD`, and
+  chain with `&&`. A failed checkout once let the old `inv upgrade` apply skill updates there.
+- Sessions: Opus only where something is still undecided that Sonnet cannot settle; building a
+  direction already written is Sonnet work (the user, through "plans", 2026-12-29).
+- The stage-hunks rule is in the global git rules and deployed (the user's yes, 2026-12-30).
+
+## 2026-12-30: the move out of the private Windows configs repo
+
+- The UTF-8 rule is deployed (`168dc27`), on the user's yes; its measurement is due a week later.
+- "plans" asked for the rest of the move. `win-move` built it, it is merged (#26) and the session is
+  closed. This PC's daily hardware-logs task runs from this repo, and "plans" was told.
+- **Waiting on the user:** release `v0.4.0` (asked in the tab; last tag `v0.3.0`). It needs clean
+  installs on Linux and Windows first.
+- After the release: the second PC runs `spowse self.update` and
+  `spowse windows.schedule-hardware-logs`, then the other repo's counter removes its script.
+- Five open questions are in `plans/2026-12-29-versions-from-config-and-the-win-configs-move.md`, to
+  ask one at a time.
+- That repo's name is private since 2026-12-29: the outgoing scan stops new lines that carry it.
+
+## 2026-12-31: the night's tooling job from "plans"
+
+- `deploy.status` now checks the run-time files (#27, plan retired). No release was cut.
+- On this PC it shows 24 Herdr mod files that differ from the pinned checkout. Not redeployed.
+- The venv-shim redeploy (`plans/2026-12-20-venv-shim-drops-piped-input.md`) waits for a moment with
+  no other session on this PC.
 
 ## Open
+
+- No checker reads the two Python files under `config/`; their `keyring` imports resolve only in the
+  keyring tool's environment (`inv configs.check-include` names them).
+- Card 32 covered two names. The others still in current files are written up in
+  `plans/2026-12-25-private-names-in-published-history.md`.
+- Closed by "plans" 2026-12-28. Left: the venv shim deploy (its plan), the names above, and the four
+  landed plans that owe retirement (`plans/2026-12-28-roadmap.md`).
+
+- Plans already on the remote name two private repos, mostly in `source_repo:`. For
+  `plans/2026-12-25-private-names-in-published-history.md`; filing with `--for` writes such a line.
+
+- `bootstrap.sh`'s piped uv installer is mended (2026-12-28). Its `UV_NO_MODIFY_PATH=1` was set on
+  `curl`, so it never reached the installer; it is dropped, which keeps today's behaviour. Whether
+  uv should leave the shell files alone on a fresh machine is open.
 
 - Antigravity's budget for all rules is 20,000 tokens; past it rules become file pointers. Seen with
   agy 1.6.4: an empty repo gets everything inline; this repo, whose `AGENTS.md` is 30 KB, gets the

@@ -6,6 +6,8 @@ scoop) — not Bash, and not Windows PowerShell 5.1. The Bash tool is disabled (
 
 - PowerShell 7 syntax is fine: `&&`, `||`, `??`, `?.` and the ternary `?:` all work.
 - Claude Code's own shell does not load the user's PowerShell profile.
+- **Python is UTF-8 here already**: the shell has `PYTHONUTF8` and `PYTHONIOENCODING` set. Never set
+  either in a command.
 - Prefer full cmdlet names (`Get-ChildItem`, `Get-Content`, `Where-Object`, `Remove-Item`, ...) over
   aliases, in commands you run and in commands you suggest.
 - Unix tools come from Git's `usr/bin` (`grep`, `sed`, `awk`, ...). PowerShell's built-in aliases

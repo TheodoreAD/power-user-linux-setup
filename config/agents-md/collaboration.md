@@ -122,9 +122,9 @@ vault's `README.md` gives its layout.
 It covers pictures, diagrams, charts, web pages and screenshots of our own pages. Look at the result
 yourself before showing it.
 
-**A hidden browser you start by hand always gets `--user-data-dir=<a new scratchpad folder>`**, or
-is one signed into nothing (Playwright's Chromium). Without it Edge copies the user's saved logins
-and history into the temp folder.
+**Agents drive only Chrome or Chromium, never Edge.** Prefer one signed in to nothing, Playwright's
+Chromium. A hidden browser you start by hand also gets `--user-data-dir=<a new scratchpad folder>`,
+so the user's saved logins and history are not copied into the temp folder.
 
 ### Naming a file or directory
 

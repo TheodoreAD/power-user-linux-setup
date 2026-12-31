@@ -1,6 +1,6 @@
 ---
-status: in-progress
-updated: 2026-09-28
+status: idea
+updated: 2026-12-28
 source_repo: github.com-personal/invoke-stubs
 source_session: 76d98521-8e7c-4524-bb4f-4caeb36e8cb0.jsonl
 source_moment: 2026-09-28

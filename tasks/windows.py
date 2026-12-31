@@ -12,7 +12,7 @@ already running keeps the old PATH until it is restarted.
 """
 
 # pyrefly: ignore-errors[missing-attribute, unbound-name]
-# Structural: this module is Windows-only and pyrefly, unlike basedpyright's default platform "All", checks one
+# Structural: this module is Windows-only and pyrefly checks one
 # platform per run (linux, set in pyrefly.toml), so winreg and ctypes.windll do not exist to it. It does not
 # treat code after if sys.platform != "win32": return as unreachable either.
 
@@ -23,12 +23,13 @@ import re
 import shutil
 import subprocess
 import sys
+from datetime import datetime
 from pathlib import Path
 from typing import cast
 
 from invoke import Context, Exit, task
 
-from . import ui, util
+from . import display, hardware_logs, ui, util
 
 _ENV_KEY = "Environment"
 
@@ -262,6 +263,48 @@ def configure_path(c: Context):
     print(f"[windows] user PATH now starts with: {'; '.join(dirs)} (restart programs to pick it up)")
 
 
+def wanted_environment(cfg: util.PackageConfig) -> dict[str, str]:
+    """A package's `windows_env`, with a leading `~` spelled out, in forward slashes as git wants them."""
+    return {
+        name: Path(value).expanduser().as_posix() if value.startswith("~") else value
+        for name, value in cfg.get("windows_env", {}).items()
+    }
+
+
+def environment_conflicts(wanted: dict[str, str], current: dict[str, str]) -> list[str]:
+    """The variables of `wanted` that the user has set to something else. A path spelled with the other
+    slashes or case is the same value."""
+    return [name for name, value in wanted.items() if current.get(name) and not _same(current[name], value, {})]
+
+
+@task
+def configure_environment(c: Context):
+    """Set every declared `windows_env` user variable (HKCU) that isn't set.
+
+    A package's variables go together: where the user has set one of them to something else, none of that
+    package's is touched, and it is said.
+    """
+    _require_windows()
+    for package, cfg in util.enabled_packages().items():
+        wanted = wanted_environment(cfg)
+        if not wanted:
+            continue
+        current = {name: _read_user(name) for name in wanted}
+        if conflicts := environment_conflicts(wanted, current):
+            print(f"[windows] {package}: left alone, you have your own {', '.join(conflicts)}")
+            continue
+        missing = [name for name in wanted if not current[name]]
+        if not missing:
+            print(f"[windows] {package}: environment ok")
+            continue
+        if util.DRY_RUN:
+            print(f"[windows] {package}: {util.ok_label(False)}  (would set {', '.join(missing)})")
+            continue
+        for name in missing:
+            _ = set_user_variable(name, wanted[name])
+        print(f"[windows] {package}: set {', '.join(missing)} (restart programs to pick it up)")
+
+
 _VC_RUNTIME = ("vcruntime140.dll", "vcruntime140_1.dll")
 
 
@@ -312,6 +355,99 @@ def configure_python_utf8(c: Context):
         return
     _ = set_user_variable("PYTHONUTF8", "1")
     print("[windows] PYTHONUTF8=1 set for this user (restart programs to pick it up)")
+
+
+@task(help={"hz": "Switch to this rate. Without it, the current rate and those offered are listed"})
+def set_refresh_rate(c: Context, hz: int = 0):
+    """Set the primary display's refresh rate at its current resolution, such as a low one for
+    desktop work and the highest for games. Only a rate the driver offers there is accepted."""
+    _require_windows()
+    width, height, now, offered = display.read()
+    print(f"[windows] display: {width}x{height} at {now} Hz; offered there: {', '.join(map(str, offered))}")
+    if not hz or hz == now:
+        return
+    if hz not in offered:
+        raise Exit(f"[windows] {hz} Hz is not offered at {width}x{height}")
+    if util.DRY_RUN:
+        print(f"[windows] would switch to {hz} Hz")
+        return
+    display.change(hz)
+    print(f"[windows] now at {hz} Hz")
+
+
+@task(
+    iterable=["source"],
+    help={
+        "source": "A folder with logs (repeatable). Default: the monitor's, under Scoop",
+        "dest": "Where to keep them",
+    },
+)
+def collect_hardware_logs(c: Context, source: list[str], dest: str = ""):
+    """Move LibreHardwareMonitor's finished daily logs into ~/.local/share/hardware-logs, compressed, with each
+    day's peaks beside them. Today's is left alone, and nothing kept is ever removed."""
+    _require_windows()
+    sources = [Path(folder) for folder in source] or hardware_logs.default_sources()
+    target = Path(dest) if dest else hardware_logs.default_dest()
+    # The local day: the monitor names its files by the PC's clock.
+    logs = hardware_logs.finished_logs(sources, datetime.now().astimezone().date())
+    for log in logs:
+        if util.DRY_RUN:
+            print(f"[windows] would keep {log} in {target}")
+        else:
+            print(f"[windows] {log} -> {hardware_logs.keep(log, target)}")
+    if not util.DRY_RUN:
+        print(f"[windows] {len(logs)} day(s) moved")
+
+
+_HARDWARE_LOGS_TASK = "hardware-logs"
+
+
+def _installed_spowse() -> Path:
+    """The `spowse` uv installed as a tool. Not the first one on PATH, which in a checkout is its .venv's."""
+    done = subprocess.run(["uv", "tool", "dir", "--bin"], capture_output=True, text=True, check=False)
+    program = Path(done.stdout.strip()) / "spowse.exe"
+    if done.returncode or not program.is_file():
+        raise Exit("[windows] spowse is not installed; run `inv python.install-tools` first")
+    return program
+
+
+def hardware_logs_arguments(spowse: Path) -> str:
+    """What the daily task gives conhost.exe. `--headless`, so that no window takes the focus from a game."""
+    return f'--headless "{spowse}" windows.collect-hardware-logs'
+
+
+def register_hardware_logs_script(arguments: str) -> str:
+    """Registers the task for this user, over any of the same name. Needs no admin."""
+    return f"""
+$action = New-ScheduledTaskAction -Execute "$env:SystemRoot\\System32\\conhost.exe" -Argument {quote(arguments)}
+$trigger = New-ScheduledTaskTrigger -Daily -At '12:00'
+# Not $env:USERDOMAIN and USERNAME, which name nobody over SSH.
+$user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+$principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
+$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable
+Register-ScheduledTask -TaskName '{_HARDWARE_LOGS_TASK}' -Action $action -Trigger $trigger `
+    -Principal $principal -Settings $settings -Force | Out-Null
+"""
+
+
+@task
+def schedule_hardware_logs(c: Context):
+    """Run `windows.collect-hardware-logs` every day at 12:00, or as soon as the PC is on after that. The task
+    "hardware-logs" is replaced where it exists. No admin."""
+    _require_windows()
+    arguments = hardware_logs_arguments(_installed_spowse())
+    query = (
+        f"Get-ScheduledTask | Where-Object {{ $_.TaskPath -eq '\\' -and $_.TaskName -eq '{_HARDWARE_LOGS_TASK}' }} |\n"
+        "    ForEach-Object { $_.Actions[0].Arguments }"
+    )
+    if powershell(query).strip() == arguments:
+        print("[windows] the daily hardware-logs task: ok")
+        return
+    if util.DRY_RUN:
+        print(f"[windows] would register the daily task {_HARDWARE_LOGS_TASK}: conhost.exe {arguments}")
+        return
+    _ = powershell(register_hardware_logs_script(arguments))
+    print("[windows] the daily hardware-logs task is registered")
 
 
 _NORDVPN_TASK = "NordVPN scheduled start"
