@@ -29,14 +29,20 @@ report per machine: what was installed, what proved it, what was left out.
 
 - **Released** (2027-01-01): `v0.4.0` = `5b9503a`, `stable` moved, back-merge #30 merged. Both VM
   installs passed; the first Linux one failed on apt's package lock, fixed by `73e654e`.
-- [ ] GitHub release notes: `herald.py publish --tag v0.4.0 --notes-from-pr 29` (release-herald).
+- [x] GitHub release notes are published.
 - [x] **This Windows PC:** `inv sync --yes` (15 tools moved, 11 added, 3 leftover mod files
       removed), skills, `inv herdr.install-mods`. Proof: second sync has nothing to do, `repo-tasks`
       0.21.0, a skill script runs. Left: `venv-shims` (other sessions running); 10 mod files that
       differ from 0.6.0 in line endings only; `ignore`, `wezterm.lua`, two settings files (the
       user's own); `7zip` 26.07 (past the lock).
-- [ ] **WSL**
-- [ ] **The Linux computer**
+- [x] **WSL:** `inv sync --yes`, skills (11 updated), `agents-md` and three scripts deployed. Proof:
+      `v0.4.0`, `repo-tasks` 0.21.0, sync has nothing to do. Left: Herdr mods (Herdr never started
+      there), GUI config files never deployed, `.p10k.zsh` (edited there), 10 tools with no recorded
+      version.
+- [ ] **The Linux computer:** applied with `PULSE_EXCLUDE_TAGS=desktop inv sync` (no sudo): 13
+      tools, 19 skills, Herdr mods to 0.6.0, three deploys. Left so far: **Obsidian** (a .deb, needs
+      the user's sudo password), 11 mod files that differ, `research-update`, `settings.json`. Next:
+      check the mod files' origin and finish the proof.
 - [ ] **The old Windows PC**
 
 Outputs of each preview: the session scratchpad, `roll/`.
