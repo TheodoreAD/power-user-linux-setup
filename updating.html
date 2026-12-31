@@ -784,6 +784,56 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#the-lock-file-inv-sync-and-inv-upgrade" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The lock file, <code>inv sync</code> and <code>inv upgrade</code>
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="The lock file, inv sync and inv upgrade">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#two-lock-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Two lock files
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-a-lock-can-hold" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What a lock can hold
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-inv-sync-removes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What <code>inv sync</code> removes
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#updating" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2413,6 +2463,56 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#the-lock-file-inv-sync-and-inv-upgrade" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The lock file, <code>inv sync</code> and <code>inv upgrade</code>
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="The lock file, inv sync and inv upgrade">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#two-lock-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Two lock files
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-a-lock-can-hold" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What a lock can hold
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-inv-sync-removes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What <code>inv sync</code> removes
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#updating" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2556,13 +2656,65 @@
   
 
 
-<h1 id="updating-reclaiming-space-and-removing-things">Updating, reclaiming space, and removing things</h1>
+<h1 id="updating-reclaiming-space-and-removing-things">Updating, reclaiming space, and removing things<a class="headerlink" href="#updating-reclaiming-space-and-removing-things" title="Permanent link">&para;</a></h1>
 <p>What to run after the machine has been set up for a while. Nothing here is part of <code>inv setup</code> —
 these are the operations that come later, and they were previously scattered across a page per tool.</p>
-<h2 id="updating">Updating</h2>
+<h2 id="the-lock-file-inv-sync-and-inv-upgrade">The lock file, <code>inv sync</code> and <code>inv upgrade</code><a class="headerlink" href="#the-lock-file-inv-sync-and-inv-upgrade" title="Permanent link">&para;</a></h2>
+<p>It works like a project&rsquo;s lock file. <code>setup.toml</code> says what you want, <code>setup.lock</code> says at exactly
+which version, and three commands use them:</p>
+<ul>
+<li><strong><code>inv setup</code></strong> — installs what is missing, at the locked version.</li>
+<li><strong><code>inv sync</code></strong> — after you changed something by hand, such as a line in overrides.toml, or after a
+  pull: makes this machine match the config and the lock, and upgrades nothing beyond them.</li>
+<li><strong><code>inv upgrade</code></strong> — shows what is newer upstream and changes nothing. <code>inv upgrade --apply</code>
+  installs that and writes it into your lock.</li>
+</ul>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>inv<span class="w"> </span>upgrade<span class="w">                        </span><span class="c1"># what would move</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>inv<span class="w"> </span>upgrade<span class="w"> </span>--apply<span class="w">                </span><span class="c1"># move it</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>inv<span class="w"> </span>upgrade<span class="w"> </span>--apply<span class="w"> </span>--name<span class="w"> </span>go<span class="w">      </span><span class="c1"># only this one</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>inv<span class="w"> </span>upgrade<span class="w"> </span>--apply<span class="w"> </span>--with-debs<span class="w">    </span><span class="c1"># the .deb packages too, which need sudo</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>inv<span class="w"> </span>sync<span class="w"> </span>--dry-run<span class="w">                 </span><span class="c1"># what it would add, move and remove</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>inv<span class="w"> </span>sync<span class="w">                           </span><span class="c1"># do it; asks before it removes or takes back anything</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>inv<span class="w"> </span>sync<span class="w"> </span>--yes<span class="w">                     </span><span class="c1"># the same, without asking</span>
+</span></code></pre></div>
+<h3 id="two-lock-files">Two lock files<a class="headerlink" href="#two-lock-files" title="Permanent link">&para;</a></h3>
+<p>This repo ships <code>setup.lock</code>, one table per operating system. Your own is
+<code>~/.config/power-user-linux-setup/setup.lock</code>. An entry there wins over the shipped one, and only
+packages you upgraded are in it. <strong>Such a package no longer follows this repo&rsquo;s releases</strong>: take its
+line out, then run <code>inv sync</code>, to go back to the shipped version.</p>
+<p>A <code>version</code> in overrides.toml beats both. <code>latest</code> there means the newest at every install, so it is
+not locked. <code>inv versions.status</code> shows for each package which of them decided.</p>
+<h3 id="what-a-lock-can-hold">What a lock can hold<a class="headerlink" href="#what-a-lock-can-hold" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Exact:</strong> GitHub releases, Go, Node, npm globals, and uv tools. A uv tool&rsquo;s own version is held,
+  not the versions of the libraries under it.</li>
+<li><strong>Exact, with one exception:</strong> Scoop. It keeps the address of an app&rsquo;s current version only and
+  works out that of an older one, which fails for some apps. A fresh install then takes the current
+  version and says so. Scoop holds a locked app, so <code>scoop update *</code> leaves it.</li>
+<li><strong>Per machine:</strong> skills. APM&rsquo;s own lock has the exact commit, and <code>inv upgrade</code> moves it. Two
+  machines can differ.</li>
+<li><strong>Not at all:</strong> <code>apt</code> and its repositories, vendors&rsquo; installers, apps that update themselves, and
+  downloads whose address always serves the newest. <code>inv upgrade</code> names each one with the reason.</li>
+</ul>
+<h3 id="what-inv-sync-removes">What <code>inv sync</code> removes<a class="headerlink" href="#what-inv-sync-removes" title="Permanent link">&para;</a></h3>
+<p>Only what this repo itself installed on this machine and the config no longer names. Each install
+leaves a receipt in <code>~/.local/state/power-user-linux-setup/receipts.json</code>, and only when the thing
+was not there before. Something you installed yourself never has one.</p>
+<p>It shows removals first and does them only after a yes. Without a terminal it leaves them, unless
+you pass <code>--yes</code>. It also looks at each thing again and keeps it when a file changed, when a folder
+holds a file that was not installed, when a clone has work of its own, or when apt would remove
+something else along with it.</p>
+<p><strong>On a machine set up before there were receipts, it removes nothing.</strong> To hand a package over, run
+<code>inv sync --adopt &lt;package&gt;</code> while the config still names it. From then on it counts as installed by
+this repo.</p>
+<p>A package left out only by <code>PULSE_EXCLUDE_TAGS</code> stays. What a vendor&rsquo;s installer put there stays
+too, because only that installer can take it out.</p>
+<p><strong>The first sync on a machine you already had</strong> may want to take packages back, where they are newer
+than the shipped lock. Those are in the list and wait for your yes as well.</p>
+<h2 id="updating">Updating<a class="headerlink" href="#updating" title="Permanent link">&para;</a></h2>
 <p><strong>Most things update themselves through apt.</strong> Everything installed by <code>apt</code>, <code>apt-repo</code>, <code>deb-url</code>
 and the repositories PULSE registered is covered by the system&rsquo;s own upgrade:</p>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>sudo<span class="w"> </span>-A<span class="w"> </span>apt<span class="w"> </span>update<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>sudo<span class="w"> </span>-A<span class="w"> </span>apt<span class="w"> </span>upgrade
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>sudo<span class="w"> </span>-A<span class="w"> </span>apt<span class="w"> </span>update<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>sudo<span class="w"> </span>-A<span class="w"> </span>apt<span class="w"> </span>upgrade
 </span></code></pre></div>
 <p>The rest have their own mechanisms, because their upstreams do:</p>
 <table>
@@ -2574,6 +2726,11 @@ and the repositories PULSE registered is covered by the system&rsquo;s own upgra
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>Everything the lock holds, and skills</td>
+<td><code>inv upgrade --apply</code></td>
+<td>see above; shows first without <code>--apply</code></td>
+</tr>
 <tr>
 <td><code>deb-github</code> packages (wezterm, dive, …)</td>
 <td><code>inv apt.upgrade-debs</code></td>
@@ -2590,16 +2747,6 @@ and the repositories PULSE registered is covered by the system&rsquo;s own upgra
 <td>rustup owns its own installs under <code>~/.local/share/rustup</code></td>
 </tr>
 <tr>
-<td>Node</td>
-<td><code>nvm install --lts</code></td>
-<td>nvm keeps every version it has ever installed; this adds the current LTS and points at it</td>
-</tr>
-<tr>
-<td>Python tools (<code>uv-tool</code> packages)</td>
-<td><code>inv python.install-tools</code></td>
-<td>idempotent — reinstalls each declared tool at its latest version</td>
-</tr>
-<tr>
 <td>Claude Code</td>
 <td>nothing</td>
 <td>the native installer self-updates</td>
@@ -2611,7 +2758,7 @@ and the repositories PULSE registered is covered by the system&rsquo;s own upgra
 </tr>
 </tbody>
 </table>
-<h3 id="install-channel-rule">Install channel rule</h3>
+<h3 id="install-channel-rule">Install channel rule<a class="headerlink" href="#install-channel-rule" title="Permanent link">&para;</a></h3>
 <p>Software with a built-in auto-updater (or in-place self-updater that does not yield to external
 package managers) uses the vendor&rsquo;s native installer — <strong>never Scoop</strong> on Windows (and <code>script</code>
 rather than a package repo on Linux). When an app updates itself outside Scoop, it drifts from
@@ -2647,12 +2794,14 @@ after installing or removing something by hand. See
 decides what to check. Note that it <em>invokes</em> each package, so a GUI-tagged one may briefly open a
 window.</p>
 <p><strong>To pick up changes to this repo itself</strong> — a new package, a changed dotfile:</p>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>spowse<span class="w"> </span>self.update<span class="w">      </span><span class="c1"># from anywhere; `inv self.update` inside the checkout does the same</span>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>spowse<span class="w"> </span>self.update<span class="w">      </span><span class="c1"># from anywhere; `inv self.update` inside the checkout does the same</span>
 </span></code></pre></div>
 <p>It pulls the checkout <code>spowse</code> reads its own inputs out of, reports what moved, and then offers
-<code>inv setup</code> to apply it — pulling alone changes nothing about the machine. You do not need to know
-where that checkout is, which is the point: it is wherever <code>install.sh</code> put it, and the command
-resolves it the same way every other task does.</p>
+<code>inv setup</code> to apply it — pulling alone changes nothing about the machine. When the pull brought new
+locked versions it names <code>inv sync</code>, which moves what is installed already. Last it shows what
+<code>inv upgrade</code> would move, and only a yes applies that. You do not need to know where that checkout
+is, which is the point: it is wherever <code>install.sh</code> put it, and the command resolves it the same way
+every other task does.</p>
 <p>An installed machine follows releases, so this moves it from one version to the next and says which.
 <strong>When the second number goes up</strong>, 0.2.3 to 0.3.0, something may work differently, need you, or be
 gone. The command then points to that release&rsquo;s notes; read them before <code>inv setup</code>. When only the
@@ -2664,11 +2813,11 @@ is being developed, where <code>git pull</code> in your own checkout is the righ
 <code>inv deploy.status</code> shows which deployed files have drifted before you change anything, with
 <code>inv deploy.all</code> to push repo-side changes back out. See
 <a href="configuration.html#install-never-clobbers-redeploy-is-a-separate-deliberate-command">How it works</a>.</p>
-<h2 id="reclaiming-space">Reclaiming space</h2>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>inv<span class="w"> </span>clean.caches<span class="w">        </span><span class="c1"># apt, uv, npm and cargo download caches — conservative</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>inv<span class="w"> </span>clean.all<span class="w">           </span><span class="c1"># the above plus a conservative Docker prune</span>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>inv<span class="w"> </span>clean.caches-full<span class="w">   </span><span class="c1"># wipe those caches entirely</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>inv<span class="w"> </span>clean.all-full<span class="w">      </span><span class="c1"># everything, including unused-but-tagged Docker images</span>
+<h2 id="reclaiming-space">Reclaiming space<a class="headerlink" href="#reclaiming-space" title="Permanent link">&para;</a></h2>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>inv<span class="w"> </span>clean.caches<span class="w">        </span><span class="c1"># apt, uv, npm and cargo download caches — conservative</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>inv<span class="w"> </span>clean.all<span class="w">           </span><span class="c1"># the above plus a conservative Docker prune</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>inv<span class="w"> </span>clean.caches-full<span class="w">   </span><span class="c1"># wipe those caches entirely</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>inv<span class="w"> </span>clean.all-full<span class="w">      </span><span class="c1"># everything, including unused-but-tagged Docker images</span>
 </span></code></pre></div>
 <p>Each step self-skips when the tool it cleans is not installed, so the umbrella tasks are safe on a
 machine that has only some of them. <strong>No Docker volume is ever touched</strong> by any of these — see
@@ -2677,26 +2826,25 @@ machine that has only some of them. <strong>No Docker volume is ever touched</st
 since they are what makes the next install fast. The conservative/full split, and exactly which
 cache each task covers, is broken down in
 <a href="dev-container.html#cleanup-reclaiming-image-layer-space">dev-container.md</a>.</p>
-<h2 id="removing-a-package">Removing a package</h2>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>inv<span class="w"> </span>apt.uninstall<span class="w"> </span>&lt;section-name&gt;<span class="w">     </span><span class="c1"># the [packages.&lt;name&gt;] key, not the apt package name</span>
+<h2 id="removing-a-package">Removing a package<a class="headerlink" href="#removing-a-package" title="Permanent link">&para;</a></h2>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>inv<span class="w"> </span>apt.uninstall<span class="w"> </span>&lt;section-name&gt;<span class="w">     </span><span class="c1"># the [packages.&lt;name&gt;] key, not the apt package name</span>
 </span></code></pre></div>
 <p>It purges every apt package that section declares <strong>and</strong> the <code>cleanup_paths</code> it lists — vendor
 installers under <code>/opt</code>, stale logs, orphaned dconf locks, the things a plain <code>apt purge</code> leaves
 behind. <code>PULSE_DRY_RUN=1</code> reports what it would remove without removing it.</p>
 <p>Two caveats worth knowing before you rely on it:</p>
 <ul>
-<li>It covers packages installed <strong>through apt or dpkg</strong>. A tool installed by <code>archive</code>, <code>script</code> or
-  <code>uv-tool</code> is not removed by this — those live under <code>~/.local</code> and are removed by deleting what
-  the package&rsquo;s own entry in <a href="packages.html">the catalog</a> says it installed.</li>
+<li>It covers packages installed <strong>through apt or dpkg</strong>. For a tool installed another way, set
+  <code>enabled = false</code> for it in overrides.toml and run <code>inv sync</code>.</li>
 <li>Some removals need a <strong>full reboot</strong> rather than a logout, notably Citrix Workspace — see
   <a href="citrix.html">citrix.md</a>.</li>
 </ul>
 <p><strong>To stop installing something in the first place</strong>, set <code>enabled = false</code> on its <code>[packages.*]</code>
-section, or exclude a tag with <code>PULSE_EXCLUDE_TAGS</code>. Neither uninstalls what is already there;
-<code>enabled = false</code> only means future runs skip it — but a <code>zsh</code>-method package whose block was
-already written <strong>is</strong> taken back out on the next <code>inv zsh.configure</code>, since a shell block that no
-longer applies would otherwise sit in your dotfile forever.</p>
-<h2 id="see-also">See also</h2>
+section, or exclude a tag with <code>PULSE_EXCLUDE_TAGS</code>. Neither uninstalls what is already there by
+itself: <code>inv sync</code> offers to, for what is disabled and has a receipt. But a <code>zsh</code>-method package
+whose block was already written <strong>is</strong> taken back out on the next <code>inv zsh.configure</code>, since a shell
+block that no longer applies would otherwise sit in your dotfile forever.</p>
+<h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="configuration.html">How it works</a> — phases, tags, and what <code>inv setup</code> does on a re-run.</li>
 <li><a href="packages.html">Package catalog</a> — what is installed and by which method, which decides how it

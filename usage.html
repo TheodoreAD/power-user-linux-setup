@@ -2048,6 +2048,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#keeping-librehardwaremonitors-logs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Keeping LibreHardwareMonitor&rsquo;s logs
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#updating" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2451,6 +2462,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#keeping-librehardwaremonitors-logs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Keeping LibreHardwareMonitor&rsquo;s logs
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#updating" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2542,7 +2564,7 @@
   
 
 
-<h1 id="power-load-and-agent-usage">Power, load and agent usage</h1>
+<h1 id="power-load-and-agent-usage">Power, load and agent usage<a class="headerlink" href="#power-load-and-agent-usage" title="Permanent link">&para;</a></h1>
 <p>What a machine draws, how busy it is and what the agents on it use, recorded once a minute and kept,
 so that it can be priced and compared later. On native Windows so far, without admin:</p>
 <div class="language-shell highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>inv<span class="w"> </span>usage.record<span class="w">    </span><span class="c1"># start, now and after every sign-in; installs Telegraf</span>
@@ -2553,7 +2575,7 @@ so that it can be priced and compared later. On native Windows so far, without a
 <p><a href="https://github.com/influxdata/telegraf">Telegraf</a> does the recording. It writes JSON lines to
 <code>~/.local/share/machine-usage/metrics.jsonl</code> and sets a full file aside under a dated name. Nothing
 is deleted and nothing leaves the PC.</p>
-<h2 id="what-is-measured">What is measured</h2>
+<h2 id="what-is-measured">What is measured<a class="headerlink" href="#what-is-measured" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Processor</strong> — watt-hours from Intel&rsquo;s own energy counter (RAPL), which Windows publishes. It
   counts from the start of Windows, so a gap in the recording loses no energy.</li>
@@ -2572,7 +2594,7 @@ too, and in no session here.</p>
 <p><strong>Not measured:</strong> the board, memory, disks, fans, screens, and what the power supply loses. No
 counter in a desktop PC sees them. Only a meter at the wall does, and until there is one the
 report&rsquo;s kWh is less than the truth, unless you give an estimate.</p>
-<h2 id="prices">Prices</h2>
+<h2 id="prices">Prices<a class="headerlink" href="#prices" title="Permanent link">&para;</a></h2>
 <p><code>~/.config/machine-usage/config.toml</code>, every line optional:</p>
 <div class="language-toml highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">currency</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;EUR&quot;</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">price_per_kwh</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.25</span>
@@ -2589,7 +2611,7 @@ report&rsquo;s kWh is less than the truth, unless you give an estimate.</p>
 is what a machine started on demand would cost, and for all hours the PC was on. <strong>Agent hours</strong> are
 5-minute stretches in which some session&rsquo;s spend grew. <strong>API price</strong> is what the same agent work
 would have cost without a subscription, as Claude Code estimates it.</p>
-<h2 id="tokens-through-opentelemetry">Tokens, through OpenTelemetry</h2>
+<h2 id="tokens-through-opentelemetry">Tokens, through OpenTelemetry<a class="headerlink" href="#tokens-through-opentelemetry" title="Permanent link">&para;</a></h2>
 <p>The recorder also takes OpenTelemetry on <code>127.0.0.1:4318</code>. Claude Code sends its own numbers there,
 with tokens by kind and model, once <code>env</code> in <code>~/.claude/settings.json</code> has:</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span>
@@ -2601,12 +2623,26 @@ with tokens by kind and model, once <code>env</code> in <code>~/.claude/settings
 </span></code></pre></div>
 <p>It adds your e-mail address and account to every number, and the recorder drops them. Prompts are
 not part of the metrics. Leave <code>OTEL_LOGS_EXPORTER</code> unset: that is the part that can carry text.</p>
-<h2 id="a-hosted-dashboard">A hosted dashboard</h2>
+<h2 id="a-hosted-dashboard">A hosted dashboard<a class="headerlink" href="#a-hosted-dashboard" title="Permanent link">&para;</a></h2>
 <p>Any other Telegraf output goes in a file of your own, <code>~/.config/telegraf/telegraf.d/&lt;name&gt;.conf</code>,
 then run <code>inv usage.record</code> again. The files here stay the record: free hosted plans forget after
 days or weeks. Such an output sends the PC&rsquo;s name, session ids and model names with the numbers, and
 the names of sessions too unless it has <code>namedrop = ["agent_session"]</code>.</p>
-<h2 id="updating">Updating</h2>
+<h2 id="keeping-librehardwaremonitors-logs">Keeping LibreHardwareMonitor&rsquo;s logs<a class="headerlink" href="#keeping-librehardwaremonitors-logs" title="Permanent link">&para;</a></h2>
+<p>For native Windows with
+<a href="https://github.com/LibreHardwareMonitor/LibreHardwareMonitor">LibreHardwareMonitor</a> from Scoop,
+which this repo does not install, logging on and rotating daily (Options &gt; Log Sensors, File
+rotation method: Daily).</p>
+<ul>
+<li><code>inv windows.collect-hardware-logs</code> moves each finished day into
+  <code>~/.local/share/hardware-logs/&lt;computer&gt;/</code> as <code>.csv.gz</code>, with that day&rsquo;s highest temperatures,
+  voltages and powers beside it in <code>.max.csv</code>. Today&rsquo;s log is left alone, and nothing kept is ever
+  removed. Nothing backs the folder up.</li>
+<li><code>spowse windows.schedule-hardware-logs</code> runs that every day at 12:00, or as soon as the PC is on
+  after it, without a window and without admin. It replaces the scheduled task <code>hardware-logs</code> if
+  there is one. <code>inv setup</code> does not do this.</li>
+</ul>
+<h2 id="updating">Updating<a class="headerlink" href="#updating" title="Permanent link">&para;</a></h2>
 <p>Scoop refuses to update a program that runs: <code>inv usage.stop</code>, <code>scoop update telegraf</code>,
 <code>inv usage.record</code>.</p>
 

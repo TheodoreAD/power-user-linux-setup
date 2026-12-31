@@ -2456,7 +2456,7 @@
   
 
 
-<h1 id="package-catalog">Package catalog</h1>
+<h1 id="package-catalog">Package catalog<a class="headerlink" href="#package-catalog" title="Permanent link">&para;</a></h1>
 <p>Everything a full <code>inv setup</code> installs on a workstation, in one table. This is the answer to &ldquo;what
 do I actually get&rdquo; — <a href="configuration.html">How it works</a> is the answer to &ldquo;how&rdquo;, and
 <a href="apt_packages.html">apt_packages.md</a> explains the install <em>methods</em> the <code>Method</code> column names.</p>
@@ -2522,6 +2522,12 @@ grant).</p>
 <td>Global ~/.agents/AGENTS.md — sudo, git/ssh, allowlist-discipline, and project-convention instructions for every agent CLI on this machine; copied into each installed agent&rsquo;s own instruction path</td>
 <td><code>shell</code>, <code>ai</code></td>
 <td><code>wrapper-script</code></td>
+</tr>
+<tr>
+<td><code>apm</code></td>
+<td>APM (microsoft/apm) installs the Agent Skills; disabling it goes back to the <code>skills</code> CLI</td>
+<td></td>
+<td><code>uv-tool</code></td>
 </tr>
 <tr>
 <td><code>apparmor-jbr-cef</code></td>
@@ -3052,6 +3058,12 @@ grant).</p>
 <td><code>uv-tool</code></td>
 </tr>
 <tr>
+<td><code>repo-tasks</code></td>
+<td>The shared task runner of the personal repo family, with its <code>inv</code> and <code>invoke</code> commands.</td>
+<td><code>ai</code></td>
+<td><code>uv-tool</code>, on Windows <code>uv-tool</code></td>
+</tr>
+<tr>
 <td><code>research-library</code></td>
 <td>Shared, cross-project research library at ~/research — vendor repo clones, PDFs/epubs, and mirrored docs pages, kept outside every git repo.</td>
 <td><code>dev</code></td>
@@ -3235,7 +3247,7 @@ grant).</p>
 </table>
 <!-- /PULSE::package-catalog -->
 
-<h2 id="see-also">See also</h2>
+<h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="apt_packages.html">Install methods</a> — what each value in the <code>Method</code> column does</li>
 <li><a href="configuration.html">How it works</a> — how tags decide which of these a machine gets</li>

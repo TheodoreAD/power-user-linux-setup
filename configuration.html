@@ -792,6 +792,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#another-version-than-the-one-shipped" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Another version than the one shipped
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#your-own-files-from-a-git-repository-of-yours" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Your own files, from a git repository of yours
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#tags-enabled-and-which-tasks-actually-respect-either" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2624,6 +2646,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#another-version-than-the-one-shipped" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Another version than the one shipped
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#your-own-files-from-a-git-repository-of-yours" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Your own files, from a git repository of yours
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#tags-enabled-and-which-tasks-actually-respect-either" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2800,13 +2844,13 @@
   
 
 
-<h1 id="how-it-works">How it works</h1>
+<h1 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h1>
 <p>The mechanics behind <code>inv setup</code>: how PULSE writes shared config files without clobbering manual
 edits, how <code>tags</code>/<code>enabled</code>/<code>PULSE_EXCLUDE_TAGS</code> decide what gets installed, and what each setup
 phase actually runs. Start at <a href="index.html">index.md</a> if you just want to run the thing — this page is
 for when you need to change what it does, build a new environment profile, or debug why a package
 was (or wasn&rsquo;t) picked up.</p>
-<h2 id="configuration-management">Configuration management</h2>
+<h2 id="configuration-management">Configuration management<a class="headerlink" href="#configuration-management" title="Permanent link">&para;</a></h2>
 <p>PULSE owns config files through named sentinel blocks rather than overwriting whole files. Any
 snippet written to a shared config file is wrapped in a PULSE block:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a># ╔═══════════════════════════════ PULSE::&lt;name&gt; ════════════════════════════╗
@@ -2838,7 +2882,7 @@ rather than left sitting in the dotfile.</p>
 owned by the entry it is named after and by nothing else, so two packages writing to the same file
 cannot collide, and a package that stops applying has its block taken back out rather than left
 behind.</p>
-<h3 id="what-pulse-claims-in-your-home-directory-inv-homelist-claims">What PULSE claims in your home directory — <code>inv home.list-claims</code></h3>
+<h3 id="what-pulse-claims-in-your-home-directory-inv-homelist-claims">What PULSE claims in your home directory — <code>inv home.list-claims</code><a class="headerlink" href="#what-pulse-claims-in-your-home-directory-inv-homelist-claims" title="Permanent link">&para;</a></h3>
 <p>Blocks are one of ten ways this repo puts something in <code>~</code>. To see all of them:</p>
 <div class="language-shell highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>inv<span class="w"> </span>home.list-claims<span class="w">                     </span><span class="c1"># every claim, classified, read-only</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>inv<span class="w"> </span>home.list-claims<span class="w"> </span>--writer<span class="w"> </span>block<span class="w">      </span><span class="c1"># just the marker-delimited regions</span>
@@ -2851,13 +2895,14 @@ key; a <code>gsettings</code>/<code>dconf</code> call; a symlink; an installed t
 by the <code>skills</code> CLI), <strong>who wins a conflict</strong> (PULSE, you, both, or the application), and <strong>where
 the content lives today</strong> (this public repo, this machine only, a secret, or regenerable state).</p>
 <p>This is the command that answers &ldquo;is this path PULSE-managed?&rdquo; for the whole home directory.
-<code>inv deploy.status</code> answers it only for the whole files declared in <code>setup.toml</code> — accurate about
-its own registry, and misleading if read as the whole picture. The <code>state</code> column reflects that
-split: a real deploy state wherever <code>deploy.py</code> is the writer, plain <code>present</code>/<code>absent</code> everywhere
-else, because no other writer records what it wrote, and <code>—</code> for a claim with no file at all.</p>
+<code>inv deploy.status</code> answers it only for whole files: those declared in <code>setup.toml</code>, and those whose
+path is found on the machine, such as the Herdr mods. It is accurate about them, and misleading if
+read as the whole picture. The <code>state</code> column reflects that split: a real deploy state wherever
+<code>deploy.py</code> is the writer, plain <code>present</code>/<code>absent</code> everywhere else, because no other writer records
+what it wrote, and <code>—</code> for a claim with no file at all.</p>
 <p>The table below is a curated guide to the files you are most likely to edit; the command is the
 complete, generated answer.</p>
-<h3 id="managed-files">Managed files</h3>
+<h3 id="managed-files">Managed files<a class="headerlink" href="#managed-files" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
 <tr>
@@ -2959,7 +3004,7 @@ complete, generated answer.</p>
 </tr>
 </tbody>
 </table>
-<h3 id="adding-a-new-block">Adding a new block</h3>
+<h3 id="adding-a-new-block">Adding a new block<a class="headerlink" href="#adding-a-new-block" title="Permanent link">&para;</a></h3>
 <p>Declare <code>zshrc</code>, <code>zshenv</code>, or <code>zprofile</code> on any package entry in <code>setup.toml</code>:</p>
 <div class="language-toml highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">[packages.mytool]</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">method</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;apt&quot;</span>
@@ -2973,7 +3018,7 @@ For non-shell config files, call <code>util.ensure_block(path, name, content)</c
 <code>util.ensure_block_text(text, name, content)</code> (returns new text without writing, for files that
 require <code>sudo</code>).</p>
 <hr />
-<h2 id="whole-file-configs-config_files">Whole-file configs — <code>config_files</code></h2>
+<h2 id="whole-file-configs-config_files">Whole-file configs — <code>config_files</code><a class="headerlink" href="#whole-file-configs-config_files" title="Permanent link">&para;</a></h2>
 <p>Sentinel blocks only work for files PULSE <em>shares</em> with other writers. Some config files aren&rsquo;t
 shared at all: a tool&rsquo;s config is a single document PULSE authors end to end, in a syntax where a
 <code># ╔══ PULSE::name ══╗</code> comment would be noise (or invalid). WezTerm&rsquo;s Lua config is the clearest
@@ -2986,7 +3031,7 @@ this repo into place.</p>
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">config_files</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="n">src</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">&quot;config/wezterm.lua&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">dst</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">&quot;~/.config/wezterm/wezterm.lua&quot;</span><span class="w"> </span><span class="p">}]</span>
 </span></code></pre></div>
 <p><code>src</code> is relative to the repo root, <code>dst</code> expands <code>~</code>. Any method can declare it.</p>
-<h3 id="install-never-clobbers-redeploy-is-a-separate-deliberate-command">Install never clobbers; redeploy is a separate, deliberate command</h3>
+<h3 id="install-never-clobbers-redeploy-is-a-separate-deliberate-command">Install never clobbers; redeploy is a separate, deliberate command<a class="headerlink" href="#install-never-clobbers-redeploy-is-a-separate-deliberate-command" title="Permanent link">&para;</a></h3>
 <p>The install tasks that apply <code>config_files</code> (<code>inv apt.install-base</code>, <code>inv apt.install-debs</code>) <strong>only
 ever write a destination that doesn&rsquo;t exist yet.</strong> If the file is already there, they skip it
 silently — because after the first install that file is yours, and a re-run of <code>inv setup</code> must
@@ -3071,7 +3116,7 @@ than silently leaving a base-image file in place.</p>
 </span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>
 </span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="go">Overwrite /home/you/.config/wezterm/wezterm.lua? [y/N]</span>
 </span></code></pre></div>
-<h3 id="editing-one-of-these-files">Editing one of these files</h3>
+<h3 id="editing-one-of-these-files">Editing one of these files<a class="headerlink" href="#editing-one-of-these-files" title="Permanent link">&para;</a></h3>
 <p>Because the destination is a real, hand-editable file, there are two valid workflows — pick one per
 change, don&rsquo;t mix them:</p>
 <ol>
@@ -3083,10 +3128,95 @@ change, don&rsquo;t mix them:</p>
    discarding (<code>inv deploy.status</code> shows the same diff without offering to write). Copy anything
    worth keeping back into <code>config/&lt;file&gt;</code> first.</li>
 </ol>
-<p>Currently declared: <a href="terminal.html"><code>config/wezterm.lua</code></a> → <code>~/.config/wezterm/wezterm.lua</code>, and
-<code>config/terminator.conf</code> → <code>~/.config/terminator/config</code>.</p>
+<p>Currently declared, each seeded only where its package is enabled:</p>
+<ul>
+<li><strong>Linux and Windows</strong> — <a href="terminal.html"><code>config/wezterm.lua</code></a> → <code>~/.config/wezterm/wezterm.lua</code>,
+  <code>config/herdr-app/settings.json</code> → <code>~/.config/herdr-app/settings.json</code>,
+  <code>config/tilt-analytics-choice.txt</code> → <code>~/.tilt-dev/analytics/user/choice.txt</code>, <code>config/codex.toml</code>
+  → <code>~/.codex/config.toml</code> (off by default), <code>config/parallel-agents-taudelta.toml</code> →
+  <code>~/.config/parallel-agents-taudelta/config.toml</code>.</li>
+<li><strong>Linux only</strong> — <code>config/terminator.conf</code> → <code>~/.config/terminator/config</code>, <code>config/p10k.zsh</code> →
+  <code>~/.p10k.zsh</code>, <code>config/uv.toml</code> → <code>~/.config/uv/uv.toml</code>, <code>config/actrc</code> → <code>~/.config/act/actrc</code>,
+  <code>config/cameractrls.desktop</code> → <code>~/.local/share/applications/cameractrls.desktop</code>,
+  <code>config/claude-daemon-notice.desktop</code> → <code>~/.config/autostart/claude-daemon-notice.desktop</code>.</li>
+<li><strong>Windows only</strong> — <code>config/git-ignore</code> → <code>~/.config/git/ignore</code>, <code>config/git-no-login.gitconfig</code> →
+  <code>~/.config/git/no-login.gitconfig</code> (off by default), and <code>config/telegraf/windows.conf</code> →
+  <code>~/.config/telegraf/telegraf.conf</code> (off by default).</li>
+</ul>
+<p>Two git settings are off until a machine turns them on with <code>inv tools.enable &lt;name&gt;</code>, and the next
+<code>inv setup</code> applies them:</p>
+<ul>
+<li><strong><code>git-push-ssh</code></strong> — pushes to GitHub go over SSH, from HTTPS clones too, and <code>gh</code> clones over
+  SSH. Fetches keep the clone&rsquo;s URL, so a public clone needs no key.</li>
+<li><strong><code>git-no-login</code></strong> (native Windows) — git has no credential helper and may not prompt, so a
+  request that needs a login fails at once instead of opening a window. It removes
+  <code>credential.helper</code> from the global and system git config, and sets <code>GIT_CONFIG_*</code>,
+  <code>GCM_INTERACTIVE</code> and <code>GIT_TERMINAL_PROMPT</code> as user variables. Only for a machine that uses SSH
+  for everything private.</li>
+</ul>
+<p>Turning one off again removes nothing it wrote.</p>
 <hr />
-<h2 id="tags-enabled-and-which-tasks-actually-respect-either">Tags, <code>enabled</code>, and which tasks actually respect either</h2>
+<h2 id="another-version-than-the-one-shipped">Another version than the one shipped<a class="headerlink" href="#another-version-than-the-one-shipped" title="Permanent link">&para;</a></h2>
+<p><code>setup.lock</code> has the exact version everybody gets, and <code>setup.toml</code> a few that are fixed there.
+<code>inv upgrade</code> moves them (<a href="updating.html#the-lock-file-inv-sync-and-inv-upgrade">updating.md</a>). One
+machine asks for another in <code>~/.config/power-user-linux-setup/overrides.toml</code>, with a version or
+<code>latest</code>:</p>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="k">[packages.repo-tasks]</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;latest&quot;</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="k">[packages.herdr-tsukimori]</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="n">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;latest&quot;</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="k">[packages.ripgrep]</span>
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="n">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;14.1.1&quot;</span>
+</span></code></pre></div>
+<p><code>inv sync</code>, or the next run of that package&rsquo;s install task, moves it there, downwards too, and needs
+no new release of this repo. <code>inv versions.status</code> shows what is asked beside what is installed.</p>
+<ul>
+<li><strong><code>latest</code></strong> is the newest release at the moment of the install. For a tool installed from git it
+  is the newest <code>vX.Y.Z</code> tag, never a branch.</li>
+<li><strong>A version is written the way upstream writes it</strong> in the address it is downloaded from, such as
+  <code>go1.25.1</code> for Go.</li>
+<li><strong>It works for</strong> <code>uv-tool</code>, <code>scoop</code>, <code>nvm</code>, <code>deb-github</code> and <code>[packages.herdr-tsukimori]</code>, and for
+  <code>deb-url</code>, <code>archive</code> and <code>binary</code> where the address holds <code>{version}</code>. Anything else, <code>apt</code> and
+  vendors&rsquo; installer scripts among them, can&rsquo;t be installed at a chosen version: the entry is
+  reported and ignored.</li>
+<li><strong>A chosen Scoop version is held</strong>, so <code>scoop update *</code> leaves it. Changing it uninstalls the app
+  and installs it again, after the new version has been downloaded.</li>
+<li><strong>A release of herdr-tsukimori other than the shipped one has no reviewed commit</strong> to be checked
+  against.</li>
+</ul>
+<hr />
+<h2 id="your-own-files-from-a-git-repository-of-yours">Your own files, from a git repository of yours<a class="headerlink" href="#your-own-files-from-a-git-repository-of-yours" title="Permanent link">&para;</a></h2>
+<p>Keep your overrides in a repo of your own and point the setup at it. That repo has one folder at its
+root for this, so anything else can live beside it:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>power-user-linux-setup/
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>  overrides.toml                      which packages, and which versions you ask for
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>  setup.lock                          the exact versions of your machines
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>  home/.config/wezterm/wezterm.lua    your version of a config file this repo seeds
+</span></code></pre></div>
+<p>Every file is optional. Give the repo as a folder or as an address:</p>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>bash<span class="w"> </span>/tmp/pulse-install.sh<span class="w"> </span>--overrides-from<span class="w"> </span>https://git.example.com/my-user/my-config.git
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>inv<span class="w"> </span>setup<span class="w"> </span>--overrides-from<span class="w"> </span>~/projects/my-config<span class="w">       </span><span class="c1"># the same, with a checkout of this repo there</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>inv<span class="w"> </span>overrides.absorb<span class="w"> </span>--source<span class="w"> </span>~/projects/my-config<span class="w">    </span><span class="c1"># on a machine that is set up; then `inv sync`</span>
+</span></code></pre></div>
+<p>On Windows, <code>install.py</code> takes <code>--overrides-from</code> too.</p>
+<ul>
+<li><strong>The files are copied</strong> to <code>~/.config/power-user-linux-setup/</code>, and nothing remembers where from.
+  Run it again after changing them in your repo.</li>
+<li><strong>A file that is there and differs is shown and asked about.</strong> With nobody to ask, the run stops
+  and changes nothing further; <code>--yes</code> takes the repo&rsquo;s. <code>PULSE_DRY_RUN=1</code> only shows.</li>
+<li><strong><code>home/</code> mirrors your home directory</strong>, and only files that <code>setup.toml</code> seeds through
+  <code>config_files</code> are taken from it. Others are named and left out: this changes the content of files
+  the setup already places and places no new ones. One you edited on this machine is left alone.</li>
+<li><strong><code>setup.lock</code> holds both operating systems</strong>, so one file serves a Linux and a Windows machine.
+  After <code>inv upgrade --apply</code>, copy <code>~/.config/power-user-linux-setup/setup.lock</code> back into your
+  repo yourself. Nothing is ever written there.</li>
+<li><strong>An overrides.toml can only choose</strong> among the packages <code>setup.toml</code> declares. It cannot bring in
+  a new one or a command.</li>
+</ul>
+<hr />
+<h2 id="tags-enabled-and-which-tasks-actually-respect-either">Tags, <code>enabled</code>, and which tasks actually respect either<a class="headerlink" href="#tags-enabled-and-which-tasks-actually-respect-either" title="Permanent link">&para;</a></h2>
 <p>Every <code>[packages.*]</code> entry has four independent ways to be skipped. The first is checked before the
 other three, and nothing overrides it:</p>
 <ul>
@@ -3104,14 +3234,14 @@ other three, and nothing overrides it:</p>
 <li><strong><code>~/.config/power-user-linux-setup/overrides.toml</code></strong> — one machine&rsquo;s disagreement with that
   default, written in <code>setup.toml</code>&rsquo;s own shape:</li>
 </ul>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="k">[packages.google-chrome-x11]</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="k">[packages.google-chrome-x11]</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
 </span></code></pre></div>
-<p>Only <code>enabled</code> is honoured, and only for a package <code>setup.toml</code> already declares — every package
-  <em>definition</em> stays in git where it can be reviewed. The file is deliberately outside git and is
-  not backed up by anything here: preserving a home directory is the user&rsquo;s own job. What this repo
-  guarantees is the stability of its defaults, not of any one machine&rsquo;s customizations on top of
-  them.
+<p>Only <code>enabled</code> and <code>version</code> are honoured, and only for a package <code>setup.toml</code> already declares —
+  every package <em>definition</em> stays in git where it can be reviewed. The file is deliberately outside
+  this repo&rsquo;s git and is not backed up by anything here: keep it in a repo of your own (above). What
+  this repo guarantees is the stability of its defaults, not of any one machine&rsquo;s customizations on
+  top of them.
 - <strong><code>tags = [...]</code> + <code>PULSE_EXCLUDE_TAGS</code></strong> — a runtime filter layered on top, for building
   environment-specific profiles (headless, container, WSL) without editing <code>setup.toml</code> per
   environment. See <a href="index.html#quick-start">index.md&rsquo;s Quick start</a> for a live example.</p>
@@ -3237,7 +3367,7 @@ vendor&rsquo;s native installer (<code>script</code>), never Scoop on Windows; p
 Scoop) are for software without an auto-updater or whose updater yields to the manager (like <code>uv</code>).
 See <a href="updating.html#install-channel-rule">updating.md</a> for the full rule.</p>
 <hr />
-<h2 id="setup-phases">Setup phases</h2>
+<h2 id="setup-phases">Setup phases<a class="headerlink" href="#setup-phases" title="Permanent link">&para;</a></h2>
 <p>What <code>inv setup</code> actually runs, in order. One interruption: a single logout at the end. An optional
 reboot can follow if GRUB or initramfs were changed, but it can also wait for the next natural
 reboot — nothing depends on it being immediate.</p>
@@ -3273,31 +3403,31 @@ entirely — defaulting to <strong>skip</strong> on Enter, and skipping silently
 what makes re-running <code>inv setup</code> (or <code>inv wsl.install</code>) after an interruption cheap: phases that
 already succeeded are a single confirmation instead of a full redo. A phase with any outstanding
 work is never gated behind a prompt — it just runs, same as before.</p>
-<h3 id="phase-1-system-config">Phase 1 — System config</h3>
+<h3 id="phase-1-system-config">Phase 1 — System config<a class="headerlink" href="#phase-1-system-config" title="Permanent link">&para;</a></h3>
 <p>All of these take effect immediately (sysctl, DNS, journald restart) or on next login (locale). No
 reboot needed.</p>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>inv<span class="w"> </span>system.set-locale
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>inv<span class="w"> </span>system.write-curlrc
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>inv<span class="w"> </span>system.configure-dns
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>inv<span class="w"> </span>system.raise-inotify-limits<span class="w">  </span><span class="c1"># only where kind or tilt is enabled — applies immediately</span>
-</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>inv<span class="w"> </span>system.disable-ipv6<span class="w">          </span><span class="c1"># optional — sysctl -p applies immediately</span>
-</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>inv<span class="w"> </span>system.cap-journal-size<span class="w">          </span><span class="c1"># optional — restarts journald</span>
-</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>inv<span class="w"> </span>system.set-initramfs-compression<span class="w"> </span><span class="c1"># optional — deferred to next reboot</span>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>inv<span class="w"> </span>system.set-locale
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>inv<span class="w"> </span>system.write-curlrc
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>inv<span class="w"> </span>system.configure-dns
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>inv<span class="w"> </span>system.raise-inotify-limits<span class="w">  </span><span class="c1"># only where kind or tilt is enabled — applies immediately</span>
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>inv<span class="w"> </span>system.disable-ipv6<span class="w">          </span><span class="c1"># optional — sysctl -p applies immediately</span>
+</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>inv<span class="w"> </span>system.cap-journal-size<span class="w">          </span><span class="c1"># optional — restarts journald</span>
+</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>inv<span class="w"> </span>system.set-initramfs-compression<span class="w"> </span><span class="c1"># optional — deferred to next reboot</span>
 </span></code></pre></div>
 <p>GRUB (<code>nomodeset</code>) is manual and hardware-specific — see <a href="troubleshooting.html">troubleshooting.md</a>.
 If applied, it also defers to next reboot.</p>
-<h3 id="phase-2-packages-and-tools">Phase 2 — Packages and tools</h3>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>inv<span class="w"> </span>apt.configure<span class="w">      </span><span class="c1"># write /etc/apt/apt.conf.d/99-pulse (disables dpkg progress bars)</span>
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>inv<span class="w"> </span>apt.configure-kernel-lockstep<span class="w">  </span><span class="c1"># NVIDIA machines only: kernels wait for a manual full-upgrade</span>
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>inv<span class="w"> </span>apt.install-repos<span class="w">          </span><span class="c1"># register external repo GPG keys + sources, then install their packages</span>
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>inv<span class="w"> </span>apt.install-base<span class="w">           </span><span class="c1"># install from Ubuntu default repos</span>
-</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>inv<span class="w"> </span>docker.configure<span class="w">   </span><span class="c1"># merge log limits/DNS into daemon.json, add user to docker group</span>
-</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>inv<span class="w"> </span>apt.install-debs<span class="w">            </span><span class="c1"># install .deb packages from GitHub releases or direct URLs</span>
-</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>inv<span class="w"> </span>tools.install<span class="w">      </span><span class="c1"># install tools via scripts, binaries, archives; also writes askpass-zenity</span>
-</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>inv<span class="w"> </span>ai.install-skills<span class="w">          </span><span class="c1"># symlink ~/.claude/skills to ~/.agents/skills — see claude-code.md</span>
-</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>inv<span class="w"> </span>system.install-apparmor-profiles
-</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>inv<span class="w"> </span>python.install-tools
-</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>inv<span class="w"> </span>node.install
+<h3 id="phase-2-packages-and-tools">Phase 2 — Packages and tools<a class="headerlink" href="#phase-2-packages-and-tools" title="Permanent link">&para;</a></h3>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>inv<span class="w"> </span>apt.configure<span class="w">      </span><span class="c1"># write /etc/apt/apt.conf.d/99-pulse (disables dpkg progress bars)</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>inv<span class="w"> </span>apt.configure-kernel-lockstep<span class="w">  </span><span class="c1"># NVIDIA machines only: kernels wait for a manual full-upgrade</span>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>inv<span class="w"> </span>apt.install-repos<span class="w">          </span><span class="c1"># register external repo GPG keys + sources, then install their packages</span>
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>inv<span class="w"> </span>apt.install-base<span class="w">           </span><span class="c1"># install from Ubuntu default repos</span>
+</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>inv<span class="w"> </span>docker.configure<span class="w">   </span><span class="c1"># merge log limits/DNS into daemon.json, add user to docker group</span>
+</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>inv<span class="w"> </span>apt.install-debs<span class="w">            </span><span class="c1"># install .deb packages from GitHub releases or direct URLs</span>
+</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>inv<span class="w"> </span>tools.install<span class="w">      </span><span class="c1"># install tools via scripts, binaries, archives; also writes askpass-zenity</span>
+</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>inv<span class="w"> </span>ai.install-skills<span class="w">          </span><span class="c1"># symlink ~/.claude/skills to ~/.agents/skills — see claude-code.md</span>
+</span><span id="__span-11-9"><a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a>inv<span class="w"> </span>system.install-apparmor-profiles
+</span><span id="__span-11-10"><a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a>inv<span class="w"> </span>python.install-tools
+</span><span id="__span-11-11"><a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a>inv<span class="w"> </span>node.install
 </span></code></pre></div>
 <p><code>inv apt.configure</code> writes a drop-in that suppresses dpkg&rsquo;s progress bar output — run it once before
 any other apt tasks.</p>
@@ -3309,11 +3439,11 @@ skipped with a <code>WARNING:</code> message rather than aborting the whole run.
 <code>~/.local/bin/askpass-zenity</code>. Any sudo call via <code>sudo -A</code> (used by the task scripts when
 <code>SUDO_ASKPASS</code> is present) opens a Zenity GUI dialog for the password instead of requiring a
 terminal prompt.</p>
-<h3 id="phase-3-shell-config">Phase 3 — Shell config</h3>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>inv<span class="w"> </span>zsh.configure-omz
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>inv<span class="w"> </span>zsh.configure
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>inv<span class="w"> </span>zsh.configure-p10k<span class="w">       </span><span class="c1"># seeds config/p10k.zsh to ~/.p10k.zsh (yours once it exists)</span>
-</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>inv<span class="w"> </span>zsh.set-default-shell<span class="w">    </span><span class="c1"># usermod -s — takes a new terminal to actually apply, doesn&#39;t chsh</span>
+<h3 id="phase-3-shell-config">Phase 3 — Shell config<a class="headerlink" href="#phase-3-shell-config" title="Permanent link">&para;</a></h3>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>inv<span class="w"> </span>zsh.configure-omz
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>inv<span class="w"> </span>zsh.configure
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>inv<span class="w"> </span>zsh.configure-p10k<span class="w">       </span><span class="c1"># seeds config/p10k.zsh to ~/.p10k.zsh (yours once it exists)</span>
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>inv<span class="w"> </span>zsh.set-default-shell<span class="w">    </span><span class="c1"># usermod -s — takes a new terminal to actually apply, doesn&#39;t chsh</span>
 </span></code></pre></div>
 <p><code>zsh.configure-p10k</code> installs the repo&rsquo;s opinionated baseline (lean style, Nerd Fonts icons,
 transient prompt, instant prompt). It is a <code>config_files</code> mapping on <code>[packages.powerlevel10k]</code>, so
@@ -3335,7 +3465,7 @@ flag and prints the single next concrete thing to do: shell first, then
 git settings/profiles applied? SSH keys present for every <code>identity.toml</code> email? <code>~/.ssh/config</code>
 written? keys loaded in the agent? <code>gh</code> authenticated (only checked if <code>gh</code> is installed)? Safe to
 re-run after doing whatever it suggests — it just reports whatever&rsquo;s still outstanding.</p>
-<h3 id="phase-4-desktop-before-logout">Phase 4 — Desktop <em>(before logout)</em></h3>
+<h3 id="phase-4-desktop-before-logout">Phase 4 — Desktop <em>(before logout)</em><a class="headerlink" href="#phase-4-desktop-before-logout" title="Permanent link">&para;</a></h3>
 <p><code>inv setup</code> also runs <code>fonts.install</code> and <code>fonts.configure</code>, which:</p>
 <ul>
 <li>Download all Nerd Font families to <code>~/.local/share/fonts/</code></li>
@@ -3347,13 +3477,13 @@ re-run after doing whatever it suggests — it just reports whatever&rsquo;s sti
 <p><strong>Logout and log back in.</strong> Covers: docker group, locale full effect, GNOME extension activation,
 font cache. If GRUB or initramfs were changed, reboot instead of logout — one restart covers both.</p>
 </blockquote>
-<h3 id="phase-5-authentication-interactive-last">Phase 5 — Authentication <em>(interactive, last)</em></h3>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>inv<span class="w"> </span>identity.init<span class="w">                </span><span class="c1"># wizard: writes ~/.config/power-user-linux-setup/identity.toml (simple or advanced)</span>
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>inv<span class="w"> </span>git.configure<span class="w"> </span>git.apply-settings<span class="w">   </span><span class="c1"># per-directory git identity + global settings from identity.toml</span>
-</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>inv<span class="w"> </span>ssh.create-keys<span class="w">                     </span><span class="c1"># one ed25519 key per unique email — prompts for a passphrase each</span>
-</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>inv<span class="w"> </span>ssh.configure<span class="w">                </span><span class="c1"># write ~/.ssh/config</span>
-</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>inv<span class="w"> </span>ssh.add<span class="w">                      </span><span class="c1"># load this node&#39;s keys into ssh-agent</span>
-</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>gh<span class="w"> </span>auth<span class="w"> </span>login<span class="w">                    </span><span class="c1"># GitHub CLI — opens browser, not automatable</span>
+<h3 id="phase-5-authentication-interactive-last">Phase 5 — Authentication <em>(interactive, last)</em><a class="headerlink" href="#phase-5-authentication-interactive-last" title="Permanent link">&para;</a></h3>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>inv<span class="w"> </span>identity.init<span class="w">                </span><span class="c1"># wizard: writes ~/.config/power-user-linux-setup/identity.toml (simple or advanced)</span>
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>inv<span class="w"> </span>git.configure<span class="w"> </span>git.apply-settings<span class="w">   </span><span class="c1"># per-directory git identity + global settings from identity.toml</span>
+</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>inv<span class="w"> </span>ssh.create-keys<span class="w">                     </span><span class="c1"># one ed25519 key per unique email — prompts for a passphrase each</span>
+</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>inv<span class="w"> </span>ssh.configure<span class="w">                </span><span class="c1"># write ~/.ssh/config</span>
+</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>inv<span class="w"> </span>ssh.add<span class="w">                      </span><span class="c1"># load this node&#39;s keys into ssh-agent</span>
+</span><span id="__span-13-6"><a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>gh<span class="w"> </span>auth<span class="w"> </span>login<span class="w">                    </span><span class="c1"># GitHub CLI — opens browser, not automatable</span>
 </span></code></pre></div>
 <p>Everything after <code>inv identity.init</code> (except <code>gh auth login</code>) needs
 <code>~/.config/power-user-linux-setup/identity.toml</code> filled in first — either via the wizard above
@@ -3362,7 +3492,7 @@ multiple directories/accounts, see <a href="git.html">git.md</a> and <a href="ss
 <code>next_steps.print_next_steps()</code> (above) guides you through this exact sequence, one command at a
 time, once identity.toml exists.</p>
 <p>For gcloud: see <a href="gcloud.html">gcloud.md</a>.</p>
-<h2 id="see-also">See also</h2>
+<h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="packages.html">Package catalog</a> — what the mechanism on this page actually installs</li>
 <li><a href="tasks.html">Task index</a> — every command, with what it does</li>

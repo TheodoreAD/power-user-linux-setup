@@ -2478,7 +2478,7 @@
   
 
 
-<h1 id="task-index">Task index</h1>
+<h1 id="task-index">Task index<a class="headerlink" href="#task-index" title="Permanent link">&para;</a></h1>
 <p>Every command this repo publishes, with what it does. <code>inv --list</code> prints the same thing on a
 machine that already has PULSE installed; this page is for the rest of the time — deciding whether
 something exists before you clone, or finding the name of the task you half-remember.</p>
@@ -2494,7 +2494,7 @@ modify anything.</p>
 <p>Not every task is meant for everyday use. The ones a normal machine actually needs are in
 <a href="index.html">index.md</a>&rsquo;s quick start and maintenance sections; the rest exist for a specific situation
 — a corporate proxy, a WSL distro, a container build, a docs edit.</p>
-<h2 id="two-entry-points-and-where-you-are-decides-which">Two entry points, and where you are decides which</h2>
+<h2 id="two-entry-points-and-where-you-are-decides-which">Two entry points, and where you are decides which<a class="headerlink" href="#two-entry-points-and-where-you-are-decides-which" title="Permanent link">&para;</a></h2>
 <p>The same tasks are reachable two ways. They are one task set, not two commands:</p>
 <table>
 <thead>
@@ -2561,7 +2561,7 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 </tr>
 <tr>
 <td><code>inv ai.install-skills</code></td>
-<td>Ensure .agents/skills exists, then install every skill declared via a <code>skills</code> field anywhere in setup.toml through the <code>skills</code> CLI (see [packages.node].global_packages), which also makes each…</td>
+<td>Ensure .agents/skills exists, then install every skill declared via a <code>skills</code> field anywhere in setup.toml with APM (tasks/apm_skills.py), which keeps one copy in ~/.agents/skills and one in…</td>
 </tr>
 <tr>
 <td><code>inv ai.measure-instruction-shape</code></td>
@@ -2569,7 +2569,7 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 </tr>
 <tr>
 <td><code>inv ai.update-skills</code></td>
-<td>Update every globally installed skill to its source&rsquo;s latest, through <code>skills update</code>.</td>
+<td>Update every installed skill to its source&rsquo;s latest, through <code>apm update</code>.</td>
 </tr>
 <tr>
 <td><code>inv allowlist.apply</code></td>
@@ -2653,7 +2653,7 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 </tr>
 <tr>
 <td><code>inv apt.upgrade-debs</code></td>
-<td>Upgrade all deb-github packages to their latest versions (re-downloads and reinstalls each).</td>
+<td>Upgrade all deb-github packages to their latest versions (re-downloads and reinstalls each), and write what they are at now into this machine&rsquo;s setup.lock.</td>
 </tr>
 <tr>
 <td><code>inv catalog.render-packages</code></td>
@@ -2713,7 +2713,7 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 </tr>
 <tr>
 <td><code>inv configs.check-include</code></td>
-<td>Report tracked Python that no type-checker include entry covers — code the checker never reads, and nothing else says so.</td>
+<td>Report tracked Python that no entry of pyrefly.toml&rsquo;s <code>project-includes</code> covers — code the checker never reads, and nothing else says so.</td>
 </tr>
 <tr>
 <td><code>inv configs.diff</code></td>
@@ -2993,11 +2993,15 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 </tr>
 <tr>
 <td><code>inv node.update-globals</code></td>
-<td>Update every <code>global_packages</code> entry in <code>\[packages.node\]</code> to its latest release.</td>
+<td>Update every <code>global_packages</code> entry in <code>\[packages.node\]</code> to its latest release, and write that into this machine&rsquo;s setup.lock.</td>
 </tr>
 <tr>
 <td><code>inv nvidia.cap-frame-rate</code></td>
 <td>Limit every game to this many frames per second, in the NVIDIA driver on Windows.</td>
+</tr>
+<tr>
+<td><code>inv overrides.absorb</code></td>
+<td>Take your own overrides.toml, setup.lock and config files from a git repo of yours, each at an agreed place in it (docs/configuration.md).</td>
 </tr>
 <tr>
 <td><code>inv protect.apply</code></td>
@@ -3101,11 +3105,11 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 </tr>
 <tr>
 <td><code>inv quality.type-check</code></td>
-<td>Run the type checker this repo has a config for: pyrefly where there is a <code>pyrefly.toml</code> (<code>inv typecheck.adopt</code> creates one), basedpyright otherwise.</td>
+<td>Run pyrefly against this repo&rsquo;s <code>pyrefly.toml</code>.</td>
 </tr>
 <tr>
 <td><code>inv quality.verify-types</code></td>
-<td>Report basedpyright&rsquo;s type-completeness for each package under src/ — how much of the published API a consumer sees with a known type.</td>
+<td>Report pyrefly&rsquo;s type coverage of the public surface of each package under src/ — how much of what a consumer imports has a known type.</td>
 </tr>
 <tr>
 <td><code>inv quality.workflow-check</code></td>
@@ -3194,6 +3198,10 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 <tr>
 <td><code>inv ssh.store-passphrase</code></td>
 <td>Put an existing key&rsquo;s passphrase into the OS credential store.</td>
+</tr>
+<tr>
+<td><code>inv sync</code></td>
+<td>Make this machine match the config and setup.lock: add what is missing, move up what is behind the lock, and, after a yes, take back or remove.</td>
 </tr>
 <tr>
 <td><code>inv system.cap-journal-size</code></td>
@@ -3305,15 +3313,15 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 </tr>
 <tr>
 <td><code>inv typecheck.adopt</code></td>
-<td>Create this repo&rsquo;s <code>pyrefly.toml</code>, which switches <code>quality.type-check</code> from basedpyright to pyrefly.</td>
+<td>Write this repo&rsquo;s <code>pyrefly.toml</code> where it is absent, as <code>configs.pull</code> does.</td>
 </tr>
 <tr>
 <td><code>inv typecheck.check-config</code></td>
-<td>Report what is wrong with this repo&rsquo;s <code>pyrefly.toml</code> — a wrong or missing Python floor, a lost tests tier, an include list that is not there.</td>
+<td>Report what is wrong with this repo&rsquo;s <code>pyrefly.toml</code> — a missing file, a wrong or missing Python floor, a lost tests tier, an include list that is not there.</td>
 </tr>
 <tr>
 <td><code>inv upgrade</code></td>
-<td>Upgrade the agent tooling: the <code>skills</code> CLI and other declared npm globals, then every installed skill.</td>
+<td>Show which packages have a newer version upstream, and change nothing.</td>
 </tr>
 <tr>
 <td><code>inv usage.record</code></td>
@@ -3342,6 +3350,14 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 <tr>
 <td><code>inv version.set-dev</code></td>
 <td>Write a dev-build version into the working tree, without committing it.</td>
+</tr>
+<tr>
+<td><code>inv versions.lock-shipped</code></td>
+<td>Show what upstream has beside the setup.lock this repo ships, for both platforms, and with &ndash;apply write it there.</td>
+</tr>
+<tr>
+<td><code>inv versions.status</code></td>
+<td>Show, per package, the version the config asks for beside the one installed.</td>
 </tr>
 <tr>
 <td><code>inv vm.click</code></td>
@@ -3384,6 +3400,14 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 <td>Report whether every declared <code>windows_path</code> directory is first on the user PATH.</td>
 </tr>
 <tr>
+<td><code>inv windows.collect-hardware-logs</code></td>
+<td>Move LibreHardwareMonitor&rsquo;s finished daily logs into ~/.local/share/hardware-logs, compressed, with each day&rsquo;s peaks beside them.</td>
+</tr>
+<tr>
+<td><code>inv windows.configure-environment</code></td>
+<td>Set every declared <code>windows_env</code> user variable (HKCU) that isn&rsquo;t set.</td>
+</tr>
+<tr>
 <td><code>inv windows.configure-path</code></td>
 <td>Put every declared <code>windows_path</code> directory first on the user PATH (HKCU), in order.</td>
 </tr>
@@ -3398,6 +3422,14 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 <tr>
 <td><code>inv windows.disable-nordvpn-autostart</code></td>
 <td>Stop NordVPN and keep it from starting with Windows.</td>
+</tr>
+<tr>
+<td><code>inv windows.schedule-hardware-logs</code></td>
+<td>Run <code>windows.collect-hardware-logs</code> every day at 12:00, or as soon as the PC is on after that.</td>
+</tr>
+<tr>
+<td><code>inv windows.set-refresh-rate</code></td>
+<td>Set the primary display&rsquo;s refresh rate at its current resolution, such as a low one for desktop work and the highest for games.</td>
 </tr>
 <tr>
 <td><code>inv wsl-distro.check</code></td>
@@ -3451,7 +3483,7 @@ and <code>PULSE_DRY_RUN=1</code> turns any task into a report of what it would d
 </table>
 <!-- /PULSE::task-index -->
 
-<h2 id="see-also">See also</h2>
+<h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="configuration.html">How it works</a> — what <code>inv setup</code> runs, in order</li>
 <li><a href="updating.html">Updating and removing</a> — the tasks worth running after setup</li>
