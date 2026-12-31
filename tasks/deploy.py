@@ -654,14 +654,35 @@ def _scoped(name: str | None, base: Path | None = None) -> list[Managed]:
     return entries
 
 
+def _run_time_entries() -> list[Managed]:
+    """The run-time destinations this machine has. A package counts once one of its files is here or
+    recorded, and then all of its files are reported, so that a missing one shows while what was never
+    set up here stays out. A file whose source is gone cannot be compared, and is left out. A systemd
+    unit is a choice apart from its package's files (and never made on Windows), so it shows only
+    when it is here or recorded itself."""
+    from . import home  # noqa: PLC0415 — deferred, as in declared_paths()
+
+    runtime = home.runtime_managed()
+    recorded = load_manifest()
+    present = {m.path for m in runtime if m.path.is_file() or str(m.path) in recorded}
+    here = {m.package for m in runtime if m.path in present}
+    # An absolute source replaces the repo root in `m.src`, so this covers the checkouts outside it.
+    return [
+        m
+        for m in runtime
+        if m.package in here and m.src.is_file() and (m.path.suffix != ".service" or m.path in present)
+    ]
+
+
 @task(
     help={
-        "name": "Only report paths declared by this [packages.*] section, e.g. agents-md.",
-        "path": "Report on one path instead of the whole registry — including whether PULSE deploys it at all.",
+        "name": "Only report paths of this [packages.*] section, e.g. agents-md.",
+        "path": "Report on one path instead of all of them — including whether PULSE deploys it at all.",
     }
 )
 def status(c: Context, name: str | None = None, path: str | None = None):
     """Report every path this repo deploys under ~, and whether it still matches its repo source.
+    That includes the files whose path is found on the machine, such as the Herdr mods.
 
     Strictly read-only: never writes, never prompts, never fixes. `inv deploy.all` is the repair
     path. A path that differs from what PULSE last wrote there is shown with its full diff, since
@@ -676,7 +697,10 @@ def status(c: Context, name: str | None = None, path: str | None = None):
         _status_one(Path(path).expanduser())
         return
 
-    entries = _scoped(name)
+    run_time = [m for m in _run_time_entries() if name is None or m.package == name]
+    # A package may have run-time files alone, which `_scoped` would refuse as deploying nothing.
+    declared = [m for m in managed_paths().values() if name is None or m.package == name]
+    entries = [*declared, *run_time] if run_time else _scoped(name)
     manifest = load_manifest()
     attention: list[Managed] = []
 
@@ -689,15 +713,18 @@ def status(c: Context, name: str | None = None, path: str | None = None):
 
     if attention:
         edited = [m for m in attention if classify(m, manifest) == State.DIRTY]
+        redeploy = "`inv deploy.all`"
+        if any(m in run_time for m in attention):
+            redeploy += ", or for a file it does not list, the task that installed it,"
         ui.warn(
             f"{len(attention)} deployed file(s) no longer match their repo source.",
             "Read each diff above before redeploying: content that exists only at the destination "
             "is discarded by the next deploy, and only the diff tells you whether there is any.",
             *(f"  {m.path}  ->  {m.source}" for m in attention),
             (
-                "Port anything worth keeping into the repo-side source, then `inv deploy.all`."
+                f"Port anything worth keeping into the source, then run {redeploy} to deploy it."
                 if edited
-                else "If the diffs are all repo-side changes, `inv deploy.all` deploys them."
+                else f"If the diffs are all changes of the source, {redeploy} deploys them."
             ),
         )
 
@@ -1050,7 +1077,7 @@ def _has_pulse_block(target: Path) -> bool:
 
 
 def _status_one(target: Path) -> None:
-    m = lookup(target)
+    m = lookup(target) or next((r for r in _run_time_entries() if r.path == target), None)
     if m is None and _has_pulse_block(target):
         print(f"[deploy] {target}: not a deploy destination, but contains a PULSE-managed block")
         ui.note(

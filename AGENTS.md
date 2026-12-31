@@ -68,15 +68,15 @@ manual copy or an ad-hoc call into a task's private writer is a change nobody ca
 the whole point of the repo; both have been proposed and rejected here, and
 [`contributing/deploy.md`](contributing/deploy.md) records when and why.
 
-**`deploy.status` covers only the whole files declared in `setup.toml` — 18% of the surface a config
-lifecycle could ever touch, and not even all of what `deploy.py` writes.** Before concluding that a
-path is "not PULSE-managed", run `inv home.list-claims` (read-only): it is the registry of all ten
-ways this repo writes into the home directory — declared whole-file deploys, undeclared ones whose
-destination is decided at run time, `util.ensure_block` marker regions, merges into co-owned JSON,
-regex surgery on one key of an app-owned file, `gsettings`/`dconf`, symlinks, installed trees,
-generated files, and skills fetched by APM — each classified by writer, authority and portability
-tier. `deploy.status`'s "not deployed by PULSE" is true of its own registry and misleading about the
-repo.
+**`deploy.status` covers only whole files, those declared in `setup.toml` and those
+`home.runtime_managed()` lists — a small part of the surface a config lifecycle could ever touch.**
+Before concluding that a path is "not PULSE-managed", run `inv home.list-claims` (read-only): it is
+the registry of all ten ways this repo writes into the home directory — declared whole-file deploys,
+undeclared ones whose destination is decided at run time, `util.ensure_block` marker regions, merges
+into co-owned JSON, regex surgery on one key of an app-owned file, `gsettings`/`dconf`, symlinks,
+installed trees, generated files, and skills fetched by APM — each classified by writer, authority
+and portability tier. `deploy.status`'s "not deployed by PULSE" is true of its own registry and
+misleading about the repo.
 
 **A destination declared in `setup.toml` is one `inv verify.all` requires to exist** at the end of
 `inv setup`'s packages phase. A file written only in some situations (a corporate-only systemd unit)
