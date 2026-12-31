@@ -140,6 +140,20 @@ Orders from the session "plans", done by the repo's counter.
 - The venv-shim redeploy (`plans/2026-12-20-venv-shim-drops-piped-input.md`) waits for a moment with
   no other session on this PC.
 
+## Where things stand (2027-01-01)
+
+- `v0.4.0` is released and on all four machines; what each got and what was left is in
+  `plans/2026-12-31-roll-out-v0-4-0-to-the-machines.md`. The "waiting on the user: release" line
+  above is done.
+- **Waiting on the user, asked in the tab:** add the "when a tool, skill, MCP server or instruction
+  fails, see it through" rule to `config/agents-md` (asked by "plans"; the user's words are in the
+  plans store, `_unscoped/decisions/54.md`). On a yes: edit a fragment, evidence note, gate, commit,
+  push, `inv deploy.all --name agents-md`, tell "plans".
+- **Sent to "plans", waiting on the user there:** which rules may move into skills
+  (`plans/2026-12-26-halve-the-global-instructions-file.md`).
+- Later: Obsidian on the Linux computer (sudo password), the old Windows PC's default Python 3.7,
+  private names in pushed history (the user decides), the venv-shim redeploy on this PC.
+
 ## Open
 
 - No checker reads the two Python files under `config/`; their `keyring` imports resolve only in the
