@@ -318,6 +318,14 @@ class FontFamily(TypedDict, total=False):
     legacy: str | list[str]
 
 
+class FontDownload(TypedDict):
+    """One `[[settings.fonts.downloads]]` entry."""
+
+    family: str
+    url: str
+    files: list[str]
+
+
 class FontsSettings(TypedDict, total=False):
     """`[settings.fonts]`. `family`/`family_mono`/`size` are the one place the font is named —
     everything else that needs it derives from them, including the four repo-side config files
@@ -331,6 +339,7 @@ class FontsSettings(TypedDict, total=False):
     size: int
     vscode: dict[str, Json]
     families: list[FontFamily]
+    downloads: list[FontDownload]
 
 
 class Settings(TypedDict, total=False):

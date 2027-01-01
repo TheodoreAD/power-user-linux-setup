@@ -96,6 +96,16 @@ Both run as part of `inv setup`. Re-running is safe:
 
     If fonts are missing from listings, check permissions: files should be `644`, the directory `755`.
 
+## Fonts for interfaces
+
+`[[settings.fonts.downloads]]` lists fonts that are not Nerd Fonts, each with a pinned address and
+its files. `inv fonts.install` installs them for the current user on Linux and on Windows, without
+admin. It is the one part of the task that runs on Windows.
+
+- **Atkinson Hyperlegible Next** (OFL), variable weight, upright and italic.
+
+A program that was already running may need a restart before it offers a new font.
+
 ## Dry run
 
 Check which families are already installed without downloading anything:

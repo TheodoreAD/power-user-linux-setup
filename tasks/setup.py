@@ -62,6 +62,8 @@ SHELL_NOTE = "Oh My Zsh theme/plugins, zsh config blocks, Powerlevel10k baseline
 WINDOWS_PHASE = [
     windows.configure_python_utf8,
     scoop.install_packages,
+    # The downloaded fonts only: Scoop, just above, brings the Nerd Font.
+    fonts.install,
     docker.configure_credential_store_in_setup,
     # Before the uv tools, whose folder it puts on PATH for the rest of this run too.
     windows.configure_path,

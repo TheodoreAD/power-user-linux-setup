@@ -380,6 +380,16 @@ size = 12
 [settings.fonts.vscode]
 "editor.fontLigatures" = true
 
+# Fonts that are not Nerd Fonts, for interfaces. `inv fonts.install` takes `files` from under `url`
+# as they are, on Linux and on Windows (for this user, no admin). The commit in the address is the
+# pin: to take a newer version, change it, and delete the old files, which count as installed.
+#
+# Atkinson Hyperlegible Next (OFL), variable weight: an interface font drawn for legibility.
+[[settings.fonts.downloads]]
+family = "Atkinson Hyperlegible Next"
+url = "https://raw.githubusercontent.com/google/fonts/afbb27a87bc4be2b0005e17c144831438e82ab37/ofl/atkinsonhyperlegiblenext"
+files = ["AtkinsonHyperlegibleNext[wght].ttf", "AtkinsonHyperlegibleNext-Italic[wght].ttf"]
+
 # Nerd Font families downloaded from:
 #   https://github.com/ryanoasis/nerd-fonts/releases/latest/download/<zip>.zip
 #

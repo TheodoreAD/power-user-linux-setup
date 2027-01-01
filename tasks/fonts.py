@@ -1,6 +1,7 @@
 import json
 import re
 import subprocess
+import urllib.parse
 import urllib.request
 import zipfile
 from functools import cache
@@ -10,7 +11,7 @@ from typing import cast
 
 from invoke import Context, task
 
-from . import util
+from . import util, windows
 
 # Match either a quoted string (kept) or a // line comment (removed).
 _JSONC_COMMENT_RE = re.compile(r'"(?:[^"\\]|\\.)*"|(//.*)')
@@ -162,9 +163,49 @@ def _install_family(entry: util.FontFamily) -> int:
     return len(font_files)
 
 
+def _on_windows() -> bool:
+    return util.current_platform() == util.Platform.WINDOWS
+
+
+def _install_downloads(entry: util.FontDownload) -> int:
+    """One `[[settings.fonts.downloads]]` entry: files taken as they are from a pinned address, on
+    Linux and on Windows. Returns how many files were installed."""
+    windows_host = _on_windows()
+    folder = windows.user_fonts_dir() if windows_host else FONTS_DIR
+    missing = [
+        name
+        for name in entry["files"]
+        if not (folder / name).is_file() or (windows_host and not windows.font_registered(folder / name))
+    ]
+    if not missing:
+        print(f"  {entry['family']}: already installed")
+        return 0
+    if util.DRY_RUN:
+        print(f"  {entry['family']}: MISSING")
+        return 0
+    folder.mkdir(parents=True, exist_ok=True)
+    for name in missing:
+        target = folder / name
+        if not target.is_file():
+            # Through a second name, so a cut download never counts as installed.
+            part = target.with_name(f"{name}.part")
+            urllib.request.urlretrieve(f"{entry['url']}/{urllib.parse.quote(name)}", part)
+            part.replace(target)
+        if windows_host:
+            windows.register_font(target)
+    print(f"  {entry['family']}: {len(missing)} files")
+    return len(missing)
+
+
 @task
 def install(c: Context):
-    """Download and install Nerd Font families to ~/.local/share/fonts."""
+    """Install the fonts of `[settings.fonts]` for this user: the Nerd Font families and the
+    downloads on Linux, the downloads alone on Windows, where Scoop packages bring the Nerd Fonts."""
+    downloads = _cfg().get("downloads", [])
+    if _on_windows():
+        for entry in downloads:
+            _install_downloads(entry)
+        return
     families = _families()
     if util.DRY_RUN:
         for entry in families:
@@ -176,9 +217,12 @@ def install(c: Context):
             else:
                 status = "MISSING"
             print(f"[fonts] {entry['zip']}: {status}")
+        for entry in downloads:
+            _install_downloads(entry)
         return
     FONTS_DIR.mkdir(parents=True, exist_ok=True)
     total = sum(_install_family(entry) for entry in families)
+    total += sum(_install_downloads(entry) for entry in downloads)
     if total:
         print(f"[fonts] Rebuilding font cache ({total} new files)...")
         c.run("fc-cache -f", hide=True)

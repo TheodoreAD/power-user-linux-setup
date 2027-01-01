@@ -13,6 +13,45 @@ from tasks import fonts, util
 from tasks.fonts import _load_jsonc, _load_vscode_settings
 
 
+@pytest.fixture
+def downloads(monkeypatch, tmp_path):
+    """A Linux host with an empty font folder, and a download that writes the address it was given."""
+    fetched: list[str] = []
+
+    def fetch(url, target):
+        fetched.append(url)
+        target.write_text(url, encoding="utf-8")
+
+    monkeypatch.setattr(fonts, "FONTS_DIR", tmp_path / "fonts")
+    monkeypatch.setattr(fonts, "_on_windows", lambda: False)
+    monkeypatch.setattr(fonts.urllib.request, "urlretrieve", fetch)
+    monkeypatch.setattr(util, "DRY_RUN", False)
+    return fetched
+
+
+_DOWNLOAD: util.FontDownload = {"family": "A Font", "url": "https://example.com/pin", "files": ["A[wght].ttf"]}
+
+
+def test_a_download_is_fetched_once(downloads):
+    assert fonts._install_downloads(_DOWNLOAD) == 1
+    assert fonts._install_downloads(_DOWNLOAD) == 0
+    assert downloads == ["https://example.com/pin/A%5Bwght%5D.ttf"]
+    assert [p.name for p in fonts.FONTS_DIR.iterdir()] == ["A[wght].ttf"]
+
+
+def test_windows_registers_a_file_that_is_there_and_unregistered(downloads, monkeypatch, tmp_path):
+    registered: list[str] = []
+    monkeypatch.setattr(fonts, "_on_windows", lambda: True)
+    monkeypatch.setattr(fonts.windows, "user_fonts_dir", lambda: tmp_path)
+    monkeypatch.setattr(fonts.windows, "font_registered", lambda path: path.name in registered)
+    monkeypatch.setattr(fonts.windows, "register_font", lambda path: registered.append(path.name))
+    (tmp_path / "A[wght].ttf").write_text("there", encoding="utf-8")
+
+    assert fonts._install_downloads(_DOWNLOAD) == 1
+    assert registered == ["A[wght].ttf"]
+    assert downloads == []
+
+
 def test_load_jsonc_plain_json():
     assert _load_jsonc('{"a": 1, "b": 2}') == {"a": 1, "b": 2}
 
