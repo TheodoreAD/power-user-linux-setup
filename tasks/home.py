@@ -59,6 +59,7 @@ from . import (
     ssh,
     system,
     util,
+    windows,
     wsl,
 )
 
@@ -671,7 +672,8 @@ def _install_claims() -> Iterator[Claim]:
     )
 
     coded = (
-        (fonts.FONTS_DIR, "inv fonts.install", "setup.toml [settings.fonts] families"),
+        (fonts.FONTS_DIR, "inv fonts.install", "setup.toml [settings.fonts] families and downloads"),
+        (windows.user_fonts_dir(), "inv fonts.install", "setup.toml [settings.fonts] downloads, on Windows"),
         (gnome.USER_EXT_DIR, "inv gnome.install-extensions", "setup.toml gnome-extension uuid/ego_id"),
         *(
             (herdr.MODS_DIR / name, "inv herdr.install-mods", "tasks/herdr.py pinned upstream commits")

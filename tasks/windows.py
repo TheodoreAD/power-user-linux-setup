@@ -32,6 +32,36 @@ from invoke import Context, Exit, task
 from . import display, hardware_logs, ui, util
 
 _ENV_KEY = "Environment"
+_FONTS_KEY = r"Software\Microsoft\Windows NT\CurrentVersion\Fonts"
+
+
+def user_fonts_dir() -> Path:
+    """Where Windows keeps one user's own fonts. The platform's folder, not an XDG one: it reads no other."""
+    return Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local") / "Microsoft" / "Windows" / "Fonts"
+
+
+def register_font(path: Path) -> None:
+    """Register one font file for this user, and tell running programs. No admin."""
+    import ctypes  # noqa: PLC0415 — windll exists on Windows only
+    import winreg  # noqa: PLC0415 — Windows-only module, imported after the platform check
+
+    _require_windows()
+    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, _FONTS_KEY) as key:
+        winreg.SetValueEx(key, f"{path.stem} (TrueType)", 0, winreg.REG_SZ, str(path))
+    ctypes.windll.gdi32.AddFontResourceW(str(path))
+    # WM_FONTCHANGE to every window, giving up on a hung one after a second.
+    ctypes.windll.user32.SendMessageTimeoutW(0xFFFF, 0x001D, 0, 0, 0x0002, 1000, None)
+
+
+def font_registered(path: Path) -> bool:
+    import winreg  # noqa: PLC0415 — Windows-only module, imported after the platform check
+
+    _require_windows()
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _FONTS_KEY) as key:
+            return cast(object, winreg.QueryValueEx(key, f"{path.stem} (TrueType)")[0]) == str(path)
+    except FileNotFoundError:
+        return False
 
 
 def _require_windows() -> None:
