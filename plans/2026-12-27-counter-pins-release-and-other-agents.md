@@ -149,6 +149,8 @@ Orders from the session "plans", done by the repo's counter.
   fails, see it through" rule to `config/agents-md` (asked by "plans"; the user's words are in the
   plans store, `_unscoped/decisions/54.md`). On a yes: edit a fragment, evidence note, gate, commit,
   push, `inv deploy.all --name agents-md`, tell "plans".
+- Atkinson Hyperlegible Next is in the setup (#31, not released) and installed on this PC, asked by
+  "plans". Geist is the user's fallback and is not installed. The Linux install is unit-tested only.
 - **Sent to "plans", waiting on the user there:** which rules may move into skills
   (`plans/2026-12-26-halve-the-global-instructions-file.md`).
 - Later: Obsidian on the Linux computer (sudo password), the old Windows PC's default Python 3.7,
