@@ -155,6 +155,25 @@ Orders from the session "plans", done by the repo's counter.
 - Later: Obsidian on the Linux computer (sudo password), the old Windows PC's default Python 3.7,
   private names in pushed history (the user decides), the venv-shim redeploy on this PC.
 
+## The orders of 2027-01-02
+
+Given by the user in the win-configs tab; their words are in the plans store,
+`win-configs/2027-01-02-monitoring-pc-cleanup-and-open-threads.md`.
+
+- **Git settings (`git-push-ssh`, `git-no-login`), asked by "win-configs"** (report back to it).
+  This PC is done: `overrides.absorb` from win-configs, `deploy.all --name git-no-login`,
+  `git.apply-settings`, all checked. The old PC (reached over SSH from this one) has nothing applied yet: it
+  has no SSH key, `gh` is not logged in, its push goes over HTTPS with the stored login of the
+  system-wide git. Its stale GitHub host key is replaced. Waiting on the user: may I make a key
+  there without a passphrase, add it to their GitHub account with this PC's `gh`, then turn both on
+  (its own overrides.toml with the two sections, `spowse git.apply-settings`, `deploy.all`,
+  `windows.configure-environment`).
+- **Hardware monitor by configuration, asked by "plans"** (report to it): logging on, all sensors,
+  every 5 s, one file a day, tray items, web server local only, no clicking; admin steps as commands
+  for the user. Facts: the store's
+  `win-configs/2026-12-30-hardware-monitor-logs-forever-on-both-pcs.md`. Not the wider monitoring
+  design. PC decisions that wait for the user go on Crowley; keep heavy runs to 2 test workers.
+
 ## Open
 
 - No checker reads the two Python files under `config/`; their `keyring` imports resolve only in the
