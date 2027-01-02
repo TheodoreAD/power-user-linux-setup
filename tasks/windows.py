@@ -29,7 +29,7 @@ from typing import cast
 
 from invoke import Context, Exit, task
 
-from . import display, hardware_logs, ui, util
+from . import display, hardware_logs, hardware_monitor, scoop, ui, util
 
 _ENV_KEY = "Environment"
 _FONTS_KEY = r"Software\Microsoft\Windows NT\CurrentVersion\Fonts"
@@ -478,6 +478,89 @@ def schedule_hardware_logs(c: Context):
         return
     _ = powershell(register_hardware_logs_script(arguments))
     print("[windows] the daily hardware-logs task is registered")
+
+
+_MONITOR = "librehardwaremonitor"
+_MONITOR_TASK = "LibreHardwareMonitor"
+_MONITOR_RULE = "LibreHardwareMonitor web server, this computer only"
+
+
+def monitor_state_script() -> str:
+    """Prints `admin`, `rule`, `task` and `running`, each with True or False."""
+    return f"""
+$me = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
+"admin $($me.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator))"
+"rule $([bool](Get-NetFirewallRule -DisplayName {quote(_MONITOR_RULE)} -ErrorAction SilentlyContinue))"
+"task $([bool](Get-ScheduledTask -TaskName '{_MONITOR_TASK}' -ErrorAction SilentlyContinue))"
+"running $([bool](Get-Process -Name '{_MONITOR_TASK}' -ErrorAction SilentlyContinue))"
+"""
+
+
+def monitor_rule_script() -> str:
+    """A block rule wins over any allow rule, and traffic inside the computer passes the firewall by."""
+    return (
+        f"New-NetFirewallRule -DisplayName {quote(_MONITOR_RULE)} -Direction Inbound -Action Block "
+        f"-Protocol TCP -LocalPort {hardware_monitor.PORT} | Out-Null"
+    )
+
+
+def monitor_task_script(program: Path) -> str:
+    """Start at sign-in with the rights the sensors need. Without a time limit: the default ends it after 3 days."""
+    return f"""
+$user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+$action = New-ScheduledTaskAction -Execute {quote(program)}
+$trigger = New-ScheduledTaskTrigger -AtLogOn -User $user
+$principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Highest
+$settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries `
+    -DontStopIfGoingOnBatteries
+Register-ScheduledTask -TaskName '{_MONITOR_TASK}' -Action $action -Trigger $trigger -Principal $principal `
+    -Settings $settings | Out-Null
+"""
+
+
+@task
+def configure_hardware_monitor(c: Context):
+    """Set up LibreHardwareMonitor without its menus: every sensor logged every 5 s into a file a day, tray
+    items, started at sign-in, its web server reachable from this computer only, and the daily collecting of
+    the logs. Needs an administrator terminal when something has to change."""
+    _require_windows()
+    if _MONITOR not in util.enabled_packages():
+        print(f"[windows] {_MONITOR} is off here (turn it on in overrides.toml)")
+        return
+    folder = scoop.root() / "apps" / _MONITOR / "current"
+    program = folder / f"{_MONITOR_TASK}.exe"
+    if not program.is_file():
+        raise Exit(f"[windows] {program} is missing; run `inv scoop.install-packages` first")
+    config = program.with_suffix(".config")
+
+    state = dict(line.split() for line in powershell(monitor_state_script()).splitlines() if line.strip())
+    admin, rule, registered, running = (state[key] == "True" for key in ("admin", "rule", "task", "running"))
+    current = hardware_monitor.read(config)
+    wanted = hardware_monitor.wanted(current, hardware_monitor.tray(folder), web_server=True)
+    changes = sorted(key for key, value in wanted.items() if current.get(key) != value)
+
+    if not (changes or not rule or not registered or not running):
+        print("[windows] hardware monitor: ok")
+    elif util.DRY_RUN or not admin:
+        print(
+            f"[windows] hardware monitor: {len(changes)} setting(s) to change, firewall rule "
+            f"{'there' if rule else 'missing'}, start task {'there' if registered else 'missing'}, "
+            f"{'running' if running else 'not running'}"
+        )
+        if not admin:
+            print("[windows] in an administrator terminal, run: spowse windows.configure-hardware-monitor")
+    else:
+        if not rule:
+            _ = powershell(monitor_rule_script())
+        if not registered:
+            _ = powershell(monitor_task_script(program))
+        _ = powershell(f"Stop-Process -Name '{_MONITOR_TASK}' -Force -ErrorAction SilentlyContinue; Start-Sleep 2")
+        hardware_monitor.write(config, wanted)
+        _ = powershell(f"Start-ScheduledTask -TaskName '{_MONITOR_TASK}'")
+        print(f"[windows] hardware monitor: {len(changes)} setting(s) changed, started")
+        if not hardware_monitor.tray(folder):
+            print("[windows] no log yet to name the sensors: run this once more for the tray items")
+    schedule_hardware_logs(c)
 
 
 _NORDVPN_TASK = "NordVPN scheduled start"

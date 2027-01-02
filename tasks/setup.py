@@ -71,6 +71,8 @@ WINDOWS_PHASE = [
     windows.configure_vc_runtime,
     node.install,
     python.install_tools,
+    # After the uv tools: its daily task runs `spowse`.
+    windows.configure_hardware_monitor,
     tools.install,
     # After VS Code, which it makes Git's editor.
     git.apply_settings,
