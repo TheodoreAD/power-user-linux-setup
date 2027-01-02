@@ -149,6 +149,13 @@ Orders from the session "plans", done by the repo's counter.
   fails, see it through" rule to `config/agents-md` (asked by "plans"; the user's words are in the
   plans store, `_unscoped/decisions/54.md`). On a yes: edit a fragment, evidence note, gate, commit,
   push, `inv deploy.all --name agents-md`, tell "plans".
+- **Also waiting on the user, asked in the tab (2027-01-02):** a keyring naming rule under "Giving a
+  tool an API key or another secret", asked by "plans". Draft: "**The service says whose key it is,
+  and the name says which secret, never a person.** A key a provider issued to the user takes the
+  provider as the service, so any of our tools can share it (`gemini-api api-key`). A secret only
+  one tool of ours uses or creates takes that tool (`<tool-name> backup-key`). No username or other
+  personal detail; two accounts at one service are named by role (`personal`, `work`)." On a yes:
+  fragment, evidence note, gate, commit, push, deploy, tell "plans".
 - Atkinson Hyperlegible Next is in the setup (#31, not released) and installed on this PC, asked by
   "plans". Geist is the user's fallback and is not installed. The Linux install is unit-tested only.
 - **Sent to "plans", waiting on the user there:** which rules may move into skills
