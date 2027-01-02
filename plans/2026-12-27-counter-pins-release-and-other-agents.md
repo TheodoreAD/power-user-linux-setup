@@ -145,17 +145,9 @@ Orders from the session "plans", done by the repo's counter.
 - `v0.4.0` is released and on all four machines; what each got and what was left is in
   `plans/2026-12-31-roll-out-v0-4-0-to-the-machines.md`. The "waiting on the user: release" line
   above is done.
-- **Waiting on the user, asked in the tab:** add the "when a tool, skill, MCP server or instruction
-  fails, see it through" rule to `config/agents-md` (asked by "plans"; the user's words are in the
-  plans store, `_unscoped/decisions/54.md`). On a yes: edit a fragment, evidence note, gate, commit,
-  push, `inv deploy.all --name agents-md`, tell "plans".
-- **Also waiting on the user, asked in the tab (2027-01-02):** a keyring naming rule under "Giving a
-  tool an API key or another secret", asked by "plans". Draft: "**The service says whose key it is,
-  and the name says which secret, never a person.** A key a provider issued to the user takes the
-  provider as the service, so any of our tools can share it (`gemini-api api-key`). A secret only
-  one tool of ours uses or creates takes that tool (`<tool-name> backup-key`). No username or other
-  personal detail; two accounts at one service are named by role (`personal`, `work`)." On a yes:
-  fragment, evidence note, gate, commit, push, deploy, tell "plans".
+- Two global rules the user agreed to ("yes to both", 2027-01-02) are in `config/agents-md` and
+  deployed on this PC only: the failure rule (`d87f215`) and the keyring naming rule (`fad54c5`,
+  which also holds both evidence notes). Other machines get them at a release.
 - Atkinson Hyperlegible Next is in the setup (#31, not released) and installed on this PC, asked by
   "plans". Geist is the user's fallback and is not installed. The Linux install is unit-tested only.
 - **Sent to "plans", waiting on the user there:** which rules may move into skills
