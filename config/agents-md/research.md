@@ -86,6 +86,12 @@ messages and two exit codes, neither falling back to anything else:
   limit, in a subprocess: a missing store raises `NoKeyringError`, but an installed and locked one
   raises nothing and blocks forever.
 
+**The service says whose key it is, and the name says which secret, never a person.** A key a
+provider issued to the user takes the provider as the service, so any of our tools can share it
+(`gemini-api api-key`). A secret only one tool of ours uses or creates takes that tool
+(`<tool-name> backup-key`). No username or other personal detail; two accounts at one service are
+named by role (`personal`, `work`).
+
 **A program that is not ours** cannot call `keyring`. Use its own setting for a command that prints
 the key: `apiKeyHelper` in Claude Code, `model_providers.<id>.auth.command` in Codex. Only where it
 has none, pass the key in the environment of that one child process.

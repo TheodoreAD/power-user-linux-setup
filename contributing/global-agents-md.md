@@ -348,6 +348,7 @@ than doing nothing.
 - [Writing conventions into a shareable skill or template](#writing-conventions-into-a-shareable-skill-or-template)
 - [Adding a flag, or changing what a tool does by default](#adding-a-flag-or-changing-what-a-tool-does-by-default)
 - [Proposing an enforcement mechanism for agent behavior](#proposing-an-enforcement-mechanism-for-agent-behavior)
+- [When a tool, skill, MCP server or instruction fails](#when-a-tool-skill-mcp-server-or-instruction-fails)
 - [Deciding where a tool or skill keeps its config, state, data or cache](#deciding-where-a-tool-or-skill-keeps-its-config-state-data-or-cache)
 - [Naming around a collision](#naming-around-a-collision)
 - [Reading a command's result](#reading-a-commands-result)
@@ -1601,6 +1602,15 @@ Two things the sweep would have concluded wrongly if read carelessly, both worth
   therefore not evidence for the mechanism that was rejected — a distinction only visible by reading
   the log.
 
+## When a tool, skill, MCP server or instruction fails
+
+The user, 2026-12-31, on a rule written into one repo's instructions: "add it in the user
+instructions so it applies to every repo". Without it a session works around a failing tool and goes
+on, and the next one meets the same failure.
+
+Form (criterion 4): the failure is an omission, so the rule names what the report must hold: whether
+it needs fixing, and an owner while it stays open.
+
 ## Deciding where a tool or skill keeps its config, state, data or cache
 
 The layout was decided for skills on 2026-11-08: one location on every OS, because backup and
@@ -1671,6 +1681,12 @@ log in with, and testing it was not worth changing the machine's SSH setup.]
 
 Form (criterion 4): a positive recipe for a wrong-shaped output, the file or variable an agent
 reaches for by habit. The one prohibition, `keyring get`, is there because its output is the leak.
+
+**What the service and the name say, added 2027-01-02.** The rule printed
+`keyring set <service> <name>` and said nothing about what goes in either place, and the second word
+reads as a username in `keyring`'s own help. The user agreed the naming when another session asked:
+"you can save the rule for using keyring". A positive recipe, since the failure is a wrong-shaped
+output.
 
 ## Naming around a collision
 
