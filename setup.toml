@@ -1986,6 +1986,14 @@ enabled = false
 config_files = [{ src = "config/telegraf/windows.conf", dst = "~/.config/telegraf/telegraf.conf" }]
 tags = ["monitor"]
 
+[packages.librehardwaremonitor]
+description = "LibreHardwareMonitor: temperatures, powers and loads in the tray and in daily logs. Set up by `spowse windows.configure-hardware-monitor`"
+method = "scoop"
+platforms = ["windows"]
+package = "extras/librehardwaremonitor"
+enabled = false
+tags = ["monitor"]
+
 [packages.ncdu]
 description = "Ncurses disk usage analyser — interactively browse and identify space hogs"
 method = "apt"

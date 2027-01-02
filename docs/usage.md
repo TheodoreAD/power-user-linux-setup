@@ -81,12 +81,22 @@ then run `inv usage.record` again. The files here stay the record: free hosted p
 days or weeks. Such an output sends the PC's name, session ids and model names with the numbers, and
 the names of sessions too unless it has `namedrop = ["agent_session"]`.
 
-## Keeping LibreHardwareMonitor's logs
+## LibreHardwareMonitor and its logs
 
-For native Windows with
-[LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) from Scoop,
-which this repo does not install, logging on and rotating daily (Options > Log Sensors, File
-rotation method: Daily).
+For native Windows.
+[LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) is off until
+`overrides.toml` has `[packages.librehardwaremonitor]` with `enabled = true`. Then
+`spowse windows.configure-hardware-monitor`, in an administrator terminal when something has to
+change, sets it up without its menus:
+
+- every sensor logged every 5 s, into one file a day;
+- in the tray: processor temperature, power and load, and the graphics card's. A PC with no log yet
+  gets them on the second run;
+- started at sign-in;
+- its web server on port 8085 for this computer only. The program can't listen on one address, so a
+  firewall rule blocks the port from outside, and other machines can no longer read the sensors.
+
+It also does what `windows.schedule-hardware-logs` does, below.
 
 - `inv windows.collect-hardware-logs` moves each finished day into
   `~/.local/share/hardware-logs/<computer>/` as `.csv.gz`, with that day's highest temperatures,
@@ -94,7 +104,7 @@ rotation method: Daily).
   removed. Nothing backs the folder up.
 - `spowse windows.schedule-hardware-logs` runs that every day at 12:00, or as soon as the PC is on
   after it, without a window and without admin. It replaces the scheduled task `hardware-logs` if
-  there is one. `inv setup` does not do this.
+  there is one.
 
 ## Updating
 
