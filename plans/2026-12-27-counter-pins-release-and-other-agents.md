@@ -173,6 +173,12 @@ Given by the user in the win-configs tab; their words are in the plans store,
   for the user. Facts: the store's
   `win-configs/2026-12-30-hardware-monitor-logs-forever-on-both-pcs.md`. Not the wider monitoring
   design. PC decisions that wait for the user go on Crowley; keep heavy runs to 2 test workers.
+  - Merged into develop (#32), not released. The monitor can't listen on one address, so a firewall
+    rule closes its port.
+  - Left: "win-configs" was asked to turn `librehardwaremonitor` on in its overrides.toml; then
+    absorb it here and the user runs `spowse windows.configure-hardware-monitor` in an admin
+    terminal (a second time for tray items where a PC has no log). The old PC gets it with a release.
+    Then check: rows written, port closed from outside, settings kept after a restart.
 
 ## Open
 
