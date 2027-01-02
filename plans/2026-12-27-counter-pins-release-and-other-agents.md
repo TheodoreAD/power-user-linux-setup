@@ -162,9 +162,9 @@ Given by the user in the win-configs tab; their words are in the plans store,
 
 - **Git settings (`git-push-ssh`, `git-no-login`), asked by "win-configs"** (report back to it).
   This PC is done: `overrides.absorb` from win-configs, `deploy.all --name git-no-login`,
-  `git.apply-settings`, all checked. The old PC (reached over SSH from this one) has nothing applied yet: it
-  has no SSH key, `gh` is not logged in, its push goes over HTTPS with the stored login of the
-  system-wide git. Its stale GitHub host key is replaced. Waiting on the user: may I make a key
+  `git.apply-settings`, all checked. The old PC (reached over SSH from this one) has nothing applied
+  yet: it has no SSH key, `gh` is not logged in, its push goes over HTTPS with the stored login of
+  the system-wide git. Its stale GitHub host key is replaced. Waiting on the user: may I make a key
   there without a passphrase, add it to their GitHub account with this PC's `gh`, then turn both on
   (its own overrides.toml with the two sections, `spowse git.apply-settings`, `deploy.all`,
   `windows.configure-environment`).
