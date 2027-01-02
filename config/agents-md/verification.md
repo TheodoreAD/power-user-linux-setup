@@ -1,5 +1,11 @@
 ## Verification
 
+### When a tool, skill, MCP server or instruction fails
+
+**When one fails and you notice, see it through.** Find the cause, decide whether it needs fixing,
+and say which. Fix it where it lives, with a check, through a session in that repo if it's another
+one. Reinstall it and see it work. Until then it stays open with a named owner.
+
 ### Probing whether a dependency is absent
 
 `uv run --with …` layers an ephemeral overlay _over_ the active environment. So from a directory
